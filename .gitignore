@@ -1,104 +1,99 @@
-# =====================================
-# ENVIRONMENT VARIABLES AND SECRETS
-# =====================================
+# Nexora .gitignore
+# Generated for Master Prompt 02 Foundation
 
+# Environment & Secrets (Crucial: never commit secrets)
 .env
 .env.*
 !.env.example
-!**/.env.example
-
 *.pem
 *.key
+*.cert
 
-secrets/
-credentials/
-
-# =====================================
-# PYTHON
-# =====================================
-
+# Python & Conda
 __pycache__/
 *.py[cod]
-
-.venv/
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv
 venv/
+ENV/
 env/
+.conda/
+*.manifest
+*.spec
 
+# Node.js & Frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Vite / Build Artifacts
+dist/
+dist-ssr/
+*.local
+
+# Testing & Coverage
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
 .coverage
 htmlcov/
-
-# =====================================
-# NODE / REACT
-# =====================================
-
-node_modules/
-dist/
-build/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
 coverage/
-.vite/
+*.lcov
+.nyc_output/
+.vitest_cache/
 
-# =====================================
-# USER DOCUMENTS AND DATA
-# =====================================
+# Linters & Formatters
+.ruff_cache/
+.mypy_cache/
+.eslintcache
 
-data/
-uploads/
-user_uploads/
-storage/
-
-ingestion_sandbox/
-test_private_documents/
-
-# =====================================
-# VECTOR DB AND GENERATED ARTIFACTS
-# =====================================
-
-chroma/
-.chroma/
-vector_store/
-
-artifacts/
-models/checkpoints/
-
-# =====================================
-# DATABASE FILES
-# =====================================
-
-*.sqlite
-*.sqlite3
-*.db
-
-# =====================================
-# LOGS AND TEMPORARY FILES
-# =====================================
-
-*.log
-logs/
-tmp/
-temp/
-.cache/
-
-# =====================================
-# SUPABASE LOCAL RUNTIME
-# =====================================
-
-supabase/.branches/
-supabase/.temp/
-supabase/.cache/
-
-# Keep supabase/migrations version-controlled.
-
-# =====================================
-# IDE / OS
-# =====================================
-
+# IDE & OS Files
 .vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
-
+*.sublime-project
+*.sublime-workspace
 .DS_Store
 Thumbs.db
-desktop.ini
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Document Ingestion Sandbox & Uploads (Isolated to D:\NexoraData)
+NexoraData/
+ingestion_sandbox/
+test_fixtures/
+uploads/
+storage/
+temp/
+tmp/
+*.log
+

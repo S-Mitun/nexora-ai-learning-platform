@@ -1,0 +1,2 @@
+"""Pydantic data schemas module."""
+

@@ -1,0 +1,20 @@
+@import './tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: var(--nexora-bg-app);
+    color: var(--nexora-text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Keyboard focus outline for accessibility */
+  *:focus-visible {
+    outline: 2px solid var(--nexora-focus);
+    outline-offset: 2px;
+  }
+}
+

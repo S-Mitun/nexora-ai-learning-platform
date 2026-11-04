@@ -1,0 +1,22 @@
+/* Nexora Permanent Light-Blue Design System Tokens */
+:root {
+  /* Backgrounds & Surfaces */
+  --nexora-bg-app: #F3F8FF;
+  --nexora-surface-main: #FFFFFF;
+  --nexora-surface-secondary: #EAF3FF;
+  --nexora-surface-highlight: #DCEBFA;
+  --nexora-surface-subtle: #F7FAFF;
+
+  /* Borders & Dividers */
+  --nexora-border: #D7E5F5;
+
+  /* Interactive Elements */
+  --nexora-primary: #2F6DB5;
+  --nexora-primary-hover: #245A9B;
+  --nexora-focus: #1D75D1;
+
+  /* Typography */
+  --nexora-text-main: #17324D;
+  --nexora-text-secondary: #526B84;
+}
+
