@@ -1,0 +1,104 @@
+# =====================================
+# ENVIRONMENT VARIABLES AND SECRETS
+# =====================================
+
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+*.pem
+*.key
+
+secrets/
+credentials/
+
+# =====================================
+# PYTHON
+# =====================================
+
+__pycache__/
+*.py[cod]
+
+.venv/
+venv/
+env/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+.coverage
+htmlcov/
+
+# =====================================
+# NODE / REACT
+# =====================================
+
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+
+# =====================================
+# USER DOCUMENTS AND DATA
+# =====================================
+
+data/
+uploads/
+user_uploads/
+storage/
+
+ingestion_sandbox/
+test_private_documents/
+
+# =====================================
+# VECTOR DB AND GENERATED ARTIFACTS
+# =====================================
+
+chroma/
+.chroma/
+vector_store/
+
+artifacts/
+models/checkpoints/
+
+# =====================================
+# DATABASE FILES
+# =====================================
+
+*.sqlite
+*.sqlite3
+*.db
+
+# =====================================
+# LOGS AND TEMPORARY FILES
+# =====================================
+
+*.log
+logs/
+tmp/
+temp/
+.cache/
+
+# =====================================
+# SUPABASE LOCAL RUNTIME
+# =====================================
+
+supabase/.branches/
+supabase/.temp/
+supabase/.cache/
+
+# Keep supabase/migrations version-controlled.
+
+# =====================================
+# IDE / OS
+# =====================================
+
+.vscode/
+.idea/
+
+.DS_Store
+Thumbs.db
+desktop.ini
