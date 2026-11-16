@@ -50,3 +50,20 @@ From now on, database behaviour is verified only inside transactions that are ro
 - Days are bucketed in India Standard Time.
 - "Recommendations" stays an explained empty section until 22R. "Continue learning" uses
   subject activity, which grows as 07R+ modules start logging events.
+
+## Revision — distinct hubs (per the user's hub specification)
+You pointed out that Home and My Learning looked alike. Following the 15-hub specification
+(`docs/HUB_SPECIFICATIONS.md`):
+
+| Hub | Now contains | Removed / moved |
+|---|---|---|
+| **Home**: *what should I do today?* | welcome (context · semester · AI language), continue learning, today, quick actions (with honest stage badges), short recent activity, one explained next step, reminders, two-number snapshot | subject list, activity calendar, context switcher list |
+| **My Learning**: *academic command centre* | academic profile (institution, programme, department, semester, university, regulation), subject workspaces, curriculum/materials/pathways/saved-knowledge overviews, academic history | activity timeline and calendar (moved to Progress) |
+| **Progress**: *how much have I learned?* | totals, 20-week activity calendar, filterable timeline; mastery and analytics marked 21R | — |
+
+The sidebar now follows the 15-hub layout: Overview · Academic (Subjects, **Curriculum & Syllabus**, Materials,
+**Learning Pathways**) · AI learning · Interactive learning · Analytics · Account.
+
+Verification: vitest **22 passed**, including new tests that Home shows no subject catalogue or calendar,
+My Learning makes no timeline requests, and Progress paging/filters work. Playwright 6/6; typecheck and
+lint clean. Live check with your account: Home, My Learning and Progress each show only their own sections.

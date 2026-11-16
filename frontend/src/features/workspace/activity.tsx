@@ -99,7 +99,7 @@ export function ActivityHeatmap({ daily, weeks = 12 }: { daily: { day: string; e
 
   return (
     <figure>
-      <div role="img" aria-label={t('home.heatmap_label', { count: total, weeks })}
+      <div role="img" aria-label={t('progress.heatmap_label', { count: total, weeks })}
            className="grid grid-flow-col grid-rows-7 gap-1 overflow-x-auto pb-1" style={{ gridAutoColumns: '0.9rem' }}>
         {cells.map((c) => (
           <span key={c.day}
@@ -108,9 +108,9 @@ export function ActivityHeatmap({ daily, weeks = 12 }: { daily: { day: string; e
         ))}
       </div>
       <figcaption className="mt-2 flex items-center justify-end gap-1 text-[11px] text-nexora-text-secondary">
-        {t('home.less')}
+        {t('progress.less')}
         {shades.map((s) => <span key={s} className={cn('h-2.5 w-2.5 rounded-[2px]', s)} />)}
-        {t('home.more')}
+        {t('progress.more')}
       </figcaption>
     </figure>
   );

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +32,8 @@ function event(id: number, type = 'context.created') {
 }
 
 const home = {
-  context: { id: 'ctx', title: me.active_context.title, programme_name: 'B.E. / B.Tech', level_name: 'Undergraduate' },
+  context: { id: 'ctx', title: me.active_context.title, programme_name: 'B.E. / B.Tech', level_name: 'Undergraduate',
+    term: 3, term_kind: 'semester', institution: 'SKCET', curriculum_name: 'Anna University', department_name: 'IT' },
   summary: {
     events_total: 1, events_7d: 1, active_days_30: 1, last_activity_at: today,
     daily: [{ day: today.slice(0, 10), events: 1 }], by_type: [],
@@ -74,18 +75,24 @@ beforeEach(async () => {
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
 });
 
-describe('Home', () => {
-  it('shows only genuine numbers and an honest getting-started checklist', async () => {
+describe('Home — daily dashboard', () => {
+  it('shows welcome, today, quick actions, one next step and a small snapshot — genuine data only', async () => {
     mount('/');
     expect(await screen.findByRole('heading', { name: 'Welcome back, Mitun' })).toBeInTheDocument();
-    const stats = screen.getByRole('region', { name: 'Your activity' });
-    expect(within(stats).getByText('Active days').nextSibling).toHaveTextContent('1');
-    expect(within(stats).getByText('Subjects').nextSibling).toHaveTextContent('2');
-    expect(screen.getByText('Upload your first study material')).toBeInTheDocument();
-    expect(screen.getByText('Available in 08R')).toBeInTheDocument();
+    expect(screen.getByText('AI answers in English')).toBeInTheDocument();
+    expect(screen.getByText('1 activities recorded today')).toBeInTheDocument();
+    expect(screen.getByText('Upload material')).toBeInTheDocument();
+    expect(screen.getAllByText('Available in 08R').length).toBeGreaterThan(0);
+    expect(screen.getByText('Import the syllabus for your subjects')).toBeInTheDocument();
+    expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');
     expect(screen.getByText(/Created the academic context "B.E. \/ B.Tech · IT · Semester 3" with 5 subjects/)).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '1 recorded activities in the last 12 weeks' })).toBeInTheDocument();
-    expect(screen.getByText(/Personal recommendations appear once you start/)).toBeInTheDocument();
+  });
+
+  it('does not duplicate My Learning or Progress (no subject catalogue, no activity calendar)', async () => {
+    mount('/');
+    await screen.findByRole('heading', { name: 'Welcome back, Mitun' });
+    expect(screen.queryByText('Data Structures')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /recorded activities in the last/ })).not.toBeInTheDocument();
   });
 
   it('subscribes to live learning events for the signed-in user only', async () => {
@@ -96,15 +103,27 @@ describe('Home', () => {
   });
 });
 
-describe('My Learning', () => {
-  it('pages through the timeline and filters by activity type', async () => {
+describe('My Learning — academic command centre', () => {
+  it('shows academic profile, subject workspaces and history, without the activity timeline', async () => {
     mount('/learning');
+    expect(await screen.findByText('Academic profile')).toBeInTheDocument();
+    expect(screen.getByText('Data Structures')).toBeInTheDocument();
+    expect(screen.getByText('2 subjects in this context')).toBeInTheDocument();
+    expect(screen.getByText('Academic history')).toBeInTheDocument();
+    expect(screen.queryByText('Load more')).not.toBeInTheDocument();
+    expect(activityCalls).toHaveLength(0);
+  });
+});
+
+describe('Progress — learning activity', () => {
+  it('pages through the timeline and filters by activity type', async () => {
+    mount('/progress');
     expect(await screen.findByText('Archived "B.E. / B.Tech · IT · Semester 3"')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 recorded activities in the last 20 weeks' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('Switched to "B.E. / B.Tech · IT · Semester 3"')).toBeInTheDocument();
     expect(activityCalls.some((u) => u.includes('before=4'))).toBe(true);
     await userEvent.selectOptions(screen.getByLabelText('Activity type'), 'context');
     expect(activityCalls.some((u) => u.includes('group=context'))).toBe(true);
-    expect(screen.getByRole('cell', { name: 'Data Structures' })).toBeInTheDocument();
   });
 });

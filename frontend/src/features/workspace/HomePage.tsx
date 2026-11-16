@@ -1,46 +1,61 @@
+/**
+ * Home — "What should I do today?" (docs/HUB_SPECIFICATIONS.md #1).
+ * Action-oriented and light: no subject catalogue, no syllabus tree, no library, no full analytics.
+ */
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck2, CheckCircle2, Circle, Clock, Layers, Lock, Repeat, Sparkles } from 'lucide-react';
-import { useContextAction, useMeContext } from '../academics/hooks';
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '../../components/ui/primitives';
-import { useToast } from '../../components/ui/toast';
-import { ActivityHeatmap, ActivityList, relativeTime } from './activity';
+import {
+  ArrowRight, BellRing, Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles,
+} from 'lucide-react';
+import { LANGUAGES } from '../../i18n';
+import { useMeContext } from '../academics/hooks';
+import { NAV_ITEMS } from '../../app/shell/nav';
+import { Badge, Card, CardBody, CardHeader, ErrorState, Skeleton } from '../../components/ui/primitives';
+import { cn } from '../../lib/cn';
+import { ActivityList, relativeTime } from './activity';
 import { useHome, useLiveWorkspace } from './hooks';
 
-function Stat({ label, value, hint }: { label: string; value: number | string; hint: string }) {
-  return (
-    <Card className="p-4">
-      <p className="text-xs font-medium text-nexora-text-secondary">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-nexora-text-main">{value}</p>
-      <p className="mt-0.5 text-xs text-nexora-text-secondary">{hint}</p>
-    </Card>
-  );
+function istToday(): string {
+  return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-interface Step { key: string; done: boolean; stage?: string; to?: string }
+const QUICK_ACTIONS = [
+  { key: 'qa_syllabus', hub: 'curriculum', icon: ListTree },
+  { key: 'qa_upload', hub: 'materials', icon: FolderUp },
+  { key: 'qa_ask', hub: 'assistant', icon: Bot },
+  { key: 'qa_notes', hub: 'notes', icon: NotebookPen },
+  { key: 'qa_lab', hub: 'labs', icon: FlaskConical },
+] as const;
 
-function GettingStarted({ steps }: { steps: Step[] }) {
+function QuickActions() {
   const { t } = useTranslation();
-  const done = steps.filter((s) => s.done).length;
   return (
     <Card>
-      <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.getting_started')}
-                  description={t('home.getting_started_progress', { done, total: steps.length })} />
-      <CardBody className="pt-3">
-        <ul className="space-y-2">
-          {steps.map((s) => (
-            <li key={s.key} className="flex items-center gap-3 text-sm">
-              {s.done ? <CheckCircle2 className="w-5 h-5 text-nexora-success" aria-hidden />
-                : s.stage ? <Lock className="w-5 h-5 text-nexora-text-secondary/60" aria-hidden />
-                  : <Circle className="w-5 h-5 text-nexora-text-secondary" aria-hidden />}
-              <span className={s.done ? 'text-nexora-text-secondary line-through' : 'text-nexora-text-main'}>
-                {s.to && !s.done ? <Link className="hover:underline" to={s.to}>{t(`home.step_${s.key}`)}</Link> : t(`home.step_${s.key}`)}
-              </span>
-              {s.stage && !s.done && <Badge className="ml-auto">{t('home.available_in', { stage: s.stage })}</Badge>}
-              <span className="sr-only">{s.done ? t('home.done') : t('home.not_done')}</span>
-            </li>
-          ))}
-        </ul>
+      <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.quick_actions')} />
+      <CardBody className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {QUICK_ACTIONS.map((a) => {
+          const hub = NAV_ITEMS.find((n) => n.key === a.hub)!;
+          const Icon = a.icon;
+          const body = (
+            <>
+              <Icon className="w-5 h-5" aria-hidden />
+              <span className="text-sm font-medium">{t(`home.${a.key}`)}</span>
+              {!hub.ready && <Badge className="text-[10px]">{t('common_stage.available', { stage: hub.stage })}</Badge>}
+            </>
+          );
+          const cls = 'flex flex-col items-center gap-1.5 rounded-xl border px-3 py-4 text-center transition-colors';
+          return hub.ready ? (
+            <Link key={a.key} to={hub.path}
+                  className={cn(cls, 'border-nexora-border bg-nexora-surface-subtle text-nexora-primary hover:bg-nexora-surface-secondary')}>
+              {body}
+            </Link>
+          ) : (
+            <div key={a.key} aria-disabled="true"
+                 className={cn(cls, 'border-dashed border-nexora-border bg-white text-nexora-text-secondary')}>
+              {body}
+            </div>
+          );
+        })}
       </CardBody>
     </Card>
   );
@@ -50,109 +65,111 @@ export function HomePage() {
   const { t, i18n } = useTranslation();
   const me = useMeContext();
   const home = useHome();
-  const activate = useContextAction('activate');
-  const { notify } = useToast();
   useLiveWorkspace();
 
   if (home.isLoading) {
-    return <div className="space-y-4"><Skeleton className="h-16" /><div className="grid sm:grid-cols-3 gap-4">
-      <Skeleton className="h-24" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div><Skeleton className="h-64" /></div>;
+    return <div className="space-y-4"><Skeleton className="h-20" /><Skeleton className="h-32" />
+      <div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-48 lg:col-span-2" /><Skeleton className="h-48" /></div></div>;
   }
   if (home.isError || !home.data) return <ErrorState error={home.error} onRetry={() => void home.refetch()} />;
 
-  const { context, summary, recent_activity: recent, other_contexts: others } = home.data;
+  const { context, summary, recent_activity: recent } = home.data;
   const firstName = (me.data?.profile.full_name ?? '').split(' ')[0];
-  const steps: Step[] = [
-    { key: 'context', done: true },
-    { key: 'subjects', done: summary.subjects.length > 0, to: '/settings/academics' },
-    { key: 'material', done: false, stage: '08R' },
-    { key: 'ask', done: false, stage: '13R' },
-    { key: 'practice', done: false, stage: '15R' },
-  ];
+  const aiLanguage = LANGUAGES.find((l) => l.value === me.data?.profile.ai_language)?.native ?? 'English';
+  const todayCount = summary.daily.find((d) => d.day === istToday())?.events ?? 0;
+  const resume = recent.find((e) => e.subject_id && e.subject_name);
+  const term = context.term && context.term_kind && context.term_kind !== 'none'
+    ? `${context.term_kind[0].toUpperCase()}${context.term_kind.slice(1)} ${context.term}` : null;
+  const curriculumHub = NAV_ITEMS.find((n) => n.key === 'curriculum')!;
+  const next = summary.subjects.length === 0
+    ? { title: t('home.next_subjects'), why: t('home.next_subjects_why'), to: '/settings/academics', ready: true, stage: '' }
+    : { title: t('home.next_syllabus'), why: t('home.next_syllabus_why'), to: curriculumHub.path,
+        ready: curriculumHub.ready, stage: curriculumHub.stage };
 
   return (
     <>
-      <PageHeader
-        eyebrow={context.title}
-        title={firstName ? t('home.greeting_named', { name: firstName }) : t('home.greeting')}
-        description={summary.last_activity_at
-          ? t('home.last_active', { when: relativeTime(summary.last_activity_at, i18n.language) })
-          : t('home.no_activity_yet')}
-      />
-
-      <section aria-label={t('home.stats')} className="grid gap-4 sm:grid-cols-3 mb-6">
-        <Stat label={t('home.stat_active_days')} value={summary.active_days_30} hint={t('home.stat_active_days_hint')} />
-        <Stat label={t('home.stat_week')} value={summary.events_7d} hint={t('home.stat_week_hint')} />
-        <Stat label={t('home.stat_subjects')} value={summary.subjects.length} hint={context.programme_name ?? context.level_name ?? ''} />
+      {/* Welcome */}
+      <section className="mb-6 rounded-2xl border border-nexora-border bg-gradient-to-r from-white to-nexora-surface-secondary p-6 shadow-card">
+        <h1 className="text-2xl font-semibold text-nexora-text-main">
+          {firstName ? t('home.greeting_named', { name: firstName }) : t('home.greeting')}
+        </h1>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-nexora-text-secondary">
+          <span className="font-medium text-nexora-text-main">{context.title}</span>
+          {term && !context.title.includes(term) && <><span aria-hidden>·</span><span>{term}</span></>}
+          <span aria-hidden>·</span><span>{t('home.answers_in', { language: aiLanguage })}</span>
+        </p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <GettingStarted steps={steps} />
+          {/* Continue learning + Today */}
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Card>
+              <CardHeader icon={<PlayCircle className="w-5 h-5" aria-hidden />} title={t('home.continue')} />
+              <CardBody className="pt-3">
+                {resume ? (
+                  <Link to="/subjects" className="group block rounded-xl border border-nexora-border bg-nexora-surface-subtle p-3 hover:bg-nexora-surface-secondary">
+                    <p className="text-sm font-medium text-nexora-text-main">{t('home.resume_subject', { subject: resume.subject_name })}</p>
+                    <p className="text-xs text-nexora-text-secondary">{t('home.last_touched', { when: relativeTime(resume.occurred_at, i18n.language) })}</p>
+                  </Link>
+                ) : <p className="text-sm text-nexora-text-secondary">{t('home.continue_empty')}</p>}
+              </CardBody>
+            </Card>
+            <Card>
+              <CardHeader icon={<CalendarClock className="w-5 h-5" aria-hidden />} title={t('home.today')} />
+              <CardBody className="pt-3 space-y-2">
+                <p className="text-sm text-nexora-text-main">
+                  {todayCount > 0 ? t('home.today_count', { count: todayCount }) : t('home.today_none')}
+                </p>
+                <p className="text-xs text-nexora-text-secondary">{t('home.today_due_note')}</p>
+              </CardBody>
+            </Card>
+          </div>
+
+          <QuickActions />
 
           <Card>
-            <CardHeader icon={<Layers className="w-5 h-5" aria-hidden />} title={t('home.your_subjects')}
-                        action={<Link to="/learning" className="text-sm text-nexora-primary hover:underline">{t('home.open_my_learning')}</Link>} />
-            <CardBody>
-              {summary.subjects.length === 0 ? (
-                <EmptyState title={t('home.no_subjects')} />
-              ) : (
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {summary.subjects.map((s) => (
-                    <li key={s.id} className="rounded-xl border border-nexora-border bg-nexora-surface-subtle px-3 py-2.5">
-                      <p className="text-sm font-medium text-nexora-text-main">{s.name}</p>
-                      <p className="text-xs text-nexora-text-secondary">
-                        {s.last_activity_at ? t('home.subject_last', { when: relativeTime(s.last_activity_at, i18n.language) })
-                          : t('home.subject_not_started')}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <CardHeader icon={<History className="w-5 h-5" aria-hidden />} title={t('home.recent')}
+                        action={<Link to="/progress" className="text-sm text-nexora-primary hover:underline">{t('home.see_all')}</Link>} />
+            <CardBody className="pt-2">
+              {recent.length === 0
+                ? <p className="text-sm text-nexora-text-secondary">{t('home.no_activity')}</p>
+                : <ActivityList events={recent.slice(0, 5)} />}
             </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader icon={<CalendarCheck2 className="w-5 h-5" aria-hidden />} title={t('home.activity_calendar')}
-                        description={t('home.activity_calendar_hint')} />
-            <CardBody><ActivityHeatmap daily={summary.daily} /></CardBody>
           </Card>
         </div>
 
         <div className="space-y-6">
-          <Card>
-            <CardHeader icon={<Clock className="w-5 h-5" aria-hidden />} title={t('home.recent_activity')}
-                        action={<Link to="/learning" className="text-sm text-nexora-primary hover:underline">{t('home.see_all')}</Link>} />
-            <CardBody className="pt-2">
-              {recent.length === 0 ? <EmptyState title={t('home.no_activity_yet')} /> : <ActivityList events={recent} />}
+          {/* Recommended next step: one explained, data-driven suggestion */}
+          <Card className="border-nexora-primary/40">
+            <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.next_step')} />
+            <CardBody className="pt-3">
+              <p className="text-sm font-medium text-nexora-text-main">{next.title}</p>
+              <p className="mt-1 text-xs text-nexora-text-secondary">{next.why}</p>
+              {next.ready ? (
+                <Link to={next.to} className="mt-3 inline-flex items-center gap-1 text-sm text-nexora-primary hover:underline">
+                  <ArrowRight className="w-4 h-4" aria-hidden /> {t('home.next_step')}
+                </Link>
+              ) : <Badge className="mt-3">{t('common_stage.available', { stage: next.stage })}</Badge>}
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.recommendations')} />
-            <CardBody className="pt-2">
-              <p className="text-sm text-nexora-text-secondary">{t('home.recommendations_empty')}</p>
-            </CardBody>
+            <CardHeader icon={<BellRing className="w-5 h-5" aria-hidden />} title={t('home.reminders')} />
+            <CardBody className="pt-3"><p className="text-sm text-nexora-text-secondary">{t('home.reminders_empty')}</p></CardBody>
           </Card>
 
-          {others.filter((o) => !o.archived).length > 0 && (
-            <Card>
-              <CardHeader icon={<Repeat className="w-5 h-5" aria-hidden />} title={t('home.other_contexts')} />
-              <CardBody className="pt-2 space-y-2">
-                {others.filter((o) => !o.archived).map((o) => (
-                  <div key={o.id} className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm">{o.title}</span>
-                    <Button size="sm" variant="secondary" loading={activate.isPending && activate.variables === o.id}
-                            onClick={() => activate.mutate(o.id, {
-                              onSuccess: () => notify({ kind: 'success', title: t('home.switched', { title: o.title }) }),
-                            })}>
-                      {t('home.switch')}
-                    </Button>
-                  </div>
-                ))}
-              </CardBody>
-            </Card>
-          )}
+          {/* Snapshot only — detailed analytics live in Progress */}
+          <Card>
+            <CardHeader title={t('home.snapshot')}
+                        action={<Link to="/progress" className="text-sm text-nexora-primary hover:underline">{t('home.view_progress')}</Link>} />
+            <CardBody className="grid grid-cols-2 gap-3 pt-3" aria-label={t('home.snapshot')}>
+              <div><p className="text-2xl font-semibold" data-testid="snap-active-days">{summary.active_days_30}</p>
+                <p className="text-xs text-nexora-text-secondary">{t('home.snap_active_days')}</p></div>
+              <div><p className="text-2xl font-semibold" data-testid="snap-week">{summary.events_7d}</p>
+                <p className="text-xs text-nexora-text-secondary">{t('home.snap_week')}</p></div>
+            </CardBody>
+          </Card>
         </div>
       </div>
     </>

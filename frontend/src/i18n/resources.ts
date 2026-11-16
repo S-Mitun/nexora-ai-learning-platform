@@ -7,7 +7,8 @@ export const resources = {
     translation: {
       app: { tagline: 'Personal learning workspace', skip: 'Skip to main content' },
       nav: {
-        group_learn: 'Learn', group_create: 'Study tools', group_explore: 'Explore', group_track: 'Track',
+        group_overview: 'Overview', group_academic: 'Academic', group_ai: 'AI learning', group_interactive: 'Interactive learning',
+        group_analytics: 'Analytics', group_account: 'Account', curriculum: 'Curriculum & Syllabus', pathways: 'Learning Pathways',
         home: 'Home', learning: 'My Learning', subjects: 'Subjects', materials: 'Materials',
         assistant: 'AI Study Assistant', notes: 'Notes', practice: 'Practice', revision: 'Revision',
         labs: 'Virtual Labs', visual: 'Visual Learning', maps: 'Mind Maps', progress: 'Progress', settings: 'Settings',
@@ -33,7 +34,8 @@ export const resources = {
     translation: {
       app: { tagline: 'தனிப்பட்ட கற்றல் பணியிடம்', skip: 'முதன்மை உள்ளடக்கத்திற்குச் செல்' },
       nav: {
-        group_learn: 'கற்றல்', group_create: 'படிப்புக் கருவிகள்', group_explore: 'ஆராய்க', group_track: 'கண்காணிப்பு',
+        group_overview: 'மேலோட்டம்', group_academic: 'கல்வி', group_ai: 'AI கற்றல்', group_interactive: 'ஊடாடும் கற்றல்',
+        group_analytics: 'பகுப்பாய்வு', group_account: 'கணக்கு', curriculum: 'பாடத்திட்டம்', pathways: 'கற்றல் பாதைகள்',
         home: 'முகப்பு', learning: 'எனது கற்றல்', subjects: 'பாடங்கள்', materials: 'கற்றல் பொருட்கள்',
         assistant: 'AI கல்வி உதவியாளர்', notes: 'குறிப்புகள்', practice: 'பயிற்சி', revision: 'மீள்பார்வை',
         labs: 'மெய்நிகர் ஆய்வகங்கள்', visual: 'காட்சிவழிக் கற்றல்', maps: 'மன வரைபடங்கள்', progress: 'முன்னேற்றம்',
@@ -61,7 +63,8 @@ export const resources = {
     translation: {
       app: { tagline: 'వ్యక్తిగత అభ్యాస కార్యస్థలం', skip: 'ప్రధాన కంటెంట్‌కు వెళ్లండి' },
       nav: {
-        group_learn: 'అభ్యాసం', group_create: 'అధ్యయన సాధనాలు', group_explore: 'అన్వేషించండి', group_track: 'పర్యవేక్షణ',
+        group_overview: 'అవలోకనం', group_academic: 'విద్యా విభాగం', group_ai: 'AI అభ్యాసం', group_interactive: 'ఇంటరాక్టివ్ అభ్యాసం',
+        group_analytics: 'విశ్లేషణ', group_account: 'ఖాతా', curriculum: 'పాఠ్యప్రణాళిక', pathways: 'అభ్యాస మార్గాలు',
         home: 'హోమ్', learning: 'నా అభ్యాసం', subjects: 'సబ్జెక్టులు', materials: 'అధ్యయన సామగ్రి',
         assistant: 'AI అధ్యయన సహాయకుడు', notes: 'నోట్స్', practice: 'ప్రాక్టీస్', revision: 'పునశ్చరణ',
         labs: 'వర్చువల్ ప్రయోగశాలలు', visual: 'దృశ్య అభ్యాసం', maps: 'మైండ్ మ్యాప్‌లు', progress: 'పురోగతి',

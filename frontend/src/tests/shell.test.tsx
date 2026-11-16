@@ -61,10 +61,10 @@ beforeEach(async () => {
 });
 
 describe('application shell', () => {
-  it('renders all 13 modules in the primary navigation and the active context', async () => {
+  it('renders all 15 hubs in the primary navigation and the active context', async () => {
     mountAt('/materials');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(13);
+    expect(within(nav).getAllByRole('link')).toHaveLength(15);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 

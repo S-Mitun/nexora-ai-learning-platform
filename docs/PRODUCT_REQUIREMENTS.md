@@ -22,6 +22,8 @@ A user can hold **several academic contexts** (e.g. B.Tech CSE Sem 5 and a GATE 
 Exactly one is active. Switching never deletes the other contexts' history.
 
 ## 3. Modules and functional requirements
+The authoritative per-hub responsibilities (15 hubs, no duplication) are in `docs/HUB_SPECIFICATIONS.md`.
+
 | Module | Must do |
 |---|---|
 | **Auth & Account** | Google + email/password, verify email, reset password, add a password to a Google account under the same UUID, profile, data export/erase |
