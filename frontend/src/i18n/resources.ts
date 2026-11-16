@@ -26,7 +26,7 @@ export const resources = {
         back_home: 'Go to settings',
       },
       settings: { title: 'Settings', account: 'Account', contexts: 'Academic contexts', preferences: 'Learning preferences' },
-      common: { loading: 'Loading…', retry: 'Try again', saved: 'Saved' },
+      common: { loading: 'Loading…', retry: 'Try again', saved: 'Saved', show_password: 'Show password', hide_password: 'Hide password' },
     },
   },
   ta: {
@@ -53,7 +53,8 @@ export const resources = {
         back_home: 'அமைப்புகளுக்குச் செல்',
       },
       settings: { title: 'அமைப்புகள்', account: 'கணக்கு', contexts: 'கல்விச் சூழல்கள்', preferences: 'கற்றல் விருப்பங்கள்' },
-      common: { loading: 'ஏற்றுகிறது…', retry: 'மீண்டும் முயல்க', saved: 'சேமிக்கப்பட்டது' },
+      common: { loading: 'ஏற்றுகிறது…', retry: 'மீண்டும் முயல்க', saved: 'சேமிக்கப்பட்டது',
+        show_password: 'கடவுச்சொல்லைக் காட்டு', hide_password: 'கடவுச்சொல்லை மறை' },
     },
   },
   te: {
@@ -80,7 +81,8 @@ export const resources = {
         back_home: 'సెట్టింగ్‌లకు వెళ్లండి',
       },
       settings: { title: 'సెట్టింగ్‌లు', account: 'ఖాతా', contexts: 'విద్యా సందర్భాలు', preferences: 'అభ్యాస ప్రాధాన్యతలు' },
-      common: { loading: 'లోడ్ అవుతోంది…', retry: 'మళ్లీ ప్రయత్నించండి', saved: 'సేవ్ చేయబడింది' },
+      common: { loading: 'లోడ్ అవుతోంది…', retry: 'మళ్లీ ప్రయత్నించండి', saved: 'సేవ్ చేయబడింది',
+        show_password: 'పాస్‌వర్డ్ చూపించు', hide_password: 'పాస్‌వర్డ్ దాచు' },
     },
   },
 } as const;

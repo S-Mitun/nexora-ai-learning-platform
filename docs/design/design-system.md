@@ -72,7 +72,7 @@ Contrast ratios evaluated against Web Content Accessibility Guidelines (WCAG):
 |---|---|
 | Tokens | `frontend/src/styles/tokens.css` adds feedback colours (success/warning/danger, AA on white), radius, card/pop shadows and the sidebar width. Tailwind exposes them as `nexora-*`. |
 | Typography | Inter + Noto Sans Tamil + Noto Sans Telugu (Google Fonts). The document `lang` switches with the UI language, so the script-specific font and screen-reader pronunciation follow it. |
-| Primitives (`components/ui/primitives.tsx`) | Button (primary/secondary/ghost/danger · sm/md/lg · loading), `buttonClass` for links, IconButton, Card/CardHeader/CardBody, Badge, Alert, Input, Textarea, Select, Field (label + hint/error wired with `aria-describedby`), Spinner, Skeleton, ProgressBar, EmptyState, ErrorState, PageHeader |
+| Primitives (`components/ui/primitives.tsx`) | Button (primary/secondary/ghost/danger · sm/md/lg · loading), `buttonClass` for links, IconButton, PasswordInput (eye show/hide toggle), Card/CardHeader/CardBody, Badge, Alert, Input, Textarea, Select, Field (label + hint/error wired with `aria-describedby`), Spinner, Skeleton, ProgressBar, EmptyState, ErrorState, PageHeader |
 | Overlays (`components/ui/overlays.tsx`, Radix) | Dialog, Drawer, DropdownMenu, Tooltip, Tabs, Switch: focus trapping, Esc to close, ARIA roles |
 | Toasts (`components/ui/toast.tsx`) | polite live region; errors use `role="alert"` and stay 8 s |
 | Shell (`app/shell/`) | collapsible sidebar (13 modules in 4 groups, state remembered), mobile drawer below 1024 px, top bar (academic-context switcher, Ctrl/⌘ K command palette, language switcher, notifications, user menu), skip link, per-route error boundary |

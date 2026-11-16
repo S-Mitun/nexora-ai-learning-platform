@@ -14,6 +14,9 @@
   :lang(ta) body, body:lang(ta) { font-family: 'Noto Sans Tamil', 'Inter', sans-serif; }
   :lang(te) body, body:lang(te) { font-family: 'Noto Sans Telugu', 'Inter', sans-serif; }
 
+  /* Nexora draws its own show/hide toggle; hide Edge's built-in reveal/clear buttons. */
+  input::-ms-reveal, input::-ms-clear { display: none; }
+
   *:focus-visible {
     outline: 2px solid var(--nexora-focus);
     outline-offset: 2px;

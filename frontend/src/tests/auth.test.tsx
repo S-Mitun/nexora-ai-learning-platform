@@ -93,6 +93,22 @@ describe('authentication flow', () => {
     expect(await screen.findByText(/confirm your e-mail/i)).toBeInTheDocument();
   });
 
+  it('password eye toggle reveals and hides the password without submitting', async () => {
+    renderAt('/login');
+    const input = (await screen.findByLabelText('Password')) as HTMLInputElement;
+    await userEvent.type(input, 'secret-pass');
+    expect(input.type).toBe('password');
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(toggle);
+    expect(input.type).toBe('text');
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(input.type).toBe('password');
+    expect(input.value).toBe('secret-pass');
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
   it('exchanges the auth code exactly once on the callback page', async () => {
     window.history.pushState({}, '', '/auth/callback?code=abc123');
     renderAt('/auth/callback');

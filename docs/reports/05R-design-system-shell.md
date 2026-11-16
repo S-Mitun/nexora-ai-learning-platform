@@ -50,6 +50,15 @@ AppProviders (React Query · Toasts · Tooltips · Auth)
 | backend pytest / ruff | 53 passed / clean (unchanged) |
 | Live (your account, browser pane) | shell shows your real context *B.E./B.Tech · IT · Semester 3*. Mobile drawer and 1280 px desktop sidebar both work. Switching to Tamil re-rendered the UI and saved `ui_language='ta'` in nexora-dev; switching back saved `'en'`. Fixed during the check: wrapping button labels and truncated long Tamil labels (now show a tooltip). |
 
+## Follow-up: password visibility toggle (requested)
+- Every password field (sign-in, sign-up, reset, add/change password) uses `PasswordInput`.
+  The eye button toggles show/hide, keeps the typed value, and never submits the form.
+- It is a real button with `aria-label` ("Show password" / "Hide password", translated to Tamil
+  and Telugu), `aria-pressed` and `aria-controls`.
+- Edge's own reveal button is hidden, so only one eye is shown.
+- Verified: unit test (type switches password↔text, value kept, no submit), Playwright axe 6/6
+  (still 0 serious violations), and visually on your Account → Password field.
+
 ## Database changes
 None.
 

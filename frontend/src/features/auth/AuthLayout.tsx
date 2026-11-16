@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BookOpen } from 'lucide-react';
+import { PasswordInput } from '../../components/ui/primitives';
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
@@ -24,6 +25,16 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 export function Field({
   label, id, ...props
 }: { label: string; id: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  if (props.type === 'password') {
+    const { type: _type, ...rest } = props;
+    void _type;
+    return (
+      <div>
+        <label htmlFor={id} className="block text-sm font-medium text-nexora-text-main">{label}</label>
+        <div className="mt-1"><PasswordInput id={id} {...rest} /></div>
+      </div>
+    );
+  }
   return (
     <label htmlFor={id} className="block">
       <span className="text-sm font-medium text-nexora-text-main">{label}</span>

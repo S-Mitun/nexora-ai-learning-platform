@@ -3,8 +3,9 @@
  * disabled states stay consistent across modules.
  */
 import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes,
-  type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react';
-import { Loader2 } from 'lucide-react';
+  type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId, useState } from 'react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/cn';
 
 // ---------------------------------------------------------------------------------- Button
@@ -132,6 +133,30 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 ) {
   return <input ref={ref} className={cn(CONTROL, 'h-10', className)} {...rest} />;
 });
+
+/**
+ * Password field with an eye toggle. The toggle is a real button (keyboard + screen reader),
+ * announces its state with aria-pressed and never submits the form.
+ */
+export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>>(
+  function PasswordInput({ className, id, ...rest }, ref) {
+    const { t } = useTranslation();
+    const [visible, setVisible] = useState(false);
+    const label = visible ? t('common.hide_password') : t('common.show_password');
+    return (
+      <div className="relative">
+        <input ref={ref} id={id} type={visible ? 'text' : 'password'} spellCheck={false} autoCapitalize="none"
+               className={cn(CONTROL, 'h-10 pr-11', className)} {...rest} />
+        <button type="button" onClick={() => setVisible((v) => !v)} aria-label={label} title={label}
+                aria-pressed={visible} aria-controls={id} disabled={rest.disabled}
+                className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-nexora-text-secondary
+                           hover:text-nexora-text-main disabled:opacity-50">
+          {visible ? <EyeOff className="w-4 h-4" aria-hidden /> : <Eye className="w-4 h-4" aria-hidden />}
+        </button>
+      </div>
+    );
+  },
+);
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea(
   { className, ...rest }, ref,

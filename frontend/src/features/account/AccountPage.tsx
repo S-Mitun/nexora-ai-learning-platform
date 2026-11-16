@@ -6,7 +6,7 @@ import { LANGUAGES, applyUiLanguage } from '../../i18n';
 import type { Language, MeWithContext } from '../../types';
 import { useAuth } from '../auth/AuthProvider';
 import { keys, useMeContext } from '../academics/hooks';
-import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Select, Skeleton } from '../../components/ui/primitives';
+import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, PasswordInput, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 
 function ProfileForm({ me }: { me: MeWithContext }) {
@@ -98,7 +98,7 @@ function PasswordForm({ providers }: { providers: string[] }) {
           : 'Change the password used for e-mail sign-in.'}
       </p>
       <Field label="New password" error={error}>
-        {(p) => <Input {...p} type="password" value={password} autoComplete="new-password" onChange={(e) => setPw(e.target.value)} />}
+        {(p) => <PasswordInput {...p} value={password} autoComplete="new-password" onChange={(e) => setPw(e.target.value)} />}
       </Field>
       {needsNonce && (
         <Field label="Verification code">
