@@ -1,0 +1,34 @@
+# Master Prompt Tracker — 01R to 24R
+
+Status: ✅ done · 🟡 partial (see report) · ⬜ not started
+Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
+
+| Stage | Title | Depends on | Status | Commit | Report |
+|---|---|---|---|---|---|
+| 01R | Repository intelligence & project recovery | — | ✅ | see report | [01R](docs/reports/01R-repository-intelligence.md) |
+| 02R | Product intelligence & architecture lock | 01R | ⬜ | | |
+| 03R | Supabase identity, authentication & account security | 02R | ⬜ | | |
+| 04R | Academic identity, multi-tenancy & onboarding | 03R | ⬜ | | |
+| 05R | Design system & application shell | 02R | ⬜ | | |
+| 06R | Personalised Home & My Learning | 04R, 05R | ⬜ | | |
+| 07R | Subjects, curriculum & knowledge organisation | 04R | ⬜ | | |
+| 08R | Material library & secure storage | 07R | ⬜ | | |
+| 09R | Multimodal document understanding & NLP | 08R | ⬜ | | |
+| 10R | Asynchronous ingestion infrastructure + relevance guard | 09R | ⬜ | | |
+| 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |
+| 12R | Advanced RAG & retrieval evaluation | 11R | ⬜ | | |
+| 13R | AI Study Assistant (multi-document, cited, streaming) | 12R | ⬜ | | |
+| 14R | Notes & knowledge generation studio | 12R | ⬜ | | |
+| 15R | Practice & assessment engine | 12R | ⬜ | | |
+| 16R | Revision, flashcards & spaced repetition (FSRS) | 14R, 15R | ⬜ | | |
+| 17R | Virtual laboratory & simulation framework | 05R, 07R | ⬜ | | |
+| 18R | Visual learning & computational visualisation | 17R | ⬜ | | |
+| 19R | Mind maps, knowledge graphs & comparisons | 12R | ⬜ | | |
+| 20R | Multilingual (EN/TA/TE) & accessible learning | 13R–19R | ⬜ | | |
+| 21R | Learning analytics & mastery | 15R, 16R, 17R | ⬜ | | |
+| 22R | Adaptive personalisation & recommendations | 21R | ⬜ | | |
+| 23R | Security, privacy, reliability & performance | all | ⬜ | | |
+| 24R | End-to-end integration, validation & release | all | ⬜ | | |
+
+Critical dependency chain: 03R → 04R → 07R → 08R → 09R → 10R → 11R → 12R → 13R.
+The AI assistant cannot be "complete" before extraction, chunk storage, embeddings and retrieval work.

@@ -1,0 +1,57 @@
+# PROJECT_STATE — Nexora
+
+_Last updated: 2026-11-16 · Stage 01R_
+
+## Baseline
+- Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
+- The earlier MP03–MP13 attempt lives only on the local branch `claude/nexora-continuation`
+  (never pushed). It was rejected: offline JSON store instead of Supabase, no cloud LLM,
+  English-only, shallow modules. It is kept as reference only; code is rebuilt to the 01R–24R spec.
+
+## Implementation inventory (MP02 baseline)
+| Area | State | Notes |
+|---|---|---|
+| Backend FastAPI app factory, CORS, error envelope | ✅ complete | `backend/app/main.py` |
+| Settings (pydantic-settings) | 🟡 partial | Placeholders for legacy `SUPABASE_ANON_KEY`/`JWT_SECRET` — replaced in 02R/03R |
+| `/api/v1/health` | ✅ complete | 3 pytest tests |
+| Frontend Vite + React 18 + TS + Tailwind | ✅ complete | header + health badge only |
+| Design tokens (light-blue identity) | 🟡 partial | `tokens.css`; no component kit yet (05R) |
+| Auth, profiles, academic contexts | ⬜ missing | 03R / 04R |
+| Materials, ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 08R–16R |
+| Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
+| Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
+| Supabase migrations in repo | ⬜ none | `supabase/` contains only CLI temp + empty sandbox dirs |
+
+Verified baseline checks (2026-11-16): backend `pytest` 3 passed, `ruff` clean;
+frontend `vitest` 5 passed, `vite build` OK (160 kB JS).
+
+## Live infrastructure (audited read-only)
+| System | Finding |
+|---|---|
+| Supabase nexora-dev `gvifojdlxdfquwkbhbuk` | `public` schema empty, 0 migrations, 0 auth users, 0 storage buckets, 0 advisor findings |
+| Extensions | installed: pgcrypto, uuid-ossp, pg_stat_statements, supabase_vault · available: vector 0.8.2, pgroonga, pgmq, pg_cron, ltree, pg_trgm |
+| JWT signing | **ES256** asymmetric key active in JWKS (`/auth/v1/.well-known/jwks.json`) — no migration needed |
+| Auth providers | `google: true`, `email: true`, signup enabled, email confirmation required (`mailer_autoconfirm: false`) |
+| Publishable key | modern `sb_publishable_…` key present and enabled (plus legacy anon) |
+| GitHub | `gh` authenticated as S-Mitun (`repo`, `workflow` scopes); origin = S-Mitun/nexora-ai-learning-platform |
+| Local secrets | no `backend/.env`, no `frontend/.env.local` yet |
+
+## Local assets kept outside git
+- `ml/data/sciq/*.parquet` (SciQ, Hugging Face `allenai/sciq`) and
+  `ml/data/assistments/skill_builder_data_corrected.csv` (ASSISTments 2009-10) — reused in 11R/12R/21R.
+- `.nexora-data/blobs/**` — two NCERT PDFs (Physics Ch 4-5, Mathematics Class 12 Part 2)
+  usable as real test material after 08R.
+- `D:\NexoraData\{ingestion_sandbox,test_fixtures}` — external data directory.
+
+## Technical-debt register
+| ID | Debt | Resolve in |
+|---|---|---|
+| TD-01 | Settings use legacy `SUPABASE_ANON_KEY`/`SUPABASE_JWT_SECRET` names | 02R/03R |
+| TD-02 | `.env.example` references OpenAI and service-role key; no Groq/Sarvam | 02R |
+| TD-03 | No provider abstraction for LLM/embeddings/OCR | 02R |
+| TD-04 | No E2E (Playwright) or CI pipeline | 05R / 24R |
+| TD-05 | `docs/` lacks the blueprint document set | 02R |
+| TD-06 | Backend has no layered structure (services/repositories/worker) | 02R |
+
+## Pending user actions
+None for 01R. Next actions are listed per stage in the tracker reports (03R: Supabase secret key).

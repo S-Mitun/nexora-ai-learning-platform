@@ -97,3 +97,23 @@ temp/
 tmp/
 *.log
 
+
+# --- 01R hardening ---
+# Local data stores and uploaded study material
+.nexora-data/
+# ML datasets, model weights, generated artifacts (metrics JSON is committed)
+ml/data/
+ml/artifacts/*
+!ml/artifacts/*.json
+*.ubj
+*.onnx
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
