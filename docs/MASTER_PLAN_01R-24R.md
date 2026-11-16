@@ -313,6 +313,15 @@ NLP:
 
 Commit: `feat(nlp): 09R multimodal document understanding`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Materials are read with the OCR chain **Sarvam Vision → Tesseract (eng+tam+tel) → RapidOCR** already used for syllabi.
+- **Gemini** reads whole PDFs natively for the outline and figures; **Groq vision** (`qwen/qwen3.8-27b`) describes diagrams, marked as descriptions.
+- **Sarvam text-lid** detects the language per page.
+- **Groq prompt-guard** screens the extracted text and stores an injection score.
+- Sarvam `image` blocks (model descriptions of pictures) are kept apart from page text.
+- Tesseract and Sarvam keys are already configured, so 09R's manual prerequisites are done.
+
+
 #### 10R — Asynchronous ingestion infrastructure
 **[DB]** processing_jobs and job_stages, `claim_next_job()` RPC (SKIP LOCKED), notifications.
 - Separate worker process (`launch.json` entry).
@@ -340,6 +349,17 @@ Commit: `feat(nlp): 09R multimodal document understanding`
 
 Commit: `feat(ingestion): 10R durable staged ingestion and relevance guard`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- The worker uses the **Supabase secret key** (server-only).
+- The mapping job:
+  1. candidates from outline + keyphrases + **Gemini embeddings**;
+  2. verification by **Groq gpt-oss-120b**, strict JSON with quoted evidence and pages;
+  3. calibrated thresholds from the evaluation set.
+- Relevance guard: embedding similarity to the context profile, plus a Groq zero-shot check that cites evidence.
+- Busy-model fallback (Gemini 503) and per-provider retry and backoff.
+- The worker also fills the shared **open corpus** for syllabus topics (§2 of the knowledge-base plan).
+
+
 #### 11R — Chunking, embeddings and vector infrastructure
 **[DB]** `vector` extension; chunks (parent ~1200 tokens, child ~300); embedding_spaces; chunk_embeddings with HNSW index.
 - Batch embedding with cache; re-embed job when the model changes.
@@ -357,6 +377,12 @@ Commit: `feat(ingestion): 10R durable staged ingestion and relevance guard`
 - Chunks inherit their material's topic mappings (topic id + page range). Verified mappings are trusted; suggestions are tagged as unverified, so retrieval can tell them apart.
 
 Commit: `feat(vectors): 11R parent-child chunking and versioned embeddings`
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Embedding evaluation: **gemini-embedding-001 vs gemini-embedding-2 vs multilingual-e5-small** on en/ta/te recall. The winner becomes the active space.
+- The open-corpus chunks (Wikipedia en/ta/te, Wikibooks, OpenStax — licence stored per chunk) are embedded in the same space, in a shared read-only table.
+- Chunks keep topic ids and page ranges from mapping.
+
 
 #### 12R — Advanced RAG and evaluation
 **[DB]** `pgroonga` full-text index; `match_chunks` and `keyword_chunks` SECURITY INVOKER RPCs.
@@ -378,6 +404,13 @@ Commit: `feat(vectors): 11R parent-child chunking and versioned embeddings`
 - Powers searching inside documents from the Materials hub search box.
 
 Commit: `feat(rag): 12R hybrid multilingual retrieval with evaluation`
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Retrieval scope order: verified pages of the topic → suggested mappings → subject materials → **open corpus**.
+- Results are labelled `[M]` material / `[O]` open dataset.
+- Optional rerank: local bge, or Groq gpt-oss-20b as a judge on the evaluation set; kept only if it helps.
+- The evaluation adds open-corpus contamination tests and Tamil/Telugu queries (Sarvam translate for cross-lingual).
+
 
 ### Phase D — Conversational AI and study content
 
@@ -411,6 +444,31 @@ Commit: `feat(rag): 12R hybrid multilingual retrieval with evaluation`
 
 Commit: `feat(assistant): 13R grounded multi-document study assistant`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- **Answers:** Groq gpt-oss-120b (streaming), with Gemini flash as a long-context fallback.
+- **Indian languages:** sarvam-105b, or Sarvam translation with a glossary lock.
+- **Safety:** student messages are checked by **gpt-oss-safeguard-20b**; retrieved passages are screened by **prompt-guard**.
+- **Voice:** voice input via Sarvam Saaras / Groq Whisper (`/ai/transcribe`); answers read aloud by Sarvam Bulbul (`/ai/speak`).
+- **Research mode** = Groq built-in `browser_search`, always labelled *general knowledge, not from your materials*.
+- **Optional remote MCP** through Groq's Responses API (`GROQ_MCP_SERVER_URL`).
+
+#### 13R-K — Topic Knowledge Base & inference engine (added 2026-11-17)
+Full design: `docs/KNOWLEDGE_BASE_PLAN.md`. Built after 13R because it needs reading (09R), mapping (10R), vectors (11R), retrieval (12R) and the answer engine (13R).
+- **Topic dossier** for every syllabus topic, at every level:
+  - overview, key concepts, step-by-step explanation, worked example, formulas, diagram;
+  - common mistakes, applications, where it is in your materials (book · page), related outcomes/labs/prerequisites;
+  - check-yourself questions and further reading.
+- **Sources in this order:** your uploaded materials (cited pages) → open datasets (Wikipedia en/ta/te, Wikibooks, OpenStax, Wikidata, ConceptNet, arXiv; licence shown) → AI general knowledge (always labelled).
+- **Inference:** retrieval scope by topic → faithfulness check of every claim against its evidence (Groq reasoning) → safeguard moderation.
+- **Languages:** Sarvam translation into ta/te with a glossary lock; read-aloud.
+- **Caching:** per topic, syllabus version, material set, language and level. Regenerated when a material or mapping changes.
+- **UI:** the topic page gets *From your materials* and *Background from open sources* sections; the PDF/Markdown export includes the dossier.
+- **[DB]** `knowledge_sources`, `topic_evidence`, `topic_dossiers` (+ open-corpus tables from 11R).
+- **Acceptance:** every topic has a dossier or an honest gap note; ≥ 90% of claims pass the faithfulness check; 0 uncited material claims.
+
+Commit: `feat(knowledge): 13R-K topic knowledge base and inference engine`
+
+
 #### 14R — Notes studio
 - Templates by subject type (an engineering topic gets definition, principle, algorithm, complexity, pros/cons and applications).
 - Depth and format options: detailed, revision, summary, glossary, formula sheet, comparison table, worked examples.
@@ -428,6 +486,11 @@ Commit: `feat(assistant): 13R grounded multi-document study assistant`
 - Rule shown in the UI: *Materials = original resources; Notes = knowledge you created or saved.*
 
 Commit: `feat(notes): 14R source-linked notes studio`
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Notes generated from the **topic dossier** (13R-K) keep the `[M]/[O]/[AI]` citations.
+- Translation by Sarvam with a glossary lock; export to PDF/Markdown.
+
 
 #### 15R — Practice and assessment engine
 - 9 question types; structured-JSON generation pipeline.
@@ -453,6 +516,13 @@ Commit: `feat(notes): 14R source-linked notes studio`
 
 Commit: `feat(practice): 15R adaptive assessment engine`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Question generation: Groq gpt-oss-120b, strict JSON schema.
+- Written-answer grading: gpt-oss reasoning against a rubric with cited evidence.
+- Generated questions are screened by safeguard moderation.
+- SciQ seed questions are used non-commercially and labelled with their source.
+
+
 #### 16R — Revision and flashcards
 - FSRS scheduling (`fsrs` library).
 - Auto cards from notes and chunks (definition, formula, concept-question) plus user cards.
@@ -475,6 +545,11 @@ Commit: `feat(practice): 15R adaptive assessment engine`
 - Rule shown in the UI: *Practice checks what you can apply; Revision keeps what you learned from fading.*
 
 Commit: `feat(revision): 16R FSRS flashcards and spaced repetition`
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Cards are created from dossier key points and definitions.
+- Read-aloud review mode (Sarvam Bulbul) in en/ta/te.
+
 
 ### Phase E — Interactive, visual, multilingual
 
@@ -500,6 +575,11 @@ Commit: `feat(revision): 16R FSRS flashcards and spaced repetition`
 
 Commit: `feat(labs): 17R reusable virtual lab framework`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Labs stay deterministic.
+- Groq `code_interpreter` runs only on Groq's servers, for explanations — never student-visible arbitrary code, and never inside Nexora.
+
+
 #### 18R — Visual learning studio
 - Separate registry.
 - Algorithm step tracer; neural-network and autoencoder architecture views.
@@ -522,6 +602,11 @@ Commit: `feat(labs): 17R reusable virtual lab framework`
 
 Commit: `feat(visual): 18R computational visualization studio`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Diagrams are produced as sanitised Mermaid from dossier content.
+- Optional Gemini image models produce illustrations, always marked *AI-generated illustration*.
+
+
 #### 19R — Mind maps & knowledge graphs
 - Concept graph from keyphrases plus grounded LLM relation extraction (each node and edge carries chunk ids).
 - React Flow editor: expand, edit, rearrange, save, export to PNG/JSON/MD.
@@ -539,6 +624,11 @@ Commit: `feat(visual): 18R computational visualization studio`
 - Subject workspace → Mind Maps tab.
 
 Commit: `feat(maps): 19R knowledge maps and comparative learning`
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Concept graph: **Wikidata (CC0)** and **ConceptNet (CC BY-SA)** relations, plus Groq relation extraction with evidence ids.
+- Prerequisite edges feed the dossier's "before / after" and 22R pathways.
+
 
 #### 20R — Multilingual and accessible learning
 - Full UI in en/ta/te: generated with Sarvam Translate, then reviewed; terminology glossary lock.
@@ -560,6 +650,16 @@ Commit: `feat(maps): 19R knowledge maps and comparative learning`
 
 Commit: `feat(i18n): 20R English/Tamil/Telugu multilingual intelligence`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Full Sarvam suite:
+  - UI and content translation, transliteration (type Tamil/Telugu in English letters);
+  - Saaras speech input and Bulbul read-aloud;
+  - **document translation** jobs;
+  - **pronunciation dictionaries** for technical terms.
+- Optional Groq Orpheus English voice, once its terms are accepted in the Groq console.
+- Quality: FLORES-200 chrF.
+
+
 ### Phase F — Intelligence, security, release
 
 #### 21R — Learning analytics
@@ -580,6 +680,11 @@ Commit: `feat(i18n): 20R English/Tamil/Telugu multilingual intelligence`
 - Plain language: mastery is *Not yet / Getting there / Confident / Mastered* with "based on N answers". No percentage is shown without its evidence count.
 
 Commit: `feat(analytics): 21R event-driven learning analytics and mastery`
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- No generative AI in the numbers.
+- Gemini/Groq are used only to phrase *explanations* of the analytics, labelled as such.
+
 
 #### 22R — Learning Pathways hub, personalisation and recommendations
 - Candidate generators:
@@ -604,6 +709,10 @@ Commit: `feat(analytics): 21R event-driven learning analytics and mastery`
 - Cross-hub: Home's *Recommended next step* moves from rules to this engine; My Learning → Learning pathways card goes live.
 
 Commit: `feat(recommend): 22R explainable adaptive recommendations`
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- Each "Why this?" is written by Groq gpt-oss-20b from the real signals: mastery, graph, dossier gaps.
+
 
 #### 23R — Security, privacy, reliability, performance
 Live audit:
@@ -644,6 +753,12 @@ Reliability and performance:
 
 Commit: `security(platform): 23R hardening, privacy and performance`
 
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- `provider_usage` cost/quota tracking for **Groq, Sarvam, Gemini**, with per-user AI budgets and rate limits on `/ai/*`.
+- The secret key is used by the worker only; key rotation is documented.
+- `scripts/check_ai_services.py` is part of the release checklist.
+
+
 #### 24R — End-to-end integration and release engineering
 Tests:
 - Full journeys in Playwright against nexora-dev.
@@ -669,6 +784,11 @@ No production deployment.
 Commit: `build(release): 24R end-to-end validation and release engineering`
 
 ---
+
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+- CI runs the provider tests with mocks; the live self-test is a manual release gate.
+- The end-to-end journey includes: upload → OCR → mapping → topic dossier in en/ta → read-aloud.
+
 
 ## Part 5 — Keys and installs (when I'll stop and ask you)
 | When | What you do | Where it goes |

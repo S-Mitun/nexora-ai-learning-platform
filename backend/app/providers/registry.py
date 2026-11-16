@@ -7,6 +7,7 @@ from typing import Any
 
 from app.core.config import Settings, get_settings
 from app.providers.embeddings import GeminiEmbeddings, LocalEmbeddings
+from app.providers.gemini import GeminiText
 from app.providers.groq_services import GroqServices
 from app.providers.llm import FallbackLLM, GroqLLM, OllamaLLM
 from app.providers.sarvam import SarvamClient
@@ -67,6 +68,17 @@ def build_sarvam(settings: Settings) -> SarvamClient:
     )
 
 
+def build_gemini_text(settings: Settings) -> GeminiText:
+    return GeminiText(
+        _secret(settings.GEMINI_API_KEY), model=settings.GEMINI_TEXT_MODEL, base_url=settings.GEMINI_BASE_URL
+    )
+
+
+@lru_cache
+def get_gemini_text() -> GeminiText:
+    return build_gemini_text(get_settings())
+
+
 def build_groq_services(settings: Settings) -> GroqServices:
     return GroqServices(
         _secret(settings.GROQ_API_KEY),
@@ -104,6 +116,7 @@ def capabilities(settings: Settings) -> list[dict[str, Any]]:
     groq = settings.GROQ_API_KEY is not None
     sarvam = settings.SARVAM_API_KEY is not None
     tesseract = Tesseract(settings.TESSERACT_CMD, languages=settings.TESSERACT_LANGS).configured
+    gemini = settings.GEMINI_API_KEY is not None
 
     def cap(
         key: str, provider: str, model: str | None, configured: bool, used_for: str, note: str | None = None
@@ -190,6 +203,27 @@ def capabilities(settings: Settings) -> list[dict[str, Any]]:
         ),
         cap("chat_indic", "sarvam", settings.SARVAM_CHAT_MODEL, sarvam, "Indian-language answers (13R, 20R)"),
         cap("ocr_offline", "tesseract", settings.TESSERACT_LANGS, tesseract, "offline OCR fallback (eng+tam+tel)"),
+        cap(
+            "embeddings",
+            "gemini",
+            f"{settings.GEMINI_EMBEDDING_MODEL} ({settings.GEMINI_EMBEDDING_DIM}d)",
+            gemini,
+            "meaning-based search and topic matching (10R–12R)",
+        ),
+        cap(
+            "long_context",
+            "gemini",
+            settings.GEMINI_TEXT_MODEL,
+            gemini,
+            "topic knowledge pages from many passages; background jobs (13R-K)",
+        ),
+        cap(
+            "document_reading",
+            "gemini",
+            settings.GEMINI_TEXT_MODEL,
+            gemini,
+            "reading whole PDFs/images directly for outlines and figures (09R)",
+        ),
     ]
 
 

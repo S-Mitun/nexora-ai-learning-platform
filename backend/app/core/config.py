@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: SecretStr | None = None
     GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
+    GEMINI_TEXT_MODEL: str = "gemini-3.8-flash"  # long-context generation + native PDF reading
     GEMINI_EMBEDDING_DIM: int = 768
     LOCAL_EMBEDDING_MODEL: str = "intfloat/multilingual-e5-small"
     LOCAL_EMBEDDING_DIM: int = 384

@@ -25,3 +25,5 @@
 | SEC-21 | AI | Prompt-injection screening (Groq prompt-guard, threshold 0.9) before syllabus text is sent to an LLM; text that instructs the AI is not sent and the student is told why | active (tested) | AI services |
 | SEC-22 | AI | Sarvam OCR `image` blocks (model descriptions of pictures), headers, footers and page numbers are never treated as document text | active (tested) | AI services |
 | SEC-23 | AI | `/ai/*` endpoints require sign-in, cap input (8000 chars translate, 2500 speak, 10 MB audio); remote MCP accepts HTTPS only, with secrets in headers, never in URLs; Groq built-in code runs on Groq, never in Nexora | active (tested) | AI services |
+| SEC-24 | Secrets | `SUPABASE_SECRET_KEY` (bypasses RLS) is loaded only by the backend settings and reserved for the 10R worker; never exposed to the browser, `/ai/capabilities` or reports | policy (10R enforces) | AI services |
+| SEC-25 | Files | Storage uploads use a size-scaled timeout (≥ 60 s, ≤ 30 min) so slow links do not abort valid uploads; failures are logged with the network error type, never the payload | active (tested) | 08R fix |

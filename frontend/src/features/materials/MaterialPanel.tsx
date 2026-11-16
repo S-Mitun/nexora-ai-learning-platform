@@ -169,7 +169,7 @@ export function MaterialPanel({ materialId, onClose, page }: { materialId: strin
   return (
     <Dialog open={Boolean(materialId)} onOpenChange={(o) => { if (!o) onClose(); }} size="xl"
             title={m ? <span className="flex items-center gap-2"><KindIcon kind={m.kind} />{m.title}</span> : t('common.loading')}
-            description={m ? `${m.subject_name ?? t('materials.no_subject_yet')} · ${m.current_version ? formatSize(m.current_version.size_bytes) : ''}${m.current_version?.page_count ? ` · ${t('materials.pages_count', { count: m.current_version.page_count })}` : ''}` : undefined}>
+            description={m ? `${m.subject_name ?? t('materials.no_subject_yet')} · ${m.current_version ? formatSize(m.current_version.size_bytes) : ''}${m.current_version?.page_count ? ` · ${t(m.kind === 'pptx' || m.kind === 'ppt' ? 'materials.slides_count' : 'materials.pages_count', { count: m.current_version.page_count })}` : ''}` : undefined}>
       {detail.isLoading && <Spinner />}
       {d && m && (
         <div className="grid gap-6 lg:grid-cols-5">

@@ -5,7 +5,7 @@ import { api, apiBlob } from '../../lib/api';
 export type AiLanguage = 'en-IN' | 'ta-IN' | 'te-IN' | 'hi-IN';
 
 export interface AiCapability {
-  key: string; provider: 'groq' | 'sarvam' | 'tesseract'; model: string | null; configured: boolean; used_for: string; note: string | null;
+  key: string; provider: 'groq' | 'sarvam' | 'gemini' | 'tesseract'; model: string | null; configured: boolean; used_for: string; note: string | null;
 }
 
 export const useAiCapabilities = () =>

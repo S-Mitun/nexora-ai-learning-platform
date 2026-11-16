@@ -21,7 +21,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
 from app.providers.base import ChatMessage  # noqa: E402
-from app.providers.registry import build_groq_services, build_llm, build_sarvam, capabilities  # noqa: E402
+from app.providers.registry import (  # noqa: E402
+    build_embeddings,
+    build_gemini_text,
+    build_groq_services,
+    build_llm,
+    build_sarvam,
+    capabilities,
+)
 from app.providers.tesseract import Tesseract  # noqa: E402
 
 SENTENCE = "Breadth first search explores a graph level by level."
@@ -141,6 +148,15 @@ async def main(args: argparse.Namespace) -> int:
         assert "செயற்கை" in text
         return f"{out.status}, {len(out.pages)} page(s): {text[:120]}"
 
+    async def embeddings():
+        space = build_embeddings(settings)
+        vectors = await space.embed_documents([SENTENCE, TAMIL])
+        return f"{space.space_key}: {[len(v) for v in vectors]} dims (English + Tamil)"
+
+    async def gemini_text():
+        out = await build_gemini_text(settings).generate("Reply with exactly: READY", max_tokens=50)
+        return out.strip()[:20]
+
     async def ocr_offline():
         langs = tesseract.installed_languages()
         out = await asyncio.to_thread(tesseract.read, sample)
@@ -177,6 +193,8 @@ async def main(args: argparse.Namespace) -> int:
     await check("transliteration", transliteration)
     await check("chat_indic", chat_indic)
     await check("document_ai", document_ai, skip=need_sample)
+    await check("embeddings", embeddings, skip=None if settings.GEMINI_API_KEY else "GEMINI_API_KEY not set")
+    await check("long_context", gemini_text, skip=None if settings.GEMINI_API_KEY else "GEMINI_API_KEY not set")
     await check(
         "ocr_offline", ocr_offline, skip=need_sample or (None if tesseract.configured else "TESSERACT_CMD not set")
     )

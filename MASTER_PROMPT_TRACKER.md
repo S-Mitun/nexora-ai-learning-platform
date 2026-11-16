@@ -18,6 +18,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |
 | 12R | Advanced RAG & retrieval evaluation | 11R | ⬜ | | |
 | 13R | AI Study Assistant (multi-document, cited, streaming) | 12R | ⬜ | | |
+| 13R-K | Topic Knowledge Base & inference engine (dossier per topic: your materials + open datasets) | 12R, 13R | ⬜ | | [plan](docs/KNOWLEDGE_BASE_PLAN.md) |
 | 14R | Notes & knowledge generation studio | 12R | ⬜ | | |
 | 15R | Practice & assessment engine | 12R | ⬜ | | |
 | 16R | Revision, flashcards & spaced repetition (FSRS) | 14R, 15R | ⬜ | | |
@@ -36,3 +37,5 @@ The AI assistant cannot be "complete" before extraction, chunk storage, embeddin
 Hub responsibilities (15 hubs, no duplication): `docs/HUB_SPECIFICATIONS.md`. 06R was revised (`f1c84a4`) so Home, My Learning and Progress are distinct.
 
 Stage details with hub amendments: `docs/MASTER_PLAN_01R-24R.md`. Hub status: `docs/HUB_TRACKER.md`.
+
+AI services (verified live 2026-11-17): Groq, Sarvam, Gemini, Tesseract — see docs/reports/ai-services-integration.md. Every stage from 09R carries an "AI-services & knowledge-base amendment" in docs/MASTER_PLAN_01R-24R.md.

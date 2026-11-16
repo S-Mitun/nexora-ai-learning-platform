@@ -4,14 +4,14 @@ import { Cpu } from 'lucide-react';
 import { Badge, Card, CardBody, CardHeader, ErrorState, Skeleton } from '../../components/ui/primitives';
 import { useAiCapabilities } from './hooks';
 
-const PROVIDER_LABEL = { groq: 'Groq', sarvam: 'Sarvam AI', tesseract: 'Tesseract (offline)' } as const;
+const PROVIDER_LABEL = { groq: 'Groq', sarvam: 'Sarvam AI', gemini: 'Google Gemini', tesseract: 'Tesseract (offline)' } as const;
 
 export function AiServicesPage() {
   const { t } = useTranslation();
   const caps = useAiCapabilities();
   if (caps.isLoading) return <Skeleton className="h-64" />;
   if (caps.isError || !caps.data) return <ErrorState error={caps.error} onRetry={() => void caps.refetch()} />;
-  const groups = (['sarvam', 'groq', 'tesseract'] as const).map((p) => [p, caps.data.capabilities.filter((c) => c.provider === p)] as const);
+  const groups = (['sarvam', 'groq', 'gemini', 'tesseract'] as const).map((p) => [p, caps.data.capabilities.filter((c) => c.provider === p)] as const);
   return (
     <div className="space-y-6">
       <p className="text-sm text-nexora-text-secondary">{t('ai.settings_intro')}</p>

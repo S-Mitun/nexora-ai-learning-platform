@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from urllib.parse import quote
 
 import httpx
@@ -11,6 +12,19 @@ from app.core.errors import AppError
 from app.db.supabase import shared_http_client
 
 BUCKET = "materials"
+logger = logging.getLogger("nexora.storage")
+
+# Uploads go from this server to Supabase over the user's internet connection. A fixed short timeout failed real
+# files (2.5 MB took ~33 s on a ~0.6 Mbit/s uplink), so the write timeout grows with the file size, assuming a
+# slow-but-working 16 KB/s, between 60 s and 30 min.
+MIN_UPLOAD_SECONDS = 60.0
+MAX_UPLOAD_SECONDS = 1800.0
+WORST_CASE_BYTES_PER_SECOND = 16_000
+
+
+def upload_timeout(size: int) -> httpx.Timeout:
+    seconds = min(MAX_UPLOAD_SECONDS, max(MIN_UPLOAD_SECONDS, size / WORST_CASE_BYTES_PER_SECOND))
+    return httpx.Timeout(seconds, connect=10.0)
 
 
 class StorageClient:
@@ -26,11 +40,21 @@ class StorageClient:
     async def _call(self, method: str, url: str, **kwargs) -> httpx.Response:
         try:
             response = await self._client.request(method, url, **kwargs)
+        except httpx.TimeoutException as exc:
+            logger.warning("storage %s timed out: %s", method, type(exc).__name__)
+            raise AppError(
+                "STORAGE_TIMEOUT",
+                "Saving the file took too long — the internet connection to file storage is slow. Try again, "
+                "or upload a smaller file.",
+                status.HTTP_504_GATEWAY_TIMEOUT,
+            ) from exc
         except httpx.HTTPError as exc:
+            logger.warning("storage %s failed: %s: %s", method, type(exc).__name__, exc)
             raise AppError(
                 "STORAGE_UNAVAILABLE", "File storage is not reachable.", status.HTTP_503_SERVICE_UNAVAILABLE
             ) from exc
         if response.status_code >= 300:
+            logger.warning("storage %s answered HTTP %s: %s", method, response.status_code, response.text[:200])
             code = status.HTTP_403_FORBIDDEN if response.status_code in (401, 403) else status.HTTP_502_BAD_GATEWAY
             raise AppError(
                 "STORAGE_ERROR", "The file storage request failed.", code, details={"status": response.status_code}
@@ -48,6 +72,7 @@ class StorageClient:
                 "x-upsert": "false",
                 "cache-control": "private, max-age=0",
             },
+            timeout=upload_timeout(len(data)),
         )
 
     async def signed_url(self, path: str, expires_in: int = 300) -> str:

@@ -79,3 +79,26 @@ The upload failure was fixed earlier (commit `052a47f`: an ambiguous database jo
 - **English voice from Groq:** in the Groq console, open the Playground for `canopylabs/orpheus-v1-english` and accept the terms. It is not needed, because Sarvam already reads English, Tamil and Telugu aloud.
 - **Remote MCP:** if you have an MCP server you want the AI to use, add `GROQ_MCP_SERVER_URL=https://…` to `backend/.env`.
 - **Still to add later:** Gemini key (11R embeddings) and Supabase secret key (10R background jobs).
+
+## Update 2026-11-17 (later) — upload fix, Gemini, Topic Knowledge Base plan
+**"File storage is not reachable" when uploading *Introduction_to_AI.pptx*.**
+- **Cause:** every storage request had a fixed **15 s** limit. Sending 2.5 MB to Supabase took **~33 s** on the current connection, so httpx raised a write timeout, which was reported as "not reachable".
+- **Fix:**
+  - the upload time limit now grows with the file size: about 16 KB/s assumed, minimum 60 s, maximum 30 min;
+  - a timeout now says plainly that the connection is slow;
+  - the real network error is logged;
+  - the upload box shows *Saving to secure storage…* after the transfer to the server finishes;
+  - slide decks now show "N slides".
+- **Verified live:** the same file uploaded into *Artificial Intelligence and Applications* in 28 s and appears in the library.
+
+**Gemini (key added).**
+- Embeddings through Nexora's provider: `gemini-embedding-001`, 768d, English + Tamil ✅.
+- New `GeminiText` client:
+  - long-context generation ✅ and **native PDF reading** ✅ (it returned all 5 AIA units with hours from the flattened page as JSON);
+  - falls back `gemini-3.8-flash → 3.5-flash → 2.5-flash` when a model answers 503 "high demand".
+- Gemini answers are slow at busy times (30–80 s), so it is used for **background jobs**, not interactive requests.
+
+**Supabase keys.** Publishable key (browser + backend) and **secret key** (server-only, for the 10R worker) are set; the secret key is never sent to the browser.
+
+**Topic Knowledge Base.** Your requirement — strong content for every topic, from your materials plus open datasets — is designed in `docs/KNOWLEDGE_BASE_PLAN.md` and added as stage **13R-K**, after the RAG and assistant stages it needs. Every stage from 09R now carries an *AI-services & knowledge-base amendment* in `docs/MASTER_PLAN_01R-24R.md`, naming which provider does what.
+

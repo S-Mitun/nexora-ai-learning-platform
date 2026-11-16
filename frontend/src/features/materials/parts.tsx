@@ -102,7 +102,9 @@ export function UploadPanel({ subjects, defaultSubject, onUploaded }: {
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="truncate">{it.name}</span>
                 <span className={cn('text-xs', it.state === 'error' ? 'text-nexora-danger' : 'text-nexora-text-secondary')}>
-                  {it.state === 'uploading' ? `${Math.round(it.progress * 100)}%` : it.state === 'done' ? t('materials.uploaded_ok') : t('materials.upload_failed')}
+                  {it.state === 'uploading'
+                    ? (it.progress >= 1 ? t('materials.saving_storage') : `${Math.round(it.progress * 100)}%`)
+                    : it.state === 'done' ? t('materials.uploaded_ok') : t('materials.upload_failed')}
                 </span>
               </div>
               {it.state === 'uploading' && <div className="mt-1"><ProgressBar value={it.progress * 100} label={it.name} /></div>}

@@ -254,3 +254,24 @@ def test_trash_restore_and_permanent_delete(env) -> None:
 def test_materials_require_auth() -> None:
     assert client.get("/api/v1/materials").status_code == 401
     assert client.post("/api/v1/materials", files={"file": ("a.pdf", b"%PDF-1.4", "application/pdf")}).status_code == 401
+
+
+def test_storage_upload_timeout_grows_with_file_size_and_slow_links_get_a_clear_message() -> None:
+    import asyncio
+
+    import httpx
+
+    from app.core.errors import AppError
+    from app.db.storage import StorageClient, upload_timeout
+
+    assert upload_timeout(100_000).write == 60.0  # small files: at least a minute
+    assert upload_timeout(2_527_457).write == 2_527_457 / 16_000  # the 2.5 MB slide deck: ~158 s, not 15 s
+    assert upload_timeout(50 * 1024 * 1024).write == 1800.0  # capped at 30 minutes
+
+    def slow(request: httpx.Request) -> httpx.Response:
+        raise httpx.WriteTimeout("timed out", request=request)
+
+    storage = StorageClient("https://x.supabase.co", "pk", "jwt", client=httpx.AsyncClient(transport=httpx.MockTransport(slow)))
+    with pytest.raises(AppError) as err:
+        asyncio.run(storage.upload("u/c/m/v1/a.pptx", b"x" * 10, "application/octet-stream"))
+    assert err.value.code == "STORAGE_TIMEOUT" and "slow" in err.value.message

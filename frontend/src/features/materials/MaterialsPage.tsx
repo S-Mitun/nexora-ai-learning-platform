@@ -29,7 +29,7 @@ function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: (id
               <span className="block text-xs text-nexora-text-secondary">
                 {m.subject_name ?? t('materials.no_subject_yet')}
                 {m.current_version && ` · ${formatSize(m.current_version.size_bytes)}`}
-                {m.current_version?.page_count ? ` · ${t('materials.pages_count', { count: m.current_version.page_count })}` : ''}
+                {m.current_version?.page_count ? ` · ${t(m.kind === 'pptx' || m.kind === 'ppt' ? 'materials.slides_count' : 'materials.pages_count', { count: m.current_version.page_count })}` : ''}
                 {m.current_version && m.current_version.version_no > 1 ? ` · v${m.current_version.version_no}` : ''}
                 {` · ${new Date(m.created_at).toLocaleDateString(i18n.language)}`}
               </span>
