@@ -41,6 +41,10 @@ const home = {
       { id: 's2', name: 'Operating Systems', events: 0, last_activity_at: null }],
   },
   recent_activity: [event(1)],
+  curriculum: [
+    { subject_id: 's1', name: 'Data Structures', has_syllabus: true, regulation: 'R2021', units: 5, topics: 40, completed: 3, in_progress: 0 },
+    { subject_id: 's2', name: 'Operating Systems', has_syllabus: false, regulation: null, units: 0, topics: 0, completed: 0, in_progress: 0 },
+  ],
   other_contexts: [],
 };
 
@@ -83,7 +87,7 @@ describe('Home — daily dashboard', () => {
     expect(screen.getByText('1 activities recorded today')).toBeInTheDocument();
     expect(screen.getByText('Upload material')).toBeInTheDocument();
     expect(screen.getAllByText('Available in 08R').length).toBeGreaterThan(0);
-    expect(screen.getByText('Import the syllabus for your subjects')).toBeInTheDocument();
+    expect(screen.getByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
     expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');
     expect(screen.getByText(/Created the academic context "B.E. \/ B.Tech · IT · Semester 3" with 5 subjects/)).toBeInTheDocument();
   });

@@ -86,6 +86,7 @@ export interface AcademicContext {
   stream: string | null;
   term: number | null;
   institution: string | null;
+  regulation?: string | null;
   is_active: boolean;
   archived_at: string | null;
   subject_count: number;
@@ -124,10 +125,117 @@ export interface WorkspaceHome {
   context: AcademicContext;
   summary: WorkspaceSummary;
   recent_activity: WorkspaceEvent[];
+  curriculum: { subject_id: string; name: string; has_syllabus: boolean; regulation: string | null; units: number;
+    topics: number; completed: number; in_progress: number }[];
   other_contexts: { id: string; title: string; archived: boolean }[];
 }
 
 export interface ActivityPage {
   items: WorkspaceEvent[];
   next_before: number | null;
+}
+
+// ---------------------------------------------------------------- 07R curriculum
+export type TopicStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface Subject {
+  id: string;
+  context_id: string;
+  name: string;
+  code: string | null;
+  description: string | null;
+  credits: number | null;
+  color: string | null;
+  position: number;
+  archived_at: string | null;
+  created_at: string;
+}
+
+export interface SubjectCoverage {
+  subject_id: string;
+  name: string;
+  code: string | null;
+  version_id: string | null;
+  version_no: number | null;
+  regulation: string | null;
+  course_code: string | null;
+  units: number;
+  topics: number;
+  completed: number;
+  in_progress: number;
+  outcomes: number;
+}
+
+export interface SyllabusVersion {
+  id: string;
+  subject_id: string;
+  version_no: number;
+  regulation: string | null;
+  course_code: string | null;
+  course_title: string | null;
+  source: 'manual' | 'import' | 'import_ai';
+  source_filename: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface SyllabusTopicNode {
+  id: string;
+  title: string;
+  position: number;
+  status: TopicStatus;
+  subtopics: { id: string; title: string; position: number }[];
+}
+
+export interface SyllabusUnitNode {
+  id: string;
+  number: number;
+  title: string;
+  hours: number | null;
+  position: number;
+  topics: SyllabusTopicNode[];
+  completed: number;
+}
+
+export interface SubjectDetail {
+  subject: Subject;
+  versions: SyllabusVersion[];
+  syllabus: null | {
+    version: SyllabusVersion;
+    units: SyllabusUnitNode[];
+    outcomes: { id: string; code: string; description: string; position: number }[];
+    topic_count: number;
+    completed_count: number;
+  };
+}
+
+export interface ParsedTopic { title: string; subtopics: string[] }
+export interface ParsedUnit { number: number | null; title: string; hours: number | null; topics: ParsedTopic[] }
+export interface ParsedCourse {
+  course_code: string | null;
+  course_title: string | null;
+  regulation: string | null;
+  units: ParsedUnit[];
+  outcomes: { code: string; description: string }[];
+  warnings: string[];
+  topic_count: number;
+}
+
+export interface ParseResponse {
+  method: 'rules' | 'ai';
+  regulation: string | null;
+  context_regulation: string | null;
+  source_filename: string | null;
+  source_text: string;
+  warnings: string[];
+  courses: ParsedCourse[];
+  suggestions: { course_index: number; subject_id: string | null; score: number;
+    status: 'matched' | 'needs_confirmation' | 'unmatched'; reasons: string[]; warnings: string[] }[];
+}
+
+export interface CurriculumOverview {
+  context: AcademicContext;
+  regulation: string | null;
+  subjects: SubjectCoverage[];
+  totals: { subjects: number; with_syllabus: number; units: number; topics: number; completed: number; outcomes: number };
 }

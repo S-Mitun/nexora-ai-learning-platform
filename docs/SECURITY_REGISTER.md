@@ -15,3 +15,6 @@
 | SEC-11 | Data | academic_contexts/subjects/preferences owner RLS; subjects WITH CHECK requires an owned context; cross-user read verified = 0 | active (tested live) | 04R |
 | SEC-12 | Auth | Supabase advisor: leaked-password protection disabled (dashboard setting) | open — owner action | 23R |
 | SEC-13 | Data | learning_events append-only (no UPDATE/DELETE grants), insert requires owned context/subject; Realtime limited by RLS + user filter | active (tested) | 06R |
+| SEC-14 | Data | syllabus versions immutable to users (insert-only, `is_active` the only updatable column); ownership chain checks on units/topics/outcomes/progress; cross-user read verified = 0 | active (tested) | 07R |
+| SEC-15 | Files | syllabus uploads identified by magic bytes, 10 MB cap, PDF page cap, text-only processing (no storage yet) | active (tested) | 07R |
+| SEC-16 | AI | AI syllabus structuring only when no structure is found; prompt declares the text as data; output schema-checked; marked for review | active (tested) | 07R |

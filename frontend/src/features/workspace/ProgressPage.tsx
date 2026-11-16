@@ -10,7 +10,7 @@ import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Fiel
 import { ActivityHeatmap, ActivityList } from './activity';
 import { useActivity, useHome, useLiveWorkspace } from './hooks';
 
-const GROUPS = ['context', 'subject', 'material', 'chat', 'note', 'practice', 'revision', 'lab', 'visual', 'map'] as const;
+const GROUPS = ['context', 'subject', 'syllabus', 'topic', 'material', 'chat', 'note', 'practice', 'revision', 'lab', 'visual', 'map'] as const;
 
 export function ProgressPage() {
   const { t } = useTranslation();

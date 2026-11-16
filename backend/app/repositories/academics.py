@@ -8,7 +8,7 @@ from typing import Any
 from app.db.supabase import SupabaseRest
 
 CONTEXT_SELECT = (
-    "id,level_code,curriculum_id,custom_curriculum,programme_id,department_id,stream,term,institution,title,"
+    "id,level_code,curriculum_id,custom_curriculum,programme_id,department_id,stream,term,institution,regulation,title,"
     "is_active,archived_at,created_at,updated_at,"
     "education_levels(name),curricula(code,name),programmes(code,name,term_kind),departments(code,name),"
     "subjects(count)"

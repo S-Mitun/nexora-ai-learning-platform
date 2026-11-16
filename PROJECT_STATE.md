@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-16 · Stage 06R_
+_Last updated: 2026-11-16 · Stage 07R_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -18,7 +18,8 @@ _Last updated: 2026-11-16 · Stage 06R_
 | Design system & app shell | ✅ 05R | component kit, Radix overlays, toasts, sidebar/topbar/palette, i18n en/ta/te shell |
 | Auth & profiles | ✅ 03R | JWKS ES256, Google/e-mail, add-password, /users/me — live Google E2E verified |
 | Academic contexts | ✅ 04R | catalog, multi-context, onboarding wizard, preferences |
-| Home & My Learning | ✅ 06R | learning_events, summary RPC, timeline, heatmap, Realtime |
+| Home / My Learning / Progress (activity) | ✅ 06R (revised per hub spec) | distinct hubs; learning_events, summary RPC, Realtime |
+| Subjects & Curriculum hubs | ✅ 07R | versioned syllabus hierarchy, import parser + matching + review, topic progress |
 | Materials, ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 08R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |

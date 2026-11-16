@@ -15,8 +15,9 @@ Context-scoped endpoints operate on the caller's **active academic context** unl
 | 04R | `POST /academics/onboarding` | create first context + subjects + preferences atomically |
 | 04R | `GET/PUT /users/me/preferences` | learning preferences (≥1 enabled) |
 | 06R | `GET /workspace/home` · `GET /workspace/activity` | real aggregates and timeline |
-| 07R | `GET/POST/PATCH/DELETE /subjects` · `/subjects/{id}/topics` | curriculum tree |
-| 07R | `POST /subjects/{id}/syllabus/parse` → preview · `POST …/syllabus/apply` | syllabus import |
+| 07R | `GET/POST /subjects` · `GET/PATCH /subjects/{id}` (`?version_id=`) · `POST /subjects/{id}/archive|restore` | subjects hub & workspace |
+| 07R | `POST /subjects/{id}/syllabus` · `POST /syllabus/versions/{id}/activate` · `PUT /syllabus/topics/{id}/progress` | versioned syllabus, progress |
+| 07R | `POST /curriculum/parse` (file or text → courses + subject suggestions, nothing saved) · `GET /curriculum/overview` | syllabus import & curriculum hub |
 | 08R | `POST /materials/uploads` (signed URL) · `POST /materials/{id}/finalize` | upload flow |
 | 08R | `GET /materials` · `GET/PATCH/DELETE /materials/{id}` · `POST …/restore` · `GET …/versions` · `GET …/preview-url` | library |
 | 08R | `GET/POST/PATCH/DELETE /folders` | folders |

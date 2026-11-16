@@ -12,12 +12,13 @@ from pydantic import BaseModel
 from app.api.deps import CurrentUser, UserDB
 from app.core.errors import AppError
 from app.repositories import academics as academics_repo
+from app.repositories import curriculum as curriculum_repo
 from app.repositories import events as events_repo
 from app.services.academics import shape_context
 
 router = APIRouter(prefix="/workspace")
 
-EVENT_GROUPS = ("context", "subject", "material", "chat", "note", "practice", "revision", "lab", "visual", "map")
+EVENT_GROUPS = ("context", "subject", "syllabus", "topic", "material", "chat", "note", "practice", "revision", "lab", "visual", "map")
 
 
 class Event(BaseModel):
@@ -55,10 +56,17 @@ async def home(_: CurrentUser, db: UserDB) -> dict[str, Any]:
     summary = await events_repo.summary(db, context_id, days=84)
     recent = await events_repo.timeline(db, context_id=context_id, limit=8)
     contexts = await academics_repo.list_contexts(db)
+    coverage = await curriculum_repo.overview(db, context_id)
     return {
         "context": shape_context(ctx),
         "summary": summary,
         "recent_activity": [shape_event(r) for r in recent],
+        "curriculum": [
+            {"subject_id": c["subject_id"], "name": c["name"], "has_syllabus": c.get("version_id") is not None,
+             "regulation": c.get("regulation"), "units": c.get("units", 0), "topics": c.get("topics", 0),
+             "completed": c.get("completed", 0), "in_progress": c.get("in_progress", 0)}
+            for c in coverage
+        ],
         "other_contexts": [
             {"id": c["id"], "title": c["title"], "archived": c.get("archived_at") is not None}
             for c in contexts if not c["is_active"]

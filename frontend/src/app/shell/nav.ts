@@ -28,9 +28,9 @@ export const NAV: NavGroup[] = [
   {
     key: 'group_academic',
     items: [
-      { key: 'subjects', path: '/subjects', icon: Layers, stage: '07R', ready: false,
+      { key: 'subjects', path: '/subjects', icon: Layers, stage: '07R', ready: true,
         description: 'A dedicated workspace for every subject: syllabus, materials, notes, practice and progress.' },
-      { key: 'curriculum', path: '/curriculum', icon: ListTree, stage: '07R', ready: false,
+      { key: 'curriculum', path: '/curriculum', icon: ListTree, stage: '07R', ready: true,
         description: 'Your exact syllabus: regulation, units, topics, course outcomes, versions and topic mapping.' },
       { key: 'materials', path: '/materials', icon: FolderOpen, stage: '08R', ready: false,
         description: 'Your personal library: by subject, unit and topic, with processing status and mapping review.' },

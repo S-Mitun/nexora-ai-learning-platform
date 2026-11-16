@@ -32,6 +32,10 @@ def env():
                 "daily": [{"day": "2026-11-16", "events": 2}], "by_type": [], "subjects": []}
 
     fake.rpcs["workspace_summary"] = summary_rpc
+    fake.rpcs["curriculum_overview"] = lambda args: [
+        {"subject_id": "s1", "name": "Data Structures", "version_id": "v1", "regulation": "R2021", "units": 5, "topics": 40,
+         "completed": 3, "in_progress": 1},
+        {"subject_id": "s2", "name": "Java", "version_id": None, "units": 0, "topics": 0, "completed": 0, "in_progress": 0}]
     fake.tables["learning_events"] = {
         str(i): {"id": i, "context_id": active, "subject_id": None, "event_type": "context.created",
                  "entity_type": "academic_context", "entity_id": active, "payload": {"title": "x"},
@@ -53,6 +57,7 @@ def test_home_returns_real_aggregates_for_active_context(env) -> None:
     assert body["summary"]["events_total"] == 3
     assert [c["title"] for c in body["other_contexts"]] == ["GATE prep"]
     assert len(body["recent_activity"]) == 5
+    assert [(c["name"], c["has_syllabus"]) for c in body["curriculum"]] == [("Data Structures", True), ("Java", False)]
 
 
 def test_home_without_context_is_a_clear_conflict(env) -> None:

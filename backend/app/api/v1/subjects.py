@@ -1,0 +1,235 @@
+"""Subjects hub: subject workspaces, versioned syllabus per subject, topic progress."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, status
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.api.deps import CurrentUser, UserDB
+from app.core.errors import AppError
+from app.repositories import academics as academics_repo
+from app.repositories import curriculum as repo
+from app.repositories import events as events_repo
+from app.services import curriculum as service
+
+router = APIRouter()
+
+
+# ----------------------------------------------------------------- schemas
+class SubjectCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=160)
+    code: str | None = Field(default=None, max_length=40)
+    description: str | None = Field(default=None, max_length=2000)
+    credits: float | None = Field(default=None, ge=0, le=40)
+
+
+class SubjectUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    code: str | None = Field(default=None, max_length=40)
+    description: str | None = Field(default=None, max_length=2000)
+    credits: float | None = Field(default=None, ge=0, le=40)
+    color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
+class TopicIn(BaseModel):
+    title: str = Field(min_length=1, max_length=400)
+    subtopics: list[str] = Field(default_factory=list, max_length=40)
+
+    @field_validator("subtopics")
+    @classmethod
+    def _clean(cls, v: list[str]) -> list[str]:
+        return [s.strip()[:400] for s in v if s.strip()]
+
+
+class UnitIn(BaseModel):
+    number: int | None = Field(default=None, ge=1, le=50)
+    title: str = Field(min_length=1, max_length=300)
+    hours: int | None = Field(default=None, ge=0, le=200)
+    topics: list[TopicIn] = Field(default_factory=list, max_length=80)
+
+
+class OutcomeIn(BaseModel):
+    code: str | None = Field(default=None, max_length=20)
+    description: str = Field(min_length=1, max_length=1000)
+
+
+class SyllabusIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    regulation: str | None = Field(default=None, max_length=60)
+    course_code: str | None = Field(default=None, max_length=40)
+    course_title: str | None = Field(default=None, max_length=200)
+    source: Literal["manual", "import", "import_ai"] = "manual"
+    source_filename: str | None = Field(default=None, max_length=255)
+    source_text: str | None = Field(default=None, max_length=200_000)
+    activate: bool = True
+    units: list[UnitIn] = Field(min_length=1, max_length=50)
+    outcomes: list[OutcomeIn] = Field(default_factory=list, max_length=30)
+
+
+class ProgressIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["not_started", "in_progress", "completed"]
+
+
+# ----------------------------------------------------------------- helpers
+async def _active_context(db: UserDB) -> dict[str, Any]:
+    ctx = await academics_repo.get_active_context(db)
+    if ctx is None:
+        raise AppError("NO_ACTIVE_CONTEXT", "Create an academic context first.", status.HTTP_409_CONFLICT)
+    return ctx
+
+
+async def _subject_or_404(db: UserDB, subject_id: UUID) -> dict[str, Any]:
+    subject = await repo.get_subject(db, subject_id)
+    if subject is None:
+        raise AppError("NOT_FOUND", "Subject not found.", status.HTTP_404_NOT_FOUND)
+    return subject
+
+
+async def subject_detail(db: UserDB, subject: dict[str, Any], version_id: UUID | None = None) -> dict[str, Any]:
+    versions = await repo.versions(db, UUID(subject["id"]))
+    chosen = (
+        next((v for v in versions if version_id and v["id"] == str(version_id)), None)
+        if version_id
+        else next((v for v in versions if v["is_active"]), None)
+    )
+    if version_id and chosen is None:
+        raise AppError("NOT_FOUND", "Syllabus version not found.", status.HTTP_404_NOT_FOUND)
+    syllabus = None
+    if chosen:
+        units, topics, outcomes = await repo.version_parts(db, UUID(chosen["id"]))
+        syllabus = {"version": chosen, **service.build_tree(units, topics, outcomes)}
+    return {"subject": subject, "syllabus": syllabus, "versions": versions}
+
+
+# ----------------------------------------------------------------- subjects
+@router.get("/subjects", summary="Subjects of the active context with syllabus coverage")
+async def list_subjects(_: CurrentUser, db: UserDB, include_archived: bool = False) -> dict[str, Any]:
+    ctx = await _active_context(db)
+    subjects = await repo.list_subjects(db, UUID(ctx["id"]), include_archived=include_archived)
+    overview = {o["subject_id"]: o for o in await repo.overview(db, UUID(ctx["id"]))}
+    return {
+        "context_id": ctx["id"],
+        "regulation": ctx.get("regulation"),
+        "subjects": [{**s, "syllabus": overview.get(s["id"])} for s in subjects],
+    }
+
+
+@router.post("/subjects", status_code=status.HTTP_201_CREATED, summary="Add a subject to the active context")
+async def create_subject(body: SubjectCreate, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    ctx = await _active_context(db)
+    subject = await repo.create_subject(db, UUID(ctx["id"]), body.model_dump(exclude_none=True))
+    await events_repo.log_event(
+        db,
+        context_id=ctx["id"],
+        subject_id=subject["id"],
+        event_type="subject.created",
+        entity_type="subject",
+        entity_id=subject["id"],
+        payload={"subject": subject["name"]},
+    )
+    await service.refresh_context_profile(db, UUID(ctx["id"]))
+    return subject
+
+
+@router.get("/subjects/{subject_id}", summary="Subject workspace: details, active syllabus tree, versions")
+async def get_subject(subject_id: UUID, _: CurrentUser, db: UserDB, version_id: UUID | None = None) -> dict[str, Any]:
+    return await subject_detail(db, await _subject_or_404(db, subject_id), version_id)
+
+
+@router.patch("/subjects/{subject_id}")
+async def update_subject(subject_id: UUID, body: SubjectUpdate, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    subject = await _subject_or_404(db, subject_id)
+    values = body.model_dump(exclude_unset=True)
+    if values:
+        subject = await repo.update_subject(db, subject_id, values) or subject
+        if "name" in values:
+            await service.refresh_context_profile(db, UUID(subject["context_id"]))
+    return subject
+
+
+@router.post("/subjects/{subject_id}/archive")
+async def archive_subject(subject_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    subject = await _subject_or_404(db, subject_id)
+    updated = await repo.archive_subject(db, subject_id, True) or subject
+    await events_repo.log_event(
+        db,
+        context_id=subject["context_id"],
+        subject_id=subject_id,
+        event_type="subject.archived",
+        entity_type="subject",
+        entity_id=subject_id,
+        payload={"subject": subject["name"]},
+    )
+    await service.refresh_context_profile(db, UUID(subject["context_id"]))
+    return updated
+
+
+@router.post("/subjects/{subject_id}/restore")
+async def restore_subject(subject_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    subject = await _subject_or_404(db, subject_id)
+    updated = await repo.archive_subject(db, subject_id, False) or subject
+    await service.refresh_context_profile(db, UUID(subject["context_id"]))
+    return updated
+
+
+# ----------------------------------------------------------------- syllabus
+@router.post(
+    "/subjects/{subject_id}/syllabus",
+    status_code=status.HTTP_201_CREATED,
+    summary="Save a new syllabus version (verified structure from import or manual editing)",
+)
+async def save_syllabus(subject_id: UUID, body: SyllabusIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    subject = await _subject_or_404(db, subject_id)
+    if subject.get("archived_at"):
+        raise AppError(
+            "SUBJECT_ARCHIVED", "Restore the subject before changing its syllabus.", status.HTTP_409_CONFLICT
+        )
+    if not any(u.topics for u in body.units):
+        raise AppError("EMPTY_SYLLABUS", "Add at least one topic before saving.", status.HTTP_422_UNPROCESSABLE_CONTENT)
+    await repo.save_version(db, subject_id, body.model_dump())
+    await service.refresh_context_profile(db, UUID(subject["context_id"]))
+    return await subject_detail(db, await _subject_or_404(db, subject_id))
+
+
+@router.post("/syllabus/versions/{version_id}/activate", summary="Make an earlier syllabus version current")
+async def activate_version(version_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    version = await repo.get_version(db, version_id)
+    if version is None:
+        raise AppError("NOT_FOUND", "Syllabus version not found.", status.HTTP_404_NOT_FOUND)
+    await repo.activate_version(db, version_id)
+    subject = await _subject_or_404(db, UUID(version["subject_id"]))
+    await service.refresh_context_profile(db, UUID(subject["context_id"]))
+    return await subject_detail(db, subject)
+
+
+@router.put(
+    "/syllabus/topics/{topic_id}/progress", summary="Mark a syllabus topic not started / in progress / completed"
+)
+async def set_progress(topic_id: UUID, body: ProgressIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    topic = await repo.get_topic(db, topic_id)
+    if topic is None:
+        raise AppError("NOT_FOUND", "Topic not found.", status.HTTP_404_NOT_FOUND)
+    version = topic.get("syllabus_versions") or {}
+    if not version.get("is_active"):
+        raise AppError(
+            "VERSION_INACTIVE", "Progress is tracked on the current syllabus version only.", status.HTTP_409_CONFLICT
+        )
+    row = await repo.set_topic_progress(db, topic_id, body.status)
+    subject = await _subject_or_404(db, UUID(version["subject_id"]))
+    if body.status != "not_started":
+        await events_repo.log_event(
+            db,
+            context_id=subject["context_id"],
+            subject_id=subject["id"],
+            event_type="topic.completed" if body.status == "completed" else "topic.started",
+            entity_type="syllabus_topic",
+            entity_id=topic_id,
+            payload={"topic": topic["title"], "subject": subject["name"]},
+        )
+    return row

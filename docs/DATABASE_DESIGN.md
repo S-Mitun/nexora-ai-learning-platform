@@ -49,7 +49,9 @@ Trigger `handle_new_user()` (SECURITY DEFINER) inserts the profile on `auth.user
 ### 06R Events
 | `learning_events` | bigint identity id · user_id · context_id · subject_id? · topic_id? · `event_type` · entity_type · entity_id · payload jsonb · occurred_at |
 
-### 07R Curriculum
+### 07R Curriculum (implemented — see migration 6)
+`syllabus_versions` (subject, version_no, regulation, course_code, source, source_text, is_active — immutable) → `syllabus_units` (number, title, hours) → `syllabus_topics` (unit, parent_id for subtopics) · `course_outcomes` · `topic_progress` (user, topic, status) · `context_profiles` (terms; embedding in 11R). 08R adds `material_topic_mappings` (many-to-many: material, topic, page/slide range, method, confidence, verification status, version).
+
 | Table | Key columns |
 |---|---|
 | `subjects` | created in 04R (onboarding needs them): user_id · context_id · name · code · color · position · catalog_subject_id? · archived_at |

@@ -11,7 +11,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 04R | Academic identity, multi-tenancy & onboarding | 03R | ✅ | `a59327b` | [04R](docs/reports/04R-academic-identity.md) |
 | 05R | Design system & application shell | 02R | ✅ | `0c01a18` | [05R](docs/reports/05R-design-system-shell.md) |
 | 06R | Personalised Home & My Learning | 04R, 05R | ✅ | `e190e15` | [06R](docs/reports/06R-home-my-learning.md) |
-| 07R | Subjects, curriculum & knowledge organisation | 04R | ⬜ | | |
+| 07R | Subjects, curriculum & syllabus intelligence | 04R | ✅ | see report | [07R](docs/reports/07R-curriculum-syllabus.md) |
 | 08R | Material library & secure storage | 07R | ⬜ | | |
 | 09R | Multimodal document understanding & NLP | 08R | ⬜ | | |
 | 10R | Asynchronous ingestion infrastructure + relevance guard | 09R | ⬜ | | |
@@ -32,3 +32,5 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 
 Critical dependency chain: 03R → 04R → 07R → 08R → 09R → 10R → 11R → 12R → 13R.
 The AI assistant cannot be "complete" before extraction, chunk storage, embeddings and retrieval work.
+
+Hub responsibilities (15 hubs, no duplication): `docs/HUB_SPECIFICATIONS.md`. 06R was revised (`f1c84a4`) so Home, My Learning and Progress are distinct.

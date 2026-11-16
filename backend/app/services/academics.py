@@ -95,6 +95,7 @@ def shape_context(row: dict[str, Any]) -> dict[str, Any]:
         "stream": row.get("stream"),
         "term": row.get("term"),
         "institution": row.get("institution"),
+        "regulation": row.get("regulation"),
         "is_active": row["is_active"],
         "archived_at": row.get("archived_at"),
         "subject_count": subjects[0].get("count", 0) if subjects else 0,

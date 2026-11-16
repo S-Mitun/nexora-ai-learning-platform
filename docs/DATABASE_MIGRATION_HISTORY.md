@@ -13,3 +13,4 @@ are run and findings fixed.
 | — | `drop column user_profiles.active_context_id` — declined by MCP destructive-change confirmation; pending owner (TD-07) | 04R | ❌ not applied | — |
 | 4 | `20261116134242_06r_learning_events` — append-only learning_events (RLS read/append own), daily_activity view (security_invoker), context RPCs log events, backfill, Realtime publication | 06R | ✅ 2026-11-16 | no new findings |
 | 5 | `20261116134311_06r_workspace_summary` — SECURITY INVOKER aggregate RPC for Home / My Learning | 06R | ✅ 2026-11-16 | no new findings |
+| 6 | `20261116142323_07r_curriculum` — regulation, syllabus_versions/units/topics, course_outcomes, topic_progress, context_profiles; RPCs save/activate version + curriculum_overview (SECURITY INVOKER) | 07R | ✅ 2026-11-16 | no new findings |

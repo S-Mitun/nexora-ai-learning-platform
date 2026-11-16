@@ -4,7 +4,9 @@ from fastapi import APIRouter
 
 from app.api.v1.academics import prefs_router as preferences_router
 from app.api.v1.academics import router as academics_router
+from app.api.v1.curriculum import router as curriculum_router
 from app.api.v1.health import router as health_router
+from app.api.v1.subjects import router as subjects_router
 from app.api.v1.system import router as system_router
 from app.api.v1.users import router as users_router
 from app.api.v1.workspace import router as workspace_router
@@ -16,3 +18,5 @@ api_v1_router.include_router(users_router, tags=["Users"])
 api_v1_router.include_router(preferences_router, tags=["Users"])
 api_v1_router.include_router(academics_router, tags=["Academics"])
 api_v1_router.include_router(workspace_router, tags=["Workspace"])
+api_v1_router.include_router(subjects_router, tags=["Subjects"])
+api_v1_router.include_router(curriculum_router, tags=["Curriculum"])

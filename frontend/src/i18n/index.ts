@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { resources as shellResources } from './resources';
 import { workspaceStrings } from './workspace';
+import { curriculumStrings } from './curriculum';
 import type { Language } from '../types';
 
 export const LANGUAGES: { value: Language; label: string; native: string }[] = [
@@ -10,9 +11,24 @@ export const LANGUAGES: { value: Language; label: string; native: string }[] = [
   { value: 'te', label: 'Telugu', native: 'తెలుగు' },
 ];
 
+type Tree = { [key: string]: string | Tree };
+
+/** Deep-merge string trees so feature bundles can extend shared namespaces (common, events, …). */
+function merge(...trees: Tree[]): Tree {
+  const out: Tree = {};
+  for (const tree of trees) {
+    for (const [k, v] of Object.entries(tree)) {
+      const prev = out[k];
+      out[k] = typeof v === 'object' && typeof prev === 'object' ? merge(prev, v) : v;
+    }
+  }
+  return out;
+}
+
 const resources = Object.fromEntries(
   (['en', 'ta', 'te'] as const).map((lng) => [
-    lng, { translation: { ...shellResources[lng].translation, ...workspaceStrings[lng] } },
+    lng, { translation: merge(shellResources[lng].translation as unknown as Tree, workspaceStrings[lng] as unknown as Tree,
+      curriculumStrings[lng] as unknown as Tree) },
   ]),
 );
 

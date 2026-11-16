@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Archive, ArchiveRestore, BookOpenText, Bot, FlaskConical, FolderOpen, GraduationCap, Layers, ListChecks,
-  Network, Repeat, Sparkles, type LucideIcon,
+  Archive, ArchiveRestore, BookOpenText, Bot, CheckCircle2, FlaskConical, FolderOpen, GraduationCap, Layers, ListChecks,
+  ListTree, Network, Repeat, Sparkles, type LucideIcon,
 } from 'lucide-react';
 import type { WorkspaceEvent } from '../../types';
 import { cn } from '../../lib/cn';
@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn';
 const ICONS: Record<string, LucideIcon> = {
   'context.created': GraduationCap, 'context.activated': Repeat, 'context.archived': Archive,
   'context.restored': ArchiveRestore, subject: Layers, material: FolderOpen, chat: Bot, note: BookOpenText,
-  practice: ListChecks, revision: Repeat, lab: FlaskConical, visual: Sparkles, map: Network,
+  syllabus: ListTree, topic: CheckCircle2, practice: ListChecks, revision: Repeat, lab: FlaskConical, visual: Sparkles, map: Network,
 };
 
 export function eventIcon(type: string): LucideIcon {
@@ -23,7 +23,9 @@ export function useEventText() {
   return (e: WorkspaceEvent): string => {
     const title = typeof e.payload.title === 'string' ? e.payload.title : '';
     const key = `events.${e.event_type.replace('.', '_')}`;
-    const text = t(key, { title, subject: e.subject_name ?? '', count: Number(e.payload.subjects ?? 0), defaultValue: '' });
+    const p = e.payload as Record<string, string | number | undefined>;
+    const text = t(key, { title, subject: e.subject_name ?? p.subject ?? '', topic: p.topic ?? '', version: p.version ?? '',
+      units: p.units ?? '', topics: p.topics ?? '', count: Number(p.subjects ?? 0), defaultValue: '' });
     return text || t('events.generic', { type: e.event_type });
   };
 }

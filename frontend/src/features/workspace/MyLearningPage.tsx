@@ -10,7 +10,7 @@ import {
   ArchiveRestore, BookOpenText, FolderOpen, GraduationCap, History, Layers, ListTree, Pencil, Repeat, Route,
 } from 'lucide-react';
 import { NAV_ITEMS } from '../../app/shell/nav';
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, PageHeader, Skeleton } from '../../components/ui/primitives';
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, PageHeader, ProgressBar, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useContextAction, useContexts } from '../academics/hooks';
 import { relativeTime } from './activity';
@@ -39,7 +39,8 @@ export function MyLearningPage() {
 
   if (home.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-48" /><Skeleton className="h-64" /></div>;
   if (home.isError || !home.data) return <ErrorState error={home.error} onRetry={() => void home.refetch()} />;
-  const { context: c, summary } = home.data;
+  const { context: c, summary, curriculum } = home.data;
+  const coverage = new Map(curriculum.map((x) => [x.subject_id, x]));
   const term = c.term && c.term_kind && c.term_kind !== 'none' ? `${c.term_kind[0].toUpperCase()}${c.term_kind.slice(1)} ${c.term}` : null;
   const history = (contexts.data ?? []).filter((x) => !x.is_active);
 
@@ -68,7 +69,8 @@ export function MyLearningPage() {
                 <dd className="font-medium text-nexora-text-main">{value || <span className="text-nexora-text-secondary">{t('learning.not_set')}</span>}</dd></div>
             ))}
             <div><dt className="text-xs text-nexora-text-secondary">{t('learning.regulation')}</dt>
-              <dd className="text-xs text-nexora-text-secondary">{t('learning.regulation_pending')}</dd></div>
+              <dd className="font-medium text-nexora-text-main">{c.regulation
+                || <Link to="/curriculum" className="text-xs font-normal text-nexora-primary hover:underline">{t('learning.regulation_set')}</Link>}</dd></div>
           </dl>
         </CardBody>
       </Card>
@@ -81,12 +83,20 @@ export function MyLearningPage() {
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {summary.subjects.map((s) => (
               <li key={s.id}>
-                <Link to="/subjects" className="block h-full rounded-xl border border-nexora-border bg-nexora-surface-subtle p-4 hover:border-nexora-primary hover:bg-white">
+                <Link to={`/subjects/${s.id}`} className="block h-full rounded-xl border border-nexora-border bg-nexora-surface-subtle p-4 hover:border-nexora-primary hover:bg-white">
                   <p className="font-medium text-nexora-text-main">{s.name}</p>
                   <p className="mt-1 text-xs text-nexora-text-secondary">
                     {s.last_activity_at ? t('learning.subject_last', { when: relativeTime(s.last_activity_at, i18n.language) })
                       : t('learning.subject_not_started')}
                   </p>
+                  {coverage.get(s.id)?.has_syllabus ? (
+                    <div className="mt-2">
+                      <ProgressBar value={coverage.get(s.id)!.completed} max={Math.max(1, coverage.get(s.id)!.topics)} label={`${s.name} topics completed`} />
+                      <p className="mt-1 text-xs text-nexora-text-secondary">
+                        {t('subjects.completed_of', { done: coverage.get(s.id)!.completed, total: coverage.get(s.id)!.topics })}
+                      </p>
+                    </div>
+                  ) : <p className="mt-2 text-xs text-nexora-warning">{t('subjects.no_syllabus')}</p>}
                   <p className="mt-3 text-xs font-medium text-nexora-primary">{t('learning.open_subject')} →</p>
                 </Link>
               </li>
@@ -96,8 +106,15 @@ export function MyLearningPage() {
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2 mb-6">
-        <StageCard icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('learning.curriculum_overview')}
-                   text={t('learning.curriculum_overview_text')} hub="curriculum" />
+        <Card>
+          <CardHeader icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('learning.curriculum_overview')}
+                      action={<Link to="/curriculum" className="text-sm text-nexora-primary hover:underline">{t('nav.curriculum')}</Link>} />
+          <CardBody className="pt-2 space-y-1 text-sm">
+            <p>{t('learning.coverage_line', { with: curriculum.filter((x) => x.has_syllabus).length, total: curriculum.length })}</p>
+            <p className="text-nexora-text-secondary">{t('learning.coverage_topics', {
+              done: curriculum.reduce((n, x) => n + x.completed, 0), total: curriculum.reduce((n, x) => n + x.topics, 0) })}</p>
+          </CardBody>
+        </Card>
         <StageCard icon={<FolderOpen className="w-5 h-5" aria-hidden />} title={t('learning.materials_overview')}
                    text={t('learning.materials_overview_text')} hub="materials" />
         <StageCard icon={<Route className="w-5 h-5" aria-hidden />} title={t('learning.pathways')}

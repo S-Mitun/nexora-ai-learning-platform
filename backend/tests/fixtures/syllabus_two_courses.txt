@@ -1,0 +1,55 @@
+ANNA UNIVERSITY, CHENNAI
+B.TECH. INFORMATION TECHNOLOGY
+REGULATIONS 2021
+CHOICE BASED CREDIT SYSTEM
+
+CS3492  DATABASE MANAGEMENT SYSTEMS                     L T P C
+                                                        3 0 0 3
+COURSE OBJECTIVES:
+ To learn the fundamentals of data models and relational databases.
+ To understand transaction processing and recovery.
+
+UNIT I   RELATIONAL DATABASES                                    10
+Purpose of Database System – Views of data – Data Models – Database System Architecture –
+Introduction to relational databases – Relational Model – Keys – Relational Algebra – SQL
+fundamentals – Advanced SQL features – Embedded SQL – Dynamic SQL.
+
+UNIT II  DATABASE DESIGN                                          8
+Entity-Relationship model – E-R Diagrams – Enhanced-ER Model – ER-to-Relational Mapping –
+Functional Dependencies – Non-loss Decomposition – Normal forms: First, Second, Third, Boyce/Codd,
+Fourth and Fifth Normal Forms.
+
+UNIT III TRANSACTIONS                                             9
+Transaction Concepts – ACID Properties – Schedules – Serializability – Concurrency Control – Need for
+Concurrency – Locking Protocols – Two Phase Locking – Deadlock – Transaction Recovery.
+
+TOTAL: 45 PERIODS
+COURSE OUTCOMES:
+At the end of the course, the students will be able to:
+CO1: Model an application's data requirements using conceptual modeling tools like ER
+diagrams and design database schemas based on the conceptual model.
+CO2: Formulate solutions to a broad range of query problems using relational algebra and SQL.
+CO3: Apply the concepts of transaction management to ensure consistency of data.
+
+TEXT BOOKS:
+1. Abraham Silberschatz, "Database System Concepts", Seventh Edition, 2020.
+
+CS3401  ALGORITHMS                                        L T P C
+                                                          3 0 2 4
+COURSE OBJECTIVES:
+ To understand and apply the algorithm analysis techniques.
+
+UNIT I INTRODUCTION                                            9
+Algorithm analysis: Time and space complexity, Asymptotic Notations and its properties, Best case,
+Worst case and average case analysis. Recurrence relation: substitution method. Searching: linear
+search, binary search and Interpolation Search.
+
+UNIT II
+GRAPH ALGORITHMS                                               9
+Graph algorithms: Representations of graphs, Graph traversal: DFS, BFS, applications, Connectivity;
+Minimum spanning tree: Kruskal's and Prim's algorithm.
+
+TOTAL: 30 PERIODS
+COURSE OUTCOMES:
+CO1: Analyze the efficiency of algorithms using various frameworks.
+CO2: Apply graph algorithms to solve problems and analyze their efficiency.

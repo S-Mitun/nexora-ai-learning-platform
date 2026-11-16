@@ -34,6 +34,7 @@ class ContextOut(BaseModel):
     stream: str | None
     term: int | None
     institution: str | None
+    regulation: str | None = None
     is_active: bool
     archived_at: datetime | None
     subject_count: int
@@ -69,6 +70,7 @@ class ContextUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=160)
     institution: str | None = Field(default=None, max_length=160)
+    regulation: str | None = Field(default=None, max_length=60)
 
 
 class Preferences(BaseModel):

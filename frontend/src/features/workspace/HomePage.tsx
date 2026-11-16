@@ -73,18 +73,31 @@ export function HomePage() {
   }
   if (home.isError || !home.data) return <ErrorState error={home.error} onRetry={() => void home.refetch()} />;
 
-  const { context, summary, recent_activity: recent } = home.data;
+  const { context, summary, recent_activity: recent, curriculum } = home.data;
   const firstName = (me.data?.profile.full_name ?? '').split(' ')[0];
   const aiLanguage = LANGUAGES.find((l) => l.value === me.data?.profile.ai_language)?.native ?? 'English';
   const todayCount = summary.daily.find((d) => d.day === istToday())?.events ?? 0;
   const resume = recent.find((e) => e.subject_id && e.subject_name);
   const term = context.term && context.term_kind && context.term_kind !== 'none'
     ? `${context.term_kind[0].toUpperCase()}${context.term_kind.slice(1)} ${context.term}` : null;
-  const curriculumHub = NAV_ITEMS.find((n) => n.key === 'curriculum')!;
-  const next = summary.subjects.length === 0
-    ? { title: t('home.next_subjects'), why: t('home.next_subjects_why'), to: '/settings/academics', ready: true, stage: '' }
-    : { title: t('home.next_syllabus'), why: t('home.next_syllabus_why'), to: curriculumHub.path,
-        ready: curriculumHub.ready, stage: curriculumHub.stage };
+  // One explained next step, derived from real state (subjects -> syllabus -> topics).
+  const missing = curriculum.filter((c) => !c.has_syllabus);
+  const inProgress = curriculum.filter((c) => c.has_syllabus && c.in_progress > 0)
+    .sort((a, b) => b.in_progress - a.in_progress)[0];
+  const remaining = curriculum.filter((c) => c.has_syllabus && c.completed < c.topics)
+    .sort((a, b) => (a.completed / Math.max(1, a.topics)) - (b.completed / Math.max(1, b.topics)))[0];
+  const next = curriculum.length === 0
+    ? { title: t('home.next_subjects'), why: t('home.next_subjects_why'), to: '/subjects' }
+    : missing.length > 0
+      ? { title: t('home.next_syllabus_for', { subject: missing[0].name }),
+          why: t('home.next_syllabus_why_count', { count: missing.length }), to: '/curriculum#import' }
+      : inProgress
+        ? { title: t('home.next_finish', { subject: inProgress.name }),
+            why: t('home.next_finish_why', { count: inProgress.in_progress }), to: `/subjects/${inProgress.subject_id}` }
+        : remaining
+          ? { title: t('home.next_study', { subject: remaining.name }),
+              why: t('home.next_study_why', { done: remaining.completed, total: remaining.topics }), to: `/subjects/${remaining.subject_id}` }
+          : { title: t('home.next_done'), why: t('home.next_done_why'), to: '/progress' };
 
   return (
     <>
@@ -108,7 +121,7 @@ export function HomePage() {
               <CardHeader icon={<PlayCircle className="w-5 h-5" aria-hidden />} title={t('home.continue')} />
               <CardBody className="pt-3">
                 {resume ? (
-                  <Link to="/subjects" className="group block rounded-xl border border-nexora-border bg-nexora-surface-subtle p-3 hover:bg-nexora-surface-secondary">
+                  <Link to={`/subjects/${resume.subject_id}`} className="group block rounded-xl border border-nexora-border bg-nexora-surface-subtle p-3 hover:bg-nexora-surface-secondary">
                     <p className="text-sm font-medium text-nexora-text-main">{t('home.resume_subject', { subject: resume.subject_name })}</p>
                     <p className="text-xs text-nexora-text-secondary">{t('home.last_touched', { when: relativeTime(resume.occurred_at, i18n.language) })}</p>
                   </Link>
@@ -146,11 +159,9 @@ export function HomePage() {
             <CardBody className="pt-3">
               <p className="text-sm font-medium text-nexora-text-main">{next.title}</p>
               <p className="mt-1 text-xs text-nexora-text-secondary">{next.why}</p>
-              {next.ready ? (
-                <Link to={next.to} className="mt-3 inline-flex items-center gap-1 text-sm text-nexora-primary hover:underline">
-                  <ArrowRight className="w-4 h-4" aria-hidden /> {t('home.next_step')}
-                </Link>
-              ) : <Badge className="mt-3">{t('common_stage.available', { stage: next.stage })}</Badge>}
+              <Link to={next.to} className="mt-3 inline-flex items-center gap-1 text-sm text-nexora-primary hover:underline">
+                <ArrowRight className="w-4 h-4" aria-hidden /> {t('home.go')}
+              </Link>
             </CardBody>
           </Card>
 
