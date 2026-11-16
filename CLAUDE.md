@@ -47,10 +47,12 @@ Dev servers are started through the preview tool from `.claude/launch.json` — 
    - Stage named paths only (no blind `git add -A` of unknown files).
    - Conventional Commit (`feat(scope): NNR …`, `fix:`, `docs:`, `security:`, `build:` …).
    - `git push origin feature/nexora-development`, then confirm the remote hash.
-5. Write `docs/reports/NNR-<slug>.md` (plain-language summary, pipeline, files, DB changes,
+5. Follow `docs/HUB_SPECIFICATIONS.md` (one responsibility per hub, plain-language rule) and update
+   `docs/HUB_TRACKER.md`.
+6. Write `docs/reports/NNR-<slug>.md` (plain-language summary, pipeline, files, DB changes,
    tests + results, commit, push status, limitations, user actions) and update
    `PROJECT_STATE.md` + `MASTER_PROMPT_TRACKER.md`.
-6. If a stage cannot be verified, report it as incomplete — never commit it as done.
+7. If a stage cannot be verified, report it as incomplete — never commit it as done.
 
 ## Forbidden
 - `git push --force`, `git reset --hard`, `git clean -fd`, merging to `main`, bypassing branch protection.

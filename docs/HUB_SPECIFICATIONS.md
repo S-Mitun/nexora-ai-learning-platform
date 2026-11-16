@@ -16,11 +16,11 @@ that delivers it.
 | 8 | **Practice** | How well can I apply it? | topic/unit/subject tests · question bank · MCQ/descriptive/numerical/application · results · mistake analysis | spaced repetition (that is Revision) | 15R |
 | 9 | **Revision** | What must I remember? | today's revision · flashcard collections (AI/mine) · difficult concepts · FSRS schedule · review history · retention analytics | assessments | 16R |
 | 10 | **Virtual Labs** | Learn by experimenting | lab catalogue by discipline · my experiments · lab history · results & observations | reusing one simulation across subjects | 17R |
-| 11 | **Visual Learning** | Understand visually | concept/algorithm/maths/data-science/deep-learning visualisers · diagrams · charts · comparison view · saved visualisations | parameter experiments (that is Labs) | 18R |
+| 11 | **Visual Learning** | Understand visually | concept/algorithm/maths/data-science/deep-learning visualisers · diagrams · charts · **comparison view (old vs new — moved here from 19R)** · saved visualisations | parameter experiments (that is Labs) | 18R |
 | 12 | **Mind Maps** | How are concepts connected? | AI + personal maps · subject/unit/topic maps · knowledge graph · source connections · edit · export | — | 19R |
 | 13 | **Learning Pathways** | What next, in what order? | curriculum pathway (official order) · topic dependencies · difficulty routes · personalised & custom pathways · completed/pending topics · explained suggestions | — | 07R (curriculum order) → 22R (personalised) |
 | 14 | **Progress** | How much have I actually learned? | overall activity · **learning-activity calendar & timeline** · subject progress · syllabus coverage · topic mastery · assessment/revision/lab analytics · knowledge gaps · trends | Home's snapshot duplicated in full | 06R (activity) → 21R (mastery & analytics) |
-| 15 | **Settings** | Control the experience | personal & academic profile · learning/language/AI preferences · notifications · security · connected accounts · data management | — | 03R–05R (+20R/23R) |
+| 15 | **Settings** | Control the experience | personal & academic profile · learning/language preferences (built) · AI preferences 13R · notifications 16R · appearance 20R · security sessions, connected accounts, data management 23R | — | 03R–05R (+13R/16R/20R/23R) |
 
 ## Sidebar
 ```
@@ -50,3 +50,10 @@ Stage enhancements: 04R/07R regulation & curriculum version · 07R canonical hie
 Materials Hub · 09R syllabus & topic extraction · 10R mapping jobs · 11R embeddings tagged with verified
 topics · 12R topic-scoped retrieval · 13R topic-aware assistant · 21R progress against syllabus topics ·
 23R mapping/isolation tests · 24R end-to-end syllabus→material→RAG validation.
+
+## Plain-language rule (every stage)
+Advanced features must stay understandable: each hub opens with its purpose and a collapsible
+"How this works"; advanced options live under "More options" with safe defaults; confidence and scores
+are shown in words (High / Medium / Low) with the number in a tooltip; technical names (FSRS, embeddings)
+get everyday names; every AI output says whether it came from *your materials* or *general knowledge*;
+each hub has its own empty state naming the next action. Status per hub: `docs/HUB_TRACKER.md`.

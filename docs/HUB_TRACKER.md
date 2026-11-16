@@ -1,0 +1,104 @@
+# Hub Tracker — 15 Nexora hubs
+
+_Audit run: 2026-11-16, after 07R (`91454d3`). Updated at the end of every stage._
+Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜ planned (stage)
+
+## Summary
+| # | Hub | Status | Built in | Remaining → stage |
+|---|---|---|---|---|
+| 1 | Home | 🟡 | 06R, 07R | document/topic resume 08R · today's revision/practice 15R/16R · reminders 16R · AI next step 22R |
+| 2 | My Learning | 🟡 | 06R, 07R | materials overview 08R · saved knowledge 14R/16R · pathways 22R · semester-wise structure across contexts 08R |
+| 3 | Subjects | 🟡 | 07R | scoped tabs fill as each hub ships (08R, 13R–19R, 21R) |
+| 4 | Curriculum & Syllabus | 🟡 | 07R | topic mapping + verification + coverage 08R/10R · version compare 08R |
+| 5 | Materials | ⬜ | — | 08R–12R |
+| 6 | AI Study Assistant | ⬜ | — | 13R |
+| 7 | Notes | ⬜ | — | 14R |
+| 8 | Practice | ⬜ | — | 15R |
+| 9 | Revision | ⬜ | — | 16R |
+| 10 | Virtual Labs | ⬜ | — | 17R |
+| 11 | Visual Learning | ⬜ | — | 18R |
+| 12 | Mind Maps | ⬜ | — | 19R |
+| 13 | Learning Pathways | ⬜ | — | 22R (uses 07R syllabus order + 19R dependencies) |
+| 14 | Progress | 🟡 | 06R | everything except Learning activity → 21R |
+| 15 | Settings | 🟡 | 03R–05R | AI prefs 13R · notifications 16R · appearance 20R · security/sessions, connected accounts, data management 23R |
+
+## Section-level audit of the hubs that exist
+### 1 · Home — "What should I do today?"
+| Section | Status |
+|---|---|
+| Welcome (greeting, context, semester, AI language) | ✅ |
+| Continue learning | 🟡 resumes the last subject; document/topic resume needs `material.opened` (08R) |
+| Today's activities | 🟡 today's recorded activity ✅; due revision/practice ⬜ 15R/16R |
+| Quick actions | 🟡 Set up syllabus ✅ live; Upload 08R · Ask AI 13R · Notes 14R · Lab 17R (shown with stage badges) |
+| Recent activity | ✅ (documents, notes, chats join as their hubs ship) |
+| Learning reminders | ⬜ 16R (honest empty state now) |
+| Recommended next step | 🟡 rule-based and explained from real data (subjects → syllabus → topics); AI engine 22R |
+| Activity snapshot | ✅ two real numbers + link to Progress |
+| Must-not rules | ✅ no catalogue, syllabus tree, file library or analytics (tested) |
+
+### 2 · My Learning — "Academic command centre"
+| Section | Status |
+|---|---|
+| Academic profile (institution, programme, department, semester, university, regulation) | ✅ |
+| Academic structure (semester-wise) | 🟡 current semester's subjects ✅; previous semesters via Academic history; grouped semester view 08R |
+| My subjects | ✅ cards → subject workspaces, with syllabus progress |
+| Curriculum overview | ✅ subjects with a syllabus, topics completed |
+| Learning pathways | ⬜ 22R |
+| Materials overview | ⬜ 08R |
+| Saved knowledge | ⬜ 14R/16R |
+| Academic history (switch/restore contexts) | ✅ |
+| Must-not rules | ✅ no quick actions, no library, no timeline (tested) |
+
+### 3 · Subjects — per-subject workspace
+| Section | Status |
+|---|---|
+| Subject overview (code, credits, description) | ✅ |
+| Syllabus (units, topics, outcomes, versions) | ✅ |
+| Subject progress (unit/topic completion) | ✅ self-marked; evidence from 15R/16R/21R |
+| Materials · AI Assistant · Notes · Practice · Labs · Visual · Mind maps tabs | ⬜ honest stage notice per tab (08R, 13R, 14R, 15R, 17R, 18R, 19R) |
+| Must-not rule (no duplicate records) | ✅ by design: tabs are filtered views of shared tables |
+
+### 4 · Curriculum & Syllabus
+| Section | Status |
+|---|---|
+| Curriculum profile (board, programme, semester, regulation) | ✅ |
+| Syllabus import (PDF/DOCX/TXT/paste, review, confirm) | ✅ |
+| Syllabus structure | ✅ |
+| Course outcomes | ✅ |
+| Curriculum versions | ✅ save / view / make current · ⬜ compare two versions 08R |
+| Topic mapping · Mapping verification · Coverage analysis | ⬜ 08R (manual) → 10R (automatic, calibrated) |
+| Add/edit topics | ✅ via "Edit syllabus" (creates a new version) |
+
+### 14 · Progress
+| Section | Status |
+|---|---|
+| Learning activity (calendar, totals, filterable timeline) | ✅ |
+| Overall/subject progress, syllabus coverage, mastery, assessment/revision/lab analytics, gaps, trends | ⬜ 21R |
+
+### 15 · Settings
+| Section | Status |
+|---|---|
+| Personal profile | ✅ |
+| Academic profile (contexts, switch, archive) | ✅ |
+| Learning preferences (3 on, ≥1 must stay) | ✅ |
+| Language preferences (UI + AI, persisted) | ✅ |
+| AI preferences | ⬜ 13R |
+| Appearance | ⬜ 20R (light-blue only; text size, density, motion) |
+| Notifications | ⬜ 16R |
+| Security | 🟡 add/change password ✅; sessions and sign-out-everywhere ⬜ 23R |
+| Connected accounts | 🟡 sign-in methods shown ✅; link/unlink ⬜ 23R |
+| Data management | ⬜ 23R |
+
+## Cross-hub rules (status)
+| Rule | Status |
+|---|---|
+| 1 No duplicate functionality | ✅ enforced by tests for Home / My Learning / Progress |
+| 2 Shared academic context | ✅ every hub reads the one active context |
+| 3 Real backend data only | ✅ no sample data anywhere; unbuilt parts say so |
+| 4 Cross-hub navigation | 🟡 Home ↔ My Learning ↔ Subjects ↔ Curriculum ↔ Progress ✅; others as hubs ship |
+| 5 Source traceability | ⬜ from 08R (materials) / 13R (AI) |
+| 6 Persistence after logout/login | ✅ all data in Supabase |
+| 7 Responsive | ✅ Playwright mobile + desktop |
+| 8 Unique empty states | ✅ each built hub has its own |
+| 9 Independent performance | ✅ lazy-loaded hubs, per-hub endpoints; budget test in 23R |
+| 10 Syllabus-aware context | 🟡 syllabus exists (07R); mapping and retrieval scoping 08R–12R |

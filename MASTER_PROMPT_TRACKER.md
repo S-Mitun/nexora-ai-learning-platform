@@ -11,8 +11,8 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 04R | Academic identity, multi-tenancy & onboarding | 03R | ✅ | `a59327b` | [04R](docs/reports/04R-academic-identity.md) |
 | 05R | Design system & application shell | 02R | ✅ | `0c01a18` | [05R](docs/reports/05R-design-system-shell.md) |
 | 06R | Personalised Home & My Learning | 04R, 05R | ✅ | `e190e15` | [06R](docs/reports/06R-home-my-learning.md) |
-| 07R | Subjects, curriculum & syllabus intelligence | 04R | ✅ | see report | [07R](docs/reports/07R-curriculum-syllabus.md) |
-| 08R | Material library & secure storage | 07R | ⬜ | | |
+| 07R | Subjects, curriculum & syllabus intelligence | 04R | ✅ | `91454d3` | [07R](docs/reports/07R-curriculum-syllabus.md) |
+| 08R | Materials hub: library, storage, versions, manual topic mapping | 07R | ⬜ | | |
 | 09R | Multimodal document understanding & NLP | 08R | ⬜ | | |
 | 10R | Asynchronous ingestion infrastructure + relevance guard | 09R | ⬜ | | |
 | 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |
@@ -22,11 +22,11 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 15R | Practice & assessment engine | 12R | ⬜ | | |
 | 16R | Revision, flashcards & spaced repetition (FSRS) | 14R, 15R | ⬜ | | |
 | 17R | Virtual laboratory & simulation framework | 05R, 07R | ⬜ | | |
-| 18R | Visual learning & computational visualisation | 17R | ⬜ | | |
-| 19R | Mind maps, knowledge graphs & comparisons | 12R | ⬜ | | |
+| 18R | Visual Learning hub (incl. comparison view) | 17R | ⬜ | | |
+| 19R | Mind Maps hub & knowledge graph | 12R | ⬜ | | |
 | 20R | Multilingual (EN/TA/TE) & accessible learning | 13R–19R | ⬜ | | |
 | 21R | Learning analytics & mastery | 15R, 16R, 17R | ⬜ | | |
-| 22R | Adaptive personalisation & recommendations | 21R | ⬜ | | |
+| 22R | Learning Pathways hub, personalisation & recommendations | 19R, 21R | ⬜ | | |
 | 23R | Security, privacy, reliability & performance | all | ⬜ | | |
 | 24R | End-to-end integration, validation & release | all | ⬜ | | |
 
@@ -34,3 +34,5 @@ Critical dependency chain: 03R → 04R → 07R → 08R → 09R → 10R → 11R �
 The AI assistant cannot be "complete" before extraction, chunk storage, embeddings and retrieval work.
 
 Hub responsibilities (15 hubs, no duplication): `docs/HUB_SPECIFICATIONS.md`. 06R was revised (`f1c84a4`) so Home, My Learning and Progress are distinct.
+
+Stage details with hub amendments: `docs/MASTER_PLAN_01R-24R.md`. Hub status: `docs/HUB_TRACKER.md`.
