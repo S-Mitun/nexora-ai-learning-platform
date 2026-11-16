@@ -13,6 +13,7 @@ from app.api.v1 import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging
+from app.db.supabase import close_shared_http_client
 
 logger = logging.getLogger("nexora")
 
@@ -30,6 +31,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             "Starting %s v%s (%s)", settings.PROJECT_NAME, settings.VERSION, settings.ENVIRONMENT
         )
         yield
+        await close_shared_http_client()
         logger.info("Shutting down %s", settings.PROJECT_NAME)
 
     docs = not settings.is_production

@@ -20,7 +20,8 @@ def test_derived_supabase_urls() -> None:
 
 
 def test_production_requires_supabase_and_no_debug() -> None:
-    problems = make(ENVIRONMENT="production", DEBUG=True).validate_for_environment()
+    problems = make(ENVIRONMENT="production", DEBUG=True, SUPABASE_URL=None,
+                    SUPABASE_PUBLISHABLE_KEY=None).validate_for_environment()
     assert any("SUPABASE_URL" in p for p in problems)
     assert any("DEBUG" in p for p in problems)
 

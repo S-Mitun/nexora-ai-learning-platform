@@ -7,6 +7,7 @@ environment actually requires.
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -82,10 +83,12 @@ class Settings(BaseSettings):
     AI_RATE_LIMIT_PER_MINUTE: int = 20
 
     model_config = SettingsConfigDict(
-        env_file=str(BACKEND_DIR / ".env"),
+        # NEXORA_ENV_FILE="" disables .env loading (hermetic tests).
+        env_file=os.environ.get("NEXORA_ENV_FILE", str(BACKEND_DIR / ".env")) or None,
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
+        env_ignore_empty=True,
     )
 
     @model_validator(mode="after")

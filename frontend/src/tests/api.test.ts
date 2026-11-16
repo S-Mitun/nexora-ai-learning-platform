@@ -1,38 +1,41 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getHealthStatus, ApiException } from '../services/api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiException, apiFetch, setTokenProvider } from '../lib/api';
 
-describe('Centralized API Client', () => {
-  beforeEach(() => {
+describe('API client', () => {
+  afterEach(() => {
     vi.restoreAllMocks();
+    setTokenProvider(async () => null);
   });
 
-  it('successfully fetches and parses health response', async () => {
-    const mockHealth = {
-      status: 'healthy',
-      service: 'Nexora API',
-      version: '0.1.0',
-      environment: 'development',
-      timestamp: '2026-11-05T00:00:00Z',
-    };
-
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => mockHealth,
-    } as Response);
-
-    const result = await getHealthStatus();
-    expect(result.data.status).toBe('healthy');
-    expect(result.data.service).toBe('Nexora API');
-    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+  it('sends the current access token and parses JSON', async () => {
+    setTokenProvider(async () => 'token-123');
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const data = await apiFetch<{ ok: boolean }>('/users/me');
+    expect(data.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/v1/users/me');
+    expect((init.headers as Headers).get('Authorization')).toBe('Bearer token-123');
   });
 
-  it('throws ApiException with NETWORK_ERROR on fetch failure', async () => {
-    global.fetch = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
+  it('omits Authorization when signed out', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await apiFetch('/health');
+    expect((fetchMock.mock.calls[0][1].headers as Headers).has('Authorization')).toBe(false);
+  });
 
-    await expect(getHealthStatus()).rejects.toThrow(ApiException);
-    await expect(getHealthStatus()).rejects.toMatchObject({
-      code: 'NETWORK_ERROR',
-    });
+  it('maps the backend error envelope', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'Authentication required.' } }), { status: 401 },
+    )));
+    await expect(apiFetch('/users/me')).rejects.toMatchObject({ code: 'UNAUTHORIZED', status: 401 });
+  });
+
+  it('reports network failures distinctly', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const err = (await apiFetch("/health").catch((e: unknown) => e)) as ApiException;
+    expect(err).toBeInstanceOf(ApiException);
+    expect(err.code).toBe('NETWORK_ERROR');
   });
 });
-

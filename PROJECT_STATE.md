@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-16 · Stage 02R_
+_Last updated: 2026-11-16 · Stage 03R_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -16,7 +16,8 @@ _Last updated: 2026-11-16 · Stage 02R_
 | `/api/v1/health` | ✅ complete | 3 pytest tests |
 | Frontend Vite + React 18 + TS + Tailwind | ✅ complete | header + health badge only |
 | Design tokens (light-blue identity) | 🟡 partial | `tokens.css`; no component kit yet (05R) |
-| Auth, profiles, academic contexts | ⬜ missing | 03R / 04R |
+| Auth & profiles | ✅ 03R | JWKS ES256, Google/e-mail, add-password, /users/me (live Google E2E pending user sign-in) |
+| Academic contexts | ⬜ missing | 04R |
 | Materials, ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 08R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
