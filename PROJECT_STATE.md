@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-16 · Stage 04R_
+_Last updated: 2026-11-16 · Stage 05R_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -15,7 +15,7 @@ _Last updated: 2026-11-16 · Stage 04R_
 | Settings (pydantic-settings) | 🟡 partial | Placeholders for legacy `SUPABASE_ANON_KEY`/`JWT_SECRET` — replaced in 02R/03R |
 | `/api/v1/health` | ✅ complete | 3 pytest tests |
 | Frontend Vite + React 18 + TS + Tailwind | ✅ complete | header + health badge only |
-| Design tokens (light-blue identity) | 🟡 partial | `tokens.css`; no component kit yet (05R) |
+| Design system & app shell | ✅ 05R | component kit, Radix overlays, toasts, sidebar/topbar/palette, i18n en/ta/te shell |
 | Auth & profiles | ✅ 03R | JWKS ES256, Google/e-mail, add-password, /users/me — live Google E2E verified |
 | Academic contexts | ✅ 04R | catalog, multi-context, onboarding wizard, preferences |
 | Materials, ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 08R–16R |
@@ -50,7 +50,7 @@ frontend `vitest` 5 passed, `vite build` OK (160 kB JS).
 | TD-01 | ~~Settings use legacy Supabase names~~ resolved | 02R ✅ |
 | TD-02 | ~~`.env.example` outdated~~ resolved | 02R ✅ |
 | TD-03 | ~~No provider abstraction~~ resolved (LLM + embeddings; OCR/translate contracts) | 02R ✅ |
-| TD-04 | No E2E (Playwright) or CI pipeline | 05R / 24R |
+| TD-04 | ~~No E2E~~ Playwright + axe added (05R); CI pipeline pending | 24R |
 | TD-05 | ~~blueprint document set missing~~ resolved | 02R ✅ |
 | TD-07 | `user_profiles.active_context_id` deprecated but not dropped (MCP declined destructive change) | owner action / 23R |
 | TD-06 | Layering defined (02R); services/repositories/worker packages added in 03R–10R | 03R–10R |

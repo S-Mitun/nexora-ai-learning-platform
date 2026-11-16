@@ -1,22 +1,27 @@
-/* Nexora Permanent Light-Blue Design System Tokens */
+/* Nexora permanent light-blue design tokens (PROJECT_RULES §4). Light theme only, WCAG 2.2 AA. */
 :root {
-  /* Backgrounds & Surfaces */
   --nexora-bg-app: #F3F8FF;
   --nexora-surface-main: #FFFFFF;
   --nexora-surface-secondary: #EAF3FF;
   --nexora-surface-highlight: #DCEBFA;
   --nexora-surface-subtle: #F7FAFF;
-
-  /* Borders & Dividers */
   --nexora-border: #D7E5F5;
-
-  /* Interactive Elements */
   --nexora-primary: #2F6DB5;
   --nexora-primary-hover: #245A9B;
   --nexora-focus: #1D75D1;
-
-  /* Typography */
   --nexora-text-main: #17324D;
   --nexora-text-secondary: #526B84;
-}
 
+  /* Feedback colours (AA on white) */
+  --nexora-success: #1E7A4F;
+  --nexora-success-bg: #E8F6EE;
+  --nexora-warning: #8A5A00;
+  --nexora-warning-bg: #FFF5DD;
+  --nexora-danger: #B42318;
+  --nexora-danger-bg: #FDECEA;
+
+  --nexora-radius: 0.75rem;
+  --nexora-shadow-card: 0 1px 2px rgba(23, 50, 77, 0.06), 0 1px 3px rgba(23, 50, 77, 0.04);
+  --nexora-shadow-pop: 0 10px 30px rgba(23, 50, 77, 0.14);
+  --nexora-sidebar-width: 15.5rem;
+}

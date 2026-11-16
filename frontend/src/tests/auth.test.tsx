@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,18 +23,15 @@ vi.mock('../lib/supabase', () => ({
   supabase: { auth: auth },
 }));
 
-import { AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
-import { AuthProvider } from '../features/auth/AuthProvider';
+import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
 
 function renderAt(path: string) {
   return render(
-    <QueryClientProvider client={createQueryClient()}>
-      <AuthProvider>
-        <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>
-          <AppRoutes />
-        </MemoryRouter>
-      </AuthProvider>
-    </QueryClientProvider>,
+    <AppProviders client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AppProviders>,
   );
 }
 
@@ -109,7 +105,7 @@ describe('authentication flow', () => {
       access_token: 'jwt-token',
       user: { id: USER_ID, email: 'asha@example.com', app_metadata: { providers: ['google'] } },
     };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const meBody = JSON.stringify({
       identity: { id: USER_ID, email: 'asha@example.com', provider: 'google', providers: ['google'], aal: 'aal1' },
       profile: {
         id: USER_ID, email: 'asha@example.com', full_name: 'Asha', avatar_url: null, ui_language: 'en',
@@ -118,11 +114,13 @@ describe('authentication flow', () => {
       },
       active_context: { id: 'ctx-1', title: 'B.E. CSE · Semester 5', level_name: 'Undergraduate',
         programme_name: 'B.E. / B.Tech', department_name: 'CSE', term: 5 },
-    }), { status: 200 })));
+    });
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) =>
+      new Response(url.endsWith('/users/me') ? meBody : '[]', { status: 200 })));
     renderAt('/account');
     expect(await screen.findByText(USER_ID)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add password' })).toBeInTheDocument();
-    const [, init] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, init] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([u]) => String(u).endsWith('/users/me'))!;
     expect((init.headers as Headers).get('Authorization')).toBe('Bearer jwt-token');
   });
 });

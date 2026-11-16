@@ -8,3 +8,4 @@ Cumulative record of verification actually executed at each stage.
 | 02R | 28 passed | clean | 5 passed | — | — | OK | — | provider layer, config, redaction |
 | 03R | 41 passed | clean | 9 passed | pass | pass | OK | live readiness ok; **real Google sign-in E2E ✅** (/users/me 200, PATCH 200) | JWKS ES256, /users/me |
 | 04R | 53 passed | clean | 11 passed | pass | pass | — | live onboarding to subject step; RPCs + cross-user RLS verified in rolled-back txn | contexts, catalog, preferences |
+| 05R | 53 passed | clean | 16 passed | pass | pass | OK | Playwright 6/6 (Edge desktop+mobile, axe 0 serious); live shell + Tamil persistence | design system, shell |

@@ -5,16 +5,26 @@
 @tailwind utilities;
 
 @layer base {
+  html { -webkit-text-size-adjust: 100%; }
   body {
     background-color: var(--nexora-bg-app);
     color: var(--nexora-text-main);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter', 'Noto Sans Tamil', 'Noto Sans Telugu', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
+  :lang(ta) body, body:lang(ta) { font-family: 'Noto Sans Tamil', 'Inter', sans-serif; }
+  :lang(te) body, body:lang(te) { font-family: 'Noto Sans Telugu', 'Inter', sans-serif; }
 
-  /* Keyboard focus outline for accessibility */
   *:focus-visible {
     outline: 2px solid var(--nexora-focus);
     outline-offset: 2px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
 }
 
+@layer utilities {
+  .shadow-card { box-shadow: var(--nexora-shadow-card); }
+  .shadow-pop { box-shadow: var(--nexora-shadow-pop); }
+}

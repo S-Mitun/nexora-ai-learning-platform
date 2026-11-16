@@ -1,0 +1,99 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const auth = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  onAuthStateChange: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+vi.mock('../lib/supabase', () => ({
+  supabaseConfigured: true,
+  authRedirect: (path: string) => path,
+  supabase: { auth: auth },
+}));
+
+import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
+import i18n from '../i18n';
+
+const USER_ID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
+
+function me(uiLanguage: 'en' | 'ta' | 'te' = 'en') {
+  return {
+    identity: { id: USER_ID, email: 'asha@example.com', provider: 'google', providers: ['google'], aal: 'aal1' },
+    profile: {
+      id: USER_ID, email: 'asha@example.com', full_name: 'Asha Kumar', avatar_url: null, ui_language: uiLanguage,
+      ai_language: 'en', onboarding_completed: true, created_at: '', updated_at: '',
+    },
+    active_context: { id: 'ctx-1', title: 'B.E. CSE · Semester 5', level_name: 'Undergraduate',
+      programme_name: 'B.E. / B.Tech', department_name: 'CSE', term: 5 },
+  };
+}
+
+const contexts = [
+  { id: 'ctx-1', title: 'B.E. CSE · Semester 5', is_active: true, archived_at: null },
+  { id: 'ctx-2', title: 'GATE preparation', is_active: false, archived_at: null },
+];
+
+function mountAt(path: string, uiLanguage: 'en' | 'ta' | 'te' = 'en') {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
+    const body = url.endsWith('/users/me') ? me(uiLanguage) : url.endsWith('/academics/contexts') ? contexts : [];
+    return new Response(JSON.stringify(body), { status: 200 });
+  }));
+  return render(
+    <AppProviders client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AppProviders>,
+  );
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await i18n.changeLanguage('en');
+  auth.getSession.mockResolvedValue({
+    data: { session: { access_token: 'jwt', user: { id: USER_ID, email: 'asha@example.com', app_metadata: {} } } },
+  });
+  auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+});
+
+describe('application shell', () => {
+  it('renders all 13 modules in the primary navigation and the active context', async () => {
+    mountAt('/materials');
+    const nav = await screen.findByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getAllByRole('link')).toHaveLength(13);
+    expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
+  });
+
+  it('shows an honest stage notice for modules that are not built yet (no sample data)', async () => {
+    mountAt('/materials');
+    expect(await screen.findByRole('heading', { name: 'Materials' })).toBeInTheDocument();
+    expect(screen.getByText('This module is built in stage 08R')).toBeInTheDocument();
+  });
+
+  it('opens the command palette with Ctrl+K and lists pages and other contexts', async () => {
+    mountAt('/materials');
+    await screen.findByRole('heading', { name: 'Materials' });
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    });
+    const input = await screen.findByPlaceholderText('Type a page or action…');
+    await userEvent.type(input, 'GATE');
+    expect(await screen.findByText('GATE preparation')).toBeInTheDocument();
+  });
+
+  it('applies the saved interface language from the profile', async () => {
+    mountAt('/materials', 'ta');
+    expect(await screen.findByRole('heading', { name: 'கற்றல் பொருட்கள்' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('ta');
+  });
+
+  it('settings shows account and academic context tabs', async () => {
+    mountAt('/settings/academics');
+    expect(await screen.findByRole('link', { name: 'Account' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Switch to this/ })).toBeInTheDocument();
+  });
+});

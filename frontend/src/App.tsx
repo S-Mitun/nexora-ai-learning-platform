@@ -1,15 +1,24 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import './i18n';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { LoginPage } from './features/auth/LoginPage';
 import { AuthCallbackPage } from './features/auth/AuthCallbackPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
-import { AccountPage } from './features/account/AccountPage';
-import { OnboardingPage } from './features/academics/OnboardingPage';
-import { ContextsPage } from './features/academics/ContextsPage';
 import { RequireWorkspace } from './features/academics/RequireWorkspace';
+import { AppShell } from './app/shell/AppShell';
+import { ModulePage } from './app/shell/ModulePage';
+import { NAV_ITEMS } from './app/shell/nav';
+import { ToastProvider } from './components/ui/toast';
+import { TooltipProvider } from './components/ui/overlays';
+import { Spinner } from './components/ui/primitives';
+
+const OnboardingPage = lazy(() => import('./features/academics/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const AccountPage = lazy(() => import('./features/account/AccountPage').then((m) => ({ default: m.AccountPage })));
+const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
 
@@ -25,31 +34,68 @@ export function createQueryClient(): QueryClient {
   });
 }
 
+function PageFallback() {
+  return <div className="py-16 grid place-items-center"><Spinner /></div>;
+}
+
+function Protected() {
+  return (
+    <RequireAuth>
+      <Suspense fallback={<PageFallback />}><Outlet /></Suspense>
+    </RequireAuth>
+  );
+}
+
+function Workspace() {
+  return <RequireWorkspace><AppShell /></RequireWorkspace>;
+}
+
 export function AppRoutes() {
+  const modules = NAV_ITEMS.filter((item) => !item.ready);
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
       <Route path="/auth/reset" element={<ResetPasswordPage />} />
-      <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
-      <Route path="/account" element={<RequireAuth><RequireWorkspace><AccountPage /></RequireWorkspace></RequireAuth>} />
-      <Route path="/settings/academics" element={<RequireAuth><RequireWorkspace><ContextsPage /></RequireWorkspace></RequireAuth>} />
-      {/* The learning workspace shell (05R) and Home (06R) replace this redirect. */}
-      <Route path="/" element={<RequireAuth><RequireWorkspace><Navigate to="/settings/academics" replace /></RequireWorkspace></RequireAuth>} />
+      <Route element={<Protected />}>
+        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route element={<Workspace />}>
+          {modules.map((item) => (
+            <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
+          ))}
+          <Route path="/settings" element={<SettingsPage />}>
+            <Route index element={<Navigate to="account" replace />} />
+            <Route path="account" element={<AccountPage />} />
+            <Route path="academics" element={<ContextsPage />} />
+          </Route>
+          <Route path="/account" element={<Navigate to="/settings/account" replace />} />
+        </Route>
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+  );
+}
+
+/** Everything except the router, so tests can mount routes inside a MemoryRouter. */
+export function AppProviders({ client, children }: { client: QueryClient; children: ReactNode }) {
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>
+        <TooltipProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </TooltipProvider>
+      </ToastProvider>
+    </QueryClientProvider>
   );
 }
 
 export default function App() {
   const [queryClient] = useState(createQueryClient);
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter future={ROUTER_FUTURE}>
-          <AppRoutes />
-        </BrowserRouter>
-      </AuthProvider>
-    </QueryClientProvider>
+    <AppProviders client={queryClient}>
+      <BrowserRouter future={ROUTER_FUTURE}>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppProviders>
   );
 }

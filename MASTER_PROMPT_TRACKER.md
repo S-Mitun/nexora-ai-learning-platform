@@ -8,8 +8,8 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 01R | Repository intelligence & project recovery | — | ✅ | `09ad395` | [01R](docs/reports/01R-repository-intelligence.md) |
 | 02R | Product intelligence & architecture lock | 01R | ✅ | `8ef3060` | [02R](docs/reports/02R-architecture-lock.md) |
 | 03R | Supabase identity, authentication & account security | 02R | ✅ | `597b827` + verification | [03R](docs/reports/03R-identity-authentication.md) |
-| 04R | Academic identity, multi-tenancy & onboarding | 03R | ✅ | see report | [04R](docs/reports/04R-academic-identity.md) |
-| 05R | Design system & application shell | 02R | ⬜ | | |
+| 04R | Academic identity, multi-tenancy & onboarding | 03R | ✅ | `a59327b` | [04R](docs/reports/04R-academic-identity.md) |
+| 05R | Design system & application shell | 02R | ✅ | see report | [05R](docs/reports/05R-design-system-shell.md) |
 | 06R | Personalised Home & My Learning | 04R, 05R | ⬜ | | |
 | 07R | Subjects, curriculum & knowledge organisation | 04R | ⬜ | | |
 | 08R | Material library & secure storage | 07R | ⬜ | | |
