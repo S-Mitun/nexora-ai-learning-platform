@@ -17,6 +17,7 @@ import { useActivateVersion, useSaveSyllabus, useSubject, useSubjects, useTopicP
 import { UploadPanel } from '../materials/parts';
 import { CoverageTree } from '../materials/CoverageTree';
 import { MaterialPanel } from '../materials/MaterialPanel';
+import { useFocusSubject } from './focus';
 import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusDetails, SyllabusEditor, SyllabusTree } from './syllabus';
 
 function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
@@ -171,6 +172,7 @@ function SyllabusTab({ detail }: { detail: SubjectDetail }) {
               {!viewing && <Button size="sm" variant="secondary" icon={<Pencil className="w-3.5 h-3.5" aria-hidden />} onClick={startEdit}>{t('subject.edit_syllabus')}</Button>}
             </div>
             <SyllabusTree units={shown.syllabus.units} readOnly={Boolean(viewing)}
+                          topicHref={(id) => `/subjects/${detail.subject.id}/topics/${id}`}
                           onStatus={(topicId, status) => progress.mutate({ topicId, status }, {
                             onError: (err) => notify({ kind: 'error', title: t('subject.progress_failed'), description: (err as Error).message }),
                           })} />
@@ -226,6 +228,13 @@ export function SubjectWorkspacePage() {
   const { t } = useTranslation();
   const { subjectId = '' } = useParams();
   const detail = useSubject(subjectId);
+  const [search] = useSearchParams();
+  const tabParam = search.get('tab');
+  const [focus, setFocus] = useFocusSubject();
+  // Opening a subject makes it the focus for every other hub (coverage, materials by topic, Home's next step).
+  useEffect(() => {
+    if (detail.data && focus && focus !== subjectId) setFocus(subjectId);
+  }, [detail.data, focus, subjectId, setFocus]);
 
   if (detail.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-80" /></div>;
   if (detail.isError || !detail.data) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />;
@@ -246,7 +255,7 @@ export function SubjectWorkspacePage() {
       </header>
       {subject.archived_at && <Alert tone="warning" className="mb-4">{t('subject.archived_notice')}</Alert>}
 
-      <Tabs defaultValue={syllabus ? 'syllabus' : 'overview'}>
+      <Tabs defaultValue={tabParam ?? (syllabus ? 'syllabus' : 'overview')}>
         <TabsList label={subject.name}>
           <TabsTrigger value="overview">{t('subject.tab_overview')}</TabsTrigger>
           <TabsTrigger value="syllabus">{t('subject.tab_syllabus')}</TabsTrigger>

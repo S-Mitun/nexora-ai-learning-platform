@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiFetch } from '../../lib/api';
 import type {
-  CurriculumOverview, ParseResponse, Subject, SubjectCoverage, SubjectDetail, SyllabusExtras, TopicStatus,
+  CurriculumOverview, ParseResponse, Subject, SubjectCoverage, SubjectDetail, SyllabusExtras, TopicKnowledge, TopicStatus,
 } from '../../types';
 
 export const curriculumKeys = {
@@ -143,3 +143,10 @@ export function useTopicProgress(subjectId: string) {
     },
   });
 }
+
+export const useTopicKnowledge = (topicId: string) =>
+  useQuery({
+    queryKey: ['topic-knowledge', topicId],
+    queryFn: () => api.get<TopicKnowledge>(`/syllabus/topics/${topicId}/knowledge`),
+    enabled: Boolean(topicId),
+  });

@@ -333,3 +333,9 @@ def test_parse_reports_pages_for_uploaded_pdf(env) -> None:
     )
     assert r.status_code == 200, r.text
     assert r.json()["pages"] == [{"page": 1, "method": "text", "reason": None, "confidence": None}]
+
+
+def test_topic_knowledge_endpoint_requires_an_owned_topic(env) -> None:
+    r = client.get(f"/api/v1/syllabus/topics/{uuid.uuid4()}/knowledge", headers=env["h"])
+    assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND"
+    assert client.get(f"/api/v1/syllabus/topics/{uuid.uuid4()}/knowledge").status_code == 401

@@ -31,3 +31,13 @@
   .shadow-card { box-shadow: var(--nexora-shadow-card); }
   .shadow-pop { box-shadow: var(--nexora-shadow-pop); }
 }
+
+/* Printing a page (e.g. a topic's knowledge view → "Save as PDF") prints only its content, not the app shell. */
+@media print {
+  aside, header, .no-print { display: none !important; }
+  body { background: #fff !important; }
+  main { padding: 0 !important; }
+  #main { padding: 0 !important; }
+  .print-break-avoid { break-inside: avoid; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #4a5568; }
+}

@@ -10,6 +10,7 @@ import type { ParseResponse, SyllabusExtras } from '../../types';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Select, Textarea } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useCreateSubject, useParseSyllabus, useSaveSyllabus, useSubjects, type SyllabusPayload } from '../subjects/hooks';
+import { setFocusSubject } from '../subjects/focus';
 import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusEditor } from '../subjects/syllabus';
 
 interface Draft {
@@ -87,6 +88,7 @@ export function SyllabusImport() {
           outcomes: d.outcomes.filter((o) => o.description.trim()), ...d.extras,
         } });
         saved += 1;
+        if (saved === 1) setFocusSubject(subjects.data?.context_id, subjectId);
       }
       notify({ kind: 'success', title: t('import.saved', { count: saved }) });
       setResult(null); setDrafts([]); setText('');

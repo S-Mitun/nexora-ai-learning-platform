@@ -36,7 +36,7 @@ const home = {
     term: 3, term_kind: 'semester', institution: 'SKCET', curriculum_name: 'Anna University', department_name: 'IT' },
   summary: {
     events_total: 1, events_7d: 1, active_days_30: 1, last_activity_at: today,
-    daily: [{ day: today.slice(0, 10), events: 1 }], by_type: [],
+    daily: [{ day: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10), events: 1 }], by_type: [],
     subjects: [{ id: 's1', name: 'Data Structures', events: 0, last_activity_at: null },
       { id: 's2', name: 'Operating Systems', events: 0, last_activity_at: null }],
   },
@@ -126,7 +126,9 @@ describe('Progress — learning activity', () => {
   it('pages through the timeline and filters by activity type', async () => {
     mount('/progress');
     expect(await screen.findByText('Archived "B.E. / B.Tech · IT · Semester 3"')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '1 recorded activities in the last 20 weeks' })).toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: '1 recorded activities in the last 53 weeks' })).toBeInTheDocument();
+    expect(screen.getByText('1 learning activity in the last year')).toBeInTheDocument();
+    expect(screen.getAllByRole('gridcell', { name: /^1 activity on / })).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('Switched to "B.E. / B.Tech · IT · Semester 3"')).toBeInTheDocument();
     expect(activityCalls.some((u) => u.includes('before=4'))).toBe(true);

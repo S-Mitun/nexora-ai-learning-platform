@@ -1,4 +1,5 @@
 /** Unit → topic view of a subject's current syllabus with the materials mapped to each topic. */
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { Badge, EmptyState, ProgressBar, Skeleton } from '../../components/ui/primitives';
@@ -34,7 +35,7 @@ export function CoverageTree({ subjectId, onOpen, compact }: { subjectId: string
                   {tp.verified > 0 ? <CircleCheck className="mt-0.5 w-4 h-4 text-nexora-success" aria-hidden />
                     : <CircleAlert className="mt-0.5 w-4 h-4 text-nexora-warning" aria-hidden />}
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-nexora-text-main">{tp.title}</p>
+                    <Link to={`/subjects/${subjectId}/topics/${tp.topic_id}`} className="text-sm text-nexora-text-main hover:text-nexora-primary hover:underline">{tp.title}</Link>
                     {tp.materials.length === 0 ? (
                       <p className="text-xs text-nexora-warning">{t('materials.topic_missing')}</p>
                     ) : !compact && (

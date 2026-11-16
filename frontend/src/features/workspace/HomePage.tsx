@@ -14,6 +14,7 @@ import { Badge, Card, CardBody, CardHeader, ErrorState, Skeleton } from '../../c
 import { cn } from '../../lib/cn';
 import { ActivityList, relativeTime } from './activity';
 import { useHome, useLiveWorkspace } from './hooks';
+import { useFocusSubject } from '../subjects/focus';
 
 function istToday(): string {
   return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -65,6 +66,7 @@ export function HomePage() {
   const { t, i18n } = useTranslation();
   const me = useMeContext();
   const home = useHome();
+  const [focus] = useFocusSubject();
   useLiveWorkspace();
 
   if (home.isLoading) {
@@ -82,13 +84,22 @@ export function HomePage() {
   const term = context.term && context.term_kind && context.term_kind !== 'none'
     ? `${context.term_kind[0].toUpperCase()}${context.term_kind.slice(1)} ${context.term}` : null;
   // One explained next step, derived from real state (subjects -> syllabus -> topics).
-  const missing = curriculum.filter((c) => !c.has_syllabus);
+  // The subject the student is focused on comes first; others only when it needs nothing.
+  const focusFirst = <T extends { subject_id: string }>(items: T[]) =>
+    [...items].sort((a, b) => Number(b.subject_id === focus) - Number(a.subject_id === focus));
+  const focused = curriculum.find((c) => c.subject_id === focus);
+  const missing = focusFirst(curriculum.filter((c) => !c.has_syllabus));
   const inProgress = curriculum.filter((c) => c.has_syllabus && c.in_progress > 0)
     .sort((a, b) => b.in_progress - a.in_progress)[0];
   const remaining = curriculum.filter((c) => c.has_syllabus && c.completed < c.topics)
     .sort((a, b) => (a.completed / Math.max(1, a.topics)) - (b.completed / Math.max(1, b.topics)))[0];
+  const focusedIncomplete = focused && focused.has_syllabus && focused.completed < focused.topics ? focused : null;
   const next = curriculum.length === 0
     ? { title: t('home.next_subjects'), why: t('home.next_subjects_why'), to: '/subjects' }
+    : focusedIncomplete
+      ? { title: t('home.next_study', { subject: focusedIncomplete.name }),
+          why: t('home.next_focus_why', { done: focusedIncomplete.completed, total: focusedIncomplete.topics }),
+          to: `/subjects/${focusedIncomplete.subject_id}` }
     : missing.length > 0
       ? { title: t('home.next_syllabus_for', { subject: missing[0].name }),
           why: t('home.next_syllabus_why_count', { count: missing.length }), to: '/curriculum#import' }

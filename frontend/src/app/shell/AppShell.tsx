@@ -112,7 +112,7 @@ export function AppShell() {
         </div>
       </Drawer>
 
-      <div className={cn('flex min-h-screen flex-col transition-[padding]', collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-[var(--nexora-sidebar-width)]')}>
+      <div className={cn('flex min-h-screen flex-col transition-[padding] print:!pl-0', collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-[var(--nexora-sidebar-width)]')}>
         <TopBar onOpenNav={() => setNavOpen(true)} onOpenPalette={() => setPaletteOpen(true)} />
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 sm:px-6 lg:px-8 focus:outline-none">
           <div className="mx-auto w-full max-w-6xl">

@@ -15,6 +15,7 @@ from app.repositories import curriculum as repo
 from app.repositories import events as events_repo
 from app.repositories import materials as materials_repo
 from app.services import curriculum as service
+from app.services import knowledge
 
 router = APIRouter()
 
@@ -286,6 +287,26 @@ async def coverage(subject_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, An
     return {"version_id": active["id"] if active else None, "topics": items,
             "summary": {"topics": len(items), "covered": covered, "missing": len(items) - covered,
                         "pending_review": sum(1 for t in items if t["pending"] > 0)}}
+
+
+@router.get(
+    "/syllabus/topics/{topic_id}/knowledge",
+    summary="Topic knowledge view: materials, related outcomes and labs (with reasons), tools, books, sequence",
+)
+async def topic_knowledge(topic_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    topic = await repo.get_topic(db, topic_id)
+    if topic is None:
+        raise AppError("NOT_FOUND", "Topic not found.", status.HTTP_404_NOT_FOUND)
+    version_id = UUID(topic["version_id"])
+    version = await repo.get_version(db, version_id)
+    subject = await _subject_or_404(db, UUID(version["subject_id"]))
+    units, topics, outcomes = await repo.version_parts(db, version_id)
+    items = await repo.version_items(db, version_id)
+    mappings = await materials_repo.mappings_for_topic(db, topic_id)
+    return knowledge.topic_knowledge(
+        topic_id=str(topic_id), subject=subject, version=version, units=units, topics=topics, outcomes=outcomes,
+        items=items, mappings=mappings,
+    )
 
 
 @router.get("/subjects/{subject_id}/syllabus/compare", summary="Compare two syllabus versions of a subject")

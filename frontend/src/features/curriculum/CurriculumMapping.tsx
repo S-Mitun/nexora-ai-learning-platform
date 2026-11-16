@@ -7,6 +7,7 @@ import { Badge, Card, CardBody, CardHeader, Select, Skeleton } from '../../compo
 import { CoverageTree } from '../materials/CoverageTree';
 import { useCompare, useMaterialsOverview } from '../materials/hooks';
 import { useSubject, useSubjects } from '../subjects/hooks';
+import { useFocusSubject } from '../subjects/focus';
 
 export function MappingVerificationCard() {
   const { t } = useTranslation();
@@ -31,10 +32,7 @@ export function MappingVerificationCard() {
 export function CoverageCard() {
   const { t } = useTranslation();
   const subjects = useSubjects();
-  const [subject, setSubject] = useState('');
-  useEffect(() => {
-    if (!subject && subjects.data?.subjects.length) setSubject(subjects.data.subjects[0].id);
-  }, [subjects.data, subject]);
+  const [subject, setSubject] = useFocusSubject();
   return (
     <Card>
       <CardHeader icon={<Target className="w-5 h-5" aria-hidden />} title={t('curriculum.coverage')} description={t('curriculum.coverage_hint')}
@@ -54,9 +52,10 @@ export function CompareCard() {
   const [base, setBase] = useState('');
   const [target, setTarget] = useState('');
   const withVersions = useMemo(() => subjects.data?.subjects.filter((s) => (s.syllabus?.version_no ?? 0) > 1) ?? [], [subjects.data]);
+  const [focus] = useFocusSubject();
   useEffect(() => {
-    if (!subject && withVersions.length) setSubject(withVersions[0].id);
-  }, [withVersions, subject]);
+    if (!subject && withVersions.length) setSubject((withVersions.find((s) => s.id === focus) ?? withVersions[0]).id);
+  }, [withVersions, subject, focus]);
   useEffect(() => {
     const versions = detail.data?.versions ?? [];
     if (versions.length >= 2) {

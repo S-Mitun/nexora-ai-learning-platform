@@ -99,3 +99,31 @@ Nothing was uploaded into your account during verification.
 
 ## Commit & push
 `9a882ab` feat(materials): 08R … — pushed to `origin/feature/nexora-development`; remote hash confirmed.
+
+## 08R follow-up fixes (2026-11-17)
+**1. Every upload failed ("An unexpected error occurred")**
+- **Cause:** `materials` and `material_versions` are linked by two foreign keys. The duplicate check's embed didn't name one, so PostgREST answered **HTTP 300** (PGRST201, ambiguous), and the database client only treated codes ≥400 as errors. The 300 body was read as rows and crashed, so every file type failed.
+- **Fix:** each embed now names its constraint (`VERSION_OWNER`, `MAPPING_OWNER`), and the database and storage clients treat any non-2xx answer as an error. Verified live: the old query returns 300, the fixed one 200.
+
+**2. "Data Structures everywhere"**
+- One remembered **focus subject** (`features/subjects/focus.ts`, per academic context) now drives Curriculum coverage, Materials "By unit & topic", the upload default and Home's next step.
+- Opening a subject or choosing one in a selector makes it the focus. Until then the default is a subject that has a syllabus, never simply the first one.
+
+**3. GitHub-style contribution calendar** (Progress)
+- 53 weeks (Sunday→Saturday columns), month labels, pinned Mon/Wed/Fri labels.
+- Exact count per day on hover; colours by quartile, with the busiest day always darkest.
+- Totals, active days, current/longest streak and busiest day.
+- The backend now sends 366 days of activity (was 84).
+
+**4. Topic knowledge page** (`/subjects/:id/topics/:topicId`, opened by clicking any topic)
+- **Shows:** subtopics; materials at their exact pages or slides; related course outcomes (with level in words) and lab experiments; tools; books; web links; learning sequence (previous/next); key terms and gaps.
+- **Explainable:** every link says why it is shown ("Linked because both mention: BFS, DFS"). When nothing matches the topic, it falls back to the unit and says so.
+- **Export:** **Download PDF** (print → Save as PDF; a print stylesheet hides the app shell) and **Download Markdown**.
+- **Not yet:** the cited AI explanation from your materials is marked as arriving in 13R; nothing is generated before then.
+- **Backend:** `GET /syllabus/topics/{id}/knowledge` (`app/services/knowledge.py`, deterministic and RLS-scoped).
+
+**Tests:**
+- Backend: 132 passed (+8): knowledge links, reasons, fallback and subtopics; non-2xx answers are errors; endpoint 404/401.
+- Frontend: 36 passed (+4): topic page, progress change, Markdown export, focus subject. A time-zone-dependent Home test was fixed (it used UTC instead of India time).
+- Playwright 6/6; typecheck, lint and build pass.
+- Live: focus = AI on Materials, Curriculum and Home; topic page renders your real AI syllabus.

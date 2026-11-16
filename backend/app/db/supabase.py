@@ -78,7 +78,7 @@ class SupabaseRest:
         except httpx.HTTPError as exc:
             raise AppError("DATABASE_UNAVAILABLE", "The database is not reachable.",
                            status.HTTP_503_SERVICE_UNAVAILABLE) from exc
-        if response.status_code >= 400:
+        if response.status_code >= 300:  # 300 = ambiguous embed (PGRST201); never treat it as data
             raise _error_from_response(response)
         if response.status_code == 204 or not response.content:
             return None

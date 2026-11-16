@@ -40,9 +40,9 @@ export function ProgressPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-3 min-w-0">
           <CardHeader icon={<CalendarCheck2 className="w-5 h-5" aria-hidden />} title={t('progress.calendar')} description={t('progress.calendar_hint')} />
-          <CardBody><ActivityHeatmap daily={summary.daily} weeks={20} /></CardBody>
+          <CardBody><ActivityHeatmap daily={summary.daily} /></CardBody>
         </Card>
         <Card>
           <CardHeader icon={<BarChart3 className="w-5 h-5" aria-hidden />} title={t('progress.coming_title')}

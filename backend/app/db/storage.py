@@ -30,7 +30,7 @@ class StorageClient:
             raise AppError(
                 "STORAGE_UNAVAILABLE", "File storage is not reachable.", status.HTTP_503_SERVICE_UNAVAILABLE
             ) from exc
-        if response.status_code >= 400:
+        if response.status_code >= 300:
             code = status.HTTP_403_FORBIDDEN if response.status_code in (401, 403) else status.HTTP_502_BAD_GATEWAY
             raise AppError(
                 "STORAGE_ERROR", "The file storage request failed.", code, details={"status": response.status_code}

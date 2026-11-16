@@ -1,5 +1,6 @@
 /** Syllabus tree (read + progress) and syllabus editor (review/edit before saving a new version). */
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, ChevronDown, ChevronRight, CircleDashed, CircleDot, Plus, Trash2 } from 'lucide-react';
 import type { ResourceKind, SyllabusExtras, SyllabusResource, SyllabusUnitNode, TopicStatus } from '../../types';
@@ -15,8 +16,10 @@ function StatusIcon({ status }: { status: TopicStatus }) {
   return <CircleDashed className="w-4 h-4 text-nexora-text-secondary" aria-hidden />;
 }
 
-export function SyllabusTree({ units, onStatus, readOnly }: {
+export function SyllabusTree({ units, onStatus, readOnly, topicHref }: {
   units: SyllabusUnitNode[]; onStatus?: (topicId: string, status: TopicStatus) => void; readOnly?: boolean;
+  /** When given, each topic links to its knowledge page. */
+  topicHref?: (topicId: string) => string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<Set<string>>(() => new Set(units.slice(0, 1).map((u) => u.id)));
@@ -64,7 +67,9 @@ export function SyllabusTree({ units, onStatus, readOnly }: {
                       </button>
                     )}
                     <div className="min-w-0">
-                      <p className={cn('text-sm', tp.status === 'completed' ? 'text-nexora-text-secondary' : 'text-nexora-text-main')}>{tp.title}</p>
+                      {topicHref ? (
+                        <Link to={topicHref(tp.id)} className={cn('text-sm hover:text-nexora-primary hover:underline', tp.status === 'completed' ? 'text-nexora-text-secondary' : 'text-nexora-text-main')}>{tp.title}</Link>
+                      ) : <p className={cn('text-sm', tp.status === 'completed' ? 'text-nexora-text-secondary' : 'text-nexora-text-main')}>{tp.title}</p>}
                       {tp.subtopics.length > 0 && (
                         <p className="text-xs text-nexora-text-secondary">{tp.subtopics.map((s) => s.title).join(' · ')}</p>
                       )}

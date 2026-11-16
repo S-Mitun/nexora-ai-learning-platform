@@ -70,7 +70,7 @@ async def _active_context(db: UserDB) -> dict[str, Any]:
 async def home(_: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _active_context(db)
     context_id = UUID(ctx["id"])
-    summary = await events_repo.summary(db, context_id, days=84)
+    summary = await events_repo.summary(db, context_id, days=366)  # a full year for the contribution calendar
     recent = await events_repo.timeline(db, context_id=context_id, limit=8)
     contexts = await academics_repo.list_contexts(db)
     coverage = await curriculum_repo.overview(db, context_id)

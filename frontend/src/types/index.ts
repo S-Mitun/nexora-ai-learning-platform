@@ -312,3 +312,28 @@ export interface SyllabusCompare {
   topics_added: { unit: number; title: string }[]; topics_removed: { unit: number; title: string }[];
   topics_unchanged: number;
 }
+
+// ---------------------------------------------------------------- topic knowledge view
+export interface TopicRef { id: string; title: string }
+export interface TopicKnowledge {
+  topic: { id: string; title: string; status: TopicStatus; is_subtopic: boolean };
+  parent: TopicRef | null;
+  subtopics: TopicRef[];
+  unit: { id: string; number: number; title: string; hours: number | null; tools: string[]; topic_count: number };
+  subject: { id: string; name: string; code: string | null };
+  syllabus: { version_id: string; version_no: number; is_active: boolean; regulation: string | null; course_code: string | null };
+  sequence: { previous: TopicRef | null; next: TopicRef | null; position: number; siblings: TopicRef[] };
+  key_terms: string[];
+  materials: { mapping_id: string; material_id: string; title: string | null; kind: MaterialKind | null;
+    status: MappingStatus; method: string | null; confidence: number | null;
+    location_kind: 'page' | 'slide' | 'document'; location_from: number | null; location_to: number | null }[];
+  outcomes: { code: string; description: string; level: string | null; because: string[] }[];
+  outcomes_basis: 'topic' | 'unit';
+  practicals: { text: string; because: string[] }[];
+  practicals_basis: 'topic' | 'unit';
+  tools: string[];
+  books: { kind: 'textbook' | 'reference'; text: string }[];
+  web: { text: string; url: string | null }[];
+  gaps: ('no_confirmed_material' | 'no_outcome_link')[];
+  ai_explanation: null;
+}

@@ -8,6 +8,11 @@ from typing import Any
 
 from app.db.supabase import SupabaseRest
 
+# Two foreign keys link materials and material_versions (version → material, material → current version), so
+# every embed names its constraint; an ambiguous embed makes PostgREST answer HTTP 300 instead of rows.
+VERSION_OWNER = "materials!material_versions_material_id_fkey"
+MAPPING_OWNER = "materials!material_topic_mappings_material_id_fkey"
+
 MATERIAL_COLUMNS = (
     "id,context_id,subject_id,title,description,kind,status,relevance_status,language,current_version_id,"
     "deleted_at,created_at,updated_at,subjects(name),"
@@ -71,7 +76,10 @@ async def delete_material_row(db: SupabaseRest, material_id: uuid.UUID) -> None:
 async def find_by_hash(db: SupabaseRest, sha256: str) -> list[dict[str, Any]]:
     return await db.select(
         "material_versions",
-        {"select": "id,material_id,version_no,materials(id,title,deleted_at,context_id)", "sha256": f"eq.{sha256}"},
+        {
+            "select": f"id,material_id,version_no,{VERSION_OWNER}(id,title,deleted_at,context_id)",
+            "sha256": f"eq.{sha256}",
+        },
     )
 
 
@@ -159,7 +167,7 @@ async def review_queue(db: SupabaseRest) -> list[dict[str, Any]]:
     return await db.select(
         "material_topic_mappings",
         {
-            "select": MAPPING_COLUMNS + ",materials(id,title,context_id,deleted_at)",
+            "select": MAPPING_COLUMNS + f",{MAPPING_OWNER}(id,title,context_id,deleted_at)",
             "status": "in.(suggested,needs_review)",
             "order": "created_at",
         },
@@ -170,7 +178,8 @@ async def topic_mappings_for_subject(db: SupabaseRest, syllabus_version_id: str)
     return await db.select(
         "material_topic_mappings",
         {
-            "select": "id,topic_id,status,location_kind,location_from,location_to,materials(id,title,kind,deleted_at)",
+            "select": "id,topic_id,status,location_kind,location_from,location_to,"
+            f"{MAPPING_OWNER}(id,title,kind,deleted_at)",
             "syllabus_version_id": f"eq.{syllabus_version_id}",
             "status": "neq.rejected",
         },
@@ -184,3 +193,16 @@ async def overview(db: SupabaseRest, context_id: uuid.UUID) -> dict[str, Any]:
 
 async def coverage(db: SupabaseRest, subject_id: uuid.UUID) -> list[dict[str, Any]]:
     return await db.rpc("topic_coverage", {"p_subject_id": str(subject_id)}) or []
+
+
+async def mappings_for_topic(db: SupabaseRest, topic_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Non-rejected material links of one syllabus topic (for the topic knowledge view)."""
+    return await db.select(
+        "material_topic_mappings",
+        {
+            "select": "id,material_id,status,method,confidence,location_kind,location_from,location_to,"
+            f"{MAPPING_OWNER}(id,title,kind,deleted_at)",
+            "topic_id": f"eq.{topic_id}",
+            "status": "neq.rejected",
+        },
+    )

@@ -7,6 +7,7 @@ import { HelpHint } from '../../components/ui/HelpHint';
 import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { useSubjects } from '../subjects/hooks';
+import { useFocusSubject } from '../subjects/focus';
 import { CoverageTree } from './CoverageTree';
 import { MaterialPanel } from './MaterialPanel';
 import { formatSize, KindIcon, MappingBadge, StatusBadge, UploadPanel } from './parts';
@@ -113,10 +114,7 @@ function BySubject({ onOpen }: { onOpen: (id: string) => void }) {
 function ByTopic({ onOpen }: { onOpen: (id: string, page?: number) => void }) {
   const { t } = useTranslation();
   const subjects = useSubjects();
-  const [subject, setSubject] = useState('');
-  useEffect(() => {
-    if (!subject && subjects.data?.subjects.length) setSubject(subjects.data.subjects[0].id);
-  }, [subjects.data, subject]);
+  const [subject, setSubject] = useFocusSubject();
   return (
     <Card>
       <CardBody className="space-y-4">
@@ -167,6 +165,7 @@ export function MaterialsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const subjects = useSubjects();
+  const [focus] = useFocusSubject();
   const overview = useLibrary('all');
   const queue = useReviewQueue();
   const open = params.get('open');
@@ -181,7 +180,7 @@ export function MaterialsPage() {
                   </span> : undefined} />
       <HelpHint steps={[t('materials.help_1'), t('materials.help_2'), t('materials.help_3'), t('materials.help_4')]} />
       <div className="mb-6">
-        <UploadPanel subjects={subjects.data?.subjects ?? []} onUploaded={() => undefined} />
+        <UploadPanel key={focus || 'none'} subjects={subjects.data?.subjects ?? []} defaultSubject={focus} onUploaded={() => undefined} />
       </div>
       <Tabs defaultValue="all">
         <TabsList label={t('nav.materials')}>

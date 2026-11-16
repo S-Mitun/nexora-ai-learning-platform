@@ -1,6 +1,28 @@
 /** Whole-syllabus strings: credits, hours, objectives, lab experiments, books, web resources, tools, levels, OCR pages. */
 export const syllabusDetailsStrings = {
   en: {
+    topic: {
+      covers: 'What this topic covers', covers_hint: 'Subtopics listed in your syllabus.',
+      no_subtopics: 'Your syllabus lists no subtopics for this topic.',
+      where_to_study: 'Where to study it', where_hint: 'Your materials linked to this topic, with the exact pages or slides.',
+      no_materials: 'No material is linked to this topic yet.',
+      outcomes: 'Course outcomes it supports', outcomes_hint: 'Outcomes that share this topic’s key terms.',
+      labs: 'Practise it in the lab', labs_hint: 'Lab experiments that share this topic’s key terms.',
+      basis_unit: 'Nothing mentions this topic directly — showing what relates to its unit instead.',
+      tools_hint: 'Tools listed for this unit and the course lab.',
+      books: 'Books for this course', books_hint: 'Page-level links into these books arrive once Nexora reads your uploaded copies (09R–12R).',
+      kind_textbook: 'Textbook', kind_reference: 'Reference',
+      because: 'Linked because both mention: {{terms}}', none: 'Nothing found in your syllabus for this yet.',
+      sequence: 'Learning sequence', sequence_hint: 'Topics of this unit in syllabus order.',
+      explanation: 'Explanation from your materials',
+      explanation_hint: 'A cited explanation written from your own materials, with page references.',
+      explanation_later: 'Arrives with the AI Study Assistant (13R), once your materials are read (09R) and searchable (11R–12R). Nothing is guessed meanwhile.',
+      download_pdf: 'Download PDF', download_md: 'Download Markdown',
+      part_of: 'Part of “{{topic}}”', position: 'Topic {{n}} of {{total}} in this unit', unit_total: 'whole unit',
+      old_version: 'From syllabus version {{n}} (not current)', my_status: 'My progress', key_terms: 'Key terms',
+      gap_material: 'No confirmed material for this topic yet.', gap_material_action: 'Upload or link a material in this subject',
+      generated_note: 'Built from your syllabus and your linked materials in Nexora. Every link above says why it is shown.',
+    },
     details: {
       title: 'Objectives, labs & resources', subtitle: 'Everything else your syllabus lists for this course.',
       tools: 'Tools', unit_tools: 'Tools used in this unit', unit_tools_placeholder: 'Tools, separated by commas (e.g. Python, Colab)',
@@ -24,6 +46,7 @@ export const syllabusDetailsStrings = {
     },
   },
   ta: {
+    topic: { covers: 'இந்தத் தலைப்பில் உள்ளவை', where_to_study: 'எங்கே படிப்பது', outcomes: 'இது ஆதரிக்கும் பாட விளைவுகள்', labs: 'ஆய்வகத்தில் பயிற்சி', books: 'இந்தப் பாடத்திற்கான நூல்கள்', sequence: 'கற்றல் வரிசை', download_pdf: 'PDF பதிவிறக்கு', download_md: 'Markdown பதிவிறக்கு' },
     details: {
       title: 'நோக்கங்கள், ஆய்வகம் & வளங்கள்', tools: 'கருவிகள்', objectives: 'பாட நோக்கங்கள்', practicals: 'ஆய்வக சோதனைகள்',
       kind_textbook: 'பாடநூல்கள்', kind_reference: 'குறிப்பு நூல்கள்', kind_web: 'இணைய வளங்கள்', kind_tool: 'ஆய்வகக் கருவிகள்',
@@ -32,6 +55,7 @@ export const syllabusDetailsStrings = {
     },
   },
   te: {
+    topic: { covers: 'ఈ అంశంలో ఉన్నవి', where_to_study: 'ఎక్కడ చదవాలి', outcomes: 'ఇది సహాయపడే కోర్సు ఫలితాలు', labs: 'ల్యాబ్‌లో సాధన', books: 'ఈ కోర్సు పుస్తకాలు', sequence: 'అభ్యాస క్రమం', download_pdf: 'PDF డౌన్‌లోడ్', download_md: 'Markdown డౌన్‌లోడ్' },
     details: {
       title: 'లక్ష్యాలు, ల్యాబ్ & వనరులు', tools: 'సాధనాలు', objectives: 'కోర్సు లక్ష్యాలు', practicals: 'ల్యాబ్ ప్రయోగాలు',
       kind_textbook: 'పాఠ్యపుస్తకాలు', kind_reference: 'సూచన పుస్తకాలు', kind_web: 'వెబ్ వనరులు', kind_tool: 'ల్యాబ్ సాధనాలు',
