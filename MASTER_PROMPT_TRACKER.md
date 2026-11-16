@@ -10,7 +10,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 03R | Supabase identity, authentication & account security | 02R | ✅ | `597b827` + verification | [03R](docs/reports/03R-identity-authentication.md) |
 | 04R | Academic identity, multi-tenancy & onboarding | 03R | ✅ | `a59327b` | [04R](docs/reports/04R-academic-identity.md) |
 | 05R | Design system & application shell | 02R | ✅ | `0c01a18` | [05R](docs/reports/05R-design-system-shell.md) |
-| 06R | Personalised Home & My Learning | 04R, 05R | ⬜ | | |
+| 06R | Personalised Home & My Learning | 04R, 05R | ✅ | see report | [06R](docs/reports/06R-home-my-learning.md) |
 | 07R | Subjects, curriculum & knowledge organisation | 04R | ⬜ | | |
 | 08R | Material library & secure storage | 07R | ⬜ | | |
 | 09R | Multimodal document understanding & NLP | 08R | ⬜ | | |

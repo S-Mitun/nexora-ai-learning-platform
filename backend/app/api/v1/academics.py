@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.api.deps import CurrentUser, UserDB
 from app.core.errors import AppError
 from app.repositories import academics as repo
+from app.repositories import events as events_repo
 from app.services import academics as service
 
 router = APIRouter(prefix="/academics")
@@ -171,13 +172,19 @@ async def archive(context_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any
         raise AppError("CONTEXT_ACTIVE", "Switch to another context before archiving this one.",
                        status.HTTP_409_CONFLICT)
     await repo.update_context(db, context_id, {"archived_at": datetime.now(UTC).isoformat()})
+    await events_repo.log_event(db, context_id=context_id, event_type="context.archived",
+                                entity_type="academic_context", entity_id=context_id, payload={"title": ctx["title"]})
     return service.shape_context(await _context_or_404(db, context_id))
 
 
 @router.post("/contexts/{context_id}/restore", response_model=ContextOut)
 async def restore(context_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
-    await _context_or_404(db, context_id)
+    ctx = await _context_or_404(db, context_id)
     await repo.update_context(db, context_id, {"archived_at": None})
+    if ctx.get("archived_at"):
+        await events_repo.log_event(db, context_id=context_id, event_type="context.restored",
+                                    entity_type="academic_context", entity_id=context_id,
+                                    payload={"title": ctx["title"]})
     return service.shape_context(await _context_or_404(db, context_id))
 
 

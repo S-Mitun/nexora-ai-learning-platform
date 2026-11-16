@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -6,7 +6,7 @@ import { cn } from '../../lib/cn';
 import { applyUiLanguage } from '../../i18n';
 import { useMeContext } from '../../features/academics/hooks';
 import { Drawer } from '../../components/ui/overlays';
-import { Button, ErrorState, IconButton } from '../../components/ui/primitives';
+import { Button, ErrorState, IconButton, Spinner } from '../../components/ui/primitives';
 import { Brand, SidebarNav } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
@@ -117,7 +117,9 @@ export function AppShell() {
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 sm:px-6 lg:px-8 focus:outline-none">
           <div className="mx-auto w-full max-w-6xl">
             <ErrorBoundary resetKey={location.pathname}>
-              <Outlet />
+              <Suspense fallback={<div className="py-16 grid place-items-center"><Spinner /></div>}>
+                <Outlet />
+              </Suspense>
             </ErrorBoundary>
           </div>
         </main>

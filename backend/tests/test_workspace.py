@@ -1,0 +1,93 @@
+"""06R: Home overview, activity timeline paging/filters, and context events."""
+
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from tests.authkit import FakePostgrest, SigningKey, install, mint
+
+client = TestClient(app, base_url="http://127.0.0.1")
+NOW = "2026-11-16T10:00:00+00:00"
+
+
+@pytest.fixture
+def env():
+    key = SigningKey()
+    fake = FakePostgrest()
+    me = str(uuid.uuid4())
+    active, old = str(uuid.uuid4()), str(uuid.uuid4())
+    base = {"user_id": me, "level_code": "ug", "curriculum_id": None, "custom_curriculum": None, "programme_id": None,
+            "department_id": None, "stream": None, "term": 3, "institution": None, "created_at": NOW, "updated_at": NOW}
+    fake.tables["academic_contexts"] = {
+        active: base | {"id": active, "title": "B.Tech IT · Semester 3", "is_active": True, "archived_at": None},
+        old: base | {"id": old, "title": "GATE prep", "is_active": False, "archived_at": None},
+    }
+    summaries: list[dict] = []
+
+    def summary_rpc(args: dict) -> dict:
+        summaries.append(args)
+        return {"events_total": 3, "events_7d": 2, "active_days_30": 2, "last_activity_at": NOW,
+                "daily": [{"day": "2026-11-16", "events": 2}], "by_type": [], "subjects": []}
+
+    fake.rpcs["workspace_summary"] = summary_rpc
+    fake.tables["learning_events"] = {
+        str(i): {"id": i, "context_id": active, "subject_id": None, "event_type": "context.created",
+                 "entity_type": "academic_context", "entity_id": active, "payload": {"title": "x"},
+                 "occurred_at": NOW, "subjects": None}
+        for i in (5, 4, 3, 2, 1)
+    }
+    reset = install(app, [key], fake)
+    yield {"fake": fake, "h": {"Authorization": f"Bearer {mint(key, sub=me)}"}, "active": active, "old": old,
+           "summaries": summaries}
+    reset()
+
+
+def test_home_returns_real_aggregates_for_active_context(env) -> None:
+    r = client.get("/api/v1/workspace/home", headers=env["h"])
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["context"]["id"] == env["active"]
+    assert env["summaries"][0]["p_context_id"] == env["active"]  # aggregates scoped to the active context
+    assert body["summary"]["events_total"] == 3
+    assert [c["title"] for c in body["other_contexts"]] == ["GATE prep"]
+    assert len(body["recent_activity"]) == 5
+
+
+def test_home_without_context_is_a_clear_conflict(env) -> None:
+    for row in env["fake"].tables["academic_contexts"].values():
+        row["is_active"] = False
+    r = client.get("/api/v1/workspace/home", headers=env["h"])
+    assert r.status_code == 409 and r.json()["error"]["code"] == "NO_ACTIVE_CONTEXT"
+
+
+def test_activity_paging_and_filters_are_sent_to_postgrest(env) -> None:
+    r = client.get("/api/v1/workspace/activity", params={"limit": 2, "group": "context"}, headers=env["h"])
+    assert r.status_code == 200
+    body = r.json()
+    assert [i["id"] for i in body["items"]] == [5, 4]
+    assert body["next_before"] == 4
+    sent = env["fake"].requests[-1].url.params
+    assert sent["event_type"] == "like.context.*" and sent["limit"] == "3" and sent["order"] == "id.desc"
+
+    client.get("/api/v1/workspace/activity", params={"before": 4}, headers=env["h"])
+    assert env["fake"].requests[-1].url.params["id"] == "lt.4"
+
+
+def test_activity_rejects_unknown_group(env) -> None:
+    r = client.get("/api/v1/workspace/activity", params={"group": "secrets"}, headers=env["h"])
+    assert r.status_code == 422
+
+
+def test_archive_and_restore_record_events(env) -> None:
+    before = len(env["fake"].tables["learning_events"])
+    assert client.post(f"/api/v1/academics/contexts/{env['old']}/archive", headers=env["h"]).status_code == 200
+    assert client.post(f"/api/v1/academics/contexts/{env['old']}/restore", headers=env["h"]).status_code == 200
+    new = list(env["fake"].tables["learning_events"].values())[before:]
+    assert [e["event_type"] for e in new] == ["context.archived", "context.restored"]
+    assert all(e["context_id"] == env["old"] for e in new)
+
+
+def test_workspace_requires_auth() -> None:
+    assert client.get("/api/v1/workspace/home").status_code == 401

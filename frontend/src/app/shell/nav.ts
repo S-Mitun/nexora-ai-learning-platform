@@ -18,9 +18,9 @@ export const NAV: NavGroup[] = [
   {
     key: 'group_learn',
     items: [
-      { key: 'home', path: '/', icon: Home, stage: '06R', ready: false,
+      { key: 'home', path: '/', icon: Home, stage: '06R', ready: true,
         description: 'Your personal overview: recent activity, continue learning, revision due and recommendations.' },
-      { key: 'learning', path: '/learning', icon: GraduationCap, stage: '06R', ready: false,
+      { key: 'learning', path: '/learning', icon: GraduationCap, stage: '06R', ready: true,
         description: 'Everything you are studying in this academic context, in one coordinated view.' },
       { key: 'subjects', path: '/subjects', icon: Layers, stage: '07R', ready: false,
         description: 'Subjects, units, topics and syllabus — the structure every other module uses.' },

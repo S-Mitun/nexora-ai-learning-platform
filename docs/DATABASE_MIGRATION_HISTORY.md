@@ -11,3 +11,5 @@ are run and findings fixed.
 | 2 | `20261116120135_04r_academics` — catalog tables, academic_contexts (one active), subjects, learning_preferences, create/activate RPCs (SECURITY INVOKER) | 04R | ✅ 2026-11-16 | security: 1 auth WARN (leaked-password protection) · perf: unused-index INFO |
 | 3 | `20261116120255_04r_catalog_seed` — 8 levels, 23 curricula, 17 programmes, 29 departments, 179 subjects; deprecates `user_profiles.active_context_id` (write revoked) | 04R | ✅ 2026-11-16 | — |
 | — | `drop column user_profiles.active_context_id` — declined by MCP destructive-change confirmation; pending owner (TD-07) | 04R | ❌ not applied | — |
+| 4 | `20261116134242_06r_learning_events` — append-only learning_events (RLS read/append own), daily_activity view (security_invoker), context RPCs log events, backfill, Realtime publication | 06R | ✅ 2026-11-16 | no new findings |
+| 5 | `20261116134311_06r_workspace_summary` — SECURITY INVOKER aggregate RPC for Home / My Learning | 06R | ✅ 2026-11-16 | no new findings |

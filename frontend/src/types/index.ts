@@ -98,3 +98,36 @@ export interface LearningPreferences {
   practice_assessment: boolean;
   interactive_visual: boolean;
 }
+
+export interface WorkspaceEvent {
+  id: number;
+  event_type: string;
+  subject_id: string | null;
+  subject_name: string | null;
+  entity_type: string | null;
+  entity_id: string | null;
+  payload: Record<string, unknown>;
+  occurred_at: string;
+}
+
+export interface WorkspaceSummary {
+  events_total: number;
+  events_7d: number;
+  active_days_30: number;
+  last_activity_at: string | null;
+  daily: { day: string; events: number }[];
+  by_type: { event_type: string; events: number }[];
+  subjects: { id: string; name: string; events: number; last_activity_at: string | null }[];
+}
+
+export interface WorkspaceHome {
+  context: AcademicContext;
+  summary: WorkspaceSummary;
+  recent_activity: WorkspaceEvent[];
+  other_contexts: { id: string; title: string; archived: boolean }[];
+}
+
+export interface ActivityPage {
+  items: WorkspaceEvent[];
+  next_before: number | null;
+}

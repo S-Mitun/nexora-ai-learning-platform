@@ -18,6 +18,8 @@ import { Spinner } from './components/ui/primitives';
 const OnboardingPage = lazy(() => import('./features/academics/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AccountPage = lazy(() => import('./features/account/AccountPage').then((m) => ({ default: m.AccountPage })));
+const HomePage = lazy(() => import('./features/workspace/HomePage').then((m) => ({ default: m.HomePage })));
+const MyLearningPage = lazy(() => import('./features/workspace/MyLearningPage').then((m) => ({ default: m.MyLearningPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
@@ -60,6 +62,8 @@ export function AppRoutes() {
       <Route element={<Protected />}>
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route element={<Workspace />}>
+          <Route index element={<HomePage />} />
+          <Route path="/learning" element={<MyLearningPage />} />
           {modules.map((item) => (
             <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
           ))}
