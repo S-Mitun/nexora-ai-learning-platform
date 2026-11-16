@@ -1,16 +1,16 @@
 # Hub Tracker — 15 Nexora hubs
 
-_Audit run: 2026-11-16, after 07R (`91454d3`). Updated at the end of every stage._
+_Audit run: 2026-11-16, after 08R. Updated at the end of every stage._
 Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜ planned (stage)
 
 ## Summary
 | # | Hub | Status | Built in | Remaining → stage |
 |---|---|---|---|---|
-| 1 | Home | 🟡 | 06R, 07R | document/topic resume 08R · today's revision/practice 15R/16R · reminders 16R · AI next step 22R |
-| 2 | My Learning | 🟡 | 06R, 07R | materials overview 08R · saved knowledge 14R/16R · pathways 22R · semester-wise structure across contexts 08R |
-| 3 | Subjects | 🟡 | 07R | scoped tabs fill as each hub ships (08R, 13R–19R, 21R) |
-| 4 | Curriculum & Syllabus | 🟡 | 07R | topic mapping + verification + coverage 08R/10R · version compare 08R |
-| 5 | Materials | ⬜ | — | 08R–12R |
+| 1 | Home | 🟡 | 06R–08R | today's revision/practice 15R/16R · reminders 16R · AI next step 22R |
+| 2 | My Learning | 🟡 | 06R–08R | saved knowledge 14R/16R · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
+| 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
+| 4 | Curriculum & Syllabus | 🟡 | 07R, 08R | automatic mapping suggestions + calibrated confidence 10R |
+| 5 | Materials | 🟡 | 08R | text reading/OCR + text preview 09R · processing view + auto suggestions 10R · search inside documents 12R |
 | 6 | AI Study Assistant | ⬜ | — | 13R |
 | 7 | Notes | ⬜ | — | 14R |
 | 8 | Practice | ⬜ | — | 15R |
@@ -27,9 +27,9 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Section | Status |
 |---|---|
 | Welcome (greeting, context, semester, AI language) | ✅ |
-| Continue learning | 🟡 resumes the last subject; document/topic resume needs `material.opened` (08R) |
+| Continue learning | ✅ reopens the last document at its page (`material.opened`), else the last subject |
 | Today's activities | 🟡 today's recorded activity ✅; due revision/practice ⬜ 15R/16R |
-| Quick actions | 🟡 Set up syllabus ✅ live; Upload 08R · Ask AI 13R · Notes 14R · Lab 17R (shown with stage badges) |
+| Quick actions | 🟡 Set up syllabus ✅ · Upload material ✅; Ask AI 13R · Notes 14R · Lab 17R (shown with stage badges) |
 | Recent activity | ✅ (documents, notes, chats join as their hubs ship) |
 | Learning reminders | ⬜ 16R (honest empty state now) |
 | Recommended next step | 🟡 rule-based and explained from real data (subjects → syllabus → topics); AI engine 22R |
@@ -40,11 +40,11 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Section | Status |
 |---|---|
 | Academic profile (institution, programme, department, semester, university, regulation) | ✅ |
-| Academic structure (semester-wise) | 🟡 current semester's subjects ✅; previous semesters via Academic history; grouped semester view 08R |
+| Academic structure (semester-wise) | 🟡 current semester's subjects ✅; previous semesters via Academic history; grouped semester view carried forward → 22R |
 | My subjects | ✅ cards → subject workspaces, with syllabus progress |
 | Curriculum overview | ✅ subjects with a syllabus, topics completed |
 | Learning pathways | ⬜ 22R |
-| Materials overview | ⬜ 08R |
+| Materials overview | ✅ total, not-linked count, per subject |
 | Saved knowledge | ⬜ 14R/16R |
 | Academic history (switch/restore contexts) | ✅ |
 | Must-not rules | ✅ no quick actions, no library, no timeline (tested) |
@@ -55,7 +55,8 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Subject overview (code, credits, description) | ✅ |
 | Syllabus (units, topics, outcomes, versions) | ✅ |
 | Subject progress (unit/topic completion) | ✅ self-marked; evidence from 15R/16R/21R |
-| Materials · AI Assistant · Notes · Practice · Labs · Visual · Mind maps tabs | ⬜ honest stage notice per tab (08R, 13R, 14R, 15R, 17R, 18R, 19R) |
+| Materials tab | ✅ upload into this subject + materials per unit/topic with pages |
+| AI Assistant · Notes · Practice · Labs · Visual · Mind maps tabs | ⬜ honest stage notice per tab (13R, 14R, 15R, 17R, 18R, 19R) |
 | Must-not rule (no duplicate records) | ✅ by design: tabs are filtered views of shared tables |
 
 ### 4 · Curriculum & Syllabus
@@ -65,9 +66,25 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Syllabus import (PDF/DOCX/TXT/paste, review, confirm) | ✅ |
 | Syllabus structure | ✅ |
 | Course outcomes | ✅ |
-| Curriculum versions | ✅ save / view / make current · ⬜ compare two versions 08R |
-| Topic mapping · Mapping verification · Coverage analysis | ⬜ 08R (manual) → 10R (automatic, calibrated) |
+| Curriculum versions | ✅ save / view / make current · ✅ compare two versions (units/topics added, removed, renamed) |
+| Topic mapping | ✅ manual (pages/slides, many-to-many, audit history) · ⬜ automatic suggestions 10R |
+| Mapping verification | ✅ counts + review queue (Confirm / Reject); new versions and subject changes send links back to review |
+| Coverage analysis | ✅ topics with / without a confirmed material, per unit |
 | Add/edit topics | ✅ via "Edit syllabus" (creates a new version) |
+
+### 5 · Materials — "Your personal library"
+| Section | Status |
+|---|---|
+| Upload (drag & drop, multi-file, progress, subject choice, byte-level validation, duplicate detection) | ✅ |
+| All · By subject · By unit & topic · Not linked yet · Needs your review · Trash | ✅ |
+| Search (title) and subject filter | ✅ · search inside documents ⬜ 12R |
+| Preview (PDF at page, images; DOCX/PPTX in new tab) | ✅ · extracted-text view ⬜ 09R |
+| Version history (upload newer version; links flagged for review) | ✅ |
+| Topic links with page/slide ranges, confirm/reject/remove, link history | ✅ |
+| Processing status (Reading → Ready) | ⬜ 09R/10R (status word shown, honest note) |
+| Relevance guard (off-context quarantine) | ⬜ 10R |
+| Trash with restore; permanent delete with confirmation | ✅ · 30-day auto purge ⬜ 10R |
+| Unique empty state + "How this works" | ✅ |
 
 ### 14 · Progress
 | Section | Status |
@@ -95,10 +112,10 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 1 No duplicate functionality | ✅ enforced by tests for Home / My Learning / Progress |
 | 2 Shared academic context | ✅ every hub reads the one active context |
 | 3 Real backend data only | ✅ no sample data anywhere; unbuilt parts say so |
-| 4 Cross-hub navigation | 🟡 Home ↔ My Learning ↔ Subjects ↔ Curriculum ↔ Progress ✅; others as hubs ship |
-| 5 Source traceability | ⬜ from 08R (materials) / 13R (AI) |
+| 4 Cross-hub navigation | 🟡 Home ↔ My Learning ↔ Subjects ↔ Curriculum ↔ Materials ↔ Progress ✅; others as hubs ship |
+| 5 Source traceability | 🟡 materials ↔ topics with pages ✅ (08R); AI answers 13R |
 | 6 Persistence after logout/login | ✅ all data in Supabase |
 | 7 Responsive | ✅ Playwright mobile + desktop |
 | 8 Unique empty states | ✅ each built hub has its own |
 | 9 Independent performance | ✅ lazy-loaded hubs, per-hub endpoints; budget test in 23R |
-| 10 Syllabus-aware context | 🟡 syllabus exists (07R); mapping and retrieval scoping 08R–12R |
+| 10 Syllabus-aware context | 🟡 syllabus (07R) + manual material mapping (08R) ✅; automatic mapping 10R, retrieval scoping 12R |

@@ -24,6 +24,7 @@ const ProgressPage = lazy(() => import('./features/workspace/ProgressPage').then
 const SubjectsPage = lazy(() => import('./features/subjects/SubjectsPage').then((m) => ({ default: m.SubjectsPage })));
 const SubjectWorkspacePage = lazy(() => import('./features/subjects/SubjectWorkspacePage').then((m) => ({ default: m.SubjectWorkspacePage })));
 const CurriculumPage = lazy(() => import('./features/curriculum/CurriculumPage').then((m) => ({ default: m.CurriculumPage })));
+const MaterialsPage = lazy(() => import('./features/materials/MaterialsPage').then((m) => ({ default: m.MaterialsPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
@@ -72,6 +73,7 @@ export function AppRoutes() {
           <Route path="/subjects" element={<SubjectsPage />} />
           <Route path="/subjects/:subjectId" element={<SubjectWorkspacePage />} />
           <Route path="/curriculum" element={<CurriculumPage />} />
+          <Route path="/materials" element={<MaterialsPage />} />
           {modules.map((item) => (
             <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
           ))}

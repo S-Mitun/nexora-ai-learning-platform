@@ -18,7 +18,20 @@ from app.services.academics import shape_context
 
 router = APIRouter(prefix="/workspace")
 
-EVENT_GROUPS = ("context", "subject", "syllabus", "topic", "material", "chat", "note", "practice", "revision", "lab", "visual", "map")
+EVENT_GROUPS = (
+    "context",
+    "subject",
+    "syllabus",
+    "topic",
+    "material",
+    "chat",
+    "note",
+    "practice",
+    "revision",
+    "lab",
+    "visual",
+    "map",
+)
 
 
 class Event(BaseModel):
@@ -35,10 +48,14 @@ class Event(BaseModel):
 def shape_event(row: dict[str, Any]) -> dict[str, Any]:
     subject = row.get("subjects")
     return {
-        "id": row["id"], "event_type": row["event_type"], "subject_id": row.get("subject_id"),
+        "id": row["id"],
+        "event_type": row["event_type"],
+        "subject_id": row.get("subject_id"),
         "subject_name": subject.get("name") if isinstance(subject, dict) else None,
-        "entity_type": row.get("entity_type"), "entity_id": row.get("entity_id"),
-        "payload": row.get("payload") or {}, "occurred_at": row["occurred_at"],
+        "entity_type": row.get("entity_type"),
+        "entity_id": row.get("entity_id"),
+        "payload": row.get("payload") or {},
+        "occurred_at": row["occurred_at"],
     }
 
 
@@ -62,21 +79,30 @@ async def home(_: CurrentUser, db: UserDB) -> dict[str, Any]:
         "summary": summary,
         "recent_activity": [shape_event(r) for r in recent],
         "curriculum": [
-            {"subject_id": c["subject_id"], "name": c["name"], "has_syllabus": c.get("version_id") is not None,
-             "regulation": c.get("regulation"), "units": c.get("units", 0), "topics": c.get("topics", 0),
-             "completed": c.get("completed", 0), "in_progress": c.get("in_progress", 0)}
+            {
+                "subject_id": c["subject_id"],
+                "name": c["name"],
+                "has_syllabus": c.get("version_id") is not None,
+                "regulation": c.get("regulation"),
+                "units": c.get("units", 0),
+                "topics": c.get("topics", 0),
+                "completed": c.get("completed", 0),
+                "in_progress": c.get("in_progress", 0),
+            }
             for c in coverage
         ],
         "other_contexts": [
             {"id": c["id"], "title": c["title"], "archived": c.get("archived_at") is not None}
-            for c in contexts if not c["is_active"]
+            for c in contexts
+            if not c["is_active"]
         ],
     }
 
 
 @router.get("/activity", summary="Paged activity timeline of the active context")
 async def activity(
-    _: CurrentUser, db: UserDB,
+    _: CurrentUser,
+    db: UserDB,
     limit: int = Query(default=20, ge=1, le=100),
     before: int | None = Query(default=None, ge=1, description="Return events older than this event id"),
     subject_id: UUID | None = None,
@@ -85,7 +111,8 @@ async def activity(
     if group is not None and group not in EVENT_GROUPS:
         raise AppError("INVALID_FILTER", f"Unknown activity group '{group}'.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     ctx = await _active_context(db)
-    rows = await events_repo.timeline(db, context_id=UUID(ctx["id"]), limit=limit + 1, before_id=before,
-                                      subject_id=subject_id, event_prefix=group)
+    rows = await events_repo.timeline(
+        db, context_id=UUID(ctx["id"]), limit=limit + 1, before_id=before, subject_id=subject_id, event_prefix=group
+    )
     items = [shape_event(r) for r in rows[:limit]]
     return {"items": items, "next_before": items[-1]["id"] if len(rows) > limit and items else None}

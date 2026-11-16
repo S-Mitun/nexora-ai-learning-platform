@@ -18,9 +18,12 @@ Context-scoped endpoints operate on the caller's **active academic context** unl
 | 07R | `GET/POST /subjects` · `GET/PATCH /subjects/{id}` (`?version_id=`) · `POST /subjects/{id}/archive|restore` | subjects hub & workspace |
 | 07R | `POST /subjects/{id}/syllabus` · `POST /syllabus/versions/{id}/activate` · `PUT /syllabus/topics/{id}/progress` | versioned syllabus, progress |
 | 07R | `POST /curriculum/parse` (file or text → courses + subject suggestions, nothing saved) · `GET /curriculum/overview` | syllabus import & curriculum hub |
-| 08R | `POST /materials/uploads` (signed URL) · `POST /materials/{id}/finalize` | upload flow |
-| 08R | `GET /materials` · `GET/PATCH/DELETE /materials/{id}` · `POST …/restore` · `GET …/versions` · `GET …/preview-url` | library |
-| 08R | `GET/POST/PATCH/DELETE /folders` | folders |
+| 08R | `POST /materials` (multipart `file`, `subject_id?`, `title?`; validated by bytes; 409 `DUPLICATE_FILE`) · `POST /materials/{id}/versions` (409 `KIND_MISMATCH`) | upload & versions |
+| 08R | `GET /materials?view=all\|unmapped\|trash\|no_subject&subject_id=&q=` · `GET /materials/overview` · `GET/PATCH /materials/{id}` | library |
+| 08R | `GET /materials/{id}/file?page=` (5-min signed URL, logs `material.opened`) · `DELETE /materials/{id}` (Trash) · `POST …/restore` · `DELETE …/permanent?confirm=DELETE` | open / trash |
+| 08R | `POST /materials/{id}/mappings` · `PATCH/DELETE /materials/mappings/{id}` · `GET /materials/review` | topic mapping & review (errors `VERSION_INACTIVE`, `WRONG_CONTEXT`, `OUT_OF_RANGE`, `ALREADY_MAPPED`) |
+| 08R | `GET /subjects/{id}/coverage` · `GET /subjects/{id}/syllabus/compare?base=&target=` | coverage analysis, version compare |
+| — | ~~folders~~ | replaced by subject → unit → topic organisation (hub amendment) |
 | 10R | `GET /materials/{id}/processing` · `POST …/reprocess` | job status / retry |
 | 10R | `GET /notifications` · `POST /notifications/{id}/resolve` (`remove`/`move`/`keep`) | relevance guard actions |
 | 12R | `POST /search` | hybrid retrieval with filters, returns cited passages |

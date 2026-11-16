@@ -1,0 +1,205 @@
+/** Materials hub — "Where are all my learning resources?" (HUB_SPECIFICATIONS #5). */
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Check, FolderOpen, Search, X } from 'lucide-react';
+import { HelpHint } from '../../components/ui/HelpHint';
+import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
+import { useSubjects } from '../subjects/hooks';
+import { CoverageTree } from './CoverageTree';
+import { MaterialPanel } from './MaterialPanel';
+import { formatSize, KindIcon, MappingBadge, StatusBadge, UploadPanel } from './parts';
+import { useLibrary, useMappingActions, useReviewQueue, type LibraryView } from './hooks';
+import type { Material } from '../../types';
+
+function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: (id: string) => void; empty: string }) {
+  const { t, i18n } = useTranslation();
+  if (items.length === 0) return <EmptyState icon={<FolderOpen className="w-6 h-6" aria-hidden />} title={empty} />;
+  return (
+    <ul className="divide-y divide-nexora-border">
+      {items.map((m) => (
+        <li key={m.id}>
+          <button type="button" onClick={() => onOpen(m.id)}
+                  className="flex w-full flex-wrap items-center gap-3 px-2 py-3 text-left hover:bg-nexora-surface-subtle rounded-lg">
+            <KindIcon kind={m.kind} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-nexora-text-main">{m.title}</span>
+              <span className="block text-xs text-nexora-text-secondary">
+                {m.subject_name ?? t('materials.no_subject_yet')}
+                {m.current_version && ` · ${formatSize(m.current_version.size_bytes)}`}
+                {m.current_version?.page_count ? ` · ${t('materials.pages_count', { count: m.current_version.page_count })}` : ''}
+                {m.current_version && m.current_version.version_no > 1 ? ` · v${m.current_version.version_no}` : ''}
+                {` · ${new Date(m.created_at).toLocaleDateString(i18n.language)}`}
+              </span>
+            </span>
+            <StatusBadge material={m} />
+            <MappingBadge material={m} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Library({ view, onOpen }: { view: LibraryView; onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  const [q, setQ] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [subject, setSubject] = useState('');
+  const subjects = useSubjects();
+  const lib = useLibrary(view, subject || undefined, debounced);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(q), 300);
+    return () => window.clearTimeout(id);
+  }, [q]);
+  return (
+    <Card>
+      <CardBody className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <div className="relative min-w-[14rem] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-nexora-text-secondary" aria-hidden />
+            <Input aria-label={t('materials.search')} placeholder={t('materials.search_placeholder')} className="pl-9"
+                   value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <Select aria-label={t('materials.filter_subject')} className="w-56" value={subject} onChange={(e) => setSubject(e.target.value)}>
+            <option value="">{t('materials.all_subjects')}</option>
+            {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+        </div>
+        {lib.isLoading && <Skeleton className="h-40" />}
+        {lib.isError && <ErrorState error={lib.error} onRetry={() => void lib.refetch()} />}
+        {lib.data && <MaterialList items={lib.data.items} onOpen={onOpen} empty={t(`materials.empty_${view}`)} />}
+      </CardBody>
+    </Card>
+  );
+}
+
+function BySubject({ onOpen }: { onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  const lib = useLibrary('all');
+  if (lib.isLoading) return <Skeleton className="h-40" />;
+  if (!lib.data) return null;
+  const groups = lib.data.overview.subjects;
+  const loose = lib.data.items.filter((m) => !m.subject_id);
+  return (
+    <div className="space-y-4">
+      {groups.map((g) => {
+        const items = lib.data.items.filter((m) => m.subject_id === g.subject_id);
+        return (
+          <Card key={g.subject_id}>
+            <CardBody>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold text-nexora-text-main">{g.name}</h3>
+                <span className="text-xs text-nexora-text-secondary">
+                  {t('materials.count', { count: g.materials })}{g.unmapped ? ` · ${t('materials.unmapped_count', { count: g.unmapped })}` : ''}
+                </span>
+              </div>
+              <MaterialList items={items} onOpen={onOpen} empty={t('materials.empty_subject')} />
+            </CardBody>
+          </Card>
+        );
+      })}
+      {loose.length > 0 && (
+        <Card><CardBody>
+          <h3 className="mb-2 font-semibold">{t('materials.no_subject_yet')}</h3>
+          <MaterialList items={loose} onOpen={onOpen} empty="" />
+        </CardBody></Card>
+      )}
+    </div>
+  );
+}
+
+function ByTopic({ onOpen }: { onOpen: (id: string, page?: number) => void }) {
+  const { t } = useTranslation();
+  const subjects = useSubjects();
+  const [subject, setSubject] = useState('');
+  useEffect(() => {
+    if (!subject && subjects.data?.subjects.length) setSubject(subjects.data.subjects[0].id);
+  }, [subjects.data, subject]);
+  return (
+    <Card>
+      <CardBody className="space-y-4">
+        <Select aria-label={t('materials.filter_subject')} className="w-72" value={subject} onChange={(e) => setSubject(e.target.value)}>
+          {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </Select>
+        {subject && <CoverageTree subjectId={subject} onOpen={onOpen} />}
+      </CardBody>
+    </Card>
+  );
+}
+
+function ReviewQueue({ onOpen }: { onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  const queue = useReviewQueue();
+  const { update } = useMappingActions();
+  if (queue.isLoading) return <Skeleton className="h-32" />;
+  return (
+    <Card>
+      <CardBody>
+        {!queue.data?.length ? (
+          <EmptyState title={t('materials.review_empty')} description={t('materials.review_empty_text')} />
+        ) : (
+          <ul className="divide-y divide-nexora-border">
+            {queue.data.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div>
+                  <button type="button" className="text-sm font-medium text-nexora-primary hover:underline" onClick={() => onOpen(m.material_id)}>
+                    {m.material_title}
+                  </button>
+                  <p className="text-xs text-nexora-text-secondary">→ {m.topic_title} · {m.subject_name}{m.note ? ` · ${m.note}` : ''}</p>
+                </div>
+                <div className="flex gap-1">
+                  <Badge tone="warning">{t(`materials.status_${m.status}`)}</Badge>
+                  <Button size="sm" variant="secondary" icon={<Check className="w-3.5 h-3.5" aria-hidden />} onClick={() => update.mutate({ id: m.id, status: 'verified' })}>{t('materials.verify')}</Button>
+                  <Button size="sm" variant="ghost" icon={<X className="w-3.5 h-3.5" aria-hidden />} onClick={() => update.mutate({ id: m.id, status: 'rejected' })}>{t('materials.reject')}</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+export function MaterialsPage() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const subjects = useSubjects();
+  const overview = useLibrary('all');
+  const queue = useReviewQueue();
+  const open = params.get('open');
+  const page = params.get('page') ? Number(params.get('page')) : undefined;
+  const openMaterial = (id: string, p?: number) => setParams(p ? { open: id, page: String(p) } : { open: id });
+
+  return (
+    <>
+      <PageHeader title={t('nav.materials')} description={t('materials.description')}
+                  actions={overview.data ? <span className="text-sm text-nexora-text-secondary">
+                    {t('materials.count', { count: overview.data.overview.total })} · {t('materials.unmapped_count', { count: overview.data.overview.unmapped })}
+                  </span> : undefined} />
+      <HelpHint steps={[t('materials.help_1'), t('materials.help_2'), t('materials.help_3'), t('materials.help_4')]} />
+      <div className="mb-6">
+        <UploadPanel subjects={subjects.data?.subjects ?? []} onUploaded={() => undefined} />
+      </div>
+      <Tabs defaultValue="all">
+        <TabsList label={t('nav.materials')}>
+          <TabsTrigger value="all">{t('materials.tab_all')}</TabsTrigger>
+          <TabsTrigger value="subject">{t('materials.tab_subject')}</TabsTrigger>
+          <TabsTrigger value="topic">{t('materials.tab_topic')}</TabsTrigger>
+          <TabsTrigger value="unmapped">{t('materials.tab_unmapped')}</TabsTrigger>
+          <TabsTrigger value="review">{t('materials.tab_review')}{queue.data?.length ? ` (${queue.data.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="trash">{t('materials.tab_trash')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="all"><Library view="all" onOpen={openMaterial} /></TabsContent>
+        <TabsContent value="subject"><BySubject onOpen={openMaterial} /></TabsContent>
+        <TabsContent value="topic"><ByTopic onOpen={openMaterial} /></TabsContent>
+        <TabsContent value="unmapped"><Library view="unmapped" onOpen={openMaterial} /></TabsContent>
+        <TabsContent value="review"><ReviewQueue onOpen={openMaterial} /></TabsContent>
+        <TabsContent value="trash"><Library view="trash" onOpen={openMaterial} /></TabsContent>
+      </Tabs>
+      <MaterialPanel materialId={open} page={page} onClose={() => setParams({})} />
+    </>
+  );
+}

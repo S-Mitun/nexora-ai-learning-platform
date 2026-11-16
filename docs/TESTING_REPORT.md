@@ -12,3 +12,4 @@ Cumulative record of verification actually executed at each stage.
 | 06R | 59 passed | clean | 20 passed | pass | pass | OK | live Home with real data; Realtime insert→UI <3 s; summary RPC isolation (rolled back) | learning events, Home, My Learning |
 | 06R rev | 59 passed | clean | 22 passed | pass | pass | OK | live: Home/My Learning/Progress distinct | hub spec |
 | 07R | 90 passed | clean | 26 passed | pass | pass | OK | Playwright 6/6; live parse preview matched DBMS; RPCs + isolation (rolled back) | syllabus intelligence |
+| 08R | 108 passed | clean | 31 passed | pass | pass | OK | Playwright 6/6; live Materials/Curriculum/Subject/My Learning (read-only); storage + version-path RLS refusals (rolled back) | materials hub |

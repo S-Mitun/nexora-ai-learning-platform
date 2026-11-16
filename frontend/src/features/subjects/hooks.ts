@@ -24,6 +24,7 @@ export const useSubject = (id: string, versionId?: string) =>
   useQuery({
     queryKey: [...curriculumKeys.subject(id), versionId ?? 'active'],
     queryFn: () => api.get<SubjectDetail>(`/subjects/${id}${versionId ? `?version_id=${versionId}` : ''}`),
+    enabled: Boolean(id),
   });
 
 export const useCurriculumOverview = () =>

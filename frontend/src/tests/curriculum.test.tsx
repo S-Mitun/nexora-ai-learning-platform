@@ -112,8 +112,8 @@ describe('Subject workspace', () => {
     expect(put?.url).toContain('/syllabus/topics/t1/progress');
     expect(put?.body).toEqual({ status: 'in_progress' });
     // Scoped tabs for unbuilt hubs are honest about their stage.
-    await userEvent.click(screen.getByRole('tab', { name: 'Materials' }));
-    expect(await screen.findByText('Materials for this subject — available in 08R')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'AI Study Assistant' }));
+    expect(await screen.findByText('AI Study Assistant for this subject — available in 13R')).toBeInTheDocument();
   });
 });
 
@@ -173,8 +173,8 @@ describe('Syllabus import review', () => {
     await userEvent.type(await screen.findByLabelText('Or paste the syllabus text'), 'UNIT I X');
     await userEvent.click(screen.getByRole('button', { name: 'Analyse text' }));
     await screen.findByText('2 course(s) found');
-    const selects = screen.getAllByRole('combobox');
-    await userEvent.selectOptions(selects[selects.length - 1], 's1');
+    const selects = screen.getAllByLabelText(/Belongs to subject/);
+    await userEvent.selectOptions(selects[1], 's1');
     expect(await screen.findAllByText('Two courses are assigned to the same subject.')).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Save 2 syllabus version(s)' })).toBeDisabled();
     const section = screen.getAllByRole('checkbox')[0].closest('section')!;

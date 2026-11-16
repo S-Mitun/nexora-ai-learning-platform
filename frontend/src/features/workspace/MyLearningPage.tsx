@@ -15,6 +15,7 @@ import { useToast } from '../../components/ui/toast';
 import { useContextAction, useContexts } from '../academics/hooks';
 import { relativeTime } from './activity';
 import { useHome } from './hooks';
+import { useMaterialsOverview } from '../materials/hooks';
 
 function StageCard({ icon, title, text, hub }: { icon: ReactNode; title: string; text: string; hub: string }) {
   const { t } = useTranslation();
@@ -32,6 +33,7 @@ function StageCard({ icon, title, text, hub }: { icon: ReactNode; title: string;
 export function MyLearningPage() {
   const { t, i18n } = useTranslation();
   const home = useHome();
+  const materials = useMaterialsOverview();
   const contexts = useContexts();
   const activate = useContextAction('activate');
   const restore = useContextAction('restore');
@@ -115,8 +117,23 @@ export function MyLearningPage() {
               done: curriculum.reduce((n, x) => n + x.completed, 0), total: curriculum.reduce((n, x) => n + x.topics, 0) })}</p>
           </CardBody>
         </Card>
-        <StageCard icon={<FolderOpen className="w-5 h-5" aria-hidden />} title={t('learning.materials_overview')}
-                   text={t('learning.materials_overview_text')} hub="materials" />
+        <Card>
+          <CardHeader icon={<FolderOpen className="w-5 h-5" aria-hidden />} title={t('learning.materials_overview')}
+                      action={<Link to="/materials" className="text-sm text-nexora-primary hover:underline">{t('nav.materials')}</Link>} />
+          <CardBody className="pt-2 text-sm">
+            {!materials.data ? <Skeleton className="h-12" /> : materials.data.total === 0
+              ? <p className="text-nexora-text-secondary">{t('learning.materials_none')}</p> : (
+                <>
+                  <p>{t('learning.materials_line', { total: materials.data.total, unmapped: materials.data.unmapped })}</p>
+                  <ul className="mt-2 space-y-0.5 text-xs text-nexora-text-secondary">
+                    {materials.data.subjects.filter((s) => s.materials > 0).map((s) => (
+                      <li key={s.subject_id}>{s.name}: {s.materials}{s.unmapped ? ` (${t('materials.unmapped_count', { count: s.unmapped })})` : ''}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+          </CardBody>
+        </Card>
         <StageCard icon={<Route className="w-5 h-5" aria-hidden />} title={t('learning.pathways')}
                    text={t('learning.pathways_text')} hub="pathways" />
         <StageCard icon={<BookOpenText className="w-5 h-5" aria-hidden />} title={t('learning.saved_knowledge')}

@@ -13,6 +13,7 @@ from app.core.errors import AppError
 from app.repositories import academics as academics_repo
 from app.repositories import curriculum as repo
 from app.repositories import events as events_repo
+from app.repositories import materials as materials_repo
 from app.services import curriculum as service
 
 router = APIRouter()
@@ -233,3 +234,37 @@ async def set_progress(topic_id: UUID, body: ProgressIn, _: CurrentUser, db: Use
             payload={"topic": topic["title"], "subject": subject["name"]},
         )
     return row
+
+
+# ----------------------------------------------------------------- coverage & compare
+@router.get("/subjects/{subject_id}/coverage",
+            summary="Coverage analysis: which current-syllabus topics have verified materials (and which are missing)")
+async def coverage(subject_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    await _subject_or_404(db, subject_id)
+    topics = await materials_repo.coverage(db, subject_id)
+    active = next((v for v in await repo.versions(db, subject_id) if v["is_active"]), None)
+    by_topic: dict[str, list[dict[str, Any]]] = {}
+    if active:
+        for m in await materials_repo.topic_mappings_for_subject(db, active["id"]):
+            material = m.get("materials") or {}
+            if material.get("deleted_at"):
+                continue
+            by_topic.setdefault(m["topic_id"], []).append({
+                "mapping_id": m["id"], "material_id": material.get("id"), "title": material.get("title"),
+                "kind": material.get("kind"), "status": m["status"], "location_kind": m["location_kind"],
+                "location_from": m.get("location_from"), "location_to": m.get("location_to")})
+    items = [{**t, "materials": by_topic.get(t["topic_id"], [])} for t in topics]
+    covered = sum(1 for t in items if t["verified"] > 0)
+    return {"version_id": active["id"] if active else None, "topics": items,
+            "summary": {"topics": len(items), "covered": covered, "missing": len(items) - covered,
+                        "pending_review": sum(1 for t in items if t["pending"] > 0)}}
+
+
+@router.get("/subjects/{subject_id}/syllabus/compare", summary="Compare two syllabus versions of a subject")
+async def compare(subject_id: UUID, base: UUID, target: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    subject = await _subject_or_404(db, subject_id)
+    trees = []
+    for vid in (base, target):
+        detail = await subject_detail(db, subject, vid)
+        trees.append(detail["syllabus"])
+    return {"base": trees[0]["version"], "target": trees[1]["version"], **service.compare_versions(trees[0], trees[1])}

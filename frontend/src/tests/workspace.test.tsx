@@ -55,6 +55,8 @@ function mount(path: string) {
   vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
     let body: unknown = [];
     if (url.endsWith('/users/me')) body = me;
+    else if (url.endsWith('/materials/overview')) body = { total: 3, unmapped: 1, no_subject: 0, needs_review: 0,
+      subjects: [{ subject_id: 's1', name: 'Data Structures', materials: 3, unmapped: 1 }] };
     else if (url.endsWith('/workspace/home')) body = home;
     else if (url.includes('/workspace/activity')) {
       activityCalls.push(url);
@@ -86,7 +88,7 @@ describe('Home — daily dashboard', () => {
     expect(screen.getByText('AI answers in English')).toBeInTheDocument();
     expect(screen.getByText('1 activities recorded today')).toBeInTheDocument();
     expect(screen.getByText('Upload material')).toBeInTheDocument();
-    expect(screen.getAllByText('Available in 08R').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Available in 13R').length).toBeGreaterThan(0);
     expect(screen.getByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
     expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');
     expect(screen.getByText(/Created the academic context "B.E. \/ B.Tech · IT · Semester 3" with 5 subjects/)).toBeInTheDocument();
@@ -114,6 +116,7 @@ describe('My Learning — academic command centre', () => {
     expect(screen.getByText('Data Structures')).toBeInTheDocument();
     expect(screen.getByText('2 subjects in this context')).toBeInTheDocument();
     expect(screen.getByText('Academic history')).toBeInTheDocument();
+    expect(await screen.findByText('3 materials · 1 not linked to topics yet')).toBeInTheDocument();
     expect(screen.queryByText('Load more')).not.toBeInTheDocument();
     expect(activityCalls).toHaveLength(0);
   });

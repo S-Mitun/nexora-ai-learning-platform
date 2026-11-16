@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { GitCompareArrows, Landmark, ListTree } from 'lucide-react';
+import { Landmark, ListTree } from 'lucide-react';
 import { api } from '../../lib/api';
-import { NAV_ITEMS } from '../../app/shell/nav';
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, PageHeader, ProgressBar, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useCurriculumOverview } from '../subjects/hooks';
 import { SyllabusImport } from './SyllabusImport';
+import { CompareCard, CoverageCard, MappingVerificationCard } from './CurriculumMapping';
 
 function RegulationEditor({ contextId, value }: { contextId: string; value: string | null }) {
   const { t } = useTranslation();
@@ -32,7 +32,6 @@ function RegulationEditor({ contextId, value }: { contextId: string; value: stri
 export function CurriculumPage() {
   const { t } = useTranslation();
   const overview = useCurriculumOverview();
-  const materials = NAV_ITEMS.find((n) => n.key === 'materials')!;
 
   if (overview.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-48" /><Skeleton className="h-64" /></div>;
   if (overview.isError || !overview.data) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
@@ -112,11 +111,11 @@ export function CurriculumPage() {
         </CardBody>
       </Card>
 
-      <Card>
-        <CardHeader icon={<GitCompareArrows className="w-5 h-5" aria-hidden />} title={t('curriculum.mapping')}
-                    action={<Badge>{t('common_stage.available', { stage: materials.stage })}</Badge>} />
-        <CardBody className="pt-2"><p className="text-sm text-nexora-text-secondary">{t('curriculum.mapping_text')}</p></CardBody>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-3 mb-6">
+        <MappingVerificationCard />
+        <div className="lg:col-span-2"><CompareCard /></div>
+      </div>
+      <CoverageCard />
     </>
   );
 }

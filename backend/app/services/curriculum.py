@@ -128,3 +128,31 @@ async def structure_with_llm(llm: Any, text: str) -> dict[str, Any] | None:
     if not isinstance(units, list) or not units:
         return None
     return data
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def compare_versions(base: dict[str, Any], target: dict[str, Any]) -> dict[str, Any]:
+    """Plain diff of two syllabus trees: units added/removed/renamed, topics added/removed per unit."""
+    base_units = {u["number"]: u for u in base["units"]}
+    target_units = {u["number"]: u for u in target["units"]}
+    units_added = [{"number": n, "title": u["title"]} for n, u in target_units.items() if n not in base_units]
+    units_removed = [{"number": n, "title": u["title"]} for n, u in base_units.items() if n not in target_units]
+    units_renamed, topics_added, topics_removed, unchanged = [], [], [], 0
+    for number in sorted(set(base_units) & set(target_units)):
+        b, t = base_units[number], target_units[number]
+        if _norm(b["title"]) != _norm(t["title"]):
+            units_renamed.append({"number": number, "from": b["title"], "to": t["title"]})
+        b_topics = {_norm(x["title"]): x["title"] for x in b["topics"]}
+        t_topics = {_norm(x["title"]): x["title"] for x in t["topics"]}
+        topics_added += [{"unit": number, "title": title} for key, title in t_topics.items() if key not in b_topics]
+        topics_removed += [{"unit": number, "title": title} for key, title in b_topics.items() if key not in t_topics]
+        unchanged += len(set(b_topics) & set(t_topics))
+    for u in units_added:
+        topics_added += [{"unit": u["number"], "title": x["title"]} for x in target_units[u["number"]]["topics"]]
+    for u in units_removed:
+        topics_removed += [{"unit": u["number"], "title": x["title"]} for x in base_units[u["number"]]["topics"]]
+    return {"units_added": units_added, "units_removed": units_removed, "units_renamed": units_renamed,
+            "topics_added": topics_added, "topics_removed": topics_removed, "topics_unchanged": unchanged}

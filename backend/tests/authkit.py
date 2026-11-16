@@ -12,9 +12,10 @@ import httpx
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from app.api.deps import CurrentUser, get_token_verifier, get_user_db
+from app.api.deps import CurrentUser, get_token_verifier, get_user_db, get_user_storage
 from app.core.config import get_settings
 from app.core.security import JWKSCache, TokenVerifier
+from app.db.storage import StorageClient
 from app.db.supabase import SupabaseRest
 
 ISSUER = "https://test-project.supabase.co/auth/v1"
@@ -83,6 +84,15 @@ class FakePostgrest:
         if cond.startswith("is."):
             target = {"null": None, "true": True, "false": False}[cond[3:]]
             return row.get(key) is target
+        if cond.startswith("not.is."):
+            target = {"null": None, "true": True, "false": False}[cond[7:]]
+            return row.get(key) is not target
+        if cond.startswith("neq."):
+            return str(row.get(key)) != cond[4:]
+        if cond.startswith("in.("):
+            return str(row.get(key)) in cond[4:-1].split(",")
+        if cond.startswith("lt."):
+            return row.get(key) is not None and str(row.get(key)) < cond[3:]
         return True
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -116,12 +126,51 @@ class FakePostgrest:
                 rows.setdefault(str(item[key]), {}).update(item)
                 out.append(rows[str(item[key])])
             return httpx.Response(201, json=out)
+        if request.method == "DELETE":
+            for r in matched:
+                rows.pop(str(r.get(self.keys.get(table, "id"))), None)
+            return httpx.Response(200, json=matched)
         return httpx.Response(405, json={"message": "unsupported"})
 
 
-def install(app, keys: list[SigningKey], fake: FakePostgrest) -> Callable[[], None]:
+class FakeStorage:
+    """Supabase Storage emulation: upload, sign and delete objects in memory."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.requests: list[httpx.Request] = []
+        self.fail_uploads = False
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        path = request.url.path.split("/storage/v1/", 1)[1]
+        if request.method == "POST" and path.startswith("object/sign/materials/"):
+            key = path[len("object/sign/materials/"):]
+            if key not in self.objects:
+                return httpx.Response(404, json={"message": "not found"})
+            return httpx.Response(200, json={"signedURL": f"/object/sign/materials/{key}?token=t"})
+        if request.method == "POST" and path.startswith("object/materials/"):
+            if self.fail_uploads:
+                return httpx.Response(500, json={"message": "boom"})
+            self.objects[path[len("object/materials/"):]] = request.content
+            return httpx.Response(200, json={"Key": path})
+        if request.method == "DELETE" and path == "object/materials":
+            for key in json.loads(request.content)["prefixes"]:
+                self.objects.pop(key, None)
+            return httpx.Response(200, json=[])
+        return httpx.Response(400, json={"message": "unsupported"})
+
+
+def install(app, keys: list[SigningKey], fake: FakePostgrest, storage: FakeStorage | None = None) -> Callable[[], None]:
     verifier = make_verifier(keys)
     client = httpx.AsyncClient(transport=httpx.MockTransport(fake.handler))
+    if storage is not None:
+        storage_client = httpx.AsyncClient(transport=httpx.MockTransport(storage.handler))
+
+        def user_storage(user: CurrentUser) -> StorageClient:
+            return StorageClient("https://test-project.supabase.co", "sb_publishable_test", user.token, client=storage_client)
+
+        app.dependency_overrides[get_user_storage] = user_storage
 
     def user_db(user: CurrentUser) -> SupabaseRest:
         return SupabaseRest("https://test-project.supabase.co", "sb_publishable_test", user.token, client=client)

@@ -77,6 +77,7 @@ export function HomePage() {
   const firstName = (me.data?.profile.full_name ?? '').split(' ')[0];
   const aiLanguage = LANGUAGES.find((l) => l.value === me.data?.profile.ai_language)?.native ?? 'English';
   const todayCount = summary.daily.find((d) => d.day === istToday())?.events ?? 0;
+  const lastOpened = recent.find((e) => e.event_type === 'material.opened' && e.entity_id);
   const resume = recent.find((e) => e.subject_id && e.subject_name);
   const term = context.term && context.term_kind && context.term_kind !== 'none'
     ? `${context.term_kind[0].toUpperCase()}${context.term_kind.slice(1)} ${context.term}` : null;
@@ -120,7 +121,16 @@ export function HomePage() {
             <Card>
               <CardHeader icon={<PlayCircle className="w-5 h-5" aria-hidden />} title={t('home.continue')} />
               <CardBody className="pt-3">
-                {resume ? (
+                {lastOpened ? (
+                  <Link to={`/materials?open=${lastOpened.entity_id}${lastOpened.payload.page ? `&page=${lastOpened.payload.page}` : ''}`}
+                        className="group block rounded-xl border border-nexora-border bg-nexora-surface-subtle p-3 hover:bg-nexora-surface-secondary">
+                    <p className="text-sm font-medium text-nexora-text-main">{t('home.resume_material', { title: String(lastOpened.payload.title ?? '') })}</p>
+                    <p className="text-xs text-nexora-text-secondary">
+                      {lastOpened.payload.page ? `${t('home.at_page', { page: String(lastOpened.payload.page) })} · ` : ''}
+                      {relativeTime(lastOpened.occurred_at, i18n.language)}
+                    </p>
+                  </Link>
+                ) : resume ? (
                   <Link to={`/subjects/${resume.subject_id}`} className="group block rounded-xl border border-nexora-border bg-nexora-surface-subtle p-3 hover:bg-nexora-surface-secondary">
                     <p className="text-sm font-medium text-nexora-text-main">{t('home.resume_subject', { subject: resume.subject_name })}</p>
                     <p className="text-xs text-nexora-text-secondary">{t('home.last_touched', { when: relativeTime(resume.occurred_at, i18n.language) })}</p>

@@ -13,10 +13,27 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { useToast } from '../../components/ui/toast';
 import type { SubjectDetail } from '../../types';
-import { useActivateVersion, useSaveSyllabus, useSubject, useTopicProgress, useUpdateSubject, type SyllabusPayload } from './hooks';
+import { useActivateVersion, useSaveSyllabus, useSubject, useSubjects, useTopicProgress, useUpdateSubject, type SyllabusPayload } from './hooks';
+import { UploadPanel } from '../materials/parts';
+import { CoverageTree } from '../materials/CoverageTree';
+import { MaterialPanel } from '../materials/MaterialPanel';
 import { cleanPayloadUnits, SyllabusEditor, SyllabusTree } from './syllabus';
 
-const SCOPED_TABS = ['materials', 'assistant', 'notes', 'practice', 'labs', 'visual', 'maps'] as const;
+function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
+  const { t } = useTranslation();
+  const subjects = useSubjects();
+  const [open, setOpen] = useState<{ id: string; page?: number } | null>(null);
+  return (
+    <div className="space-y-6">
+      <UploadPanel subjects={subjects.data?.subjects ?? []} defaultSubject={subjectId} />
+      <Card><CardHeader title={t('materials.by_topic_title')} description={t('materials.by_topic_hint')} />
+        <CardBody><CoverageTree subjectId={subjectId} onOpen={(id, page) => setOpen({ id, page })} /></CardBody></Card>
+      <MaterialPanel materialId={open?.id ?? null} page={open?.page} onClose={() => setOpen(null)} />
+    </div>
+  );
+}
+
+const SCOPED_TABS = ['assistant', 'notes', 'practice', 'labs', 'visual', 'maps'] as const;
 
 function OverviewTab({ detail }: { detail: SubjectDetail }) {
   const { t } = useTranslation();
@@ -214,10 +231,12 @@ export function SubjectWorkspacePage() {
         <TabsList label={subject.name}>
           <TabsTrigger value="overview">{t('subject.tab_overview')}</TabsTrigger>
           <TabsTrigger value="syllabus">{t('subject.tab_syllabus')}</TabsTrigger>
+          <TabsTrigger value="materials">{t('nav.materials')}</TabsTrigger>
           {SCOPED_TABS.map((key) => <TabsTrigger key={key} value={key}>{t(`nav.${key}`)}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="overview"><OverviewTab detail={detail.data} /></TabsContent>
         <TabsContent value="syllabus"><SyllabusTab detail={detail.data} /></TabsContent>
+        <TabsContent value="materials"><SubjectMaterialsTab subjectId={subject.id} /></TabsContent>
         {SCOPED_TABS.map((key) => {
           const hub = NAV_ITEMS.find((n) => n.key === key)!;
           return (

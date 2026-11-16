@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-16 · Stage 07R_
+_Last updated: 2026-11-16 · Stage 08R_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -20,10 +20,11 @@ _Last updated: 2026-11-16 · Stage 07R_
 | Academic contexts | ✅ 04R | catalog, multi-context, onboarding wizard, preferences |
 | Home / My Learning / Progress (activity) | ✅ 06R (revised per hub spec) | distinct hubs; learning_events, summary RPC, Realtime |
 | Subjects & Curriculum hubs | ✅ 07R | versioned syllabus hierarchy, import parser + matching + review, topic progress |
-| Materials, ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 08R–16R |
+| Materials hub | ✅ 08R | private storage, byte-level validation, dedupe, versions, Trash, manual topic mapping + review, coverage, version compare |
+| Ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 09R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
-| Supabase migrations in repo | ⬜ none | `supabase/` contains only CLI temp + empty sandbox dirs |
+| Supabase migrations in repo | ✅ 7 applied | see `docs/DATABASE_MIGRATION_HISTORY.md` |
 
 Verified baseline checks (2026-11-16): backend `pytest` 3 passed, `ruff` clean;
 frontend `vitest` 5 passed, `vite build` OK (160 kB JS).
@@ -59,4 +60,5 @@ frontend `vitest` 5 passed, `vite build` OK (160 kB JS).
 | TD-06 | Layering defined (02R); services/repositories/worker packages added in 03R–10R | 03R–10R |
 
 ## Pending user actions
+Upload materials and link them to topics (after importing the syllabus — 07R action).
 Create API keys listed in `docs/reports/02R-architecture-lock.md` (Groq 07R, Sarvam 09R, Gemini 11R, Supabase secret 10R).

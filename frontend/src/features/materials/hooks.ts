@@ -1,0 +1,132 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, uploadWithProgress } from '../../lib/api';
+import type { MaterialDetail, Material, MaterialsOverview, SyllabusCompare, TopicCoverage, TopicMapping } from '../../types';
+
+export type LibraryView = 'all' | 'unmapped' | 'trash' | 'no_subject';
+
+export const materialKeys = {
+  all: ['materials'] as const,
+  list: (f: Record<string, string | undefined>) => ['materials', 'list', f] as const,
+  detail: (id: string) => ['materials', 'detail', id] as const,
+  review: ['materials', 'review'] as const,
+  overview: ['materials', 'overview'] as const,
+  coverage: (subjectId: string) => ['materials', 'coverage', subjectId] as const,
+};
+
+export function useLibrary(view: LibraryView, subjectId?: string, q?: string) {
+  const params = new URLSearchParams({ view });
+  if (subjectId) params.set('subject_id', subjectId);
+  if (q?.trim()) params.set('q', q.trim());
+  return useQuery({
+    queryKey: materialKeys.list({ view, subjectId, q: q?.trim() }),
+    queryFn: () => api.get<{ items: Material[]; overview: MaterialsOverview }>(`/materials?${params.toString()}`),
+  });
+}
+
+export const useMaterialsOverview = () =>
+  useQuery({ queryKey: materialKeys.overview, queryFn: () => api.get<MaterialsOverview>('/materials/overview') });
+
+export const useMaterial = (id: string | null) =>
+  useQuery({ queryKey: materialKeys.detail(id ?? ''), queryFn: () => api.get<MaterialDetail>(`/materials/${id}`), enabled: Boolean(id) });
+
+export const useReviewQueue = () =>
+  useQuery({ queryKey: materialKeys.review, queryFn: () => api.get<TopicMapping[]>('/materials/review') });
+
+export const useCoverage = (subjectId: string | null) =>
+  useQuery({
+    queryKey: materialKeys.coverage(subjectId ?? ''),
+    queryFn: () => api.get<TopicCoverage>(`/subjects/${subjectId}/coverage`),
+    enabled: Boolean(subjectId),
+  });
+
+export const useCompare = (subjectId: string | null, base: string | null, target: string | null) =>
+  useQuery({
+    queryKey: ['curriculum', 'compare', subjectId, base, target],
+    queryFn: () => api.get<SyllabusCompare>(`/subjects/${subjectId}/syllabus/compare?base=${base}&target=${target}`),
+    enabled: Boolean(subjectId && base && target && base !== target),
+  });
+
+/** Everything that shows materials, coverage or activity must refresh after a change. */
+function useInvalidate() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: materialKeys.all });
+    void qc.invalidateQueries({ queryKey: ['workspace'] });
+    void qc.invalidateQueries({ queryKey: ['curriculum'] });
+  };
+}
+
+export function useUpload() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ file, subjectId, title, onProgress }: { file: File; subjectId?: string; title?: string;
+      onProgress?: (f: number) => void }) => {
+      const form = new FormData();
+      form.append('file', file);
+      if (subjectId) form.append('subject_id', subjectId);
+      if (title) form.append('title', title);
+      return uploadWithProgress<MaterialDetail>('/materials', form, onProgress);
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useAddVersion(materialId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ file, onProgress }: { file: File; onProgress?: (f: number) => void }) => {
+      const form = new FormData();
+      form.append('file', file);
+      return uploadWithProgress<MaterialDetail>(`/materials/${materialId}/versions`, form, onProgress);
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useMaterialAction() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: 'trash' | 'restore' | 'purge' }): Promise<void> => {
+      if (action === 'trash') await api.del<MaterialDetail>(`/materials/${id}`);
+      else if (action === 'restore') await api.post<MaterialDetail>(`/materials/${id}/restore`);
+      else await api.del<void>(`/materials/${id}/permanent?confirm=DELETE`);
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateMaterial(id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (body: { title?: string; description?: string | null; subject_id?: string | null }) =>
+      api.patch<MaterialDetail>(`/materials/${id}`, body),
+    onSuccess: invalidate,
+  });
+}
+
+export function useMappingActions(materialId?: string) {
+  const invalidate = useInvalidate();
+  const add = useMutation({
+    mutationFn: (body: { topic_id: string; location_kind: 'page' | 'slide' | 'whole'; location_from?: number | null;
+      location_to?: number | null }) => api.post<MaterialDetail>(`/materials/${materialId}/mappings`, body),
+    onSuccess: invalidate,
+  });
+  const update = useMutation({
+    mutationFn: ({ id, ...body }: { id: string; status?: 'verified' | 'rejected'; location_from?: number | null;
+      location_to?: number | null; location_kind?: 'page' | 'slide' | 'whole' }) =>
+      api.patch<MaterialDetail>(`/materials/mappings/${id}`, body),
+    onSuccess: invalidate,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.del<MaterialDetail>(`/materials/mappings/${id}`),
+    onSuccess: invalidate,
+  });
+  return { add, update, remove };
+}
+
+export async function openMaterialFile(id: string, page?: number, versionId?: string): Promise<{ url: string; mime: string }> {
+  const q = new URLSearchParams();
+  if (page) q.set('page', String(page));
+  if (versionId) q.set('version_id', versionId);
+  return api.get<{ url: string; mime: string }>(`/materials/${id}/file?${q.toString()}`);
+}

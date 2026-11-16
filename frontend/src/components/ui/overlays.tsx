@@ -9,9 +9,9 @@ import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
 // ---------------------------------------------------------------------------------- Dialog
-export function Dialog({ open, onOpenChange, title, description, children, footer, wide }: {
+export function Dialog({ open, onOpenChange, title, description, children, footer, wide, size }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: ReactNode; description?: ReactNode;
-  children?: ReactNode; footer?: ReactNode; wide?: boolean;
+  children?: ReactNode; footer?: ReactNode; wide?: boolean; size?: 'xl';
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -20,7 +20,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         <DialogPrimitive.Content
           className={cn('fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2',
             'rounded-2xl bg-white shadow-pop border border-nexora-border p-6 animate-fade-in focus:outline-none',
-            wide ? 'max-w-2xl' : 'max-w-md')}
+            size === 'xl' ? 'max-w-5xl max-h-[92vh] overflow-y-auto' : wide ? 'max-w-2xl' : 'max-w-md')}
         >
           <div className="flex items-start justify-between gap-4">
             <div>

@@ -32,7 +32,7 @@ export const NAV: NavGroup[] = [
         description: 'A dedicated workspace for every subject: syllabus, materials, notes, practice and progress.' },
       { key: 'curriculum', path: '/curriculum', icon: ListTree, stage: '07R', ready: true,
         description: 'Your exact syllabus: regulation, units, topics, course outcomes, versions and topic mapping.' },
-      { key: 'materials', path: '/materials', icon: FolderOpen, stage: '08R', ready: false,
+      { key: 'materials', path: '/materials', icon: FolderOpen, stage: '08R', ready: true,
         description: 'Your personal library: by subject, unit and topic, with processing status and mapping review.' },
       { key: 'pathways', path: '/pathways', icon: Route, stage: '22R', ready: false,
         description: 'What to learn next and in what order: curriculum order, prerequisites and personal routes.' },

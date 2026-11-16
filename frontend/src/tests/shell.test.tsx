@@ -62,21 +62,21 @@ beforeEach(async () => {
 
 describe('application shell', () => {
   it('renders all 15 hubs in the primary navigation and the active context', async () => {
-    mountAt('/materials');
+    mountAt('/assistant');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
     expect(within(nav).getAllByRole('link')).toHaveLength(15);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 
   it('shows an honest stage notice for modules that are not built yet (no sample data)', async () => {
-    mountAt('/materials');
-    expect(await screen.findByRole('heading', { name: 'Materials' })).toBeInTheDocument();
-    expect(screen.getByText('This module is built in stage 08R')).toBeInTheDocument();
+    mountAt('/assistant');
+    expect(await screen.findByRole('heading', { name: 'AI Study Assistant' })).toBeInTheDocument();
+    expect(screen.getByText('This module is built in stage 13R')).toBeInTheDocument();
   });
 
   it('opens the command palette with Ctrl+K and lists pages and other contexts', async () => {
-    mountAt('/materials');
-    await screen.findByRole('heading', { name: 'Materials' });
+    mountAt('/assistant');
+    await screen.findByRole('heading', { name: 'AI Study Assistant' });
     await act(async () => {
       fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     });
@@ -86,8 +86,8 @@ describe('application shell', () => {
   });
 
   it('applies the saved interface language from the profile', async () => {
-    mountAt('/materials', 'ta');
-    expect(await screen.findByRole('heading', { name: 'கற்றல் பொருட்கள்' })).toBeInTheDocument();
+    mountAt('/assistant', 'ta');
+    expect(await screen.findByRole('heading', { name: 'AI கல்வி உதவியாளர்' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('ta');
   });
 

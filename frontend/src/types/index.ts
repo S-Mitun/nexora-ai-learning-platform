@@ -239,3 +239,59 @@ export interface CurriculumOverview {
   subjects: SubjectCoverage[];
   totals: { subjects: number; with_syllabus: number; units: number; topics: number; completed: number; outcomes: number };
 }
+
+// ---------------------------------------------------------------- 08R materials
+export type MaterialKind = 'pdf' | 'docx' | 'pptx' | 'doc' | 'ppt' | 'image' | 'txt';
+export type MappingStatus = 'suggested' | 'verified' | 'rejected' | 'needs_review';
+
+export interface MaterialVersion {
+  id: string; material_id?: string; version_no: number; original_filename: string; mime: string;
+  size_bytes: number; page_count: number | null; created_at: string; sha256?: string;
+}
+
+export interface Material {
+  id: string; title: string; description: string | null; kind: MaterialKind;
+  status: 'uploaded' | 'processing' | 'ready' | 'failed' | 'needs_conversion';
+  relevance_status: string | null; language: string | null;
+  subject_id: string | null; subject_name: string | null;
+  current_version: MaterialVersion | null; deleted_at: string | null; created_at: string; updated_at: string;
+  mappings: Record<MappingStatus, number>; mapped: boolean;
+}
+
+export interface TopicMapping {
+  id: string; material_id: string; topic_id: string; topic_title: string | null;
+  unit_number: number | null; unit_title: string | null; subject_id: string | null; subject_name: string | null;
+  syllabus_version_id: string; syllabus_version_no: number | null; material_version_id: string | null;
+  location_kind: 'page' | 'slide' | 'whole'; location_from: number | null; location_to: number | null;
+  method: 'manual' | 'automatic' | 'corrected'; confidence: number | null; status: MappingStatus;
+  note: string | null; verified_at: string | null; updated_at: string; material_title?: string;
+}
+
+export interface MaterialDetail {
+  material: Material;
+  versions: MaterialVersion[];
+  mappings: TopicMapping[];
+  history: { id: number; action: string; topic_id: string | null; before: unknown; after: unknown; created_at: string }[];
+  warning?: string | null;
+}
+
+export interface MaterialsOverview {
+  total: number; unmapped: number; no_subject: number; needs_review: number;
+  subjects: { subject_id: string; name: string; materials: number; unmapped: number }[];
+}
+
+export interface TopicCoverage {
+  version_id: string | null;
+  topics: { topic_id: string; title: string; unit_number: number; unit_title: string; verified: number; pending: number;
+    materials: { mapping_id: string; material_id: string; title: string; kind: MaterialKind; status: MappingStatus;
+      location_kind: string; location_from: number | null; location_to: number | null }[] }[];
+  summary: { topics: number; covered: number; missing: number; pending_review: number };
+}
+
+export interface SyllabusCompare {
+  base: SyllabusVersion; target: SyllabusVersion;
+  units_added: { number: number; title: string }[]; units_removed: { number: number; title: string }[];
+  units_renamed: { number: number; from: string; to: string }[];
+  topics_added: { unit: number; title: string }[]; topics_removed: { unit: number; title: string }[];
+  topics_unchanged: number;
+}
