@@ -6,4 +6,4 @@ Cumulative record of verification actually executed at each stage.
 |---|---|---|---|---|---|---|---|---|
 | 01R | 3 passed | clean | 5 passed | — | — | OK | — | MP02 baseline |
 | 02R | 28 passed | clean | 5 passed | — | — | OK | — | provider layer, config, redaction |
-| 03R | 41 passed | clean | 9 passed | pass | pass | OK | live readiness ok; Google client accepted; E2E sign-in pending user | JWKS ES256, /users/me |
+| 03R | 41 passed | clean | 9 passed | pass | pass | OK | live readiness ok; **real Google sign-in E2E ✅** (/users/me 200, PATCH 200) | JWKS ES256, /users/me |

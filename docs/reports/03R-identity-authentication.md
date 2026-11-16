@@ -51,15 +51,14 @@ Browser ──signInWithOAuth(google, PKCE)──► Supabase Auth ──► Goo
 | typecheck / lint / build | pass / pass / OK |
 | Live `GET /api/v1/health/ready` against nexora-dev | `{"supabase_auth":"ok","jwks":"ok"}` |
 | Live Google client check | Supabase → `accounts.google.com` accepted client + `…supabase.co/auth/v1/callback` (no `redirect_uri_mismatch`) |
-| Live end-to-end Google sign-in | **pending — needs you to sign in** (Google sign-in page is open in the browser pane) |
+| Live end-to-end Google sign-in | ✅ 2026-11-16 — you signed in with Google; `auth.users` row created (provider google, e-mail confirmed), trigger created the profile with your name, backend log: `GET /api/v1/users/me 200`, `PATCH /api/v1/users/me 200` |
+
+## Status
+✅ Fully verified end to end on nexora-dev: Google → Supabase → PKCE callback → FastAPI JWKS verification
+→ RLS-scoped profile read/update. The Supabase redirect allow-list already accepts `http://localhost:5173`.
 
 ## Your actions
-1. In the browser pane, complete the Google sign-in (your password/2FA are entered by you).
-2. If Nexora lands on the Account page showing your verified identity → 03R is fully verified.
-   If you instead land on a Supabase/other page, the Supabase redirect allow-list needs
-   `http://localhost:5173/**` and `http://127.0.0.1:5173/**`
-   (Dashboard → Authentication → URL Configuration). I can set this in the dashboard once you are
-   signed in to supabase.com in the browser pane.
+None.
 
 ## Known limitations
 - E-mail sign-up uses Supabase's built-in mailer (low hourly limit on the free plan).
