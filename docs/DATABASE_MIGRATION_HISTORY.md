@@ -8,3 +8,6 @@ are run and findings fixed.
 |---|---|---|---|---|
 | — | (none — remote schema empty at 01R audit) | 01R | — | 0 findings |
 | 1 | `20261116114308_03r_identity` — private schema, user_profiles, signup/email triggers, RLS, column grants | 03R | ✅ 2026-11-16 | security 0 · performance 0 |
+| 2 | `20261116120135_04r_academics` — catalog tables, academic_contexts (one active), subjects, learning_preferences, create/activate RPCs (SECURITY INVOKER) | 04R | ✅ 2026-11-16 | security: 1 auth WARN (leaked-password protection) · perf: unused-index INFO |
+| 3 | `20261116120255_04r_catalog_seed` — 8 levels, 23 curricula, 17 programmes, 29 departments, 179 subjects; deprecates `user_profiles.active_context_id` (write revoked) | 04R | ✅ 2026-11-16 | — |
+| — | `drop column user_profiles.active_context_id` — declined by MCP destructive-change confirmation; pending owner (TD-07) | 04R | ❌ not applied | — |

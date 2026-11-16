@@ -31,7 +31,7 @@ catalog: education_levels ─* curricula ─* programmes ─* departments ; cata
 ### 03R Identity
 | Table | Key columns |
 |---|---|
-| `user_profiles` | `id` (= auth.users.id) · email · full_name · avatar_url · `ui_language` (en/ta/te) · `ai_language` · `onboarding_completed` · `active_context_id` |
+| `user_profiles` | `id` (= auth.users.id) · email · full_name · avatar_url · `ui_language` (en/ta/te) · `ai_language` · `onboarding_completed` (active context = `academic_contexts.is_active`) |
 
 Trigger `handle_new_user()` (SECURITY DEFINER) inserts the profile on `auth.users` insert.
 
@@ -52,7 +52,7 @@ Trigger `handle_new_user()` (SECURITY DEFINER) inserts the profile on `auth.user
 ### 07R Curriculum
 | Table | Key columns |
 |---|---|
-| `subjects` | user_id · context_id · name · code · description · color · catalog_subject_id? · archived_at |
+| `subjects` | created in 04R (onboarding needs them): user_id · context_id · name · code · color · position · catalog_subject_id? · archived_at |
 | `units` | user_id · subject_id · name · position |
 | `topics` | user_id · subject_id · unit_id? · parent_id? · name · `path ltree` · position · keywords text[] |
 | `context_profiles` | context_id pk · user_id · keywords text[] · `embedding vector` (11R) · space_id · refreshed_at |

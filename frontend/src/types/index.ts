@@ -41,3 +41,60 @@ export interface MeResponse {
   identity: Identity;
   profile: Profile;
 }
+
+export interface MeWithContext extends MeResponse {
+  active_context: {
+    id: string;
+    title: string;
+    level_name: string | null;
+    programme_name: string | null;
+    department_name: string | null;
+    term: number | null;
+  } | null;
+}
+
+export interface CatalogLevel { code: string; name: string; kind: string; sort: number }
+export interface CatalogCurriculum { id: string; code: string; level_code: string; name: string; kind: string; region: string | null }
+export interface CatalogProgramme {
+  id: string; code: string; level_code: string; name: string;
+  term_kind: 'class' | 'semester' | 'year' | 'none'; term_min: number | null; term_max: number | null; streams: string[];
+}
+export interface CatalogDepartment { id: string; programme_id: string; code: string; name: string }
+export interface Catalog {
+  levels: CatalogLevel[];
+  curricula: CatalogCurriculum[];
+  programmes: CatalogProgramme[];
+  departments: CatalogDepartment[];
+}
+export interface CatalogSubject {
+  id: string; programme_id: string; department_id: string | null; stream: string | null;
+  term_from: number | null; term_to: number | null; name: string; code: string | null;
+}
+
+export interface AcademicContext {
+  id: string;
+  title: string;
+  level_code: string;
+  level_name: string | null;
+  curriculum_id: string | null;
+  curriculum_name: string | null;
+  programme_id: string | null;
+  programme_name: string | null;
+  term_kind: string | null;
+  department_id: string | null;
+  department_name: string | null;
+  stream: string | null;
+  term: number | null;
+  institution: string | null;
+  is_active: boolean;
+  archived_at: string | null;
+  subject_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LearningPreferences {
+  reading_notes: boolean;
+  practice_assessment: boolean;
+  interactive_visual: boolean;
+}

@@ -11,7 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, UserDB
 from app.core.errors import AppError
+from app.repositories import academics as academics_repo
 from app.repositories import profiles
+from app.services.academics import shape_context
 
 router = APIRouter(prefix="/users")
 
@@ -34,14 +36,23 @@ class Profile(BaseModel):
     ui_language: Language
     ai_language: Language
     onboarding_completed: bool
-    active_context_id: UUID | None
     created_at: datetime
     updated_at: datetime
+
+
+class ActiveContext(BaseModel):
+    id: UUID
+    title: str
+    level_name: str | None
+    programme_name: str | None
+    department_name: str | None
+    term: int | None
 
 
 class MeResponse(BaseModel):
     identity: Identity
     profile: Profile
+    active_context: ActiveContext | None = None
 
 
 class ProfileUpdate(BaseModel):
@@ -65,9 +76,15 @@ async def _load(user: CurrentUser, db: UserDB) -> dict:
     return row
 
 
-@router.get("/me", response_model=MeResponse, summary="Verified identity and profile")
+async def _active(db: UserDB) -> ActiveContext | None:
+    row = await academics_repo.get_active_context(db)
+    return ActiveContext(**shape_context(row)) if row else None
+
+
+@router.get("/me", response_model=MeResponse, summary="Verified identity, profile and active academic context")
 async def get_me(user: CurrentUser, db: UserDB) -> MeResponse:
-    return MeResponse(identity=_identity(user), profile=Profile(**await _load(user, db)))
+    profile = Profile(**await _load(user, db))
+    return MeResponse(identity=_identity(user), profile=profile, active_context=await _active(db))
 
 
 @router.patch("/me", response_model=MeResponse, summary="Update profile and language settings")
@@ -78,4 +95,4 @@ async def update_me(body: ProfileUpdate, user: CurrentUser, db: UserDB) -> MeRes
     row = await profiles.update_profile(db, user.id, values)
     if row is None:
         raise AppError("PROFILE_MISSING", "Your profile has not been created yet.", status.HTTP_404_NOT_FOUND)
-    return MeResponse(identity=_identity(user), profile=Profile(**row))
+    return MeResponse(identity=_identity(user), profile=Profile(**row), active_context=await _active(db))

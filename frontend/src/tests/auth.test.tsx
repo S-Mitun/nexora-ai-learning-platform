@@ -53,6 +53,22 @@ beforeEach(() => {
 });
 
 describe('authentication flow', () => {
+  it('sends signed-in users without an academic context to onboarding', async () => {
+    auth.session = { access_token: 'jwt', user: { id: USER_ID, email: 'a@example.com', app_metadata: {} } };
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith('/users/me')) {
+        return new Response(JSON.stringify({ identity: { id: USER_ID, email: null, provider: 'google', providers: [], aal: null },
+          profile: { id: USER_ID, email: null, full_name: null, avatar_url: null, ui_language: 'en', ai_language: 'en',
+            onboarding_completed: false, created_at: '', updated_at: '' }, active_context: null }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ levels: [{ code: 'ug', name: 'Undergraduate', kind: 'higher', sort: 1 }],
+        curricula: [], programmes: [], departments: [] }), { status: 200 });
+    }));
+    renderAt('/account');
+    expect(await screen.findByText('Set up your learning workspace')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Undergraduate' })).toBeInTheDocument();
+  });
+
   it('redirects signed-out users to the login page', async () => {
     renderAt('/account');
     expect(await screen.findByText('Welcome back')).toBeInTheDocument();
@@ -100,6 +116,8 @@ describe('authentication flow', () => {
         ai_language: 'ta', onboarding_completed: false, active_context_id: null,
         created_at: '2026-11-16T00:00:00Z', updated_at: '2026-11-16T00:00:00Z',
       },
+      active_context: { id: 'ctx-1', title: 'B.E. CSE · Semester 5', level_name: 'Undergraduate',
+        programme_name: 'B.E. / B.Tech', department_name: 'CSE', term: 5 },
     }), { status: 200 })));
     renderAt('/account');
     expect(await screen.findByText(USER_ID)).toBeInTheDocument();

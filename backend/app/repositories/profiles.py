@@ -10,7 +10,7 @@ from app.db.supabase import SupabaseRest
 TABLE = "user_profiles"
 COLUMNS = (
     "id,email,full_name,avatar_url,ui_language,ai_language,onboarding_completed,"
-    "active_context_id,created_at,updated_at"
+    "created_at,updated_at"
 )
 
 

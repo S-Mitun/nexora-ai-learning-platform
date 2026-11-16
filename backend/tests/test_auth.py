@@ -96,7 +96,7 @@ def test_users_me_returns_identity_and_profile_from_token_subject(key: SigningKe
         body = response.json()
         assert body["identity"]["id"] == me
         assert body["profile"]["full_name"] == "Asha"
-        sent = fake.requests[-1]
+        sent = next(r for r in fake.requests if r.url.path.endswith('/user_profiles'))
         assert sent.headers["authorization"] == f"Bearer {token}"  # user JWT forwarded → RLS applies
         assert sent.headers["apikey"] == "sb_publishable_test"
         assert sent.url.params["id"] == f"eq.{me}"

@@ -12,3 +12,5 @@
 | SEC-08 | Privacy | export + erase endpoints | planned | 23R |
 | SEC-09 | Data | `user_profiles` identity columns protected by column-level grants | active | 03R |
 | SEC-10 | Data | internal SECURITY DEFINER functions in non-exposed `private` schema, EXECUTE revoked | active | 03R |
+| SEC-11 | Data | academic_contexts/subjects/preferences owner RLS; subjects WITH CHECK requires an owned context; cross-user read verified = 0 | active (tested live) | 04R |
+| SEC-12 | Auth | Supabase advisor: leaked-password protection disabled (dashboard setting) | open — owner action | 23R |

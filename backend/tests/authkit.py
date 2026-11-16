@@ -67,25 +67,55 @@ def make_verifier(keys: list[SigningKey], calls: list[int] | None = None) -> Tok
 
 
 class FakePostgrest:
-    """Minimal PostgREST emulation for a single table keyed by `id`, honouring `eq.` filters."""
+    """Minimal PostgREST emulation: tables keyed by a primary column, `eq.`/`is.` filters,
+    insert/upsert, PATCH, and RPC calls answered by registered Python handlers."""
 
     def __init__(self) -> None:
         self.tables: dict[str, dict[str, dict[str, Any]]] = {}
+        self.keys: dict[str, str] = {"learning_preferences": "user_id"}
+        self.rpcs: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self.requests: list[httpx.Request] = []
+
+    @staticmethod
+    def _match(row: dict[str, Any], key: str, cond: str) -> bool:
+        if cond.startswith("eq."):
+            return str(row.get(key)) == cond[3:]
+        if cond.startswith("is."):
+            target = {"null": None, "true": True, "false": False}[cond[3:]]
+            return row.get(key) is target
+        return True
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
-        table = request.url.path.rsplit("/", 1)[-1]
+        parts = request.url.path.split("/rest/v1/", 1)[1].split("/")
+        if parts[0] == "rpc":
+            fn = self.rpcs.get(parts[1])
+            if fn is None:
+                return httpx.Response(404, json={"code": "PGRST202", "message": "no function"})
+            return httpx.Response(200, json=fn(json.loads(request.content or b"{}")))
+        table = parts[0]
         rows = self.tables.setdefault(table, {})
-        filters = {k: v[3:] for k, v in request.url.params.items() if v.startswith("eq.")}
-        matched = [r for r in rows.values() if all(str(r.get(k)) == v for k, v in filters.items())]
+        reserved = {"select", "order", "limit", "on_conflict"}
+        conds = {k: v for k, v in request.url.params.items() if k not in reserved}
+        matched = [r for r in rows.values() if all(self._match(r, k, v) for k, v in conds.items())]
         if request.method == "GET":
-            return httpx.Response(200, json=matched)
+            limit = request.url.params.get("limit")
+            return httpx.Response(200, json=matched[: int(limit)] if limit else matched)
         if request.method == "PATCH":
             body = json.loads(request.content)
             for r in matched:
                 r.update(body)
             return httpx.Response(200, json=matched)
+        if request.method == "POST":
+            key = self.keys.get(table, "id")
+            out = []
+            for item in json.loads(request.content):
+                item.setdefault(key, str(uuid.uuid4()))
+                for ts in ("created_at", "updated_at"):
+                    item.setdefault(ts, "2026-11-16T10:00:00+00:00")
+                rows.setdefault(str(item[key]), {}).update(item)
+                out.append(rows[str(item[key])])
+            return httpx.Response(201, json=out)
         return httpx.Response(405, json={"message": "unsupported"})
 
 
