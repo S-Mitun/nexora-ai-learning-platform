@@ -80,7 +80,7 @@ async def parse(
     courses = [c.to_dict() for c in result.courses]
     method = "rules"
     warnings = extraction_warnings + list(result.warnings)
-    if not any(c["units"] for c in courses):
+    if not any(c["units"] for c in courses) and await service.safe_for_ai(source_text, warnings):
         structured = await service.structure_with_llm(get_llm(), source_text)
         if structured is not None:
             method = "ai"

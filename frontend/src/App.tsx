@@ -16,6 +16,7 @@ import { TooltipProvider } from './components/ui/overlays';
 import { Spinner } from './components/ui/primitives';
 
 const OnboardingPage = lazy(() => import('./features/academics/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const AiServicesPage = lazy(() => import('./features/ai/AiServicesPage').then((m) => ({ default: m.AiServicesPage })));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AccountPage = lazy(() => import('./features/account/AccountPage').then((m) => ({ default: m.AccountPage })));
 const HomePage = lazy(() => import('./features/workspace/HomePage').then((m) => ({ default: m.HomePage })));
@@ -83,6 +84,7 @@ export function AppRoutes() {
             <Route index element={<Navigate to="account" replace />} />
             <Route path="account" element={<AccountPage />} />
             <Route path="academics" element={<ContextsPage />} />
+            <Route path="ai" element={<AiServicesPage />} />
           </Route>
           <Route path="/account" element={<Navigate to="/settings/account" replace />} />
         </Route>

@@ -7,7 +7,10 @@ from typing import Any
 
 from app.core.config import Settings, get_settings
 from app.providers.embeddings import GeminiEmbeddings, LocalEmbeddings
+from app.providers.groq_services import GroqServices
 from app.providers.llm import FallbackLLM, GroqLLM, OllamaLLM
+from app.providers.sarvam import SarvamClient
+from app.providers.tesseract import Tesseract
 
 
 def _secret(value: Any) -> str | None:
@@ -53,6 +56,143 @@ def build_embeddings(settings: Settings) -> GeminiEmbeddings | LocalEmbeddings |
     return LocalEmbeddings(model=settings.LOCAL_EMBEDDING_MODEL, dim=settings.LOCAL_EMBEDDING_DIM)
 
 
+def build_sarvam(settings: Settings) -> SarvamClient:
+    return SarvamClient(
+        _secret(settings.SARVAM_API_KEY),
+        base_url=settings.SARVAM_BASE_URL,
+        translate_model=settings.SARVAM_TRANSLATE_MODEL,
+        stt_model=settings.SARVAM_STT_MODEL,
+        tts_model=settings.SARVAM_TTS_MODEL,
+        chat_model=settings.SARVAM_CHAT_MODEL,
+    )
+
+
+def build_groq_services(settings: Settings) -> GroqServices:
+    return GroqServices(
+        _secret(settings.GROQ_API_KEY),
+        base_url=settings.GROQ_BASE_URL,
+        reasoning_model=settings.GROQ_MODEL,
+        tools_model=settings.GROQ_FAST_MODEL,
+        vision_model=settings.GROQ_VISION_MODEL,
+        safety_model=settings.GROQ_SAFETY_MODEL,
+        prompt_guard_model=settings.GROQ_PROMPT_GUARD_MODEL,
+        stt_model=settings.GROQ_STT_MODEL,
+        stt_translate_model=settings.GROQ_STT_TRANSLATE_MODEL,
+        tts_model=settings.GROQ_TTS_MODEL,
+        tts_voice=settings.GROQ_TTS_VOICE,
+    )
+
+
+@lru_cache
+def get_sarvam() -> SarvamClient:
+    return build_sarvam(get_settings())
+
+
+@lru_cache
+def get_groq_services() -> GroqServices:
+    return build_groq_services(get_settings())
+
+
+@lru_cache
+def get_tesseract() -> Tesseract:
+    settings = get_settings()
+    return Tesseract(settings.TESSERACT_CMD, languages=settings.TESSERACT_LANGS)
+
+
+def capabilities(settings: Settings) -> list[dict[str, Any]]:
+    """What each AI capability uses and whether it is configured — model ids only, never keys."""
+    groq = settings.GROQ_API_KEY is not None
+    sarvam = settings.SARVAM_API_KEY is not None
+    tesseract = Tesseract(settings.TESSERACT_CMD, languages=settings.TESSERACT_LANGS).configured
+
+    def cap(
+        key: str, provider: str, model: str | None, configured: bool, used_for: str, note: str | None = None
+    ) -> dict:
+        return {
+            "key": key,
+            "provider": provider,
+            "model": model,
+            "configured": configured,
+            "used_for": used_for,
+            "note": note,
+        }
+
+    return [
+        cap("text_generation", "groq", settings.GROQ_MODEL, groq, "syllabus structuring (07R), notes, answers (13R+)"),
+        cap("reasoning", "groq", settings.GROQ_MODEL, groq, "explanations, practice grading (13R, 15R)"),
+        cap("vision_ocr", "groq", settings.GROQ_VISION_MODEL, groq, "reading images and diagrams in materials (09R)"),
+        cap("moderation", "groq", settings.GROQ_SAFETY_MODEL, groq, "checking what students send to AI (13R)"),
+        cap(
+            "prompt_injection",
+            "groq",
+            settings.GROQ_PROMPT_GUARD_MODEL,
+            groq,
+            "screening syllabus/material text before AI",
+        ),
+        cap("speech_to_text", "groq", settings.GROQ_STT_MODEL, groq, "voice questions in English (20R)"),
+        cap(
+            "speech_translate", "groq", settings.GROQ_STT_TRANSLATE_MODEL, groq, "speech in any language → English text"
+        ),
+        cap(
+            "text_to_speech_en",
+            "groq",
+            settings.GROQ_TTS_MODEL,
+            groq,
+            "English read-aloud (optional)",
+            "accept the model terms in the Groq console to enable",
+        ),
+        cap(
+            "builtin_tools",
+            "groq",
+            settings.GROQ_FAST_MODEL,
+            groq,
+            "web search / Python on Groq's servers (Research mode)",
+        ),
+        cap(
+            "remote_mcp",
+            "groq",
+            settings.GROQ_MODEL,
+            groq and bool(settings.GROQ_MCP_SERVER_URL),
+            "connecting the AI to an external MCP server",
+            None if settings.GROQ_MCP_SERVER_URL else "set GROQ_MCP_SERVER_URL",
+        ),
+        cap("language_id", "sarvam", "text-lid", sarvam, "detecting the language of materials and questions"),
+        cap(
+            "translation",
+            "sarvam",
+            settings.SARVAM_TRANSLATE_MODEL,
+            sarvam,
+            "Tamil/Telugu versions of pages and answers",
+        ),
+        cap("transliteration", "sarvam", "transliterate", sarvam, "typing Tamil/Telugu in English letters"),
+        cap("speech_to_text_indic", "sarvam", settings.SARVAM_STT_MODEL, sarvam, "voice questions in Indian languages"),
+        cap(
+            "text_to_speech",
+            "sarvam",
+            settings.SARVAM_TTS_MODEL,
+            sarvam,
+            "read-aloud in English, Tamil, Telugu and more",
+        ),
+        cap(
+            "document_ai",
+            "sarvam",
+            "doc-ai parse (Sarvam Vision)",
+            sarvam,
+            "OCR of scanned/flattened syllabus and material pages",
+        ),
+        cap("document_translation", "sarvam", "translate/document", sarvam, "translating whole documents (20R)"),
+        cap(
+            "pronunciation_dictionary",
+            "sarvam",
+            settings.SARVAM_TTS_MODEL,
+            sarvam,
+            "correct read-aloud of terms like BFS",
+        ),
+        cap("chat_indic", "sarvam", settings.SARVAM_CHAT_MODEL, sarvam, "Indian-language answers (13R, 20R)"),
+        cap("ocr_offline", "tesseract", settings.TESSERACT_LANGS, tesseract, "offline OCR fallback (eng+tam+tel)"),
+    ]
+
+
 @lru_cache
 def get_llm() -> FallbackLLM | None:
     return build_llm(get_settings())
@@ -82,8 +222,9 @@ def provider_status(settings: Settings) -> dict[str, Any]:
         },
         "indic": {
             "sarvam_configured": settings.SARVAM_API_KEY is not None,
-            "ocr_chain": (["sarvam"] if settings.SARVAM_API_KEY else []) + ["tesseract"],
+            "ocr_chain": [p.strip() for p in settings.OCR_PROVIDER_ORDER.split(",") if p.strip()],
             "translation": "sarvam" if settings.SARVAM_API_KEY else None,
         },
+        "capabilities": capabilities(settings),
         "supabase": {"configured": settings.supabase_configured},
     }

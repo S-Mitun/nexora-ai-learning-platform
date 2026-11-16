@@ -184,7 +184,7 @@ describe('Syllabus import review', () => {
     routes['POST /curriculum/parse'] = () => ({
       method: 'rules', regulation: null, context_regulation: 'R2021', source_filename: 'AIA SYLLABUS.pdf', source_text: 'raw',
       warnings: ['Page(s) 1–3 had no text layer and were read with OCR — check names, numbers and spellings carefully before saving.'],
-      pages: [{ page: 1, method: 'ocr', reason: 'shapes', confidence: 0.98 }, { page: 4, method: 'text', reason: null, confidence: null }],
+      pages: [{ page: 1, method: 'ocr', reason: 'shapes', confidence: null, engine: 'sarvam', language: 'en-IN' }, { page: 4, method: 'text', reason: null, confidence: null }],
       courses: [{
         course_code: '25ADC01', course_title: 'ARTIFICIAL INTELLIGENCE AND APPLICATIONS', regulation: null, warnings: [], topic_count: 1,
         lecture: 2, tutorial: 0, practical: 2, credits: 3, theory_hours: 30, practical_hours: 60,
@@ -198,7 +198,7 @@ describe('Syllabus import review', () => {
     mount('/curriculum');
     await userEvent.type(await screen.findByLabelText('Or paste the syllabus text'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Analyse text' }));
-    expect(await screen.findByText('Page 1: read by OCR — check')).toBeInTheDocument();
+    expect(await screen.findByText('Page 1: read by OCR (Sarvam Vision) — check')).toBeInTheDocument();
     expect(screen.getByText('Page 4: text')).toBeInTheDocument();
     expect(screen.getByText(/2 lab experiments · 2 books & links · 3 credits/)).toBeInTheDocument();
     expect(screen.getByText('CO1: Understand · CO2: Apply')).toBeInTheDocument();

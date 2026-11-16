@@ -55,6 +55,15 @@ class Settings(BaseSettings):
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
     GROQ_MODEL: str = "openai/gpt-oss-120b"
     GROQ_FAST_MODEL: str = "openai/gpt-oss-20b"
+    # Model ids verified live against GET /models on 2026-11-17 (retired: llama-3.x, llama-4, llama-guard, compound).
+    GROQ_VISION_MODEL: str = "qwen/qwen3.8-27b"  # image understanding / OCR
+    GROQ_SAFETY_MODEL: str = "openai/gpt-oss-safeguard-20b"  # policy-based content moderation
+    GROQ_PROMPT_GUARD_MODEL: str = "meta-llama/llama-prompt-guard-2-86m"  # prompt-injection probability
+    GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
+    GROQ_STT_TRANSLATE_MODEL: str = "whisper-large-v3"
+    GROQ_TTS_MODEL: str = "canopylabs/orpheus-v1-english"  # needs terms accepted in the Groq console
+    GROQ_TTS_VOICE: str = "hannah"
+    GROQ_MCP_SERVER_URL: str | None = None  # optional remote MCP server for the Responses API (HTTPS only)
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
     OLLAMA_MODEL: str = "llama3.2:3b"
     LLM_TIMEOUT_SECONDS: float = 60.0
@@ -71,6 +80,11 @@ class Settings(BaseSettings):
     # --- Indic language services / OCR ------------------------------------------------------
     SARVAM_API_KEY: SecretStr | None = None
     SARVAM_BASE_URL: str = "https://api.sarvam.ai"
+    SARVAM_TRANSLATE_MODEL: str = "sarvam-translate:v1"  # 22 Indian languages + English
+    SARVAM_STT_MODEL: str = "saaras:v4"
+    SARVAM_TTS_MODEL: str = "bulbul:v3"
+    SARVAM_CHAT_MODEL: str = "sarvam-105b"
+    OCR_PROVIDER_ORDER: str = "sarvam,tesseract,rapidocr"  # for pages without a text layer
     TESSERACT_CMD: str | None = None
     TESSERACT_LANGS: str = "eng+tam+tel"
 

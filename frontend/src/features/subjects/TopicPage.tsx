@@ -5,15 +5,17 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Download, FileText, FlaskConical, Globe, Lightbulb, ListTree, Printer, Target, Wrench,
+  ArrowLeft, ArrowRight, BookOpen, Download, FileText, FlaskConical, Globe, Languages, Lightbulb, ListTree, Printer, Target,
+  Volume2, Wrench,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { TopicKnowledge, TopicStatus } from '../../types';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { KindIcon } from '../materials/parts';
 import { useTopicKnowledge, useTopicProgress } from './hooks';
 import { levelWord } from './syllabus';
+import { type AiLanguage, useSpeak, useTranslate } from '../ai/hooks';
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
@@ -42,6 +44,72 @@ export function topicMarkdown(k: TopicKnowledge, t: T): string {
   section(t('topic.sequence'), k.sequence.siblings.map((s, i) => `${i + 1}. ${s.id === (k.parent?.id ?? k.topic.id) ? `**${s.title}**` : s.title}`));
   lines.push(`_${t('topic.generated_note')}_`);
   return lines.join('\n');
+}
+
+/** The topic as plain sentences — what is translated and read aloud. */
+export function topicPlainText(k: TopicKnowledge, t: T): string {
+  const lines = [`${k.topic.title}.`, `${t('syllabus.unit')} ${k.unit.number}: ${k.unit.title}.`];
+  if (k.subtopics.length) lines.push(`${t('topic.covers')}: ${k.subtopics.map((s) => s.title).join(', ')}.`);
+  k.outcomes.forEach((o) => lines.push(`${o.code}: ${o.description}.`));
+  if (k.practicals.length) lines.push(`${t('topic.labs')}: ${k.practicals.map((p) => p.text).join('; ')}.`);
+  return lines.join('\n');
+}
+
+const LANGS: { value: AiLanguage; label: string }[] = [
+  { value: 'en-IN', label: 'English' }, { value: 'ta-IN', label: 'தமிழ்' }, { value: 'te-IN', label: 'తెలుగు' }, { value: 'hi-IN', label: 'हिन्दी' },
+];
+
+/** Translate the topic (Sarvam) and read it aloud (Sarvam Bulbul) — for students who learn better in their own language. */
+function LanguageTools({ k }: { k: TopicKnowledge }) {
+  const { t, i18n } = useTranslation();
+  const { notify } = useToast();
+  const translate = useTranslate();
+  const speak = useSpeak();
+  const [lang, setLang] = useState<AiLanguage>(i18n.language === 'ta' ? 'ta-IN' : i18n.language === 'te' ? 'te-IN' : 'en-IN');
+  const [translated, setTranslated] = useState<{ lang: AiLanguage; text: string } | null>(null);
+  const [audio, setAudio] = useState<string | null>(null);
+  useEffect(() => () => { if (audio) URL.revokeObjectURL(audio); }, [audio]);
+  const text = topicPlainText(k, t);
+  const fail = (e: unknown) => notify({ kind: 'error', title: t('ai.failed'), description: (e as Error).message });
+
+  const inLanguage = async (target: AiLanguage): Promise<string> => {
+    if (target === 'en-IN') return text;
+    if (translated?.lang === target) return translated.text;
+    const out = await translate.mutateAsync({ text, target });
+    setTranslated({ lang: target, text: out.text });
+    return out.text;
+  };
+  const readAloud = () => inLanguage(lang)
+    .then((spoken) => speak.mutateAsync({ text: spoken.slice(0, 2500), language: lang }))
+    .then((url) => setAudio(url))
+    .catch(fail);
+
+  return (
+    <div className="no-print flex flex-wrap items-center gap-2 rounded-xl border border-nexora-border bg-white p-3 text-sm">
+      <Languages className="w-4 h-4 text-nexora-primary" aria-hidden />
+      <label className="flex items-center gap-2">{t('ai.language')}
+        <Select className="w-32" value={lang} onChange={(e) => setLang(e.target.value as AiLanguage)}>
+          {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+        </Select>
+      </label>
+      {lang !== 'en-IN' && (
+        <Button size="sm" variant="secondary" loading={translate.isPending} onClick={() => void inLanguage(lang).catch(fail)}>
+          {t('ai.show_in', { language: LANGS.find((l) => l.value === lang)?.label })}
+        </Button>
+      )}
+      <Button size="sm" variant="secondary" icon={<Volume2 className="w-4 h-4" aria-hidden />}
+              loading={speak.isPending || translate.isPending} onClick={() => void readAloud()}>
+        {t('ai.read_aloud')}
+      </Button>
+      {audio && <audio className="h-8" src={audio} controls autoPlay aria-label={t('ai.read_aloud')} />}
+      <span className="w-full text-xs text-nexora-text-secondary">{t('ai.powered_by_sarvam')}</span>
+      {translated && translated.lang === lang && (
+        <div className="w-full whitespace-pre-line rounded-lg bg-nexora-surface-secondary p-3 text-nexora-text-main" lang={lang.slice(0, 2)}>
+          {translated.text}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Because({ terms }: { terms: string[] }) {
@@ -120,6 +188,8 @@ export function TopicPage() {
           <p className="text-xs text-nexora-text-secondary">{t('topic.key_terms')}: {k.key_terms.join(' · ')}</p>
         )}
       </header>
+
+      <LanguageTools k={k} />
 
       {k.gaps.includes('no_confirmed_material') && (
         <Alert tone="warning" title={t('topic.gap_material')}>

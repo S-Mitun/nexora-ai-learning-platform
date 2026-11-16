@@ -339,7 +339,9 @@ def _bare_unit_heading(line: str) -> tuple[str, int] | None:
 # ------------------------------------------------------------------------------------- course parsing
 def _course_window_ok(lines: list[str], i: int) -> bool:
     window = " ".join(lines[i + 1 : i + 14])
-    return bool(re.search(r"\b(UNIT|MODULE|OBJECTIVES?|L\s*T\s*P\s*C)\b", window, re.IGNORECASE))
+    if re.search(r"\b(UNIT|MODULE|OBJECTIVES?|L\s*T\s*P\s*C|SDG)\b", window, re.IGNORECASE):
+        return True
+    return bool(LTPC_RE.search(" ".join(lines[i + 1 : i + 3])))  # e.g. "SDG NO.4,9 … MANAGEMENT 3/0/2/4"
 
 
 def _title_from(line: str) -> tuple[str | None, tuple[int, int, int, float] | None]:
@@ -519,6 +521,10 @@ def _parse_block(header: _Header | None, lines: list[str], regulation: str | Non
                 continue
 
         if current is not None:
+            # Hours printed on their own line right after the heading (table/OCR layouts): `UNIT I – AI` then `6`.
+            if not body and current.hours is None and re.fullmatch(r"\d{1,2}", line) and 0 < int(line) <= 60:
+                current.hours = int(line)
+                continue
             if pending_title and len(line.split()) <= 12 and _upper_ratio(line) >= 0.6:
                 hm = HOURS_TAIL_RE.match(line)
                 if hm and 0 < int(hm.group(2)) <= 60:

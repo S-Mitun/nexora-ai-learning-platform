@@ -235,7 +235,7 @@ export interface ParsedCourse extends Partial<SyllabusExtras> {
 }
 
 export interface PageReport { page: number; method: 'text' | 'ocr' | 'unreadable' | 'empty'; reason: 'shapes' | 'image' | null;
-  confidence: number | null }
+  confidence: number | null; engine?: 'sarvam' | 'tesseract' | 'rapidocr' | null; language?: string | null }
 
 export interface ParseResponse {
   method: 'rules' | 'ai';

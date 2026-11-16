@@ -54,6 +54,30 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return (await response.json()) as T;
 }
 
+/** POST JSON and receive a binary body (e.g. audio from /ai/speak). Errors use the same envelope as apiFetch. */
+export async function apiBlob(path: string, body: unknown): Promise<Blob> {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const token = await tokenProvider();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/v1${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  } catch {
+    throw new ApiException({ code: 'NETWORK_ERROR', message: 'Cannot reach the Nexora server.' });
+  }
+  if (!response.ok) {
+    let error: ApiError = { code: `HTTP_${response.status}`, message: response.statusText || 'Request failed' };
+    try {
+      const data = await response.json();
+      if (data?.error) error = data.error;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new ApiException(error, response.status);
+  }
+  return response.blob();
+}
+
 export const api = {
   get: <T>(path: string) => apiFetch<T>(path),
   post: <T>(path: string, body?: unknown) =>

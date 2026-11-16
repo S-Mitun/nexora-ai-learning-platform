@@ -1,6 +1,26 @@
 /** Whole-syllabus strings: credits, hours, objectives, lab experiments, books, web resources, tools, levels, OCR pages. */
 export const syllabusDetailsStrings = {
   en: {
+    ai: {
+      settings_tab: 'AI services',
+      settings_intro: 'What Nexora uses for reading documents, languages, speech and safety. Keys stay on the server; nothing here shows them.',
+      provider_sarvam: 'Indian-language specialist: document reading (OCR), translation, speech and read-aloud.',
+      provider_groq: 'Fast AI models: text and reasoning, image reading, safety checks, speech-to-text and tools.',
+      provider_tesseract: 'Offline text reading on this computer — the fallback when cloud services are unavailable.',
+      ready: 'Ready', not_configured: 'Not set up', model: 'Model',
+      cap_text_generation: 'Writing and structuring text', cap_reasoning: 'Step-by-step reasoning', cap_vision_ocr: 'Reading images',
+      cap_moderation: 'Safety check of messages', cap_prompt_injection: 'Blocking instructions hidden in documents',
+      cap_speech_to_text: 'Speech to text (English)', cap_speech_translate: 'Speech in any language → English text',
+      cap_text_to_speech_en: 'Read-aloud (English voice)', cap_builtin_tools: 'Web search and calculations',
+      cap_remote_mcp: 'Connecting external tools (MCP)', cap_language_id: 'Detecting the language',
+      cap_translation: 'Translation', cap_transliteration: 'Typing Tamil/Telugu in English letters',
+      cap_speech_to_text_indic: 'Speech to text (Indian languages)', cap_text_to_speech: 'Read-aloud (Indian languages + English)',
+      cap_document_ai: 'Reading scanned or flattened pages', cap_document_translation: 'Translating whole documents',
+      cap_pronunciation_dictionary: 'Correct pronunciation of terms', cap_chat_indic: 'Answers in Indian languages',
+      cap_ocr_offline: 'Offline page reading',
+      language: 'Language', show_in: 'Show in {{language}}', read_aloud: 'Read aloud', failed: 'The language service could not do this',
+      powered_by_sarvam: 'Translation and voice by Sarvam AI — machine translation, so check technical terms.',
+    },
     topic: {
       covers: 'What this topic covers', covers_hint: 'Subtopics listed in your syllabus.',
       no_subtopics: 'Your syllabus lists no subtopics for this topic.',
@@ -41,11 +61,12 @@ export const syllabusDetailsStrings = {
       credits_short_one: '{{count}} credit', credits_short_other: '{{count}} credits',
       reading_wait: 'Reading your syllabus… pages that are scanned or flattened are read with OCR and can take about 15 seconds each.',
       pages_label: 'How each page was read',
-      page_text: 'Page {{page}}: text', page_ocr: 'Page {{page}}: read by OCR — check', page_unreadable: 'Page {{page}}: not readable',
+      page_text: 'Page {{page}}: text', page_ocr: 'Page {{page}}: read by OCR ({{engine}}) — check', page_unreadable: 'Page {{page}}: not readable',
       page_empty: 'Page {{page}}: empty',
     },
   },
   ta: {
+    ai: { settings_tab: 'AI சேவைகள்', ready: 'தயார்', language: 'மொழி', show_in: '{{language}} இல் காட்டு', read_aloud: 'சத்தமாகப் படி' },
     topic: { covers: 'இந்தத் தலைப்பில் உள்ளவை', where_to_study: 'எங்கே படிப்பது', outcomes: 'இது ஆதரிக்கும் பாட விளைவுகள்', labs: 'ஆய்வகத்தில் பயிற்சி', books: 'இந்தப் பாடத்திற்கான நூல்கள்', sequence: 'கற்றல் வரிசை', download_pdf: 'PDF பதிவிறக்கு', download_md: 'Markdown பதிவிறக்கு' },
     details: {
       title: 'நோக்கங்கள், ஆய்வகம் & வளங்கள்', tools: 'கருவிகள்', objectives: 'பாட நோக்கங்கள்', practicals: 'ஆய்வக சோதனைகள்',
@@ -55,6 +76,7 @@ export const syllabusDetailsStrings = {
     },
   },
   te: {
+    ai: { settings_tab: 'AI సేవలు', ready: 'సిద్ధం', language: 'భాష', show_in: '{{language}}లో చూపించు', read_aloud: 'బిగ్గరగా చదువు' },
     topic: { covers: 'ఈ అంశంలో ఉన్నవి', where_to_study: 'ఎక్కడ చదవాలి', outcomes: 'ఇది సహాయపడే కోర్సు ఫలితాలు', labs: 'ల్యాబ్‌లో సాధన', books: 'ఈ కోర్సు పుస్తకాలు', sequence: 'అభ్యాస క్రమం', download_pdf: 'PDF డౌన్‌లోడ్', download_md: 'Markdown డౌన్‌లోడ్' },
     details: {
       title: 'లక్ష్యాలు, ల్యాబ్ & వనరులు', tools: 'సాధనాలు', objectives: 'కోర్సు లక్ష్యాలు', practicals: 'ల్యాబ్ ప్రయోగాలు',

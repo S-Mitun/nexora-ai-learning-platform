@@ -69,6 +69,14 @@ function mount(path: string) {
     else if (p.endsWith('/coverage')) out = { version_id: null, topics: [], summary: { topics: 0, covered: 0, missing: 0, pending_review: 0 } };
     else if (p.endsWith('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, no_subject: 0, needs_review: 0, subjects: [] } };
     else if (p.endsWith('/progress')) out = { topic_id: 't2', status: 'completed' };
+    else if (p.endsWith('/ai/translate')) out = { text: 'அறியப்படாத தேடல்.', source: 'en-IN', target: 'ta-IN', provider: 'sarvam' };
+    else if (p.endsWith('/ai/speak')) return new Response(new Blob(['RIFFwav'], { type: 'audio/wav' }), { status: 200 });
+    else if (p.endsWith('/ai/capabilities')) out = { capabilities: [
+      { key: 'translation', provider: 'sarvam', model: 'sarvam-translate:v1', configured: true, used_for: 'Tamil/Telugu pages', note: null },
+      { key: 'text_to_speech_en', provider: 'groq', model: 'canopylabs/orpheus-v1-english', configured: true, used_for: 'English voice',
+        note: 'accept the model terms in the Groq console to enable' },
+      { key: 'ocr_offline', provider: 'tesseract', model: 'eng+tam+tel', configured: true, used_for: 'offline OCR', note: null },
+    ] };
     return new Response(JSON.stringify(out), { status: 200 });
   }));
   return render(
@@ -135,5 +143,31 @@ describe('Focus subject', () => {
     expect(picker).toHaveValue('ai');
     await userEvent.selectOptions(picker, 'os');
     expect(window.localStorage.getItem('nexora.focusSubject.ctx')).toBe('os');
+  });
+});
+
+describe('Language tools and AI services', () => {
+  it('shows the topic in Tamil and reads it aloud', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:audio-1'), revokeObjectURL: vi.fn() }));
+    mount('/subjects/ai/topics/t2');
+    await userEvent.selectOptions(await screen.findByLabelText('Language'), 'ta-IN');
+    await userEvent.click(screen.getByRole('button', { name: 'Show in தமிழ்' }));
+    expect(await screen.findByText('அறியப்படாத தேடல்.')).toBeInTheDocument();
+    const sent = calls.find((c) => c.url.endsWith('/ai/translate'))!.body as { text: string; target: string };
+    expect(sent.target).toBe('ta-IN');
+    expect(sent.text).toContain('Uninformed search.');
+    await userEvent.click(screen.getByRole('button', { name: 'Read aloud' }));
+    await waitFor(() => expect(document.querySelector('audio')?.getAttribute('src')).toBe('blob:audio-1'));
+    // The Tamil text (already translated) is what gets spoken — no second translation call.
+    expect(calls.filter((c) => c.url.endsWith('/ai/translate'))).toHaveLength(1);
+    expect(calls.find((c) => c.url.endsWith('/ai/speak'))!.body).toEqual({ text: 'அறியப்படாத தேடல்.', language: 'ta-IN' });
+  });
+
+  it('lists AI capabilities with plain status and what still needs setting up', async () => {
+    mount('/settings/ai');
+    expect(await screen.findByText('Translation')).toBeInTheDocument();
+    expect(screen.getAllByText('Ready')).toHaveLength(2);
+    expect(screen.getByText('accept the model terms in the Groq console to enable')).toBeInTheDocument();
+    expect(screen.getByText('Tesseract (offline)')).toBeInTheDocument();
   });
 });

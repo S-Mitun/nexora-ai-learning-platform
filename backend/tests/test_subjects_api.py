@@ -332,7 +332,9 @@ def test_parse_reports_pages_for_uploaded_pdf(env) -> None:
         "/api/v1/curriculum/parse", headers=env["h"], files={"file": ("s.pdf", _pdf([TEXT_PAGE]), "application/pdf")}
     )
     assert r.status_code == 200, r.text
-    assert r.json()["pages"] == [{"page": 1, "method": "text", "reason": None, "confidence": None}]
+    assert r.json()["pages"] == [
+        {"page": 1, "method": "text", "reason": None, "confidence": None, "engine": None, "language": None}
+    ]
 
 
 def test_topic_knowledge_endpoint_requires_an_owned_topic(env) -> None:

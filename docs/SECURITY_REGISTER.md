@@ -21,3 +21,7 @@
 | SEC-18 | Data | `material_versions.storage_path` must start with the owner's id (CHECK + RLS) — refused live for a foreign path; mappings require a topic from the material's own context; mapping history append-only | active (tested) | 08R |
 | SEC-19 | Data | permanent delete only from Trash and only with `confirm=DELETE`; storage objects removed before rows | active (tested) | 08R |
 | SEC-16 | AI | AI syllabus structuring only when no structure is found; prompt declares the text as data; output schema-checked; marked for review | active (tested) | 07R |
+| SEC-20 | AI | Groq/Sarvam/Tesseract keys and paths are server-only; `/ai/capabilities` and Settings show model ids, never keys; the self-test report contains no secrets (scanned) | active (tested) | AI services |
+| SEC-21 | AI | Prompt-injection screening (Groq prompt-guard, threshold 0.9) before syllabus text is sent to an LLM; text that instructs the AI is not sent and the student is told why | active (tested) | AI services |
+| SEC-22 | AI | Sarvam OCR `image` blocks (model descriptions of pictures), headers, footers and page numbers are never treated as document text | active (tested) | AI services |
+| SEC-23 | AI | `/ai/*` endpoints require sign-in, cap input (8000 chars translate, 2500 speak, 10 MB audio); remote MCP accepts HTTPS only, with secrets in headers, never in URLs; Groq built-in code runs on Groq, never in Nexora | active (tested) | AI services |

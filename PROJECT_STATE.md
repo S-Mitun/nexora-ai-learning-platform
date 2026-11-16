@@ -60,5 +60,7 @@ frontend `vitest` 5 passed, `vite build` OK (160 kB JS).
 | TD-06 | Layering defined (02R); services/repositories/worker packages added in 03R–10R | 03R–10R |
 
 ## Pending user actions
+- ✅ Groq + Sarvam keys and Tesseract (eng+tam+tel) configured and verified live (`docs/reports/ai-services-integration.md`).
+- Optional: accept Groq Orpheus terms (English voice); set GROQ_MCP_SERVER_URL for remote MCP.
 Upload materials and link them to topics (after importing the syllabus — 07R action).
 Create API keys listed in `docs/reports/02R-architecture-lock.md` (Groq 07R, Sarvam 09R, Gemini 11R, Supabase secret 10R).

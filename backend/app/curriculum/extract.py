@@ -15,7 +15,7 @@ import zipfile
 from collections import Counter
 from dataclasses import dataclass, field
 
-from app.curriculum import ocr
+from app.curriculum import ocr, ocr_chain
 
 logger = logging.getLogger("nexora.curriculum")
 
@@ -29,6 +29,11 @@ PAGE_NUMBER_RE = re.compile(
 )
 
 
+SECTION_WORDS = re.compile(
+    r"objective|outcome|unit|module|textbook|reference|experiment|practical|resource|syllabus|ltpc|total"
+)
+
+
 class ExtractionError(ValueError):
     pass
 
@@ -39,9 +44,18 @@ class PageReport:
     method: str  # text | ocr | unreadable | empty
     reason: str | None = None  # shapes | image | None
     confidence: float | None = None
+    engine: str | None = None  # sarvam | tesseract | rapidocr (OCR pages only)
+    language: str | None = None  # e.g. en-IN, ta-IN when the engine reports it
 
     def to_dict(self) -> dict:
-        return {"page": self.page, "method": self.method, "reason": self.reason, "confidence": self.confidence}
+        return {
+            "page": self.page,
+            "method": self.method,
+            "reason": self.reason,
+            "confidence": self.confidence,
+            "engine": self.engine,
+            "language": self.language,
+        }
 
 
 @dataclass
@@ -109,6 +123,7 @@ def _page_ranges(numbers: list[int]) -> str:
 
 def strip_running_lines(pages: list[str]) -> list[str]:
     """Remove page headers/footers: lines repeated at the top or bottom of several pages, and page numbers."""
+
     def key(line: str) -> str:
         return re.sub(r"[\d\W_]+", "", line.lower())
 
@@ -120,14 +135,14 @@ def strip_running_lines(pages: list[str]) -> list[str]:
             if len(ln) >= 4:
                 edge_counts[ln] += 1
     nonblank = sum(1 for p in pages if p.strip())
-    repeated = {k for k, c in edge_counts.items() if c >= 2 and c >= nonblank / 2}
+    # A running header/footer repeats on most pages; a section heading that merely starts two pages does not.
+    repeated = {k for k, c in edge_counts.items() if c >= 2 and c >= 0.6 * nonblank and not SECTION_WORDS.search(k)}
     out = []
     for lines in split:
         content_idx = [i for i, ln in enumerate(lines) if ln.strip()]
         edges = set(content_idx[:3] + content_idx[-3:])
         kept = [
-            ln for i, ln in enumerate(lines)
-            if not (i in edges and (key(ln) in repeated or PAGE_NUMBER_RE.match(ln)))
+            ln for i, ln in enumerate(lines) if not (i in edges and (key(ln) in repeated or PAGE_NUMBER_RE.match(ln)))
         ]
         out.append("\n".join(kept))
     return out
@@ -152,23 +167,30 @@ def _pdf(data: bytes) -> ExtractedText:
         raise ExtractionError("The PDF could not be read.") from exc
 
     warnings: list[str] = []
-    if missing and ocr.ocr_available():
-        try:
-            pages = ocr.ocr_pdf_pages(data, [i + 1 for i in missing])
-        except Exception as exc:  # noqa: BLE001 — OCR failure is reported, not fatal
-            logger.warning("OCR failed: %s", exc)
-            pages = {}
+    if missing:
+        pages, notes = ocr_chain.read_pages(data, [i + 1 for i in missing])
+        warnings += notes
         for number, page in pages.items():
             texts[number - 1] = page.text
-            reports[number - 1] = PageReport(page=number, method="ocr", reason=reports[number - 1].reason,
-                                             confidence=round(page.confidence, 2))
+            reports[number - 1] = PageReport(
+                page=number,
+                method="ocr",
+                reason=reports[number - 1].reason,
+                confidence=round(page.confidence, 2) if page.confidence is not None else None,
+                engine=page.engine,
+                language=page.language,
+            )
         if len(missing) > ocr.MAX_OCR_PAGES:
             warnings.append(f"Only the first {ocr.MAX_OCR_PAGES} pages without text were read with OCR.")
     ocr_pages = [r.page for r in reports if r.method == "ocr"]
+    engines = sorted(
+        {ocr_chain.ENGINE_LABELS.get(r.engine or "", r.engine or "") for r in reports if r.method == "ocr"}
+    )
     unreadable = [r.page for r in reports if r.method == "unreadable"]
     if ocr_pages:
         warnings.append(
-            f"Page(s) {_page_ranges(ocr_pages)} had no text layer and were read with OCR — check names, numbers "
+            f"Page(s) {_page_ranges(ocr_pages)} had no text layer and were read with OCR ({', '.join(engines)}) — "
+            "check names, numbers "
             "and spellings carefully before saving."
         )
     if unreadable:

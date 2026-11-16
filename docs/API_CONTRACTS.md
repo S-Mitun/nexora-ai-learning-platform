@@ -24,6 +24,8 @@ Context-scoped endpoints operate on the caller's **active academic context** unl
 | 08R | `POST /materials/{id}/mappings` · `PATCH/DELETE /materials/mappings/{id}` · `GET /materials/review` | topic mapping & review (errors `VERSION_INACTIVE`, `WRONG_CONTEXT`, `OUT_OF_RANGE`, `ALREADY_MAPPED`) |
 | 08R | `GET /subjects/{id}/coverage` · `GET /subjects/{id}/syllabus/compare?base=&target=` | coverage analysis, version compare |
 | — | ~~folders~~ | replaced by subject → unit → topic organisation (hub amendment) |
+| AI | `GET /ai/capabilities` · `POST /ai/translate` {text, target, source?} · `POST /ai/speak` {text, language} → WAV · `POST /ai/transcribe` (multipart audio) | language & speech services (Sarvam / Groq), status without secrets |
+| 08R+ | `GET /syllabus/topics/{id}/knowledge` | topic knowledge view (explained links, sequence) |
 | 10R | `GET /materials/{id}/processing` · `POST …/reprocess` | job status / retry |
 | 10R | `GET /notifications` · `POST /notifications/{id}/resolve` (`remove`/`move`/`keep`) | relevance guard actions |
 | 12R | `POST /search` | hybrid retrieval with filters, returns cited passages |

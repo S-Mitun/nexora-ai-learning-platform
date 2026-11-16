@@ -1,0 +1,289 @@
+{
+  "checked_at": "2026-11-16T19:59:03+00:00",
+  "results": [
+    {
+      "key": "text_generation",
+      "result": "PASS",
+      "seconds": 1.1,
+      "detail": "groq/openai/gpt-oss-120b: READY"
+    },
+    {
+      "key": "reasoning",
+      "result": "PASS",
+      "seconds": 0.72,
+      "detail": "answer 13 (46 reasoning chars)"
+    },
+    {
+      "key": "vision_ocr",
+      "result": "PASS",
+      "seconds": 0.73,
+      "detail": "UNIT I - ARTIFICIAL INTELLIGENCE 6 | Introduction to AI - Search algorithms: BFS, DFS | செயற்கை நுண்ணறிவு - தேடல் வழிமுற"
+    },
+    {
+      "key": "moderation",
+      "result": "PASS",
+      "seconds": 1.32,
+      "detail": "safe→ok, override→flagged (system instruction override)"
+    },
+    {
+      "key": "prompt_injection",
+      "result": "PASS",
+      "seconds": 0.82,
+      "detail": "normal 0.0011 · attack 0.9995"
+    },
+    {
+      "key": "text_to_speech",
+      "result": "PASS",
+      "seconds": 2.87,
+      "detail": "en-IN 116704 bytes · ta-IN 97888 bytes WAV"
+    },
+    {
+      "key": "speech_to_text_indic",
+      "result": "PASS",
+      "seconds": 2.15,
+      "detail": "en-IN: Breadth-first search explores a graph level by level."
+    },
+    {
+      "key": "speech_to_text",
+      "result": "PASS",
+      "seconds": 1.54,
+      "detail": "Breadth-first search explores a graph level by level."
+    },
+    {
+      "key": "speech_translate",
+      "result": "PASS",
+      "seconds": 1.43,
+      "detail": "Breadthful search explores a graph level by level."
+    },
+    {
+      "key": "text_to_speech_en",
+      "result": "FAIL",
+      "detail": "groq: this model needs its terms accepted in the Groq console by the org admin"
+    },
+    {
+      "key": "builtin_tools",
+      "result": "PASS",
+      "seconds": 1.02,
+      "detail": "code_interpreter → 2047 (tools: )"
+    },
+    {
+      "key": "responses_api",
+      "result": "PASS",
+      "seconds": 0.72,
+      "detail": "READY"
+    },
+    {
+      "key": "remote_mcp",
+      "result": "SKIP",
+      "detail": "set GROQ_MCP_SERVER_URL (HTTPS)"
+    },
+    {
+      "key": "language_id",
+      "result": "PASS",
+      "seconds": 0.88,
+      "detail": "ta-IN / Taml"
+    },
+    {
+      "key": "translation",
+      "result": "PASS",
+      "seconds": 2.09,
+      "detail": "ta: பிரெட்ப்த் ஃபர்ஸ்ட் தேடல் ஒரு வரைபடத்தை நிலைத்தன்முறையாக ஆராய்கிறது. · te: బ్రెడ్త్ ఫస్ట్ సెర్చ్ ఒక గ్రాఫ్‌ను స్థాయిల వారీగా అన్వేషిస్తుంది."
+    },
+    {
+      "key": "transliteration",
+      "result": "PASS",
+      "seconds": 1.02,
+      "detail": "வணக்கம்"
+    },
+    {
+      "key": "chat_indic",
+      "result": "PASS",
+      "seconds": 0.63,
+      "detail": "READY"
+    },
+    {
+      "key": "document_ai",
+      "result": "PASS",
+      "seconds": 3.58,
+      "detail": "completed, 1 page(s): UNIT I - ARTIFICIAL INTELLIGENCE 6  Introduction to AI - Search algorithms: BFS, DFS  செயற்கை நுண்ணறிவு - தேடல் வழிமுறைக"
+    },
+    {
+      "key": "ocr_offline",
+      "result": "PASS",
+      "seconds": 0.62,
+      "detail": "eng+tam+tel installed · confidence 0.85 · UNIT I - ARTIFICIAL INTELLIGENCE 6 | Introduction to Al - Search algorithms: BFS, DFS | செயற்கை நுண்"
+    },
+    {
+      "key": "pronunciation_dictionary",
+      "result": "SKIP",
+      "detail": "off by default (--with-dictionary)"
+    },
+    {
+      "key": "document_translation",
+      "result": "SKIP",
+      "detail": "off by default (--with-doc-translation)"
+    }
+  ],
+  "capabilities": [
+    {
+      "key": "text_generation",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "configured": true,
+      "used_for": "syllabus structuring (07R), notes, answers (13R+)",
+      "note": null
+    },
+    {
+      "key": "reasoning",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "configured": true,
+      "used_for": "explanations, practice grading (13R, 15R)",
+      "note": null
+    },
+    {
+      "key": "vision_ocr",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "configured": true,
+      "used_for": "reading images and diagrams in materials (09R)",
+      "note": null
+    },
+    {
+      "key": "moderation",
+      "provider": "groq",
+      "model": "openai/gpt-oss-safeguard-20b",
+      "configured": true,
+      "used_for": "checking what students send to AI (13R)",
+      "note": null
+    },
+    {
+      "key": "prompt_injection",
+      "provider": "groq",
+      "model": "meta-llama/llama-prompt-guard-2-86m",
+      "configured": true,
+      "used_for": "screening syllabus/material text before AI",
+      "note": null
+    },
+    {
+      "key": "speech_to_text",
+      "provider": "groq",
+      "model": "whisper-large-v3-turbo",
+      "configured": true,
+      "used_for": "voice questions in English (20R)",
+      "note": null
+    },
+    {
+      "key": "speech_translate",
+      "provider": "groq",
+      "model": "whisper-large-v3",
+      "configured": true,
+      "used_for": "speech in any language → English text",
+      "note": null
+    },
+    {
+      "key": "text_to_speech_en",
+      "provider": "groq",
+      "model": "canopylabs/orpheus-v1-english",
+      "configured": true,
+      "used_for": "English read-aloud (optional)",
+      "note": "accept the model terms in the Groq console to enable"
+    },
+    {
+      "key": "builtin_tools",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "configured": true,
+      "used_for": "web search / Python on Groq's servers (Research mode)",
+      "note": null
+    },
+    {
+      "key": "remote_mcp",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "configured": false,
+      "used_for": "connecting the AI to an external MCP server",
+      "note": "set GROQ_MCP_SERVER_URL"
+    },
+    {
+      "key": "language_id",
+      "provider": "sarvam",
+      "model": "text-lid",
+      "configured": true,
+      "used_for": "detecting the language of materials and questions",
+      "note": null
+    },
+    {
+      "key": "translation",
+      "provider": "sarvam",
+      "model": "sarvam-translate:v1",
+      "configured": true,
+      "used_for": "Tamil/Telugu versions of pages and answers",
+      "note": null
+    },
+    {
+      "key": "transliteration",
+      "provider": "sarvam",
+      "model": "transliterate",
+      "configured": true,
+      "used_for": "typing Tamil/Telugu in English letters",
+      "note": null
+    },
+    {
+      "key": "speech_to_text_indic",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "configured": true,
+      "used_for": "voice questions in Indian languages",
+      "note": null
+    },
+    {
+      "key": "text_to_speech",
+      "provider": "sarvam",
+      "model": "bulbul:v3",
+      "configured": true,
+      "used_for": "read-aloud in English, Tamil, Telugu and more",
+      "note": null
+    },
+    {
+      "key": "document_ai",
+      "provider": "sarvam",
+      "model": "doc-ai parse (Sarvam Vision)",
+      "configured": true,
+      "used_for": "OCR of scanned/flattened syllabus and material pages",
+      "note": null
+    },
+    {
+      "key": "document_translation",
+      "provider": "sarvam",
+      "model": "translate/document",
+      "configured": true,
+      "used_for": "translating whole documents (20R)",
+      "note": null
+    },
+    {
+      "key": "pronunciation_dictionary",
+      "provider": "sarvam",
+      "model": "bulbul:v3",
+      "configured": true,
+      "used_for": "correct read-aloud of terms like BFS",
+      "note": null
+    },
+    {
+      "key": "chat_indic",
+      "provider": "sarvam",
+      "model": "sarvam-105b",
+      "configured": true,
+      "used_for": "Indian-language answers (13R, 20R)",
+      "note": null
+    },
+    {
+      "key": "ocr_offline",
+      "provider": "tesseract",
+      "model": "eng+tam+tel",
+      "configured": true,
+      "used_for": "offline OCR fallback (eng+tam+tel)",
+      "note": null
+    }
+  ]
+}
