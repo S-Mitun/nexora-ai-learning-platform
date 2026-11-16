@@ -101,4 +101,3 @@ The upload failure was fixed earlier (commit `052a47f`: an ambiguous database jo
 **Supabase keys.** Publishable key (browser + backend) and **secret key** (server-only, for the 10R worker) are set; the secret key is never sent to the browser.
 
 **Topic Knowledge Base.** Your requirement — strong content for every topic, from your materials plus open datasets — is designed in `docs/KNOWLEDGE_BASE_PLAN.md` and added as stage **13R-K**, after the RAG and assistant stages it needs. Every stage from 09R now carries an *AI-services & knowledge-base amendment* in `docs/MASTER_PLAN_01R-24R.md`, naming which provider does what.
-
