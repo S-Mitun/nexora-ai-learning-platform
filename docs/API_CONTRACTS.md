@@ -1,0 +1,41 @@
+# API Contracts — Nexora `/api/v1`
+
+All endpoints except `/health*` and `/system/providers` require `Authorization: Bearer <user JWT>`.
+Context-scoped endpoints operate on the caller's **active academic context** unless a
+`context_id` is supplied (and owned). Errors use the envelope
+`{"error": {"code": "STRING_CODE", "message": "human text", "details": …}}`.
+
+| Stage | Method & path | Purpose |
+|---|---|---|
+| 02R | `GET /health` · `GET /health/ready` | liveness / readiness (DB, JWKS, providers) |
+| 02R | `GET /system/providers` | active AI providers and fallbacks (no secrets) |
+| 03R | `GET /users/me` · `PATCH /users/me` | verified identity + profile, language settings |
+| 04R | `GET /academics/catalog?level=&curriculum=&programme=` | levels, curricula, programmes, departments, subjects |
+| 04R | `GET/POST /academics/contexts` · `POST /academics/contexts/{id}/activate` · `POST …/archive` | multi-context management |
+| 04R | `POST /academics/onboarding` | create first context + subjects + preferences atomically |
+| 04R | `GET/PUT /users/me/preferences` | learning preferences (≥1 enabled) |
+| 06R | `GET /workspace/home` · `GET /workspace/activity` | real aggregates and timeline |
+| 07R | `GET/POST/PATCH/DELETE /subjects` · `/subjects/{id}/topics` | curriculum tree |
+| 07R | `POST /subjects/{id}/syllabus/parse` → preview · `POST …/syllabus/apply` | syllabus import |
+| 08R | `POST /materials/uploads` (signed URL) · `POST /materials/{id}/finalize` | upload flow |
+| 08R | `GET /materials` · `GET/PATCH/DELETE /materials/{id}` · `POST …/restore` · `GET …/versions` · `GET …/preview-url` | library |
+| 08R | `GET/POST/PATCH/DELETE /folders` | folders |
+| 10R | `GET /materials/{id}/processing` · `POST …/reprocess` | job status / retry |
+| 10R | `GET /notifications` · `POST /notifications/{id}/resolve` (`remove`/`move`/`keep`) | relevance guard actions |
+| 12R | `POST /search` | hybrid retrieval with filters, returns cited passages |
+| 13R | `GET/POST /chat/sessions` · `PATCH/DELETE /chat/sessions/{id}` · `GET …/messages` | conversations |
+| 13R | `POST /chat/sessions/{id}/ask` (SSE: `meta`, `sources`, `token`, `done`, `error`) | streamed grounded answer |
+| 13R | `POST /chat/messages/{id}/save-note` | save answer to notes |
+| 14R | `POST /notes/generate` · CRUD `/notes` · `GET /notes/{id}/versions` · `GET /notes/{id}/export?format=md` | notes studio |
+| 15R | `POST /practice/assessments` (generate) · `GET /practice/assessments/{id}` · `POST …/attempts` · `POST /practice/attempts/{id}/submit` · `GET /practice/history` | assessment engine |
+| 16R | `POST /revision/cards/generate` · CRUD `/revision/cards` · `GET /revision/due` · `POST /revision/cards/{id}/review` | FSRS revision |
+| 17R | `GET /labs` · `GET /labs/{key}` · CRUD `/labs/sessions` | lab registry + sessions |
+| 18R | `GET /visuals` · CRUD `/visuals/sessions` | visual studio |
+| 19R | `POST /maps/generate` · CRUD `/maps` · `POST /maps/{id}/expand` · `POST /compare` | mind maps & comparisons |
+| 20R | `POST /i18n/translate` | translate generated content |
+| 21R | `GET /analytics/overview` · `GET /analytics/subjects/{id}` · `GET /analytics/topics` | progress |
+| 22R | `GET /recommendations` · `POST /recommendations/{id}/dismiss` · `POST …/complete` | recommendations |
+| 23R | `GET /users/me/export` · `DELETE /users/me` | privacy |
+
+Pagination: `?limit=` (≤100) and `?cursor=` (opaque). Timestamps are ISO-8601 UTC.
+Rate limits: 120 req/min per user; 20 req/min on AI generation endpoints (`429` with `Retry-After`).

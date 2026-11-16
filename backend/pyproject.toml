@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexora-backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "FastAPI backend for Nexora - AI-Powered Personalized Learning Workspace"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -13,18 +13,22 @@ dependencies = [
     "uvicorn[standard]>=0.32.0",
     "pydantic>=2.9.0",
     "pydantic-settings>=2.6.0",
+    "httpx>=0.28.0",
+    "PyJWT[crypto]>=2.10.0",
 ]
 
 [project.optional-dependencies]
+ai = [
+    "sentence-transformers>=3.0.0",
+]
 dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
-    "httpx>=0.27.0",
     "ruff>=0.7.0",
 ]
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]

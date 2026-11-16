@@ -1,0 +1,171 @@
+"""Provider layer: request shapes, streaming parsing, fallback behaviour, registry selection."""
+
+import json
+
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from app.core.config import Settings
+from app.providers.base import ChatMessage, ProviderError, ProviderUnavailable
+from app.providers.embeddings import GeminiEmbeddings, LocalEmbeddings
+from app.providers.llm import FallbackLLM, GroqLLM, OllamaLLM
+from app.providers.registry import build_embeddings, build_llm, provider_status
+
+MSGS = [ChatMessage("system", "be brief"), ChatMessage("user", "What is Ohm's law?")]
+
+
+def groq(handler) -> GroqLLM:
+    return GroqLLM("gsk_test", model="openai/gpt-oss-120b", fast_model="openai/gpt-oss-20b",
+                   transport=httpx.MockTransport(handler))
+
+
+async def test_groq_complete_sends_openai_compatible_body() -> None:
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["auth"] = request.headers["authorization"]
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={
+            "model": "openai/gpt-oss-120b",
+            "choices": [{"message": {"content": "V = IR"}}],
+            "usage": {"prompt_tokens": 12, "completion_tokens": 4},
+        })
+
+    result = await groq(handler).complete(MSGS, json_mode=True)
+    assert result.text == "V = IR" and result.provider == "groq"
+    assert result.usage == {"prompt_tokens": 12, "completion_tokens": 4}
+    assert seen["auth"] == "Bearer gsk_test"
+    assert seen["body"]["response_format"] == {"type": "json_object"}
+    assert seen["body"]["reasoning_effort"] == "low"
+    assert seen["body"]["messages"][1]["content"] == "What is Ohm's law?"
+
+
+async def test_groq_fast_model_selection() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        return httpx.Response(200, json={"model": body["model"],
+                                         "choices": [{"message": {"content": "ok"}}]})
+
+    result = await groq(handler).complete(MSGS, fast=True)
+    assert result.model == "openai/gpt-oss-20b"
+
+
+async def test_groq_stream_parses_sse() -> None:
+    sse = (
+        'data: {"choices":[{"delta":{"role":"assistant"}}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"V "}}]}\n\n'
+        ": keep-alive\n\n"
+        'data: {"choices":[{"delta":{"content":"= IR"}}]}\n\n'
+        "data: [DONE]\n\n"
+    )
+    llm = groq(lambda r: httpx.Response(200, text=sse))
+    pieces = [p async for p in llm.stream(MSGS)]
+    assert "".join(pieces) == "V = IR"
+
+
+async def test_groq_errors_are_classified() -> None:
+    rate_limited = groq(lambda r: httpx.Response(429, json={"error": {"message": "slow down"}}))
+    with pytest.raises(ProviderError) as info:
+        await rate_limited.complete(MSGS)
+    assert info.value.retryable
+
+    bad_request = groq(lambda r: httpx.Response(400, json={"error": {"message": "bad"}}))
+    with pytest.raises(ProviderError) as info:
+        await bad_request.complete(MSGS)
+    assert not info.value.retryable
+
+
+async def test_groq_without_key_is_unavailable() -> None:
+    llm = GroqLLM(None, model="m", fast_model="f")
+    with pytest.raises(ProviderUnavailable):
+        await llm.complete(MSGS)
+
+
+async def test_fallback_uses_ollama_when_groq_fails() -> None:
+    primary = groq(lambda r: httpx.Response(503, json={"error": {"message": "down"}}))
+    ollama = OllamaLLM(base_url="http://ollama", model="llama3.2:3b",
+                       transport=httpx.MockTransport(lambda r: httpx.Response(
+                           200, json={"message": {"content": "local answer"}, "eval_count": 3})))
+    result = await FallbackLLM([primary, ollama]).complete(MSGS)
+    assert result.provider == "ollama" and result.text == "local answer"
+
+
+async def test_fallback_does_not_mask_non_retryable_errors() -> None:
+    primary = groq(lambda r: httpx.Response(400, json={"error": {"message": "bad"}}))
+    ollama = OllamaLLM(base_url="http://ollama", model="x",
+                       transport=httpx.MockTransport(lambda r: httpx.Response(200, json={})))
+    with pytest.raises(ProviderError):
+        await FallbackLLM([primary, ollama]).complete(MSGS)
+
+
+async def test_ollama_stream_ndjson() -> None:
+    lines = "\n".join(json.dumps(x) for x in [
+        {"message": {"content": "Hel"}, "done": False},
+        {"message": {"content": "lo"}, "done": False},
+        {"message": {"content": ""}, "done": True},
+    ])
+    llm = OllamaLLM(base_url="http://o", model="m",
+                    transport=httpx.MockTransport(lambda r: httpx.Response(200, text=lines)))
+    assert "".join([p async for p in llm.stream(MSGS)]) == "Hello"
+
+
+async def test_gemini_batch_embed_request_and_normalisation() -> None:
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["key"] = request.headers["x-goog-api-key"]
+        seen["body"] = json.loads(request.content)
+        n = len(seen["body"]["requests"])
+        return httpx.Response(200, json={"embeddings": [{"values": [3.0, 4.0]}] * n})
+
+    emb = GeminiEmbeddings("AIza-test", model="gemini-embedding-001", dim=2,
+                           transport=httpx.MockTransport(handler))
+    vectors = await emb.embed_documents(["a", "b"])
+    assert seen["path"].endswith("/models/gemini-embedding-001:batchEmbedContents")
+    assert seen["key"] == "AIza-test"
+    first = seen["body"]["requests"][0]
+    assert first["taskType"] == "RETRIEVAL_DOCUMENT" and first["outputDimensionality"] == 2
+    assert vectors[0] == pytest.approx([0.6, 0.8])
+    await emb.embed_query("q")
+    assert seen["body"]["requests"][0]["taskType"] == "RETRIEVAL_QUERY"
+    assert emb.space_key == "gemini:gemini-embedding-001:2"
+
+
+class _StubEncoder:
+    def __init__(self) -> None:
+        self.seen: list[str] = []
+
+    def encode(self, texts, normalize_embeddings, batch_size):
+        self.seen.extend(texts)
+        return [[1.0, 0.0, 0.0] for _ in texts]
+
+
+async def test_local_e5_prefixes() -> None:
+    stub = _StubEncoder()
+    emb = LocalEmbeddings(model="intfloat/multilingual-e5-small", dim=3,
+                          encoder_factory=lambda _: stub)
+    await emb.embed_documents(["doc text"])
+    await emb.embed_query("question")
+    assert stub.seen == ["passage: doc text", "query: question"]
+
+
+async def test_local_dimension_mismatch_is_detected() -> None:
+    emb = LocalEmbeddings(model="intfloat/multilingual-e5-small", dim=384,
+                          encoder_factory=lambda _: _StubEncoder())
+    with pytest.raises(ProviderError):
+        await emb.embed_query("x")
+
+
+def test_registry_selection_and_status_has_no_secrets() -> None:
+    no_keys = Settings(_env_file=None)
+    assert [p.name for p in build_llm(no_keys).providers] == ["ollama"]
+    assert build_embeddings(no_keys).name == "local"
+
+    keyed = Settings(_env_file=None, GROQ_API_KEY=SecretStr("gsk_secretvalue123"),
+                     GEMINI_API_KEY=SecretStr("AIza_secretvalue"))
+    assert [p.name for p in build_llm(keyed).providers] == ["groq", "ollama"]
+    assert build_embeddings(keyed).name == "gemini"
+    status = json.dumps(provider_status(keyed))
+    assert "secretvalue" not in status

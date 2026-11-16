@@ -5,8 +5,8 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 
 | Stage | Title | Depends on | Status | Commit | Report |
 |---|---|---|---|---|---|
-| 01R | Repository intelligence & project recovery | — | ✅ | see report | [01R](docs/reports/01R-repository-intelligence.md) |
-| 02R | Product intelligence & architecture lock | 01R | ⬜ | | |
+| 01R | Repository intelligence & project recovery | — | ✅ | `09ad395` | [01R](docs/reports/01R-repository-intelligence.md) |
+| 02R | Product intelligence & architecture lock | 01R | ✅ | see report | [02R](docs/reports/02R-architecture-lock.md) |
 | 03R | Supabase identity, authentication & account security | 02R | ⬜ | | |
 | 04R | Academic identity, multi-tenancy & onboarding | 03R | ⬜ | | |
 | 05R | Design system & application shell | 02R | ⬜ | | |

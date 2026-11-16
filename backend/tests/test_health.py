@@ -35,3 +35,15 @@ def test_unknown_route_returns_404() -> None:
     """Verify that requesting an unregistered route returns 404."""
     response = client.get("/api/v1/nonexistent-endpoint")
     assert response.status_code == 404
+
+
+def test_system_providers_endpoint() -> None:
+    response = client.get(f"{settings.API_V1_PREFIX}/system/providers")
+    assert response.status_code == 200
+    data = response.json()
+    assert {"llm", "embeddings", "indic", "supabase"} <= data.keys()
+
+
+def test_not_found_uses_error_envelope() -> None:
+    response = client.get("/api/v1/nope")
+    assert response.json()["error"]["code"] == "NOT_FOUND"

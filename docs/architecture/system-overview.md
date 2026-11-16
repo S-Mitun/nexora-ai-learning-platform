@@ -1,6 +1,6 @@
 # NEXORA — System Architecture Overview
 **Document ID:** DOC-ARCH-001  
-**Status:** Approved  
+**Status:** Superseded by [`docs/SYSTEM_ARCHITECTURE.md`](../SYSTEM_ARCHITECTURE.md) (02R)
 **Milestone:** 02
 
 ---

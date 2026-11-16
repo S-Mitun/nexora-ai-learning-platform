@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-16 · Stage 01R_
+_Last updated: 2026-11-16 · Stage 02R_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -46,12 +46,12 @@ frontend `vitest` 5 passed, `vite build` OK (160 kB JS).
 ## Technical-debt register
 | ID | Debt | Resolve in |
 |---|---|---|
-| TD-01 | Settings use legacy `SUPABASE_ANON_KEY`/`SUPABASE_JWT_SECRET` names | 02R/03R |
-| TD-02 | `.env.example` references OpenAI and service-role key; no Groq/Sarvam | 02R |
-| TD-03 | No provider abstraction for LLM/embeddings/OCR | 02R |
+| TD-01 | ~~Settings use legacy Supabase names~~ resolved | 02R ✅ |
+| TD-02 | ~~`.env.example` outdated~~ resolved | 02R ✅ |
+| TD-03 | ~~No provider abstraction~~ resolved (LLM + embeddings; OCR/translate contracts) | 02R ✅ |
 | TD-04 | No E2E (Playwright) or CI pipeline | 05R / 24R |
-| TD-05 | `docs/` lacks the blueprint document set | 02R |
-| TD-06 | Backend has no layered structure (services/repositories/worker) | 02R |
+| TD-05 | ~~blueprint document set missing~~ resolved | 02R ✅ |
+| TD-06 | Layering defined (02R); services/repositories/worker packages added in 03R–10R | 03R–10R |
 
 ## Pending user actions
-None for 01R. Next actions are listed per stage in the tracker reports (03R: Supabase secret key).
+Create API keys listed in `docs/reports/02R-architecture-lock.md` (Groq 07R, Sarvam 09R, Gemini 11R, Supabase secret 10R).

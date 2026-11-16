@@ -1,46 +1,134 @@
-"""Application configuration using Pydantic Settings."""
+"""Application configuration (pydantic-settings).
 
+Every external integration is configured here. Secrets are optional at import time so the
+application can boot in fallback mode; `validate_for_environment` enforces what a given
+environment actually requires.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_DIR = BACKEND_DIR.parent
+
+Environment = Literal["development", "test", "staging", "production"]
+LLMProviderName = Literal["groq", "ollama", "none"]
+EmbeddingProviderName = Literal["gemini", "local", "none"]
 
 
 class Settings(BaseSettings):
-    """Nexora application settings model."""
+    """Nexora backend settings, loaded from the environment and `backend/.env`."""
 
     PROJECT_NAME: str = "Nexora API"
-    VERSION: str = "0.1.0"
-    DESCRIPTION: str = "AI-Powered Personalized Learning and Knowledge Workspace Backend"
+    VERSION: str = "0.2.0"
+    DESCRIPTION: str = "AI-Powered Personalised Learning Ecosystem — backend"
     API_V1_PREFIX: str = "/api/v1"
 
-    # Environment
-    ENVIRONMENT: str = Field(default="development", description="Runtime environment")
-    DEBUG: bool = Field(default=True, description="Debug mode flag")
+    ENVIRONMENT: Environment = "development"
+    DEBUG: bool = False
+    LOG_LEVEL: str = "INFO"
 
-    # Server Bindings
-    HOST: str = Field(default="127.0.0.1", description="Server host interface")
-    PORT: int = Field(default=8000, description="Server port")
-
-    # CORS Configuration
+    HOST: str = "127.0.0.1"
+    PORT: int = 8000
     CORS_ORIGINS: list[str] = Field(
         default=["http://localhost:5173", "http://127.0.0.1:5173"],
-        description="Allowed CORS origin URLs",
     )
 
-    # Deferred Settings (Placeholders for upcoming milestones)
+    # --- Supabase -------------------------------------------------------------------------
     SUPABASE_URL: str | None = None
-    SUPABASE_ANON_KEY: str | None = None
-    SUPABASE_JWT_SECRET: str | None = None
+    SUPABASE_PUBLISHABLE_KEY: str | None = None  # browser-safe project key (sb_publishable_…)
+    SUPABASE_SECRET_KEY: SecretStr | None = None  # server-only, bypasses RLS (worker/admin)
+    SUPABASE_JWT_AUDIENCE: str = "authenticated"
+    SUPABASE_JWT_ALGORITHMS: list[str] = Field(default=["ES256", "RS256"])
+    JWKS_CACHE_SECONDS: int = 600
+
+    # --- LLM ------------------------------------------------------------------------------
+    LLM_PROVIDER: LLMProviderName = "groq"
+    GROQ_API_KEY: SecretStr | None = None
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_FAST_MODEL: str = "openai/gpt-oss-20b"
+    OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
+    OLLAMA_MODEL: str = "llama3.2:3b"
+    LLM_TIMEOUT_SECONDS: float = 60.0
+
+    # --- Embeddings -----------------------------------------------------------------------
+    EMBEDDING_PROVIDER: EmbeddingProviderName = "gemini"
+    GEMINI_API_KEY: SecretStr | None = None
+    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
+    GEMINI_EMBEDDING_DIM: int = 768
+    LOCAL_EMBEDDING_MODEL: str = "intfloat/multilingual-e5-small"
+    LOCAL_EMBEDDING_DIM: int = 384
+
+    # --- Indic language services / OCR ------------------------------------------------------
+    SARVAM_API_KEY: SecretStr | None = None
+    SARVAM_BASE_URL: str = "https://api.sarvam.ai"
+    TESSERACT_CMD: str | None = None
+    TESSERACT_LANGS: str = "eng+tam+tel"
+
+    # --- Datasets (optional) ----------------------------------------------------------------
+    HF_TOKEN: SecretStr | None = None
+
+    # --- Limits -----------------------------------------------------------------------------
+    MAX_UPLOAD_MB: int = 50
+    RATE_LIMIT_PER_MINUTE: int = 120
+    AI_RATE_LIMIT_PER_MINUTE: int = 20
 
     model_config = SettingsConfigDict(
-        env_file=str(BASE_DIR / ".env"),
+        env_file=str(BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
     )
 
+    @model_validator(mode="after")
+    def _normalise(self) -> Settings:
+        if self.SUPABASE_URL:
+            self.SUPABASE_URL = self.SUPABASE_URL.rstrip("/")
+        return self
 
-settings = Settings()
+    # --- Derived values ----------------------------------------------------------------------
+    @property
+    def supabase_configured(self) -> bool:
+        return bool(self.SUPABASE_URL and self.SUPABASE_PUBLISHABLE_KEY)
+
+    @property
+    def jwt_issuer(self) -> str | None:
+        return f"{self.SUPABASE_URL}/auth/v1" if self.SUPABASE_URL else None
+
+    @property
+    def jwks_url(self) -> str | None:
+        return f"{self.SUPABASE_URL}/auth/v1/.well-known/jwks.json" if self.SUPABASE_URL else None
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT == "production"
+
+    def validate_for_environment(self) -> list[str]:
+        """Return configuration problems that must block startup in this environment."""
+        problems: list[str] = []
+        if self.ENVIRONMENT in ("staging", "production"):
+            if not self.supabase_configured:
+                problems.append("SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required")
+            if self.DEBUG:
+                problems.append("DEBUG must be false outside development")
+            if any(o.startswith("http://") and "localhost" not in o for o in self.CORS_ORIGINS):
+                problems.append("CORS_ORIGINS must use https outside development")
+        if self.SUPABASE_PUBLISHABLE_KEY and self.SUPABASE_PUBLISHABLE_KEY.startswith("sb_secret_"):
+            problems.append("SUPABASE_PUBLISHABLE_KEY contains a secret key")
+        return problems
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
