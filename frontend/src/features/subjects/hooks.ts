@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiFetch } from '../../lib/api';
-import type { CurriculumOverview, ParseResponse, Subject, SubjectCoverage, SubjectDetail, TopicStatus } from '../../types';
+import type {
+  CurriculumOverview, ParseResponse, Subject, SubjectCoverage, SubjectDetail, SyllabusExtras, TopicStatus,
+} from '../../types';
 
 export const curriculumKeys = {
   subjects: ['curriculum', 'subjects'] as const,
@@ -85,14 +87,18 @@ export interface SyllabusPayload {
   source_filename?: string | null;
   source_text?: string | null;
   activate?: boolean;
-  units: { number: number | null; title: string; hours: number | null; topics: { title: string; subtopics: string[] }[] }[];
-  outcomes: { code: string; description: string }[];
+  units: { number: number | null; title: string; hours: number | null; topics: { title: string; subtopics: string[] }[];
+    tools?: string[] }[];
+  outcomes: { code: string; description: string; level?: string | null }[];
 }
+
+/** Payload = core structure + the rest of the syllabus (credits, hours, objectives, labs, books, links). */
+export type FullSyllabusPayload = SyllabusPayload & Partial<SyllabusExtras>;
 
 export function useSaveSyllabus() {
   const invalidate = useInvalidateCurriculum();
   return useMutation({
-    mutationFn: ({ subjectId, payload }: { subjectId: string; payload: SyllabusPayload }) =>
+    mutationFn: ({ subjectId, payload }: { subjectId: string; payload: FullSyllabusPayload }) =>
       api.post<SubjectDetail>(`/subjects/${subjectId}/syllabus`, payload),
     onSuccess: invalidate,
   });

@@ -5,19 +5,19 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, History, ListTree, Pencil, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, History, ListTree, Pencil, Target } from 'lucide-react';
 import { NAV_ITEMS } from '../../app/shell/nav';
 import {
   Alert, Badge, Button, buttonClass, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Input, ProgressBar, Skeleton, Textarea,
 } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { useToast } from '../../components/ui/toast';
-import type { SubjectDetail } from '../../types';
+import type { SubjectDetail, SyllabusExtras } from '../../types';
 import { useActivateVersion, useSaveSyllabus, useSubject, useSubjects, useTopicProgress, useUpdateSubject, type SyllabusPayload } from './hooks';
 import { UploadPanel } from '../materials/parts';
 import { CoverageTree } from '../materials/CoverageTree';
 import { MaterialPanel } from '../materials/MaterialPanel';
-import { cleanPayloadUnits, SyllabusEditor, SyllabusTree } from './syllabus';
+import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusDetails, SyllabusEditor, SyllabusTree } from './syllabus';
 
 function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
   const { t } = useTranslation();
@@ -83,6 +83,20 @@ function OverviewTab({ detail }: { detail: SubjectDetail }) {
   );
 }
 
+/** Objectives, lab experiments, books, links and credits — shown only when the syllabus has them. */
+function SyllabusDetailsCard({ extras }: { extras: SyllabusExtras }) {
+  const { t } = useTranslation();
+  const empty = !extras.objectives.length && !extras.practicals.length && !extras.resources.length
+    && [extras.lecture, extras.credits, extras.theory_hours, extras.practical_hours].every((v) => v === null);
+  if (empty) return null;
+  return (
+    <Card>
+      <CardHeader icon={<BookOpen className="w-5 h-5" aria-hidden />} title={t('details.title')} description={t('details.subtitle')} />
+      <CardBody className="pt-2"><SyllabusDetails extras={extras} /></CardBody>
+    </Card>
+  );
+}
+
 function SyllabusTab({ detail }: { detail: SubjectDetail }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
@@ -93,15 +107,17 @@ function SyllabusTab({ detail }: { detail: SubjectDetail }) {
   const progress = useTopicProgress(detail.subject.id);
   const activate = useActivateVersion();
   const save = useSaveSyllabus();
-  const [editing, setEditing] = useState<null | { units: SyllabusPayload['units']; outcomes: SyllabusPayload['outcomes'] }>(null);
+  const [editing, setEditing] = useState<null | { units: SyllabusPayload['units']; outcomes: SyllabusPayload['outcomes'];
+    extras: SyllabusExtras }>(null);
 
   const startEdit = () => {
     const syl = detail.syllabus;
     setEditing({
-      units: syl ? syl.units.map((u) => ({ number: u.number, title: u.title, hours: u.hours,
+      units: syl ? syl.units.map((u) => ({ number: u.number, title: u.title, hours: u.hours, tools: u.tools ?? [],
         topics: u.topics.map((tp) => ({ title: tp.title, subtopics: tp.subtopics.map((s) => s.title) })) }))
         : [{ number: 1, title: '', hours: null, topics: [{ title: '', subtopics: [] }] }],
-      outcomes: syl ? syl.outcomes.map((o) => ({ code: o.code, description: o.description })) : [],
+      outcomes: syl ? syl.outcomes.map((o) => ({ code: o.code, description: o.description, level: o.level ?? null })) : [],
+      extras: extrasFrom(syl ? { ...syl.version, ...syl } : null),
     });
   };
 
@@ -112,14 +128,15 @@ function SyllabusTab({ detail }: { detail: SubjectDetail }) {
         <CardHeader title={t('subject.edit_syllabus')} description={t('subject.edit_syllabus_hint')} />
         <CardBody className="space-y-4">
           <SyllabusEditor units={editing.units} onChange={(units) => setEditing({ ...editing, units })}
-                          outcomes={editing.outcomes} onOutcomesChange={(outcomes) => setEditing({ ...editing, outcomes })} />
+                          outcomes={editing.outcomes} onOutcomesChange={(outcomes) => setEditing({ ...editing, outcomes })}
+                          extras={editing.extras} onExtrasChange={(extras) => setEditing({ ...editing, extras })} />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setEditing(null)}>{t('common.cancel')}</Button>
             <Button loading={save.isPending} onClick={() => {
               const units = cleanPayloadUnits(editing.units);
               save.mutate({ subjectId: detail.subject.id, payload: {
                 regulation: v?.regulation ?? null, course_code: v?.course_code ?? detail.subject.code, course_title: v?.course_title ?? null,
-                source: 'manual', units, outcomes: editing.outcomes.filter((o) => o.description.trim()),
+                source: 'manual', units, outcomes: editing.outcomes.filter((o) => o.description.trim()), ...editing.extras,
               } }, {
                 onSuccess: () => { notify({ kind: 'success', title: t('subject.version_saved') }); setEditing(null); },
                 onError: (err) => notify({ kind: 'error', title: t('subject.save_failed'), description: (err as Error).message }),
@@ -157,6 +174,7 @@ function SyllabusTab({ detail }: { detail: SubjectDetail }) {
                           onStatus={(topicId, status) => progress.mutate({ topicId, status }, {
                             onError: (err) => notify({ kind: 'error', title: t('subject.progress_failed'), description: (err as Error).message }),
                           })} />
+            <SyllabusDetailsCard extras={extrasFrom({ ...shown.syllabus.version, ...shown.syllabus })} />
           </>
         )}
       </div>
@@ -166,7 +184,8 @@ function SyllabusTab({ detail }: { detail: SubjectDetail }) {
           <CardBody className="pt-2">
             {shown?.syllabus?.outcomes.length ? (
               <ul className="space-y-2 text-sm">{shown.syllabus.outcomes.map((o) => (
-                <li key={o.id}><span className="font-medium text-nexora-primary">{o.code}</span> {o.description}</li>))}</ul>
+                <li key={o.id}><span className="font-medium text-nexora-primary">{o.code}</span> {o.description}
+                  {o.level && <> <Badge tone="primary" title={o.level}>{levelWord(o.level, t)}</Badge></>}</li>))}</ul>
             ) : <p className="text-sm text-nexora-text-secondary">{t('subject.no_outcomes')}</p>}
           </CardBody>
         </Card>

@@ -66,3 +66,24 @@ Nothing was saved into your account during verification.
   (08R) and mapping jobs (09R–10R). This stage provides the verified topic targets they map to.
 - Scanned syllabus PDFs need OCR (09R).
 - Topic progress is self-reported for now. Evidence from practice and revision is added in 15R/16R/21R.
+
+
+## 07R fix (2026-11-16) — whole-syllabus reading
+**Problem reported:** "AIA SYLLABUS.pdf" showed "No units were detected" although units, outcomes, labs and resources are visible.
+**Cause:** pages 1–3 had no text layer (iLovePDF had turned every letter into drawn shapes), so only page 4 (a different course, 25IT301) was read.
+The parser also did not know 2025-style course codes (`25ADC01`), units without the word "UNIT", or lab, book and web-resource sections.
+**Fix:**
+- Every PDF page is now checked. Pages without text are read with local OCR (pypdfium2 + RapidOCR, installed with your approval) and are always listed: "Page 1: read by OCR — check".
+- The parser now handles code-only headers, `SDG NO.` prefixes, `L T P C` / `3/0/2/4` credits, units without "UNIT", unit numbers that repeat or are out of order, run-on topic lists, and signature/stamp noise.
+- New data is captured: objectives, AI tools per unit, lab experiments, theory and lab hours, CO levels (shown as *Understand / Apply / Analyse*), textbooks, reference books and web resources.
+- **DB** `20261116170512_07r_syllabus_details`:
+  - new columns: version credits and hours, `syllabus_units.tools`, `course_outcomes.level`;
+  - new table `syllabus_items` (RLS, insert/select only);
+  - `save_syllabus_version` RPC updated.
+**Verified:**
+- Backend: pytest 124 passed (+16), ruff clean.
+- Frontend: vitest 32 passed (+1), typecheck, lint and build pass.
+- Live RPC test in a rolled-back transaction: owner sees 2 items, other user 0; an unsafe `javascript:` link was dropped.
+- Advisors: no new findings.
+- Live UI with your PDF: 2 courses found. 25ADC01 has 5 units, 33 topics, 5 COs with levels, 10 labs, 13 books/links, 3 credits; 25IT301 has 5 units, 24 topics, 4 credits. Nothing was saved.
+**Check during review (OCR misreads):** "F Regression…" (lab 7), `developers.qoogle.com`, `www.kaqgle.com`, "lan Goodfellow", "SWl-Prolog".

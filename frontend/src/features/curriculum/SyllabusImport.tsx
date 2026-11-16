@@ -6,11 +6,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, FileUp, Sparkles } from 'lucide-react';
-import type { ParseResponse } from '../../types';
+import type { ParseResponse, SyllabusExtras } from '../../types';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Select, Textarea } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useCreateSubject, useParseSyllabus, useSaveSyllabus, useSubjects, type SyllabusPayload } from '../subjects/hooks';
-import { cleanPayloadUnits, SyllabusEditor } from '../subjects/syllabus';
+import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusEditor } from '../subjects/syllabus';
 
 interface Draft {
   include: boolean;
@@ -19,6 +19,7 @@ interface Draft {
   open: boolean;
   units: SyllabusPayload['units'];
   outcomes: SyllabusPayload['outcomes'];
+  extras: SyllabusExtras;
 }
 
 export function SyllabusImport() {
@@ -41,9 +42,10 @@ export function SyllabusImport() {
         const s = r.suggestions.find((x) => x.course_index === i);
         return {
           include: c.units.length > 0, target: s?.subject_id ?? '', confirmed: s?.status === 'matched', open: false,
-          units: c.units.map((u, ui) => ({ number: u.number ?? ui + 1, title: u.title, hours: u.hours,
+          units: c.units.map((u, ui) => ({ number: u.number ?? ui + 1, title: u.title, hours: u.hours, tools: u.tools ?? [],
             topics: u.topics.map((tp) => ({ title: tp.title, subtopics: tp.subtopics ?? [] })) })),
-          outcomes: c.outcomes.map((o) => ({ code: o.code, description: o.description })),
+          outcomes: c.outcomes.map((o) => ({ code: o.code, description: o.description, level: o.level ?? null })),
+          extras: extrasFrom(c),
         };
       }));
     },
@@ -82,7 +84,7 @@ export function SyllabusImport() {
           regulation: course.regulation ?? result.regulation, course_code: course.course_code, course_title: course.course_title,
           source: result.method === 'ai' ? 'import_ai' : 'import', source_filename: result.source_filename,
           source_text: result.source_text, units: cleanPayloadUnits(d.units),
-          outcomes: d.outcomes.filter((o) => o.description.trim()),
+          outcomes: d.outcomes.filter((o) => o.description.trim()), ...d.extras,
         } });
         saved += 1;
       }
@@ -112,6 +114,7 @@ export function SyllabusImport() {
               </Button>
               <span className="text-xs text-nexora-text-secondary">{t('import.file_hint')}</span>
             </div>
+            {parse.isPending && <p role="status" className="text-sm text-nexora-text-secondary">{t('details.reading_wait')}</p>}
             <div>
               <label htmlFor="syllabus-text" className="text-sm font-medium text-nexora-text-main">{t('import.or_paste')}</label>
               <Textarea id="syllabus-text" className="mt-1 min-h-[10rem] font-mono text-xs" value={text} maxLength={200000}
@@ -133,6 +136,15 @@ export function SyllabusImport() {
               {result.regulation && <Badge>{result.regulation}</Badge>}
               {result.source_filename && <span className="text-nexora-text-secondary">· {result.source_filename}</span>}
             </div>
+            {result.pages && result.pages.length > 0 && (
+              <p className="flex flex-wrap gap-1.5 text-xs text-nexora-text-secondary" aria-label={t('details.pages_label')}>
+                {result.pages.map((p) => (
+                  <Badge key={p.page} tone={p.method === 'text' ? 'success' : p.method === 'ocr' ? 'warning' : 'danger'}>
+                    {t(`details.page_${p.method}`, { page: p.page })}
+                  </Badge>
+                ))}
+              </p>
+            )}
             {result.warnings.map((w) => <Alert key={w} tone="warning">{w}</Alert>)}
 
             {result.courses.map((c, i) => {
@@ -148,7 +160,12 @@ export function SyllabusImport() {
                       <input type="checkbox" className="mt-1 accent-[#2F6DB5]" checked={d.include} onChange={(e) => update(i, { include: e.target.checked })} />
                       <span>
                         <span className="block font-medium text-nexora-text-main">{c.course_code ?? t('import.no_code')} · {c.course_title ?? t('import.untitled')}</span>
-                        <span className="block text-xs text-nexora-text-secondary">{t('import.structure', { units: d.units.length, topics, outcomes: d.outcomes.length })}</span>
+                        <span className="block text-xs text-nexora-text-secondary">{t('import.structure', { units: d.units.length, topics, outcomes: d.outcomes.length })}
+                          {` · ${t('details.found_extras', { labs: d.extras.practicals.length, books: d.extras.resources.filter((r) => r.kind !== 'tool').length })}`}
+                          {d.extras.credits !== null ? ` · ${t('details.credits_short', { count: d.extras.credits })}` : ''}</span>
+                        {d.outcomes.some((o) => o.level) && (
+                          <span className="block text-xs text-nexora-text-secondary">{d.outcomes.filter((o) => o.level).map((o) => `${o.code}: ${levelWord(o.level ?? '', t)}`).join(' · ')}</span>
+                        )}
                       </span>
                     </label>
                     {s && (s.status === 'matched' ? <Badge tone="success"><CheckCircle2 className="w-3 h-3" aria-hidden /> {t('import.status_matched')}</Badge>
@@ -189,7 +206,8 @@ export function SyllabusImport() {
                       {d.open && (
                         <div className="mt-3">
                           <SyllabusEditor units={d.units} onChange={(units) => update(i, { units })}
-                                          outcomes={d.outcomes} onOutcomesChange={(outcomes) => update(i, { outcomes })} />
+                                          outcomes={d.outcomes} onOutcomesChange={(outcomes) => update(i, { outcomes })}
+                                          extras={d.extras} onExtrasChange={(extras) => update(i, { extras })} />
                         </div>
                       )}
                     </>

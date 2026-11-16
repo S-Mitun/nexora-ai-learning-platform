@@ -52,11 +52,24 @@ class UnitIn(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     hours: int | None = Field(default=None, ge=0, le=200)
     topics: list[TopicIn] = Field(default_factory=list, max_length=80)
+    tools: list[str] = Field(default_factory=list, max_length=30)
+
+    @field_validator("tools")
+    @classmethod
+    def _tools(cls, v: list[str]) -> list[str]:
+        return [s.strip()[:120] for s in v if s.strip()]
 
 
 class OutcomeIn(BaseModel):
     code: str | None = Field(default=None, max_length=20)
     description: str = Field(min_length=1, max_length=1000)
+    level: str | None = Field(default=None, max_length=10)
+
+
+class ResourceIn(BaseModel):
+    kind: Literal["textbook", "reference", "web", "tool"]
+    text: str = Field(min_length=1, max_length=1000)
+    url: str | None = Field(default=None, max_length=1000, pattern=r"^https?://")
 
 
 class SyllabusIn(BaseModel):
@@ -70,6 +83,20 @@ class SyllabusIn(BaseModel):
     activate: bool = True
     units: list[UnitIn] = Field(min_length=1, max_length=50)
     outcomes: list[OutcomeIn] = Field(default_factory=list, max_length=30)
+    objectives: list[str] = Field(default_factory=list, max_length=60)
+    practicals: list[str] = Field(default_factory=list, max_length=60)
+    resources: list[ResourceIn] = Field(default_factory=list, max_length=120)
+    lecture: int | None = Field(default=None, ge=0, le=12)
+    tutorial: int | None = Field(default=None, ge=0, le=12)
+    practical: int | None = Field(default=None, ge=0, le=20)
+    credits: float | None = Field(default=None, ge=0, le=20)
+    theory_hours: int | None = Field(default=None, ge=0, le=400)
+    practical_hours: int | None = Field(default=None, ge=0, le=400)
+
+    @field_validator("objectives", "practicals")
+    @classmethod
+    def _items(cls, v: list[str]) -> list[str]:
+        return [s.strip()[:1000] for s in v if s.strip()]
 
 
 class ProgressIn(BaseModel):
@@ -104,7 +131,8 @@ async def subject_detail(db: UserDB, subject: dict[str, Any], version_id: UUID |
     syllabus = None
     if chosen:
         units, topics, outcomes = await repo.version_parts(db, UUID(chosen["id"]))
-        syllabus = {"version": chosen, **service.build_tree(units, topics, outcomes)}
+        items = await repo.version_items(db, UUID(chosen["id"]))
+        syllabus = {"version": chosen, **service.build_tree(units, topics, outcomes, items)}
     return {"subject": subject, "syllabus": syllabus, "versions": versions}
 
 

@@ -12,7 +12,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 05R | Design system & application shell | 02R | ✅ | `0c01a18` | [05R](docs/reports/05R-design-system-shell.md) |
 | 06R | Personalised Home & My Learning | 04R, 05R | ✅ | `e190e15` | [06R](docs/reports/06R-home-my-learning.md) |
 | 07R | Subjects, curriculum & syllabus intelligence | 04R | ✅ | `91454d3` | [07R](docs/reports/07R-curriculum-syllabus.md) |
-| 08R | Materials hub: library, storage, versions, manual topic mapping | 07R | ✅ | see report | [08R](docs/reports/08R-materials-hub.md) |
+| 08R | Materials hub: library, storage, versions, manual topic mapping | 07R | ✅ | `9a882ab` | [08R](docs/reports/08R-materials-hub.md) |
 | 09R | Multimodal document understanding & NLP | 08R | ⬜ | | |
 | 10R | Asynchronous ingestion infrastructure + relevance guard | 09R | ⬜ | | |
 | 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |

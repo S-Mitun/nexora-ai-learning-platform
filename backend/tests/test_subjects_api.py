@@ -284,3 +284,52 @@ def test_build_tree_nests_subtopics_and_counts_progress() -> None:
     tree = build_tree(units, topics, [])
     assert tree["topic_count"] == 2 and tree["completed_count"] == 1
     assert tree["units"][0]["topics"][1]["subtopics"] == [{"id": "s1", "title": "B.1", "position": 1}]
+
+
+def test_save_carries_the_whole_syllabus_to_the_database(env) -> None:
+    sid = env["subjects"]["Algorithms"]
+    payload = {
+        "course_code": "25ADC01",
+        "source": "import",
+        "lecture": 2, "tutorial": 0, "practical": 2, "credits": 3, "theory_hours": 30, "practical_hours": 60,
+        "objectives": ["To introduce AI.", "  "],
+        "practicals": ["Implementation of BFS and DFS"],
+        "resources": [
+            {"kind": "textbook", "text": "Russell & Norvig, AIMA"},
+            {"kind": "web", "text": "MIT OCW", "url": "https://ocw.mit.edu"},
+        ],
+        "units": [{"title": "Search", "hours": 6, "tools": ["Python", " "], "topics": [{"title": "BFS"}]}],
+        "outcomes": [{"code": "CO1", "description": "Apply search", "level": "AP"}],
+    }
+    r = client.post(f"/api/v1/subjects/{sid}/syllabus", json=payload, headers=env["h"])
+    assert r.status_code == 201, r.text
+    sent = env["saved"][0]["p_payload"]
+    assert (sent["lecture"], sent["practical"], sent["credits"], sent["practical_hours"]) == (2, 2, 3.0, 60)
+    assert sent["objectives"] == ["To introduce AI."] and sent["units"][0]["tools"] == ["Python"]
+    assert sent["outcomes"][0]["level"] == "AP" and sent["resources"][1]["url"] == "https://ocw.mit.edu"
+    bad = {**payload, "resources": [{"kind": "web", "text": "x", "url": "javascript:alert(1)"}]}
+    assert client.post(f"/api/v1/subjects/{sid}/syllabus", json=bad, headers=env["h"]).status_code == 422
+
+
+def test_build_tree_groups_objectives_labs_and_resources() -> None:
+    from app.services.curriculum import build_tree
+
+    items = [
+        {"kind": "web", "position": 2, "text": "Kaggle", "url": "https://www.kaggle.com"},
+        {"kind": "objective", "position": 1, "text": "To learn AI."},
+        {"kind": "practical", "position": 1, "text": "BFS lab"},
+        {"kind": "textbook", "position": 1, "text": "AIMA", "url": None},
+    ]
+    tree = build_tree([], [], [], items)
+    assert tree["objectives"] == ["To learn AI."] and tree["practicals"] == ["BFS lab"]
+    assert [r["kind"] for r in tree["resources"]] == ["textbook", "web"]
+
+
+def test_parse_reports_pages_for_uploaded_pdf(env) -> None:
+    from tests.test_syllabus_details import TEXT_PAGE, _pdf
+
+    r = client.post(
+        "/api/v1/curriculum/parse", headers=env["h"], files={"file": ("s.pdf", _pdf([TEXT_PAGE]), "application/pdf")}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["pages"] == [{"page": 1, "method": "text", "reason": None, "confidence": None}]

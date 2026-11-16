@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import CurrentUser, UserDB
 from app.core.errors import AppError
@@ -60,25 +61,32 @@ async def parse(
             "NO_INPUT", "Upload a syllabus file or paste the syllabus text.", status.HTTP_422_UNPROCESSABLE_CONTENT
         )
     filename = None
+    pages: list[dict[str, Any]] = []
+    extraction_warnings: list[str] = []
     if file is not None:
         data = await file.read(MAX_SYLLABUS_BYTES + 1)
         try:
-            extracted = extract_syllabus_text(data)
+            # May run OCR on pages without a text layer (CPU-bound) — keep it off the event loop.
+            extracted = await run_in_threadpool(extract_syllabus_text, data)
         except ExtractionError as exc:
             raise AppError("UNREADABLE_SYLLABUS", str(exc), status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
         source_text, filename = extracted.text, (file.filename or "syllabus")[:255]
+        pages = [r.to_dict() for r in extracted.page_reports]
+        extraction_warnings = list(extracted.warnings)
     else:
         source_text = text or ""
 
     result = parse_syllabus(source_text)
     courses = [c.to_dict() for c in result.courses]
     method = "rules"
-    warnings = list(result.warnings)
+    warnings = extraction_warnings + list(result.warnings)
     if not any(c["units"] for c in courses):
         structured = await service.structure_with_llm(get_llm(), source_text)
         if structured is not None:
             method = "ai"
-            warnings = ["Structured with AI because no UNIT/MODULE markers were found — review every unit carefully."]
+            warnings = extraction_warnings + [
+                "Structured with AI because no unit structure was found — review every unit carefully."
+            ]
             courses = [
                 {
                     "course_code": structured.get("course_code"),
@@ -88,6 +96,9 @@ async def parse(
                     "outcomes": structured.get("outcomes", []),
                     "warnings": [],
                     "topic_count": sum(len(u.get("topics", [])) for u in structured.get("units", [])),
+                    "objectives": [],
+                    "practicals": [],
+                    "resources": [],
                 }
             ]
 
@@ -99,6 +110,7 @@ async def parse(
         "regulation": result.regulation,
         "context_regulation": ctx.get("regulation"),
         "source_filename": filename,
+        "pages": pages,
         "source_text": source_text,
         "warnings": warnings,
         "courses": courses,

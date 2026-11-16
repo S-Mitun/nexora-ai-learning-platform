@@ -38,8 +38,10 @@ TERM_STOPWORDS = {
 }
 
 
-def build_tree(units: list[dict], topics: list[dict], outcomes: list[dict]) -> dict[str, Any]:
-    """Nest topics → subtopics under their units; attach the caller's progress status."""
+def build_tree(
+    units: list[dict], topics: list[dict], outcomes: list[dict], items: list[dict] | None = None
+) -> dict[str, Any]:
+    """Nest topics → subtopics under their units; attach progress; group objectives, labs and resources."""
 
     def status(topic: dict) -> str:
         progress = topic.get("topic_progress") or []
@@ -71,7 +73,18 @@ def build_tree(units: list[dict], topics: list[dict], outcomes: list[dict]) -> d
         "outcomes": sorted(outcomes, key=lambda o: o["position"]),
         "topic_count": total,
         "completed_count": done,
+        "objectives": [i["text"] for i in by_kind(items, "objective")],
+        "practicals": [i["text"] for i in by_kind(items, "practical")],
+        "resources": [
+            {"kind": i["kind"], "text": i["text"], "url": i.get("url")}
+            for kind in ("textbook", "reference", "web", "tool")
+            for i in by_kind(items, kind)
+        ],
     }
+
+
+def by_kind(items: list[dict] | None, kind: str) -> list[dict]:
+    return sorted((i for i in items or [] if i["kind"] == kind), key=lambda i: i["position"])
 
 
 def vocabulary(raw_terms: list[str], limit: int = 3000) -> list[str]:

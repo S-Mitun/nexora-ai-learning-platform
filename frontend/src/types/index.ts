@@ -177,6 +177,17 @@ export interface SyllabusVersion {
   source_filename: string | null;
   is_active: boolean;
   created_at: string;
+  lecture?: number | null; tutorial?: number | null; practical?: number | null; credits?: number | null;
+  theory_hours?: number | null; practical_hours?: number | null;
+}
+
+export type ResourceKind = 'textbook' | 'reference' | 'web' | 'tool';
+export interface SyllabusResource { kind: ResourceKind; text: string; url: string | null }
+/** Everything in a syllabus besides units/topics: credits, hours, objectives, labs, books, links, tools. */
+export interface SyllabusExtras {
+  lecture: number | null; tutorial: number | null; practical: number | null; credits: number | null;
+  theory_hours: number | null; practical_hours: number | null;
+  objectives: string[]; practicals: string[]; resources: SyllabusResource[];
 }
 
 export interface SyllabusTopicNode {
@@ -195,6 +206,7 @@ export interface SyllabusUnitNode {
   position: number;
   topics: SyllabusTopicNode[];
   completed: number;
+  tools?: string[];
 }
 
 export interface SubjectDetail {
@@ -203,23 +215,27 @@ export interface SubjectDetail {
   syllabus: null | {
     version: SyllabusVersion;
     units: SyllabusUnitNode[];
-    outcomes: { id: string; code: string; description: string; position: number }[];
+    outcomes: { id: string; code: string; description: string; position: number; level?: string | null }[];
     topic_count: number;
     completed_count: number;
+    objectives?: string[]; practicals?: string[]; resources?: SyllabusResource[];
   };
 }
 
 export interface ParsedTopic { title: string; subtopics: string[] }
-export interface ParsedUnit { number: number | null; title: string; hours: number | null; topics: ParsedTopic[] }
-export interface ParsedCourse {
+export interface ParsedUnit { number: number | null; title: string; hours: number | null; topics: ParsedTopic[]; tools?: string[] }
+export interface ParsedCourse extends Partial<SyllabusExtras> {
   course_code: string | null;
   course_title: string | null;
   regulation: string | null;
   units: ParsedUnit[];
-  outcomes: { code: string; description: string }[];
+  outcomes: { code: string; description: string; level?: string | null }[];
   warnings: string[];
   topic_count: number;
 }
+
+export interface PageReport { page: number; method: 'text' | 'ocr' | 'unreadable' | 'empty'; reason: 'shapes' | 'image' | null;
+  confidence: number | null }
 
 export interface ParseResponse {
   method: 'rules' | 'ai';
@@ -228,6 +244,7 @@ export interface ParseResponse {
   source_filename: string | null;
   source_text: string;
   warnings: string[];
+  pages?: PageReport[];
   courses: ParsedCourse[];
   suggestions: { course_index: number; subject_id: string | null; score: number;
     status: 'matched' | 'needs_confirmation' | 'unmatched'; reasons: string[]; warnings: string[] }[];

@@ -1,0 +1,47 @@
+25ADC01 L T P C
+ARTIFICIAL INTELLIGENCE AND APPLICATIONS
+SDG NO. 9, 17 2 0 2 3
+COURSE OBJECTIVES
+1. To introduce the fundamentals and history of Artificial Intelligence.
+2. To write search programs using BFS, DFS, and heuristic
+functions.
+UNIT I – ARTIFICIAL INTELLIGENCE 6
+Introduction to Artificial Intelligence - History and evolution - Types
+of agents - AI in healthcare, finance, and industry
+AI Tools: Python, Jupyter Notebook, Google Colab
+UNIT II – PROBLEM SOLVING & SEARCH TECHNIQUES 6
+Uninformed search: BFS, DFS, Uniform Cost Search - Game playing: Minimax algorithm, Alpha-
+Beta pruning
+UNIT II – KNOWLEDGE REPRESENTATION & REASONING 6
+Propositional logic and predicate logic - Rule-based systems
+AI Tools: Prolog, CLIPS
+Total Hours: 30 Periods
+Lab Experiments (AI Tools: PyTorch, TensorFlow)
+1. Implementation of BFS and DFS algorithms
+2. Solve Water Jug / 8-Queens problem using
+Python
+3. Mini project on AI application
+Total Hours: = 60 Periods
+COURSE OUTCOMES
+Upon completion of the course, students shall have ability to
+CO1: Understand the fundamental concepts of Artificial Intelligence and intelligent agents. (U)
+CO2: Formulate real-world problems as search problems and apply suitable algorithms AP
+TEXTBOOKS
+1. Stuart Russell and Peter Norvig, "Artificial Intelligence: A Modern Approach", 4th Edition,
+Pearson, 2021.
+REFERENCE BOOKS
+1. Tom M. Mitchell, Machine Learning, McGraw-Hill Education.
+WEB RESOURCES
+1. https://ocw.mit.edu
+2. www.kaggle.com
+Head of the Department
+Artificial Intelligence and Data Science
+25IT301
+SDG NO.4,9 RELATIONAL DATABASE MANAGEMENT 3/0/2/4
+COURSE OBJECTIVES:
+1. To understand DBMS fundamentals and its advantages over file systems.
+DBMS FUNDAMENTALS AND DATA MODELS 9
+Introduction to DBMS: Characteristics of DBMS, DBMS vs. File Systems, Need for DBMS.
+DATABASE QUERYING AND ADVANCED SQL 12
+Keys: Primary Key, Foreign Key, SQL Basics: DDL, DML, Joins: Inner, Outer
+TOTAL: 45 PERIODS

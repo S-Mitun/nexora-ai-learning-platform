@@ -180,4 +180,39 @@ describe('Syllabus import review', () => {
     const section = screen.getAllByRole('checkbox')[0].closest('section')!;
     expect(within(section).getByText(/CS3492/)).toBeInTheDocument();
   });
+  it('shows how each page was read and keeps labs, levels, books and credits when saving', async () => {
+    routes['POST /curriculum/parse'] = () => ({
+      method: 'rules', regulation: null, context_regulation: 'R2021', source_filename: 'AIA SYLLABUS.pdf', source_text: 'raw',
+      warnings: ['Page(s) 1–3 had no text layer and were read with OCR — check names, numbers and spellings carefully before saving.'],
+      pages: [{ page: 1, method: 'ocr', reason: 'shapes', confidence: 0.98 }, { page: 4, method: 'text', reason: null, confidence: null }],
+      courses: [{
+        course_code: '25ADC01', course_title: 'ARTIFICIAL INTELLIGENCE AND APPLICATIONS', regulation: null, warnings: [], topic_count: 1,
+        lecture: 2, tutorial: 0, practical: 2, credits: 3, theory_hours: 30, practical_hours: 60,
+        objectives: ['To introduce AI.'], practicals: ['BFS and DFS', 'Minimax'],
+        resources: [{ kind: 'textbook', text: 'AIMA', url: null }, { kind: 'web', text: 'https://ocw.mit.edu', url: 'https://ocw.mit.edu' }],
+        units: [{ number: 1, title: 'ARTIFICIAL INTELLIGENCE', hours: 6, tools: ['Python', 'Colab'], topics: [{ title: 'Agents', subtopics: [] }] }],
+        outcomes: [{ code: 'CO1', description: 'Understand AI', level: 'U' }, { code: 'CO2', description: 'Apply search', level: 'AP' }],
+      }],
+      suggestions: [{ course_index: 0, subject_id: 's2', score: 1, status: 'matched', reasons: [], warnings: [] }],
+    });
+    mount('/curriculum');
+    await userEvent.type(await screen.findByLabelText('Or paste the syllabus text'), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Analyse text' }));
+    expect(await screen.findByText('Page 1: read by OCR — check')).toBeInTheDocument();
+    expect(screen.getByText('Page 4: text')).toBeInTheDocument();
+    expect(screen.getByText(/2 lab experiments · 2 books & links · 3 credits/)).toBeInTheDocument();
+    expect(screen.getByText('CO1: Understand · CO2: Apply')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Review and correct the structure/ }));
+    expect(screen.getByLabelText('Tools used in this unit')).toHaveValue('Python, Colab');
+    expect(screen.getByLabelText('Lab experiments')).toHaveValue('BFS and DFS\nMinimax');
+    await userEvent.click(screen.getByRole('button', { name: 'Save 1 syllabus version(s)' }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/subjects/s2/syllabus'))).toBe(true));
+    const body = calls.find((c) => c.url.endsWith('/subjects/s2/syllabus'))!.body as Record<string, unknown>;
+    expect(body).toMatchObject({
+      credits: 3, practical_hours: 60, objectives: ['To introduce AI.'], practicals: ['BFS and DFS', 'Minimax'],
+      outcomes: [{ code: 'CO1', level: 'U' }, { code: 'CO2', level: 'AP' }],
+    });
+    expect((body.units as { tools: string[] }[])[0].tools).toEqual(['Python', 'Colab']);
+    expect((body.resources as unknown[]).length).toBe(2);
+  });
 });

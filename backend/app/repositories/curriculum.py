@@ -12,7 +12,8 @@ SUBJECT_COLUMNS = (
     "id,context_id,name,code,description,credits,color,position,catalog_subject_id,archived_at,created_at,updated_at"
 )
 VERSION_COLUMNS = (
-    "id,subject_id,version_no,regulation,course_code,course_title,source,source_filename,is_active,created_at"
+    "id,subject_id,version_no,regulation,course_code,course_title,source,source_filename,is_active,created_at,"
+    "lecture,tutorial,practical,credits,theory_hours,practical_hours"
 )
 
 
@@ -62,7 +63,7 @@ async def get_version(db: SupabaseRest, version_id: uuid.UUID) -> dict[str, Any]
 async def version_parts(db: SupabaseRest, version_id: uuid.UUID) -> tuple[list[dict], list[dict], list[dict]]:
     units = await db.select(
         "syllabus_units",
-        {"select": "id,number,title,hours,position", "version_id": f"eq.{version_id}", "order": "position"},
+        {"select": "id,number,title,hours,position,tools", "version_id": f"eq.{version_id}", "order": "position"},
     )
     topics = await db.select(
         "syllabus_topics",
@@ -74,9 +75,17 @@ async def version_parts(db: SupabaseRest, version_id: uuid.UUID) -> tuple[list[d
     )
     outcomes = await db.select(
         "course_outcomes",
-        {"select": "id,code,description,position", "version_id": f"eq.{version_id}", "order": "position"},
+        {"select": "id,code,description,level,position", "version_id": f"eq.{version_id}", "order": "position"},
     )
     return units, topics, outcomes
+
+
+async def version_items(db: SupabaseRest, version_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Objectives, lab experiments, textbooks, references, web resources and tools of a version."""
+    return await db.select(
+        "syllabus_items",
+        {"select": "id,kind,position,text,url", "version_id": f"eq.{version_id}", "order": "kind,position"},
+    )
 
 
 async def save_version(db: SupabaseRest, subject_id: uuid.UUID, payload: dict[str, Any]) -> dict[str, Any]:

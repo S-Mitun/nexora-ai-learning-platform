@@ -96,3 +96,6 @@ Nothing was uploaded into your account during verification.
 - `.doc`/`.ppt` are accepted and marked *Needs conversion*; conversion needs LibreOffice (optional, 09R).
 - The 30-day automatic Trash purge (pg_cron) comes with the 10R background jobs. Until then Trash keeps items until you delete them.
 - My Learning's grouped *semester-wise structure* is not part of this stage's amendment; it is carried forward (see HUB_TRACKER).
+
+## Commit & push
+`9a882ab` feat(materials): 08R … — pushed to `origin/feature/nexora-development`; remote hash confirmed.
