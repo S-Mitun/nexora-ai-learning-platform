@@ -11,7 +11,7 @@ export const syllabusDetailsStrings = {
       easy_how: 'Easy: written for a complete beginner — analogies, intuition first, every term explained (ready in about 20 seconds).',
       moderate_how: 'Moderate: written at your own course level with exam-ready depth (ready in about 20–40 seconds).',
       difficult_how: 'Difficult: Gemini reads every source and writes the complete technical picture — mechanisms, complexity, variants, edge cases (usually 1–3 minutes).',
-      advanced_how: 'Advanced: Gemini’s heaviest setting — deep reasoning over more sources plus research papers (arXiv): formal definitions, proofs, bounds and open problems (usually 2–5 minutes).',
+      advanced_how: 'Advanced: Gemini’s heaviest setting — deeper reasoning over more sources plus research papers (arXiv), written in two halves at once: formal definitions, proofs, bounds and open problems (usually 5–8 minutes).',
       build: 'Build the {{level}} article',
       compact: 'compact version — the detailed writer was busy; press Rebuild later',
     },

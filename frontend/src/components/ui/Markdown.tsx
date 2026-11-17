@@ -9,7 +9,9 @@ import { renderMath } from './mathLite';
 
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(\$[^$\n]+\$|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+  // Emphasis follows CommonMark's flanking rule: the opening * or _ is not glued to a word on its left and the
+  // closing one is not glued to a word on its right, so "IDA* … SMA*" and snake_case stay plain text.
+  const re = /(\$[^$\n]+\$|\*\*[^*\n]+\*\*|`[^`]+`|(?<![\w*])\*(?![\s*])[^*\n]*?[^\s*]\*(?![\w*])|(?<![\w*])\*[^\s*]\*(?![\w*])|(?<![\w_])_(?![\s_])[^_\n]*?[^\s_]_(?![\w_]))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -26,6 +28,9 @@ function inline(text: string, key: string): ReactNode[] {
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
+
+const BULLET = /^\s*[-*•]\s+/;
+const NUMBER = /^\s*\d+[.)]\s+/;
 
 export function Markdown({ text, className }: { text: string; className?: string }) {
   const lines = text.replace(/\r/g, '').split('\n');
@@ -48,17 +53,42 @@ export function Markdown({ text, className }: { text: string; className?: string
       i += 1;
       continue;
     }
-    if (/^\s*([-*•])\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
-      const ordered = /^\s*\d+[.)]\s+/.test(line);
-      const items: string[] = [];
-      while (i < lines.length && (ordered ? /^\s*\d+[.)]\s+/.test(lines[i]) : /^\s*([-*•])\s+/.test(lines[i]))) {
-        items.push(lines[i].replace(ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*•]\s+/, ''));
+    if (BULLET.test(line) || NUMBER.test(line)) {
+      const ordered = NUMBER.test(line) && !/^\s{2,}/.test(line);
+      const marker = ordered ? NUMBER : BULLET;
+      const start = ordered ? Number(/\d+/.exec(line)?.[0] ?? 1) : 1;
+      const items: { text: string; subs: string[] }[] = [];
+      while (i < lines.length) {
+        const cur = lines[i];
+        if (marker.test(cur) && !/^\s{2,}/.test(cur)) {
+          items.push({ text: cur.replace(marker, ''), subs: [] });
+        } else if (items.length && /^\s{2,}\S/.test(cur)) {
+          // indented under the last item: a sub-point, or a continuation of its text
+          const last = items[items.length - 1];
+          if (BULLET.test(cur) || NUMBER.test(cur)) last.subs.push(cur.replace(BULLET.test(cur) ? BULLET : NUMBER, ''));
+          else if (last.subs.length) last.subs[last.subs.length - 1] += ` ${cur.trim()}`;
+          else last.text += ` ${cur.trim()}`;
+        } else if (!cur.trim()) {
+          // a blank line between items does not end the list (generated text often spaces items out)
+          let next = i + 1;
+          while (next < lines.length && !lines[next].trim()) next += 1;
+          if (next >= lines.length || !(marker.test(lines[next]) || /^\s{2,}\S/.test(lines[next]))) break;
+        } else break;
         i += 1;
       }
       const List = ordered ? 'ol' : 'ul';
       blocks.push(
-        <List key={key} className={cn('space-y-1 pl-5', ordered ? 'list-decimal' : 'list-disc')}>
-          {items.map((it, j) => <li key={j}>{inline(it, `${key}-${j}`)}</li>)}
+        <List key={key} start={ordered && start !== 1 ? start : undefined} className={cn('space-y-1 pl-5', ordered ? 'list-decimal' : 'list-disc')}>
+          {items.map((it, j) => (
+            <li key={j}>
+              {inline(it.text, `${key}-${j}`)}
+              {it.subs.length > 0 && (
+                <ul className="mt-1 list-[circle] space-y-1 pl-5">
+                  {it.subs.map((sub, k) => <li key={k}>{inline(sub, `${key}-${j}-${k}`)}</li>)}
+                </ul>
+              )}
+            </li>
+          ))}
         </List>,
       );
       continue;
