@@ -367,7 +367,8 @@ export interface TopicArticle {
   level?: ArticleLevel;
   content?: ArticleContent | null;
   sources?: ArticleSource[];
-  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep' | 'compact'; deepening?: boolean; deep_error?: string; thinking?: string };
+  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep' | 'compact'; deepening?: boolean; deep_error?: string; thinking?: string;
+    level_check?: { label?: ArticleLevel; confidence?: number; wanted?: ArticleLevel; rewritten?: boolean; status?: string } };
   generated_at?: string | null;
   error?: string | null;
   stale?: boolean;
@@ -376,3 +377,31 @@ export interface TopicAnswer {
   answer: string; grounded: boolean; blocked: boolean;
   sources: { id: string; kind: 'material' | 'article'; title: string; page?: number | null; material_id?: string | null; confirmed?: boolean | null }[];
 }
+
+/* ---------------------------------------------------------------- 09R document understanding */
+export type ElementKind = 'heading' | 'paragraph' | 'list_item' | 'table' | 'figure' | 'notes';
+export interface DocumentElement {
+  page_no: number; seq: number; kind: ElementKind; text: string; heading_level: number | null;
+  bbox: [number, number, number, number] | null; section_path: string[];
+}
+export interface DocumentPageInfo {
+  page_no: number; method: 'text' | 'ocr' | 'slide' | 'paragraphs'; engine: string | null; language: string | null;
+  mixed_script: boolean; ocr_confidence: number | null; ocr_quality: 'clear' | 'partly' | 'poorly' | null;
+  keyphrases: string[]; level: ArticleLevel | null; level_confidence: number | null; flagged: boolean;
+}
+export interface DocumentSummary {
+  page_count: number; element_count: number; element_kinds: Partial<Record<ElementKind, number>>;
+  outline: { title: string; level: number; page: number }[]; outline_source: 'bookmarks' | 'headings' | 'slide titles' | 'none';
+  keyphrases: string[]; language: string | null; languages: Record<string, number>; mixed_script_pages: number;
+  level: { label: ArticleLevel; confidence: number; probabilities: Record<ArticleLevel, number>; model?: string | null } | null;
+  level_model: 'trained' | 'missing';
+  ocr: { pages: number; engines: Record<string, number>; confidence: number | null; quality: 'clear' | 'partly' | 'poorly' | null };
+  furniture_removed: number; screening?: { by: 'prompt-guard' | 'phrases'; flagged_pages: number[] };
+  language_checked_by?: { service: string; language: string; script?: string | null }; notes?: string[];
+}
+export interface DocumentReading {
+  status: 'not_readable' | 'not_read' | 'reading' | 'ready' | 'failed';
+  material_status: string; kind: string; version_id?: string; error?: string | null;
+  analysed_at?: string | null; summary: DocumentSummary | null; pages: DocumentPageInfo[];
+}
+export interface DocumentPage { page: DocumentPageInfo & { text: string }; elements: DocumentElement[] }

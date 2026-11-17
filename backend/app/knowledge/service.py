@@ -5,10 +5,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import uuid
 from typing import Any
 
 from app.knowledge import articles as engine
+from app.ml.level import distance, get_level_model
 from app.providers.base import ProviderError
 from app.providers.registry import get_gemini_text, get_groq_services, get_sarvam
 from app.repositories import curriculum as curriculum_repo
@@ -119,6 +121,7 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
             )
             papers = await engine.paper_passages(ctx["topic"], ctx["subject"]) if level == "advanced" else []
             raw, models, sources = await _write(ctx, materials, wiki, papers)
+            raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
             english = await _store_english(db, topic_id, ctx, raw, models, sources, digest, links, level)
         if language != "en-IN":
             await _store_translation(db, topic_id, language, english, digest, level)
@@ -150,6 +153,41 @@ async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: lis
     # Gemini could not help: a compact version at the same level, clearly labelled, is better than nothing.
     raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
     return raw, {**models, "deep_error": str(last)[:200]}, sources
+
+
+def article_text(raw: dict[str, Any]) -> str:
+    """The prose of an article (summary, sections, parts) — what the level classifier reads."""
+    blocks = [raw.get("summary") or ""]
+    blocks += [s.get("markdown") or "" for s in raw.get("sections") or [] if isinstance(s, dict)]
+    blocks += [p.get("markdown") or "" for p in raw.get("parts") or [] if isinstance(p, dict)]
+    text = "\n".join(b for b in blocks if isinstance(b, str))
+    return re.sub(r"\$[^$\n]+\$|[#*_`>|]", " ", text)
+
+
+async def _check_level(ctx: dict[str, Any], raw: dict[str, Any], models: dict[str, Any], sources: list[dict[str, Any]],
+                       materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers: list[dict[str, Any]]
+                       ) -> tuple[dict, dict, list]:
+    """Nexora's level classifier (09R) reads the article. EASY/MODERATE articles that read two or more levels away
+    from the request are written once more (they take seconds); the check is stored either way."""
+    model = get_level_model()
+    if model is None:
+        return raw, {**models, "level_check": {"status": "model missing"}}, sources
+    wanted = ctx["difficulty"]
+    pred = await asyncio.to_thread(model.predict, article_text(raw))
+    if pred is None:
+        return raw, models, sources
+    check = {**pred.as_dict(), "wanted": wanted, "model": model.version, "rewritten": False}
+    if distance(pred.label, wanted) >= 2 and wanted in ("easy", "moderate"):
+        try:
+            raw2, models2, sources2 = await engine.write_groq(ctx, materials, wiki, papers)
+            pred2 = await asyncio.to_thread(model.predict, article_text(raw2))
+            if pred2 is not None and distance(pred2.label, wanted) < distance(pred.label, wanted):
+                check = {**pred2.as_dict(), "wanted": wanted, "model": model.version, "rewritten": True,
+                         "first_read_as": pred.label}
+                return raw2, {**models2, "level_check": check}, sources2
+        except Exception as exc:  # noqa: BLE001 — keep the first version
+            logger.info("level rewrite skipped: %s", exc)
+    return raw, {**models, "level_check": check}, sources
 
 
 async def _store_english(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], raw: dict[str, Any], models: dict[str, Any],

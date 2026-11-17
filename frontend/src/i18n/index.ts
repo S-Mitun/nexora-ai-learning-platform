@@ -5,6 +5,7 @@ import { workspaceStrings } from './workspace';
 import { curriculumStrings } from './curriculum';
 import { materialsStrings } from './materials';
 import { syllabusDetailsStrings } from './syllabusDetails';
+import { documentStrings } from './documents';
 import type { Language } from '../types';
 
 export const LANGUAGES: { value: Language; label: string; native: string }[] = [
@@ -31,7 +32,7 @@ const resources = Object.fromEntries(
   (['en', 'ta', 'te'] as const).map((lng) => [
     lng, { translation: merge(shellResources[lng].translation as unknown as Tree, workspaceStrings[lng] as unknown as Tree,
       curriculumStrings[lng] as unknown as Tree, materialsStrings[lng] as unknown as Tree,
-      syllabusDetailsStrings[lng] as unknown as Tree) },
+      syllabusDetailsStrings[lng] as unknown as Tree, documentStrings[lng] as unknown as Tree) },
   ]),
 );
 

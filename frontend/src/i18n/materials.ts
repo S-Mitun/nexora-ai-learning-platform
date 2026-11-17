@@ -24,7 +24,7 @@ export const materialsStrings = {
       reading_later: 'Reading the text (for search and AI answers) arrives in the next stages.',
       conversion_later: 'Old .doc/.ppt files will be converted automatically once document reading arrives.',
       needs_review: '{{count}} to review', mapped_topics: 'Linked to {{count}} topic(s)', unmapped: 'Not linked yet',
-      no_inline_preview: '{{kind}} files open in a new tab for now; an in-app view of their text arrives with document reading.',
+      no_inline_preview: '{{kind}} files cannot be shown here as pictures — open the “What Nexora read” tab to see their text slide by slide, or open the file in a new tab.',
       opening: 'Opening…', open_new_tab: 'Open in new tab', trash_notice: 'This material is in Trash. Restore it to use it again.',
       title_label: 'Title', subject: 'Subject', subject_hint: 'Changing the subject flags topic links from the old subject for review.',
       topics_heading: 'Syllabus topics in this material', no_mappings: 'Not linked to any topic yet.',

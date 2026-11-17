@@ -14,6 +14,8 @@ export const syllabusDetailsStrings = {
       advanced_how: 'Advanced: Gemini’s heaviest setting — deeper reasoning over more sources plus research papers (arXiv), written in two halves at once: formal definitions, proofs, bounds and open problems (usually 5–8 minutes).',
       build: 'Build the {{level}} article',
       compact: 'compact version — the detailed writer was busy; press Rebuild later',
+      check: 'Nexora’s level model reads it as {{level}}',
+      rewritten: 'rewritten once to match the level you chose',
     },
     article: {
       title: 'Topic article', subtitle: 'Everything about this topic — what it is, how it works and its parts — from your materials and open sources.',

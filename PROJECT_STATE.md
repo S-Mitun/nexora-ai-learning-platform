@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-17 · Stage 08R + 08R-K (topic knowledge, four levels)_
+_Last updated: 2026-11-17 · Stage 09R (document understanding, trained level classifier)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -22,7 +22,9 @@ _Last updated: 2026-11-17 · Stage 08R + 08R-K (topic knowledge, four levels)_
 | Subjects & Curriculum hubs | ✅ 07R | versioned syllabus hierarchy, import parser + matching + review, topic progress |
 | Materials hub | ✅ 08R | private storage, byte-level validation, dedupe, versions, Trash, manual topic mapping + review, coverage, version compare |
 | Topic knowledge (08R-K) | ✅ 2026-11-17 | per-topic articles from materials + Wikipedia (+ arXiv) at **four levels** Easy / Moderate (Groq) · Difficult / Advanced (Gemini); grounded topic Q&A at the chosen level; Sarvam translation |
-| Ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 09R–16R |
+| Document understanding (09R) | ✅ 2026-11-17 | layout elements with boxes, outline, page furniture removed, OCR quality, language, key phrases, prompt-guard screening; "What Nexora read" view |
+| Nexora's own models | ✅ level classifier (09R) | MLP + logistic regression, test macro-F1 0.751, OneStopEnglish rho 0.58; checks topic articles; weights in `D:/NexoraData/models` |
+| Ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 10R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
 | Supabase migrations in repo | ✅ 7 applied | see `docs/DATABASE_MIGRATION_HISTORY.md` |

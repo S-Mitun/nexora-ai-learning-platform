@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ArchiveRestore, Check, ExternalLink, History, ListTree, Trash2, Upload, X } from 'lucide-react';
 import type { MaterialDetail, TopicMapping } from '../../types';
 import { Alert, Badge, Button, Field, Input, Select, Spinner } from '../../components/ui/primitives';
-import { Dialog } from '../../components/ui/overlays';
+import { Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
+import { DocumentView } from '../documents/DocumentView';
 import { useToast } from '../../components/ui/toast';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { formatSize, KindIcon, StatusBadge } from './parts';
@@ -162,7 +163,10 @@ export function MaterialPanel({ materialId, onClose, page }: { materialId: strin
   const addVersion = useAddVersion(materialId ?? '');
   const versionInput = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
+  const [tab, setTab] = useState('original');
+  const [docPage, setDocPage] = useState(page ?? 1);
   useEffect(() => setTitle(detail.data?.material.title ?? ''), [detail.data?.material.title]);
+  useEffect(() => { setDocPage(page ?? 1); setTab('original'); }, [materialId, page]);
   const d = detail.data;
   const m = d?.material;
 
@@ -174,7 +178,19 @@ export function MaterialPanel({ materialId, onClose, page }: { materialId: strin
       {d && m && (
         <div className="grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3 space-y-3">
-            {m.deleted_at ? <Alert tone="warning">{t('materials.trash_notice')}</Alert> : <Preview detail={d} page={page} />}
+            {m.deleted_at ? <Alert tone="warning">{t('materials.trash_notice')}</Alert> : (
+              <Tabs value={tab} onValueChange={setTab}>
+                <TabsList label={t('doc.views')}>
+                  <TabsTrigger value="original">{t('doc.tab_original')}</TabsTrigger>
+                  <TabsTrigger value="read">{t('doc.tab_read')}</TabsTrigger>
+                </TabsList>
+                <TabsContent value="original"><Preview detail={d} page={docPage} /></TabsContent>
+                <TabsContent value="read">
+                  <DocumentView materialId={m.id} page={docPage} onPage={setDocPage}
+                                onShowOriginal={(p) => { setDocPage(p); setTab('original'); }} />
+                </TabsContent>
+              </Tabs>
+            )}
             <div className="flex flex-wrap gap-2">
               <StatusBadge material={m} />
               {m.status === 'uploaded' && <span className="text-xs text-nexora-text-secondary">{t('materials.reading_later')}</span>}

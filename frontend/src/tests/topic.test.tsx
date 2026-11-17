@@ -181,7 +181,7 @@ describe('Language tools and AI services', () => {
 describe('Topic article (core knowledge)', () => {
   const ready = {
     status: 'ready', language: 'en-IN', stale: false, generated_at: '2026-11-17T08:00:00Z',
-    models: { writer: 'gemini', model: 'gemini-3.8-flash' },
+    models: { writer: 'gemini', model: 'gemini-3.8-flash', level_check: { label: 'moderate', wanted: 'moderate', rewritten: false } },
     sources: [
       { id: 'M1', kind: 'material', title: 'Search slides', excerpt: 'BFS uses a queue', material_id: 'mat2', page: 4, method: 'slide', confirmed: true, linked: true },
       { id: 'W1', kind: 'wikipedia', title: 'Breadth-first search', excerpt: 'In computer science…', url: 'https://en.wikipedia.org/wiki/Breadth-first_search', license: 'CC BY-SA 4.0' },
@@ -210,6 +210,7 @@ describe('Topic article (core knowledge)', () => {
     mount('/subjects/ai/topics/t2');
     expect(await screen.findByText('Uninformed search explores without heuristics.')).toBeInTheDocument();
     expect(screen.getByText('systematically').tagName).toBe('STRONG');
+    expect(screen.getByText(/Nexora’s level model reads it as Moderate/)).toBeInTheDocument();
     const slide = screen.getAllByRole('link', { name: /M1 · Search slides · slide 4/ })[0];
     expect(slide).toHaveAttribute('href', '/materials?open=mat2');
     expect(screen.getAllByRole('link', { name: /W1 · Breadth-first search/ })[0]).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Breadth-first_search');

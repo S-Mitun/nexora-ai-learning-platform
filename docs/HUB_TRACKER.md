@@ -1,6 +1,6 @@
 # Hub Tracker — 15 Nexora hubs
 
-_Audit run: 2026-11-16, after 08R. Updated at the end of every stage._
+_Audit run: 2026-11-16, after 08R; updated 2026-11-17 after 09R. Updated at the end of every stage._
 Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜ planned (stage)
 
 ## Summary
@@ -10,7 +10,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 2 | My Learning | 🟡 | 06R–08R | saved knowledge 14R/16R · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R | automatic mapping suggestions + calibrated confidence 10R |
-| 5 | Materials | 🟡 | 08R | text reading/OCR + text preview 09R · processing view + auto suggestions 10R · search inside documents 12R |
+| 5 | Materials | 🟡 | 08R, 09R | processing view + auto suggestions 10R · search inside documents 12R |
 | 6 | AI Study Assistant | ⬜ | — | 13R |
 | 7 | Notes | ⬜ | — | 14R |
 | 8 | Practice | ⬜ | — | 15R |
@@ -78,10 +78,11 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Upload (drag & drop, multi-file, progress, subject choice, byte-level validation, duplicate detection) | ✅ |
 | All · By subject · By unit & topic · Not linked yet · Needs your review · Trash | ✅ |
 | Search (title) and subject filter | ✅ · search inside documents ⬜ 12R |
-| Preview (PDF at page, images; DOCX/PPTX in new tab) | ✅ · extracted-text view ⬜ 09R |
+| Preview (PDF at page, images; DOCX/PPTX in new tab) | ✅ |
+| **What Nexora read** (09R): outline, pages/slides as headings · lists · tables · notes, language, key phrases, difficulty (level model), OCR quality in words, safety screening, Read again | ✅ 09R |
 | Version history (upload newer version; links flagged for review) | ✅ |
 | Topic links with page/slide ranges, confirm/reject/remove, link history | ✅ |
-| Processing status (Reading → Ready) | ⬜ 09R/10R (status word shown, honest note) |
+| Processing status (Reading → Ready) | ✅ 09R (status per material + Reading… view) · per-stage processing view ⬜ 10R |
 | Relevance guard (off-context quarantine) | ⬜ 10R |
 | Trash with restore; permanent delete with confirmation | ✅ · 30-day auto purge ⬜ 10R |
 | Unique empty state + "How this works" | ✅ |

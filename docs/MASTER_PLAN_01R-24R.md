@@ -397,6 +397,15 @@ NLP:
 
 Commit: `feat(nlp): 09R multimodal document understanding`
 
+**✔ As built (2026-11-17)** — see `docs/reports/09R-document-understanding.md`:
+- **Layout reader without Docling, spaCy or lingua** (saves ~1 GB of downloads):
+  - pypdfium2 line boxes + font sizes → headings ranked by size, paragraphs, list items, page-furniture removal, boxes;
+  - python-pptx / python-docx structure → titles, bullets, tables, alt text, speaker notes, heading styles;
+  - OCR chain for scans.
+- **Language:** from the writing system (exact for en/ta/te/hi), confirmed by Sarvam text-lid.
+- **Keyphrases:** TF-IDF phrases. NER is deferred (no consumer before 19R).
+- **Level classifier trained** (core rule) and used for page levels and for checking topic articles. Easy/Moderate articles that read ≥ 2 levels off are rewritten once.
+
 **➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Materials are read with the OCR chain **Sarvam Vision → Tesseract (eng+tam+tel) → RapidOCR** already used for syllabi.
 - **Gemini** reads whole PDFs natively for the outline and figures; **Groq vision** (`qwen/qwen3.8-27b`) describes diagrams, marked as descriptions.

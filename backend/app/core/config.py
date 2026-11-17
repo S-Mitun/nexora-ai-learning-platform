@@ -88,6 +88,8 @@ class Settings(BaseSettings):
     OCR_PROVIDER_ORDER: str = "sarvam,tesseract,rapidocr"  # for pages without a text layer
     TESSERACT_CMD: str | None = None
     TESSERACT_LANGS: str = "eng+tam+tel"
+    # Nexora's own trained level classifier (09R). Weights live outside git; without them level checks are skipped.
+    LEVEL_MODEL_DIR: str = "D:/NexoraData/models/level_classifier"
 
     # --- Datasets (optional) ----------------------------------------------------------------
     HF_TOKEN: SecretStr | None = None

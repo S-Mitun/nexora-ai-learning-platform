@@ -24,7 +24,6 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.knowledge import wikipedia
-from app.knowledge.material_text import extract_pages
 from app.providers.base import ChatMessage, ProviderError
 from app.providers.registry import get_gemini_text, get_groq_services, get_llm, get_sarvam
 from app.repositories import knowledge as repo
@@ -79,61 +78,20 @@ PASSAGE_CHARS = 1600
 
 # ------------------------------------------------------------------------------------------- material text
 async def ensure_material_pages(db: Any, storage: Any, material: dict[str, Any]) -> int:
-    """Extract and store page texts of a material's current version once. Returns the number of pages stored."""
+    """Read a material's current version once (09R document understanding). Returns pages stored, -1 if already."""
+    from app.documents import service as documents
+
     version = material.get("current") or {}
     if not version.get("id") or material.get("kind") in ("doc", "ppt"):
         return 0
     if await repo.page_count(db, version["id"]):
         return -1  # already stored
-    await _set_status(db, material["id"], "processing")
     try:
-        data = await storage.download(version["storage_path"], version.get("size_bytes") or 0)
-        pages = await asyncio.to_thread(extract_pages, data, material["kind"], version.get("mime") or "")
+        return await documents.process_stored(db, storage, material, version)
     except Exception as exc:  # noqa: BLE001 — record the failure on the material, never crash the caller
         logger.warning("reading material %s failed: %s", material["id"], exc)
         await _set_status(db, material["id"], "failed")
         return 0
-    rows = [
-        {
-            "material_id": material["id"],
-            "material_version_id": version["id"],
-            "page_no": p.page_no,
-            "text": p.text,
-            "method": p.method,
-            "engine": p.engine,
-            "language": p.language,
-        }
-        for p in pages
-    ]
-    await repo.insert_pages(db, rows)
-    await _set_status(db, material["id"], "ready" if rows else "failed")
-    return len(rows)
-
-
-async def read_uploaded(db: Any, material_id: str, version_id: str, kind: str, mime: str, data: bytes) -> None:
-    """Background task after an upload: read the bytes already in memory (no download) and store page texts."""
-    if kind in ("doc", "ppt"):
-        return
-    await _set_status(db, material_id, "processing")
-    try:
-        pages = await asyncio.to_thread(extract_pages, data, kind, mime)
-        rows = [
-            {
-                "material_id": material_id,
-                "material_version_id": version_id,
-                "page_no": p.page_no,
-                "text": p.text,
-                "method": p.method,
-                "engine": p.engine,
-                "language": p.language,
-            }
-            for p in pages
-        ]
-        await repo.insert_pages(db, rows)
-        await _set_status(db, material_id, "ready" if rows else "failed")
-    except Exception as exc:  # noqa: BLE001 — the material shows "Could not read"; the topic page retries on demand
-        logger.warning("reading upload %s failed: %s", material_id, exc)
-        await _set_status(db, material_id, "failed")
 
 
 async def _set_status(db: Any, material_id: str, status: str) -> None:

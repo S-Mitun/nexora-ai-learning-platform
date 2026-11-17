@@ -14,7 +14,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 07R | Subjects, curriculum & syllabus intelligence | 04R | ✅ | `91454d3` | [07R](docs/reports/07R-curriculum-syllabus.md) |
 | 08R | Materials hub: library, storage, versions, manual topic mapping | 07R | ✅ | `9a882ab` | [08R](docs/reports/08R-materials-hub.md) |
 | 08R-K | **Topic Knowledge Base (core): topic articles, material page text, topic Q&A** | 07R, 08R | ✅ | see report | [08R-K](docs/reports/08R-K-topic-knowledge.md) |
-| 09R | Multimodal document understanding & NLP | 08R | ⬜ | | |
+| 09R | Multimodal document understanding & NLP (+ trained level classifier) | 08R | ✅ | see report | [09R](docs/reports/09R-document-understanding.md) |
 | 10R | Asynchronous ingestion infrastructure + relevance guard | 09R | ⬜ | | |
 | 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |
 | 12R | Advanced RAG & retrieval evaluation | 11R | ⬜ | | |

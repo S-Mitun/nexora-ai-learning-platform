@@ -240,3 +240,48 @@ def test_a_gemini_timeout_goes_straight_to_the_compact_version(monkeypatch) -> N
     monkeypatch.setattr(service, "get_gemini_text", lambda: type("G", (), {"configured": True})())
     raw, models, _ = run(service._write({"difficulty": "advanced"}, [], [], []))
     assert tries == [1] and slept == [] and models["depth"] == "compact" and "480 s" in models["deep_error"]
+
+
+def test_level_check_rewrites_a_fast_article_that_reads_far_from_its_level(monkeypatch) -> None:
+    from app.knowledge import service
+    from app.ml.level import LevelPrediction
+
+    reads = iter(["advanced", "easy"])
+
+    class Model:
+        version = "t"
+
+        def predict(self, text):
+            label = next(reads)
+            return LevelPrediction(label, 0.8, {label: 0.8}, 3)
+
+    async def rewrite(ctx, materials, wiki, papers):
+        return {"summary": "A simpler version."}, {"writer": "groq"}, []
+
+    monkeypatch.setattr(service, "get_level_model", lambda: Model())
+    monkeypatch.setattr(service.engine, "write_groq", rewrite)
+    raw, models, _ = run(service._check_level({"difficulty": "easy"}, {"summary": "Formal proof."}, {"writer": "groq"},
+                                              [], [], [], []))
+    assert raw == {"summary": "A simpler version."}
+    assert models["level_check"]["label"] == "easy" and models["level_check"]["rewritten"] is True
+    assert models["level_check"]["first_read_as"] == "advanced"
+
+    # Difficult/Advanced are never rewritten (they take minutes); the check is stored for the page to show
+    reads = iter(["easy"])
+    raw, models, _ = run(service._check_level({"difficulty": "advanced"}, {"summary": "x"}, {"writer": "gemini"},
+                                              [], [], [], []))
+    assert raw == {"summary": "x"} and models["level_check"]["wanted"] == "advanced"
+    assert models["level_check"]["rewritten"] is False
+
+    monkeypatch.setattr(service, "get_level_model", lambda: None)
+    _, models, _ = run(service._check_level({"difficulty": "easy"}, {}, {}, [], [], [], []))
+    assert models["level_check"] == {"status": "model missing"}
+
+
+def test_article_text_strips_markup_and_formulas() -> None:
+    from app.knowledge.service import article_text
+
+    raw = {"summary": "**BFS** finds $O(b^d)$ paths.", "sections": [{"markdown": "# Idea\nUse a `queue`."}],
+           "parts": [{"markdown": "- level by level"}]}
+    text = article_text(raw)
+    assert "$" not in text and "*" not in text and "`" not in text and "queue" in text and "level by level" in text

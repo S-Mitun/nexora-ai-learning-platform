@@ -184,6 +184,10 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
             : t('article.no_materials_used')}
           {' · '}{t('article.written_by', { model: a.models?.model ?? '' })}{a.models?.depth === 'compact' ? ` (${t('level.compact')})` : ''}
           {a.models?.translator ? ` · ${t('article.translated')}` : ''}
+          {a.models?.level_check?.label && (
+            <> · {t('level.check', { level: t(`level.${a.models.level_check.label}`) })}
+              {a.models.level_check.rewritten ? ` (${t('level.rewritten')})` : ''}</>
+          )}
         </p>
 
         <nav aria-label={t('article.contents')} className="no-print text-sm">
