@@ -302,6 +302,43 @@ important sub-areas; each part 120-220 words with sub-points or steps. 6-8 key t
 4 applications, 5 check questions with answers. 'from_your_materials' only for [M#] sources."""
 
 
+def _obj(props: dict[str, Any], required: list[str] | None = None, nullable: bool = False) -> dict[str, Any]:
+    out: dict[str, Any] = {"type": "OBJECT", "properties": props, "required": required or list(props)}
+    if nullable:
+        out["nullable"] = True
+    return out
+
+
+_STR = {"type": "STRING"}
+_IDS = {"type": "ARRAY", "items": _STR}
+_BLOCK = _obj({"title": _STR, "markdown": _STR, "sources": _IDS})
+# Gemini responseSchema (OpenAPI subset): constrained decoding, so the article JSON is always well-formed.
+ARTICLE_SCHEMA = _obj(
+    {
+        "summary": _STR,
+        "sections": {
+            "type": "ARRAY",
+            "items": _obj(
+                {
+                    "key": {"type": "STRING", "enum": list(SECTION_KEYS)},
+                    "title": _STR,
+                    "markdown": _STR,
+                    "sources": _IDS,
+                }
+            ),
+        },
+        "parts": {"type": "ARRAY", "items": _BLOCK},
+        "key_terms": {"type": "ARRAY", "items": _obj({"term": _STR, "definition": _STR, "sources": _IDS})},
+        "worked_example": _obj({"title": _STR, "markdown": _STR, "sources": _IDS}, nullable=True),
+        "misconceptions": {"type": "ARRAY", "items": _obj({"mistake": _STR, "correction": _STR})},
+        "applications": {"type": "ARRAY", "items": _STR},
+        "check_questions": {"type": "ARRAY", "items": _obj({"question": _STR, "answer": _STR})},
+        "from_your_materials": {"type": "ARRAY", "items": _obj({"source": _STR, "takeaway": _STR})},
+    },
+    required=["summary", "sections", "parts", "key_terms", "misconceptions", "applications", "check_questions"],
+)
+
+
 def deep_schema() -> str:
     return SCHEMA_HINT % (", ".join(SECTION_KEYS), "is 250-450 words, parts 300-500 words")
 
@@ -452,14 +489,20 @@ async def write_deep(
     if not gemini.configured:
         raise ProviderError("knowledge", "Gemini is not configured", retryable=False)
     sources = _number(materials[:12], wiki[:14])
-    raw = await gemini.generate(
-        _prompt(ctx, sources, deep_schema()),
-        system=SYSTEM,
-        json_mode=True,
-        max_tokens=16000,
-        temperature=0.3,
-    )
-    return _json(raw), {"writer": "gemini", "model": gemini.model, "depth": "deep"}, sources
+    last: Exception | None = None
+    for _ in range(2):  # the schema makes broken JSON very unlikely; one more try covers the rest
+        raw = await gemini.generate(
+            _prompt(ctx, sources, deep_schema()),
+            system=SYSTEM,
+            max_tokens=32000,
+            temperature=0.3,
+            response_schema=ARTICLE_SCHEMA,
+        )
+        try:
+            return _json(raw), {"writer": "gemini", "model": gemini.model, "depth": "deep"}, sources
+        except (json.JSONDecodeError, ValueError) as exc:
+            last = exc
+    raise ProviderError("knowledge", f"Gemini returned unreadable JSON twice: {last}", retryable=True)
 
 
 def _number(

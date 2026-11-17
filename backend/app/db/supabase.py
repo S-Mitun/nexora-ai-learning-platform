@@ -7,6 +7,8 @@ A separate service client (secret key) exists only for the ingestion worker (10R
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -14,6 +16,9 @@ import httpx
 from fastapi import status
 
 from app.core.errors import AppError
+
+logger = logging.getLogger("nexora.db")
+RETRY_WAITS = (0.5, 2.0)  # seconds before the 2nd and 3rd try of a repeatable request
 
 _shared_client: httpx.AsyncClient | None = None
 
@@ -71,13 +76,26 @@ class SupabaseRest:
             headers["Prefer"] = prefer
         if single:
             headers["Accept"] = "application/vnd.pgrst.object+json"
-        try:
-            response = await self._client.request(
-                method, f"{self._rest}/{path}", params=params, json=json, headers=headers
-            )
-        except httpx.HTTPError as exc:
-            raise AppError("DATABASE_UNAVAILABLE", "The database is not reachable.",
-                           status.HTTP_503_SERVICE_UNAVAILABLE) from exc
+        # Short network blips must not fail a request (or a minutes-long background job). Only requests that are safe
+        # to repeat are retried: reads, updates, deletes, RPCs that read, and upserts — never plain inserts.
+        repeatable = method in ("GET", "PATCH", "DELETE") or "merge-duplicates" in (prefer or "")
+        attempts = len(RETRY_WAITS) + 1 if repeatable else 1
+        for attempt in range(attempts):
+            try:
+                response = await self._client.request(
+                    method, f"{self._rest}/{path}", params=params, json=json, headers=headers
+                )
+                break
+            except httpx.TransportError as exc:
+                if attempt + 1 < attempts:
+                    logger.warning("database %s %s: %s — retrying", method, path, type(exc).__name__)
+                    await asyncio.sleep(RETRY_WAITS[attempt])
+                    continue
+                raise AppError("DATABASE_UNAVAILABLE", "The database is not reachable.",
+                               status.HTTP_503_SERVICE_UNAVAILABLE) from exc
+            except httpx.HTTPError as exc:
+                raise AppError("DATABASE_UNAVAILABLE", "The database is not reachable.",
+                               status.HTTP_503_SERVICE_UNAVAILABLE) from exc
         if response.status_code >= 300:  # 300 = ambiguous embed (PGRST201); never treat it as data
             raise _error_from_response(response)
         if response.status_code == 204 or not response.content:

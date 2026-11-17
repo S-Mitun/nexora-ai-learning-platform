@@ -26,18 +26,22 @@ class GeminiText:
         api_key: str | None,
         *,
         model: str = "gemini-3.8-flash",
+        # Verified live 2026-11-17 on this key: the flash and flash-lite models work; the pro models are not
+        # usable on the free tier (3.1-pro: quota 429, 2.5-pro: 404 "no longer available to new users").
         fallback_models: tuple[str, ...] = (
             "gemini-3.7-flash",
             "gemini-3.6-flash",
             "gemini-3.5-flash",
-            "gemini-3.1-pro-preview",
-            "gemini-2.5-pro",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
         ),
         base_url: str = "https://generativelanguage.googleapis.com/v1beta",
         timeout: float = 120.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        low_thinking: bool = True,
     ) -> None:
         self._key = api_key
+        self.low_thinking = low_thinking
         self.model = model
         self.fallback_models = tuple(m for m in fallback_models if m != model)
         self._base = base_url.rstrip("/")
@@ -49,7 +53,14 @@ class GeminiText:
         return bool(self._key)
 
     async def _generate(
-        self, parts: list[dict[str, Any]], *, system: str | None, json_mode: bool, temperature: float, max_tokens: int
+        self,
+        parts: list[dict[str, Any]],
+        *,
+        system: str | None,
+        json_mode: bool,
+        temperature: float,
+        max_tokens: int,
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
         if not self._key:
             raise ProviderUnavailable(NAME, "GEMINI_API_KEY is not set")
@@ -61,17 +72,30 @@ class GeminiText:
             body["systemInstruction"] = {"parts": [{"text": system}]}
         if json_mode:
             body["generationConfig"]["responseMimeType"] = "application/json"
+        if response_schema:
+            body["generationConfig"]["responseSchema"] = response_schema
         last: ProviderError | None = None
         # Busy models answer 503/429; try the next model instead of failing the student's request.
         for model in (self.model, *self.fallback_models):
             try:
-                return await self._call(model, body)
+                return await self._call(model, self._with_thinking(body, model))
             except ProviderError as exc:
                 # 404 = this model is not offered to this key (e.g. retired for new users): try the next one too.
                 if not exc.retryable and "HTTP 404" not in str(exc):
                     raise
                 last = exc
         raise last or ProviderError(NAME, "no model available")
+
+    def _with_thinking(self, body: dict[str, Any], model: str) -> dict[str, Any]:
+        """Thinking tokens count against the output limit; for writing tasks keep thinking low so the answer fits."""
+        if not self.low_thinking:
+            return body
+        config = dict(body["generationConfig"])
+        if model.startswith("gemini-3"):
+            config["thinkingConfig"] = {"thinkingLevel": "low"}
+        elif model.startswith("gemini-2.5"):
+            config["thinkingConfig"] = {"thinkingBudget": 1024}
+        return {**body, "generationConfig": config}
 
     async def _call(self, model: str, body: dict[str, Any]) -> str:
         try:
@@ -91,7 +115,15 @@ class GeminiText:
         candidates = response.json().get("candidates") or []
         if not candidates:
             raise ProviderError(NAME, "no answer (blocked or empty)", retryable=False)
-        return "".join(p.get("text", "") for p in candidates[0].get("content", {}).get("parts", []))
+        text = "".join(
+            p.get("text", "") for p in candidates[0].get("content", {}).get("parts", []) if not p.get("thought")
+        )
+        if candidates[0].get("finishReason") == "MAX_TOKENS":
+            # Cut off mid-answer (JSON would be broken). Another model may be terser, so let the caller move on.
+            raise ProviderError(
+                NAME, f"{model}: answer cut off at the output limit ({len(text)} chars)", retryable=True
+            )
+        return text
 
     async def generate(
         self,
@@ -101,9 +133,16 @@ class GeminiText:
         json_mode: bool = False,
         temperature: float = 0.2,
         max_tokens: int = 4096,
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
+        """With `response_schema` (OpenAPI subset) Gemini's decoding is constrained, so the JSON is always valid."""
         return await self._generate(
-            [{"text": prompt}], system=system, json_mode=json_mode, temperature=temperature, max_tokens=max_tokens
+            [{"text": prompt}],
+            system=system,
+            json_mode=json_mode or response_schema is not None,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            response_schema=response_schema,
         )
 
     async def read_document(

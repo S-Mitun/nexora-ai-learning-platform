@@ -363,7 +363,7 @@ export interface TopicArticle {
   language: ArticleLanguage;
   content?: ArticleContent | null;
   sources?: ArticleSource[];
-  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep'; deepening?: boolean };
+  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep'; deepening?: boolean; deep_error?: string };
   generated_at?: string | null;
   error?: string | null;
   stale?: boolean;

@@ -1,20 +1,23 @@
 /**
  * Small, safe Markdown renderer for generated study text: headings, paragraphs, bullet/numbered lists, **bold**,
- * *italic*, `code` and fenced code blocks. Output is React elements only — no HTML from the text is ever injected.
+ * *italic*, `code`, inline $math$ (readable symbols, superscripts, fractions) and fenced code blocks.
+ * Output is React elements only — no HTML from the text is ever injected.
  */
 import { Fragment, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { renderMath } from './mathLite';
 
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+  const re = /(\$[^$\n]+\$|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const tok = m[0];
-    if (tok.startsWith('**')) out.push(<strong key={`${key}-${i}`}>{tok.slice(2, -2)}</strong>);
+    if (tok.startsWith('$')) out.push(<span key={`${key}-${i}`} className="font-serif italic">{renderMath(tok.slice(1, -1), `${key}-${i}`)}</span>);
+    else if (tok.startsWith('**')) out.push(<strong key={`${key}-${i}`}>{tok.slice(2, -2)}</strong>);
     else if (tok.startsWith('`')) out.push(<code key={`${key}-${i}`} className="rounded bg-nexora-surface-secondary px-1 text-[0.9em]">{tok.slice(1, -1)}</code>);
     else out.push(<em key={`${key}-${i}`}>{tok.slice(1, -1)}</em>);
     last = m.index + tok.length;

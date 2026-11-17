@@ -145,6 +145,9 @@ export function TopicArticle({ topicId }: { topicId: string }) {
       <CardBody className="space-y-6">
         {a.status === 'generating' && <Alert tone="primary" title={t('article.updating')}>{t('article.updating_hint')}</Alert>}
         {a.status === 'ready' && a.models?.deepening && <Alert tone="primary" title={t('article.deepening')}>{t('article.deepening_hint')}</Alert>}
+        {a.status === 'ready' && !a.models?.deepening && a.models?.depth === 'quick' && a.models?.deep_error && (
+          <p className="no-print text-xs text-nexora-text-secondary">{t('article.deep_unavailable')}</p>
+        )}
         {a.stale && (
           <Alert tone="warning" title={t('article.stale')}>
             <button type="button" className="no-print underline" onClick={() => start(true)}>{t('article.update')}</button>

@@ -89,3 +89,22 @@ def test_non_2xx_answers_are_errors_never_data(status: int) -> None:
     db = SupabaseRest("https://x.supabase.co", "sb_publishable_test", "jwt", client=client)
     with pytest.raises(AppError):
         asyncio.run(db.select("material_versions", {"select": "id"}))
+
+
+def test_network_blips_are_retried_for_reads_but_inserts_are_never_repeated(monkeypatch) -> None:
+    import app.db.supabase as db_module
+
+    monkeypatch.setattr(db_module, "RETRY_WAITS", (0, 0))
+    calls = {"GET": 0, "POST": 0}
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        calls[request.method] += 1
+        if calls[request.method] < 3:
+            raise httpx.ConnectError("blip", request=request)
+        return httpx.Response(200, json=[{"id": 1}])
+
+    db = SupabaseRest("https://x.supabase.co", "pk", "jwt", client=httpx.AsyncClient(transport=httpx.MockTransport(flaky)))
+    assert asyncio.run(db.select("subjects", {"select": "id"})) == [{"id": 1}] and calls["GET"] == 3
+    with pytest.raises(AppError):
+        asyncio.run(db.insert("subjects", {"name": "x"}))
+    assert calls["POST"] == 1  # a plain insert is not repeated (it could create a duplicate)

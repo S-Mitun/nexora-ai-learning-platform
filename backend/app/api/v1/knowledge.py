@@ -21,6 +21,7 @@ from app.repositories import materials as materials_repo
 router = APIRouter()
 Language = Literal["en-IN", "ta-IN", "te-IN", "hi-IN"]
 STALE_GENERATING = timedelta(minutes=6)
+STALE_DEEPENING = timedelta(minutes=15)
 
 
 async def _topic_or_404(db: UserDB, topic_id: UUID) -> dict[str, Any]:
@@ -43,6 +44,12 @@ async def get_article(topic_id: UUID, _: CurrentUser, db: UserDB, language: Lang
     article["stale"] = (
         article["status"] == "ready" and built_with is not None and built_with != engine.mappings_hash(mappings)
     )
+    models = article.get("models") or {}
+    if models.get("deepening") and article.get("generated_at"):
+        # A deep upgrade that has not reported for 15 minutes was interrupted (e.g. the server restarted).
+        written = datetime.fromisoformat(article["generated_at"].replace("Z", "+00:00"))
+        if datetime.now(UTC) - written > STALE_DEEPENING:
+            article["models"] = {**models, "deepening": False, "deep_error": "interrupted — press Rebuild to try again"}
     return article
 
 

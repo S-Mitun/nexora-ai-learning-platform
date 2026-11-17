@@ -59,7 +59,7 @@ Ask: question → safety check (gpt-oss-safeguard) → your topic pages + articl
 | Live — *Introduction to Artificial Intelligence* | your *Introduction to AI* deck was read (39 slides); the article used **4 of your slides + 4 Wikipedia articles**; 6 sections and 9 parts |
 | Live — *Uninformed search* | quick article in **15 s** (5 sections; parts BFS / DFS / Uniform-Cost Search, all subtopics covered; Wikipedia BFS, DFS, Dijkstra) |
 | Live — Ask | "simple reflex vs goal-based agent" answered with examples from the article; "write my exam answers" **blocked** |
-| Live — Gemini deep version | Gemini answered **HTTP 503 "high demand"** on every flash model during testing. Earlier today it wrote a full article (38 s), so it is used when available; the quick version is always kept |
+| Live — Gemini deep version | ✅ *Uninformed search*: quick version first, then **gemini-3.8-flash** replaced it **74 s after Rebuild** — 7 sections + 3 parts, ~17,100 characters, 9 key terms, worked example on a weighted graph, **every block cited** (14 Wikipedia sections, 0 uncited). Earlier attempts failed while Gemini was overloaded (HTTP 503) — fixed below |
 | Advisors | no new findings |
 
 ## Honest limits (and which stage improves them)
@@ -68,3 +68,11 @@ Ask: question → safety check (gpt-oss-safeguard) → your topic pages + articl
 - Open sources are Wikipedia for now. Wikibooks, OpenStax and Wikidata are added with the open-corpus index (11R).
 - Tamil/Telugu articles are machine-translated; reviewed terminology comes in 20R.
 - Free-tier limits: Groq 8k tokens per minute per model; Gemini busy spells. Large syllabi are best built one topic at a time.
+
+## Follow-up fixes (deep version)
+- **Malformed JSON:** Gemini sometimes produced invalid JSON on very long answers. It now uses a **response schema** (constrained decoding, so the JSON is always well-formed), with one retry. Its *thinking* is kept low so the article fits the output limit (raised to 32k tokens), and a cut-off answer (`MAX_TOKENS`) moves on to the next model.
+- **Model list checked live on this key:** the 3.8, 3.7, 3.6 and 3.5 flash models and the 3.5 and 3.1 flash-lite models work. The pro models are not usable on the free tier (3.1-pro: quota 429; 2.5-pro: "no longer available to new users"), so they were removed.
+- **Stuck "being written":** a deep job interrupted by a server restart is shown as interrupted after 15 minutes, and Rebuild retries it. When the deep version cannot be written, the page says so and keeps the quick version.
+- **Network blips:** a short loss of connection to Supabase killed a job once. Database requests that are safe to repeat (reads, updates, deletes, upserts — never plain inserts) are now retried twice.
+- **Formulas:** inline LaTeX (`$O(b^{d+1})$`, `\lfloor C^*/\varepsilon \rfloor`, `\frac{a}{b}`) is rendered readably — superscripts, subscripts, Greek letters, symbols — with no extra library.
+- Tests: backend **154**, frontend **43** (math rendering and no-HTML-injection tests).

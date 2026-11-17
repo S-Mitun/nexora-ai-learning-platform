@@ -14,6 +14,7 @@ export const syllabusDetailsStrings = {
       update: 'Update the article', rebuild: 'Rebuild',
       deepening: 'A more detailed version is being written…', deepening_hint: 'This quick version is ready to read now; the full version replaces it automatically when it is finished (usually a few minutes).',
       quick: 'quick version',
+      deep_unavailable: 'The detailed version could not be written right now (the Gemini service was busy). This quick version is complete; press Rebuild later for the detailed one.',
       updating: 'Updating this article…', updating_hint: 'You are reading the previous version; the new one appears here when it is ready.', contents: 'Contents', parts: 'The topic in parts',
       parts_hint: 'The topic split into its sub-areas — every syllabus subtopic and other important parts.',
       missing: 'Not covered in the parts yet: {{list}} — rebuild, or add material for them.',

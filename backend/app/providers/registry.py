@@ -70,7 +70,8 @@ def build_sarvam(settings: Settings) -> SarvamClient:
 
 def build_gemini_text(settings: Settings) -> GeminiText:
     return GeminiText(
-        _secret(settings.GEMINI_API_KEY), model=settings.GEMINI_TEXT_MODEL, base_url=settings.GEMINI_BASE_URL
+        _secret(settings.GEMINI_API_KEY), model=settings.GEMINI_TEXT_MODEL, base_url=settings.GEMINI_BASE_URL,
+        timeout=240.0,  # a full article is long output; a busy model fails fast (503), a working one may need minutes
     )
 
 
