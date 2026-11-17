@@ -86,6 +86,14 @@ describe('What Nexora read (09R)', () => {
     expect(onOriginal).toHaveBeenCalledWith(2);
   });
 
+  it('says "a mix of levels" when no level clearly leads', async () => {
+    const mixed = { ...ready, summary: { ...ready.summary!, level: { label: 'easy' as const, confidence: 0.32,
+      probabilities: { easy: 0.32, moderate: 0.18, difficult: 0.2, advanced: 0.3 } } } };
+    api.get.mockImplementation(async (url: string) => (/pages\/\d+$/.test(url) ? { page: { ...ready.pages[0], text: '' }, elements: [] } : mixed));
+    mount();
+    expect(await screen.findByText(/Reads as: a mix of levels/)).toBeInTheDocument();
+  });
+
   it('offers to read older uploads and polls while reading', async () => {
     let state: Partial<DocumentReading> = { status: 'not_read', kind: 'pdf', summary: null, pages: [] };
     api.get.mockImplementation(async () => state);

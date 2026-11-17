@@ -183,12 +183,20 @@ Fixes found while testing live:
 - Wrapped OCR bullets are re-joined.
 - A large chapter title repeated on every page is kept, not treated as a running header.
 
+**With the trained model** (after you signed in again):
+- **Your slides:**
+  - 15 of 39 slides got a level: 5 Easy, 3 Moderate, 4 Difficult, 3 Advanced. The other 24 are under 40 words, too short to judge, and are left unrated.
+  - No level clearly leads for the whole deck (Easy 32%, Advanced 30%), so the overview says **"a mix of levels"** instead of a misleading single word. Slide bullets are short fragments, unlike the prose paragraphs the model learned from.
+- **New Moderate article** for *Uninformed search*:
+  - The level check reads it as Difficult (78%).
+  - That's one step off, so it is not rewritten (the rule is two or more), and the article shows the verdict. This matches the model's known Moderate/Difficult confusion.
+
 ## Tests and checks
 | Check | Result |
 |---|---|
 | Backend pytest | **176 passed**: +15 document tests (layout per format, bookmarks, OCR path, OCR text rules, NLP, readability features, NumPy forward pass and ensemble, analysis summary and screening, storage replace-on-reread, endpoints, stale reading) and +2 article level-check tests |
 | Backend ruff | clean (ML scripts also clean with the backend config) |
-| Frontend vitest | **48 passed** (+2 "What Nexora read": overview in words, outline jump, headings, lists, tables, notes, OCR label, flagged page, Read it now and polling; topic article shows the level check) |
+| Frontend vitest | **49 passed** (+2 "What Nexora read": overview in words, outline jump, headings, lists, tables, notes, OCR label, flagged page, Read it now and polling; topic article shows the level check) |
 | Typecheck / lint / build | pass |
 | Playwright (Edge, desktop + mobile) | 6 / 6 |
 | Supabase advisors | no new security findings; performance INFO only (unused indexes on new tables) |

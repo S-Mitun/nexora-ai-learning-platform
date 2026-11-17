@@ -14,6 +14,8 @@ import { cn } from '../../lib/cn';
 import { useDocument, useDocumentPage, useReadAgain } from './hooks';
 
 const LANG = (code: string | null | undefined) => (code ? `doc.lang_${code.slice(0, 2)}` : '');
+/** Below this share no level clearly leads (e.g. slides mixing simple bullets with formal ones): say so honestly. */
+const MIXED_BELOW = 0.45;
 
 function Chip({ icon, children, tip }: { icon?: ReactNode; children: ReactNode; tip?: string }) {
   const body = (
@@ -45,7 +47,7 @@ function Overview({ reading }: { reading: DocumentReading }) {
         )}
         {s.level ? (
           <Chip icon={<Sparkles className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />} tip={t('doc.level_tip', { list: probs })}>
-            {t('doc.level')}: {t(`level.${s.level.label}`)}
+            {t('doc.level')}: {s.level.confidence >= MIXED_BELOW ? t(`level.${s.level.label}`) : t('doc.level_mixed')}
           </Chip>
         ) : (
           <span className="text-xs text-nexora-text-secondary">{t('doc.level_missing')}</span>

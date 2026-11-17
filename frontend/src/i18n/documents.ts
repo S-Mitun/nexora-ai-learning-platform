@@ -24,6 +24,7 @@ export const documentStrings = {
       checked_by: 'Confirmed by Sarvam language detection',
       level: 'Reads as',
       level_tip: 'Nexora’s own level model: {{list}}',
+      level_mixed: 'a mix of levels',
       level_missing: 'Difficulty not measured yet (the level model is still being trained).',
       ocr_pages_one: '{{count}} page read by OCR', ocr_pages_other: '{{count}} pages read by OCR',
       quality_clear: 'read clearly', quality_partly: 'read partly — check the text', quality_poorly: 'read poorly — compare with the original',
