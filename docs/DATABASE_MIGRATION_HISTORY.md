@@ -15,3 +15,5 @@ are run and findings fixed.
 | 5 | `20261116134311_06r_workspace_summary` — SECURITY INVOKER aggregate RPC for Home / My Learning | 06R | ✅ 2026-11-16 | no new findings |
 | 6 | `20261116142323_07r_curriculum` — regulation, syllabus_versions/units/topics, course_outcomes, topic_progress, context_profiles; RPCs save/activate version + curriculum_overview (SECURITY INVOKER) | 07R | ✅ 2026-11-16 | no new findings |
 | 7 | `20261116145148_08r_materials` — private `materials` bucket + owner-prefix storage policies; materials, material_versions, material_topic_mappings, material_mapping_history (RLS ownership chains, same-context topic check); RPCs materials_overview, topic_coverage (SECURITY INVOKER) | 08R | ✅ 2026-11-16 | security: no new findings · perf: unused-index INFO on new empty tables |
+| 8 | `20261116170512_07r_syllabus_details` — syllabus credits/hours, unit tools, CO level, `syllabus_items`; save RPC updated | 07R fix | ✅ 2026-11-16 | no new findings |
+| 9 | `20261117071500_topic_knowledge` — `material_pages`, `topic_articles` (RLS owner-only) | 08R-K | ✅ 2026-11-17 | no new findings |

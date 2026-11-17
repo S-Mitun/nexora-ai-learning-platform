@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, File, Form, Query, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.api.deps import CurrentUser, UserDB, get_user_storage
+from app.api.deps import CurrentUser, UserDB, UserStorage
 from app.core.errors import AppError
-from app.db.storage import StorageClient
+from app.knowledge.articles import read_uploaded
 from app.materials.files import MAX_MATERIAL_BYTES, MaterialRejected, default_title, inspect_upload, safe_filename
 from app.repositories import academics as academics_repo
 from app.repositories import curriculum as curriculum_repo
@@ -18,7 +18,6 @@ from app.repositories import events as events_repo
 from app.repositories import materials as repo
 
 router = APIRouter(prefix="/materials")
-UserStorage = Annotated[StorageClient, Depends(get_user_storage)]
 
 
 # ----------------------------------------------------------------------------- shaping
@@ -161,6 +160,7 @@ async def upload_material(
     user: CurrentUser,
     db: UserDB,
     storage: UserStorage,
+    background: BackgroundTasks,
     file: Annotated[UploadFile, File()],
     title: Annotated[str | None, Form(max_length=200)] = None,
     subject_id: Annotated[UUID | None, Form()] = None,
@@ -209,6 +209,8 @@ async def upload_material(
         entity_id=material["id"],
         payload={"title": material["title"], "kind": info.kind, "pages": info.page_count},
     )
+    # Read the text of every page/slide right away (topic articles and the topic Q&A cite it).
+    background.add_task(read_uploaded, db, material["id"], version["id"], info.kind, info.mime, data)
     return await material_detail(db, UUID(material["id"]))
 
 
@@ -280,7 +282,12 @@ async def update_material(material_id: UUID, body: MaterialUpdate, _: CurrentUse
     "/{material_id}/versions", status_code=status.HTTP_201_CREATED, summary="Upload a newer version of a material"
 )
 async def add_version(
-    material_id: UUID, user: CurrentUser, db: UserDB, storage: UserStorage, file: Annotated[UploadFile, File()]
+    material_id: UUID,
+    user: CurrentUser,
+    db: UserDB,
+    storage: UserStorage,
+    background: BackgroundTasks,
+    file: Annotated[UploadFile, File()],
 ) -> dict[str, Any]:
     row = await _material_or_404(db, material_id)
     if row.get("deleted_at"):
@@ -318,6 +325,7 @@ async def add_version(
         material_id,
         {"current_version_id": version["id"], "status": "needs_conversion" if info.needs_conversion else "uploaded"},
     )
+    background.add_task(read_uploaded, db, str(material_id), version["id"], info.kind, info.mime, data)
     # Version-aware mapping: page ranges may have moved, so verified mappings go back for review.
     flagged = await repo.update_mappings_for_material(
         db,

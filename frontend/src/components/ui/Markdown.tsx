@@ -1,0 +1,72 @@
+/**
+ * Small, safe Markdown renderer for generated study text: headings, paragraphs, bullet/numbered lists, **bold**,
+ * *italic*, `code` and fenced code blocks. Output is React elements only — no HTML from the text is ever injected.
+ */
+import { Fragment, type ReactNode } from 'react';
+import { cn } from '../../lib/cn';
+
+function inline(text: string, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let i = 0;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith('**')) out.push(<strong key={`${key}-${i}`}>{tok.slice(2, -2)}</strong>);
+    else if (tok.startsWith('`')) out.push(<code key={`${key}-${i}`} className="rounded bg-nexora-surface-secondary px-1 text-[0.9em]">{tok.slice(1, -1)}</code>);
+    else out.push(<em key={`${key}-${i}`}>{tok.slice(1, -1)}</em>);
+    last = m.index + tok.length;
+    i += 1;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+export function Markdown({ text, className }: { text: string; className?: string }) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const blocks: ReactNode[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const key = `b${i}`;
+    if (line.trim().startsWith('```')) {
+      const code: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) { code.push(lines[i]); i += 1; }
+      i += 1;
+      blocks.push(<pre key={key} className="overflow-x-auto rounded-lg bg-nexora-surface-secondary p-3 text-xs"><code>{code.join('\n')}</code></pre>);
+      continue;
+    }
+    const heading = /^(#{1,4})\s+(.*)$/.exec(line);
+    if (heading) {
+      blocks.push(<p key={key} className="mt-2 font-semibold text-nexora-text-main">{inline(heading[2], key)}</p>);
+      i += 1;
+      continue;
+    }
+    if (/^\s*([-*•])\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
+      const ordered = /^\s*\d+[.)]\s+/.test(line);
+      const items: string[] = [];
+      while (i < lines.length && (ordered ? /^\s*\d+[.)]\s+/.test(lines[i]) : /^\s*([-*•])\s+/.test(lines[i]))) {
+        items.push(lines[i].replace(ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*•]\s+/, ''));
+        i += 1;
+      }
+      const List = ordered ? 'ol' : 'ul';
+      blocks.push(
+        <List key={key} className={cn('space-y-1 pl-5', ordered ? 'list-decimal' : 'list-disc')}>
+          {items.map((it, j) => <li key={j}>{inline(it, `${key}-${j}`)}</li>)}
+        </List>,
+      );
+      continue;
+    }
+    if (!line.trim()) { i += 1; continue; }
+    const para: string[] = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4})\s|^\s*([-*•]|\d+[.)])\s+|^\s*```/.test(lines[i])) {
+      para.push(lines[i].trim());
+      i += 1;
+    }
+    blocks.push(<p key={key}>{inline(para.join(' '), key)}</p>);
+  }
+  return <div className={cn('space-y-2 leading-relaxed', className)}>{blocks.map((b, j) => <Fragment key={j}>{b}</Fragment>)}</div>;
+}

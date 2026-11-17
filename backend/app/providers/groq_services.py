@@ -129,6 +129,25 @@ class GroqServices:
         )
         return {"answer": msg.get("content") or "", "reasoning": msg.get("reasoning") or ""}
 
+    async def chat_json(self, model: str, system: str, prompt: str, *, max_tokens: int = 4000) -> dict[str, Any]:
+        """One JSON answer from a given model (json_object mode); reasoning kept short to save the token budget."""
+        body: dict[str, Any] = {
+            "model": model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            "response_format": {"type": "json_object"},
+            "max_completion_tokens": max_tokens,
+            "temperature": 0.3,
+        }
+        if "gpt-oss" in model:
+            body["reasoning_effort"] = "low"
+        elif "qwen" in model:
+            body["reasoning_effort"] = "none"
+        content = (await self._chat(body)).get("content") or "{}"
+        data = json.loads(content)
+        if not isinstance(data, dict):
+            raise ProviderError(NAME, "answer was not a JSON object")
+        return data
+
     # ----------------------------------------------------------------------------- vision / OCR
     async def read_image(
         self,

@@ -14,3 +14,4 @@ Cumulative record of verification actually executed at each stage.
 | 07R | 90 passed | clean | 26 passed | pass | pass | OK | Playwright 6/6; live parse preview matched DBMS; RPCs + isolation (rolled back) | syllabus intelligence |
 | 08R | 108 passed | clean | 31 passed | pass | pass | OK | Playwright 6/6; live Materials/Curriculum/Subject/My Learning (read-only); storage + version-path RLS refusals (rolled back) | materials hub |
 | AI services | 143 passed | clean | 38 passed | pass | pass | OK | Playwright 6/6; live self-test 17 pass / 1 fail (Orpheus terms) / 3 skip; AIA PDF parsed fully via Sarvam OCR; topic translated + read aloud in app | Sarvam, Groq, Tesseract |
+| 08R-K | 153 passed | clean | 41 passed | pass | pass | OK | live: deck read (39 slides); article with 4 slides + 4 Wikipedia sources; quick article 15 s; Ask grounded + unsafe request blocked; Gemini 503 during test (quick kept) | topic knowledge |

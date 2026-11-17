@@ -5,16 +5,18 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Download, FileText, FlaskConical, Globe, Languages, Lightbulb, ListTree, Printer, Target,
+  ArrowLeft, ArrowRight, BookOpen, Download, FileText, FlaskConical, Globe, Languages, ListTree, Printer, Target,
   Volume2, Wrench,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import type { TopicKnowledge, TopicStatus } from '../../types';
+import type { TopicArticle as TopicArticleData, TopicKnowledge, TopicStatus } from '../../types';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { KindIcon } from '../materials/parts';
 import { useTopicKnowledge, useTopicProgress } from './hooks';
 import { levelWord } from './syllabus';
+import { AskTopic, TopicArticle } from '../knowledge/TopicArticle';
+import { useTopicArticle } from '../knowledge/hooks';
 import { type AiLanguage, useSpeak, useTranslate } from '../ai/hooks';
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
@@ -26,7 +28,7 @@ function where(m: TopicKnowledge['materials'][number], t: T): string {
 }
 
 /** Plain Markdown copy of the page (for sharing, printing elsewhere or keeping in notes). */
-export function topicMarkdown(k: TopicKnowledge, t: T): string {
+export function topicMarkdown(k: TopicKnowledge, t: T, article?: TopicArticleData | null): string {
   const lines = [
     `# ${k.topic.title}`,
     '',
@@ -34,6 +36,22 @@ export function topicMarkdown(k: TopicKnowledge, t: T): string {
     '',
   ];
   const section = (title: string, rows: string[]) => { if (rows.length) lines.push(`## ${title}`, '', ...rows, ''); };
+  const c = article?.status === 'ready' ? article.content : null;
+  if (c) {
+    const cite = (ids: string[]) => (ids.length ? ` _(${ids.join(', ')})_` : ` _(${t('article.general')})_`);
+    lines.push(c.summary, '');
+    c.sections.forEach((s) => lines.push(`## ${s.title}`, '', s.markdown + cite(s.sources), ''));
+    if (c.parts.length) lines.push(`## ${t('article.parts')}`, '');
+    c.parts.forEach((p) => lines.push(`### ${p.title}`, '', p.markdown + cite(p.sources), ''));
+    if (c.worked_example) lines.push(`## ${c.worked_example.title}`, '', c.worked_example.markdown, '');
+    section(t('article.key_terms'), c.key_terms.map((x) => `- **${x.term}**: ${x.definition}`));
+    section(t('article.misconceptions'), c.misconceptions.map((m) => `- ✗ ${m.mistake} → ✓ ${m.correction}`));
+    section(t('article.applications'), c.applications.map((x) => `- ${x}`));
+    section(t('article.check'), c.check_questions.map((q, i) => `${i + 1}. ${q.question}\n   - ${q.answer}`));
+    section(t('article.sources'), (article?.sources ?? []).map((src) => (src.kind === 'material'
+      ? `- ${src.id}: ${src.title}, ${src.method === 'slide' ? 'slide' : 'page'} ${src.page}`
+      : `- ${src.id}: ${src.title} — ${src.url} (${src.license})`)));
+  }
   section(t('topic.covers'), k.subtopics.map((s) => `- ${s.title}`));
   section(t('topic.where_to_study'), k.materials.map((m) => `- ${m.title ?? ''} — ${where(m, t)} (${t(`materials.status_${m.status}`)})`));
   section(t('topic.outcomes'), k.outcomes.map((o) => `- **${o.code}**${o.level ? ` (${levelWord(o.level, t)})` : ''}: ${o.description}`));
@@ -60,7 +78,7 @@ const LANGS: { value: AiLanguage; label: string }[] = [
 ];
 
 /** Translate the topic (Sarvam) and read it aloud (Sarvam Bulbul) — for students who learn better in their own language. */
-function LanguageTools({ k }: { k: TopicKnowledge }) {
+function LanguageTools({ k, extra }: { k: TopicKnowledge; extra?: string }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
   const translate = useTranslate();
@@ -69,7 +87,7 @@ function LanguageTools({ k }: { k: TopicKnowledge }) {
   const [translated, setTranslated] = useState<{ lang: AiLanguage; text: string } | null>(null);
   const [audio, setAudio] = useState<string | null>(null);
   useEffect(() => () => { if (audio) URL.revokeObjectURL(audio); }, [audio]);
-  const text = topicPlainText(k, t);
+  const text = extra ? `${topicPlainText(k, t)}\n${extra}` : topicPlainText(k, t);
   const fail = (e: unknown) => notify({ kind: 'error', title: t('ai.failed'), description: (e as Error).message });
 
   const inLanguage = async (target: AiLanguage): Promise<string> => {
@@ -132,6 +150,7 @@ export function TopicPage() {
   const { subjectId = '', topicId = '' } = useParams();
   const query = useTopicKnowledge(topicId);
   const progress = useTopicProgress(subjectId);
+  const article = useTopicArticle(topicId, 'en-IN');
 
   if (query.isLoading) return <div className="space-y-4"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>;
   if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
@@ -139,7 +158,7 @@ export function TopicPage() {
   const none = <p className="text-nexora-text-secondary">{t('topic.none')}</p>;
 
   const download = () => {
-    const blob = new Blob([topicMarkdown(k, t)], { type: 'text/markdown;charset=utf-8' });
+    const blob = new Blob([topicMarkdown(k, t, article.data)], { type: 'text/markdown;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `${k.topic.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'topic'}.md`;
@@ -189,7 +208,11 @@ export function TopicPage() {
         )}
       </header>
 
-      <LanguageTools k={k} />
+      <LanguageTools k={k} extra={article.data?.status === 'ready' ? article.data.content?.summary : undefined} />
+
+      <TopicArticle topicId={k.topic.id} />
+
+      <AskTopic topicId={k.topic.id} />
 
       {k.gaps.includes('no_confirmed_material') && (
         <Alert tone="warning" title={t('topic.gap_material')}>
@@ -261,9 +284,6 @@ export function TopicPage() {
           </Section>
         )}
 
-        <Section icon={<Lightbulb className="w-5 h-5" aria-hidden />} title={t('topic.explanation')} hint={t('topic.explanation_hint')}>
-          <p className="text-nexora-text-secondary">{t('topic.explanation_later')}</p>
-        </Section>
       </div>
 
       <Card className="print-break-avoid">

@@ -50,6 +50,7 @@ const knowledge: TopicKnowledge = {
 };
 
 let calls: { url: string; method: string; body?: unknown }[] = [];
+let articleState: unknown = { status: 'none', language: 'en-IN' };
 const subjects = {
   context_id: 'ctx', regulation: null,
   subjects: [subject('ds', 'Data Structures'), subject('ai', 'Artificial Intelligence and Applications',
@@ -65,6 +66,10 @@ function mount(path: string) {
     let out: unknown = [];
     if (p.endsWith('/users/me')) out = me;
     else if (p.endsWith('/knowledge')) out = knowledge;
+    else if (p.endsWith('/article') && method === 'GET') out = articleState;
+    else if (p.endsWith('/article') && method === 'POST') { articleState = { status: 'generating', language: 'en-IN' }; out = articleState; }
+    else if (p.endsWith('/ask')) out = { answer: 'BFS uses a **queue**, so it reaches nodes level by level.', grounded: true, blocked: false,
+      sources: [{ id: 'M1', kind: 'material', title: 'Search slides', page: 4, material_id: 'mat2', confirmed: true }] };
     else if (p.endsWith('/subjects')) out = subjects;
     else if (p.endsWith('/coverage')) out = { version_id: null, topics: [], summary: { topics: 0, covered: 0, missing: 0, pending_review: 0 } };
     else if (p.endsWith('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, no_subject: 0, needs_review: 0, subjects: [] } };
@@ -88,6 +93,7 @@ function mount(path: string) {
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  articleState = { status: 'none', language: 'en-IN' };
   const store = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v),
@@ -111,7 +117,7 @@ describe('Topic knowledge page', () => {
     expect(screen.getByText('Linked because both mention: BFS, DFS')).toBeInTheDocument();
     expect(screen.getByText('Apply')).toBeInTheDocument(); // Bloom level in words, not "AP"
     for (const link of screen.getAllByRole('link', { name: /Game playing/ })) expect(link).toHaveAttribute('href', '/subjects/ai/topics/t3');
-    expect(screen.getByText(/Arrives with the AI Study Assistant \(13R\)/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Build the article' })).toBeInTheDocument();
     expect(screen.queryByText('No confirmed material for this topic yet.')).not.toBeInTheDocument();
   });
 
@@ -150,7 +156,7 @@ describe('Language tools and AI services', () => {
   it('shows the topic in Tamil and reads it aloud', async () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:audio-1'), revokeObjectURL: vi.fn() }));
     mount('/subjects/ai/topics/t2');
-    await userEvent.selectOptions(await screen.findByLabelText('Language'), 'ta-IN');
+    await userEvent.selectOptions((await screen.findAllByLabelText('Language'))[0], 'ta-IN');
     await userEvent.click(screen.getByRole('button', { name: 'Show in தமிழ்' }));
     expect(await screen.findByText('அறியப்படாத தேடல்.')).toBeInTheDocument();
     const sent = calls.find((c) => c.url.endsWith('/ai/translate'))!.body as { text: string; target: string };
@@ -169,5 +175,58 @@ describe('Language tools and AI services', () => {
     expect(screen.getAllByText('Ready')).toHaveLength(2);
     expect(screen.getByText('accept the model terms in the Groq console to enable')).toBeInTheDocument();
     expect(screen.getByText('Tesseract (offline)')).toBeInTheDocument();
+  });
+});
+
+describe('Topic article (core knowledge)', () => {
+  const ready = {
+    status: 'ready', language: 'en-IN', stale: false, generated_at: '2026-11-17T08:00:00Z',
+    models: { writer: 'gemini', model: 'gemini-3.8-flash' },
+    sources: [
+      { id: 'M1', kind: 'material', title: 'Search slides', excerpt: 'BFS uses a queue', material_id: 'mat2', page: 4, method: 'slide', confirmed: true, linked: true },
+      { id: 'W1', kind: 'wikipedia', title: 'Breadth-first search', excerpt: 'In computer science…', url: 'https://en.wikipedia.org/wiki/Breadth-first_search', license: 'CC BY-SA 4.0' },
+    ],
+    content: {
+      summary: 'Uninformed search explores without heuristics.',
+      sections: [{ key: 'overview', title: 'Overview', markdown: 'It explores **systematically**.\n\n- complete\n- simple', sources: ['M1', 'W1'] },
+        { key: 'history', title: 'History', markdown: 'Early AI research.', sources: [] }],
+      parts: [{ title: 'BFS', markdown: 'Uses a FIFO queue.', sources: ['W1'] }, { title: 'DFS', markdown: 'Uses a stack.', sources: [] }],
+      key_terms: [{ term: 'Frontier', definition: 'Nodes waiting to be expanded', sources: [] }],
+      worked_example: null, misconceptions: [{ mistake: 'BFS is always cheapest', correction: 'Only with equal step costs' }],
+      applications: ['Route finding'], check_questions: [{ question: 'Which structure does BFS use?', answer: 'A queue' }],
+      from_your_materials: [{ source: 'M1', takeaway: 'Slide 4 compares BFS and DFS.' }], missing_subtopics: ['Uniform Cost Search'],
+    },
+  };
+
+  it('builds the article on request and shows progress while it is written', async () => {
+    mount('/subjects/ai/topics/t2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Build the article' }));
+    expect(await screen.findByText(/Reading your materials and open sources/)).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body).toEqual({ language: 'en-IN', refresh: false });
+  });
+
+  it('shows sections, parts, citations to material slides and Wikipedia, and labels uncited parts', async () => {
+    articleState = ready;
+    mount('/subjects/ai/topics/t2');
+    expect(await screen.findByText('Uninformed search explores without heuristics.')).toBeInTheDocument();
+    expect(screen.getByText('systematically').tagName).toBe('STRONG');
+    const slide = screen.getAllByRole('link', { name: /M1 · Search slides · slide 4/ })[0];
+    expect(slide).toHaveAttribute('href', '/materials?open=mat2');
+    expect(screen.getAllByRole('link', { name: /W1 · Breadth-first search/ })[0]).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Breadth-first_search');
+    expect(screen.getAllByText('General knowledge').length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'The topic in parts' })).toBeInTheDocument();
+    expect(screen.getByText(/Not covered in the parts yet: Uniform Cost Search/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+    expect(screen.getByText('A queue')).toBeInTheDocument();
+    expect(screen.getByText(/Based on 1 page\(s\) of your materials and 1 open-source passage/)).toBeInTheDocument();
+  });
+
+  it('answers a question about the topic from the materials, with the pages used', async () => {
+    mount('/subjects/ai/topics/t2');
+    await userEvent.type(await screen.findByLabelText('Ask about this topic'), 'Why does BFS find shortest paths?');
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByText('From your materials / the article')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Search slides · 4' })).toHaveAttribute('href', '/materials?open=mat2');
+    expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'Why does BFS find shortest paths?', language: 'en-IN' });
   });
 });

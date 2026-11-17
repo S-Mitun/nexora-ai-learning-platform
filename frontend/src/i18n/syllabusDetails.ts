@@ -1,6 +1,36 @@
 /** Whole-syllabus strings: credits, hours, objectives, lab experiments, books, web resources, tools, levels, OCR pages. */
 export const syllabusDetailsStrings = {
   en: {
+    article: {
+      title: 'Topic article', subtitle: 'Everything about this topic — what it is, how it works and its parts — from your materials and open sources.',
+      explain: 'Nexora writes a full article for this topic, like an encyclopedia page focused only on it, and splits it into its parts.',
+      how_1: 'Your materials first: pages or slides linked to this topic, then other pages of this subject that mention it (marked “suggested”).',
+      how_2: 'Open knowledge second: Wikipedia articles on the topic and each subtopic (CC BY-SA, linked).',
+      how_3: 'Every part shows its sources; anything without a source is labelled general knowledge. Building takes about a minute.',
+      build: 'Build the article', build_in: 'Build the article in {{language}}',
+      generating: 'Reading your materials and open sources, then writing the article… about a minute. You can keep using the page.',
+      translating: 'Writing the article in English first, then translating it… this can take a minute or two.',
+      failed: 'The article could not be built', stale: 'Material links for this topic changed since this article was written.',
+      update: 'Update the article', rebuild: 'Rebuild',
+      deepening: 'A more detailed version is being written…', deepening_hint: 'This quick version is ready to read now; the full version replaces it automatically when it is finished (usually a few minutes).',
+      quick: 'quick version',
+      updating: 'Updating this article…', updating_hint: 'You are reading the previous version; the new one appears here when it is ready.', contents: 'Contents', parts: 'The topic in parts',
+      parts_hint: 'The topic split into its sub-areas — every syllabus subtopic and other important parts.',
+      missing: 'Not covered in the parts yet: {{list}} — rebuild, or add material for them.',
+      key_terms: 'Key terms', misconceptions: 'Common mistakes', applications: 'Where it is used', check: 'Check yourself',
+      show_answer: 'Show answer', from_materials: 'What your materials say', sources: 'Sources',
+      general: 'General knowledge', general_hint: 'Not from your materials or Wikipedia — AI general knowledge.',
+      based_on_one: 'Based on {{materials}} page(s) of your materials and {{open}} open-source passage(s)',
+      based_on_other: 'Based on {{materials}} page(s) of your materials and {{open}} open-source passage(s)',
+      based_on: 'Based on {{materials}} page(s) of your materials and {{open}} open-source passage(s)',
+      no_materials_used: 'No material of yours mentions this topic yet — written from open sources. Upload or link material to add it.',
+      written_by: 'written by {{model}}', translated: 'translated by Sarvam AI (machine translation)',
+      linked_confirmed: 'linked to this topic', linked_review: 'linked (waiting for your review)', suggested: 'suggested — mentions this topic',
+      ask_title: 'Ask about this topic', ask_hint: 'Answered from your materials and the topic article, with the pages it used.',
+      ask_placeholder: 'e.g. Why does BFS find the shortest path but DFS does not?', ask: 'Ask',
+      answer_grounded: 'From your materials / the article', answer_general: 'General knowledge (not from your materials)',
+      answer_sources: 'Used',
+    },
     ai: {
       settings_tab: 'AI services',
       settings_intro: 'What Nexora uses for reading documents, languages, speech and safety. Keys stay on the server; nothing here shows them.',
@@ -69,6 +99,7 @@ export const syllabusDetailsStrings = {
     },
   },
   ta: {
+    article: { title: 'தலைப்புக் கட்டுரை', build: 'கட்டுரையை உருவாக்கு', parts: 'தலைப்பின் பகுதிகள்', key_terms: 'முக்கியச் சொற்கள்', check: 'உங்களைச் சோதியுங்கள்', sources: 'ஆதாரங்கள்', ask_title: 'இந்தத் தலைப்பைப் பற்றிக் கேளுங்கள்', ask: 'கேள்' },
     ai: { settings_tab: 'AI சேவைகள்', ready: 'தயார்', language: 'மொழி', show_in: '{{language}} இல் காட்டு', read_aloud: 'சத்தமாகப் படி' },
     topic: { covers: 'இந்தத் தலைப்பில் உள்ளவை', where_to_study: 'எங்கே படிப்பது', outcomes: 'இது ஆதரிக்கும் பாட விளைவுகள்', labs: 'ஆய்வகத்தில் பயிற்சி', books: 'இந்தப் பாடத்திற்கான நூல்கள்', sequence: 'கற்றல் வரிசை', download_pdf: 'PDF பதிவிறக்கு', download_md: 'Markdown பதிவிறக்கு' },
     details: {
@@ -79,6 +110,7 @@ export const syllabusDetailsStrings = {
     },
   },
   te: {
+    article: { title: 'అంశ వ్యాసం', build: 'వ్యాసాన్ని రూపొందించు', parts: 'అంశం భాగాలు', key_terms: 'ముఖ్య పదాలు', check: 'మిమ్మల్ని పరీక్షించుకోండి', sources: 'మూలాలు', ask_title: 'ఈ అంశం గురించి అడగండి', ask: 'అడుగు' },
     ai: { settings_tab: 'AI సేవలు', ready: 'సిద్ధం', language: 'భాష', show_in: '{{language}}లో చూపించు', read_aloud: 'బిగ్గరగా చదువు' },
     topic: { covers: 'ఈ అంశంలో ఉన్నవి', where_to_study: 'ఎక్కడ చదవాలి', outcomes: 'ఇది సహాయపడే కోర్సు ఫలితాలు', labs: 'ల్యాబ్‌లో సాధన', books: 'ఈ కోర్సు పుస్తకాలు', sequence: 'అభ్యాస క్రమం', download_pdf: 'PDF డౌన్‌లోడ్', download_md: 'Markdown డౌన్‌లోడ్' },
     details: {

@@ -1,0 +1,80 @@
+"""material_pages and topic_articles (RLS-scoped with the caller's JWT)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from app.db.supabase import SupabaseRest
+
+PAGE_COLUMNS = "id,material_id,material_version_id,page_no,text,method,engine,language"
+ARTICLE_COLUMNS = "id,topic_id,language,status,content,sources,models,inputs_hash,error,started_at,generated_at"
+
+
+async def page_count(db: SupabaseRest, version_id: str) -> int:
+    rows = await db.select(
+        "material_pages", {"select": "page_no", "material_version_id": f"eq.{version_id}", "limit": "1"}
+    )
+    return len(rows)
+
+
+async def insert_pages(db: SupabaseRest, rows: list[dict[str, Any]]) -> None:
+    for start in range(0, len(rows), 100):
+        await db.insert("material_pages", rows[start : start + 100])
+
+
+async def pages_for_versions(db: SupabaseRest, version_ids: list[str]) -> list[dict[str, Any]]:
+    if not version_ids:
+        return []
+    return await db.select(
+        "material_pages",
+        {
+            "select": PAGE_COLUMNS,
+            "material_version_id": f"in.({','.join(version_ids)})",
+            "order": "material_id,page_no",
+            "limit": "5000",
+        },
+    )
+
+
+async def subject_materials(db: SupabaseRest, subject_id: str) -> list[dict[str, Any]]:
+    """Live (not trashed) materials of a subject with their current version."""
+    return await db.select(
+        "materials",
+        {
+            "select": "id,title,kind,status,current_version_id,"
+            "current:material_versions!materials_current_version_fk(id,storage_path,mime,size_bytes,page_count)",
+            "subject_id": f"eq.{subject_id}",
+            "deleted_at": "is.null",
+            "order": "created_at",
+            "limit": "30",
+        },
+    )
+
+
+async def get_article(db: SupabaseRest, topic_id: uuid.UUID, language: str) -> dict[str, Any] | None:
+    return await db.select_one(
+        "topic_articles", {"select": ARTICLE_COLUMNS, "topic_id": f"eq.{topic_id}", "language": f"eq.{language}"}
+    )
+
+
+async def start_article(db: SupabaseRest, topic_id: uuid.UUID, language: str) -> None:
+    await db.insert(
+        "topic_articles",
+        {
+            "topic_id": str(topic_id),
+            "language": language,
+            "status": "generating",
+            "error": None,
+            "started_at": datetime.now(UTC).isoformat(),
+        },
+        upsert=True,
+        on_conflict="topic_id,language",
+    )
+
+
+async def finish_article(db: SupabaseRest, topic_id: uuid.UUID, language: str, values: dict[str, Any]) -> None:
+    await db.update(
+        "topic_articles", values, {"topic_id": f"eq.{topic_id}", "language": f"eq.{language}", "select": "id"}
+    )

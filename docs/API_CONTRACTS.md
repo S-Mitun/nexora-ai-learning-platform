@@ -26,6 +26,7 @@ Context-scoped endpoints operate on the caller's **active academic context** unl
 | — | ~~folders~~ | replaced by subject → unit → topic organisation (hub amendment) |
 | AI | `GET /ai/capabilities` · `POST /ai/translate` {text, target, source?} · `POST /ai/speak` {text, language} → WAV · `POST /ai/transcribe` (multipart audio) | language & speech services (Sarvam / Groq), status without secrets |
 | 08R+ | `GET /syllabus/topics/{id}/knowledge` | topic knowledge view (explained links, sequence) |
+| 08R-K | `GET /syllabus/topics/{id}/article?language=` · `POST /syllabus/topics/{id}/article` {language, refresh} (202, background) · `POST /syllabus/topics/{id}/ask` {question, language} · `GET /materials/{id}/pages` | topic articles, topic Q&A, material page text |
 | 10R | `GET /materials/{id}/processing` · `POST …/reprocess` | job status / retry |
 | 10R | `GET /notifications` · `POST /notifications/{id}/resolve` (`remove`/`move`/`keep`) | relevance guard actions |
 | 12R | `POST /search` | hybrid retrieval with filters, returns cited passages |

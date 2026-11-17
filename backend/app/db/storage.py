@@ -87,6 +87,14 @@ class StorageClient:
             raise AppError("STORAGE_ERROR", "Could not create a preview link.", status.HTTP_502_BAD_GATEWAY)
         return f"{self._base}{signed}" if signed.startswith("/") else signed
 
+    async def download(self, path: str, size_hint: int = 0) -> bytes:
+        """Read a private object with the caller's JWT (storage RLS decides)."""
+        response = await self._call(
+            "GET", f"{self._base}/object/authenticated/{BUCKET}/{self._key(path)}", headers=self._headers,
+            timeout=upload_timeout(size_hint),
+        )
+        return response.content
+
     async def remove(self, paths: list[str]) -> None:
         if paths:
             await self._call("DELETE", f"{self._base}/object/{BUCKET}", json={"prefixes": paths}, headers=self._headers)

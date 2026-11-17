@@ -15,6 +15,11 @@ dependencies = [
     "pydantic-settings>=2.6.0",
     "httpx>=0.28.0",
     "PyJWT[crypto]>=2.10.0",
+    "python-multipart>=0.0.12",
+    # documents: syllabus import, materials (page/slide text for topic articles)
+    "pypdf>=5.0.0",
+    "python-docx>=1.1.0",
+    "python-pptx>=1.0.0",
 ]
 
 [project.optional-dependencies]

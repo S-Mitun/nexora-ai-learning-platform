@@ -222,7 +222,7 @@ def test_gemini_falls_back_to_the_next_model_when_one_is_busy() -> None:
 
     g = GeminiText("AIza_test", transport=httpx.MockTransport(handler))
     assert run(g.generate("Reply READY")) == "READY"
-    assert asked == ["gemini-3.8-flash", "gemini-3.5-flash"]
+    assert asked == ["gemini-3.8-flash", "gemini-3.7-flash"]
     bad = GeminiText("AIza_test", transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"error": {"message": "bad"}})))
     with pytest.raises(ProviderError):
         run(bad.generate("x"))  # a request error is not retried on other models

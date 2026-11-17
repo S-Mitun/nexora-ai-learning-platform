@@ -337,3 +337,38 @@ export interface TopicKnowledge {
   gaps: ('no_confirmed_material' | 'no_outcome_link')[];
   ai_explanation: null;
 }
+
+// ---------------------------------------------------------------- topic articles (core knowledge per topic)
+export type ArticleLanguage = 'en-IN' | 'ta-IN' | 'te-IN' | 'hi-IN';
+export interface ArticleBlock { title: string; markdown: string; sources: string[] }
+export interface ArticleContent {
+  summary: string;
+  sections: (ArticleBlock & { key: string })[];
+  parts: ArticleBlock[];
+  key_terms: { term: string; definition: string; sources: string[] }[];
+  worked_example: ArticleBlock | null;
+  misconceptions: { mistake: string; correction: string }[];
+  applications: string[];
+  check_questions: { question: string; answer: string }[];
+  from_your_materials: { source: string; takeaway: string }[];
+  missing_subtopics: string[];
+}
+export interface ArticleSource {
+  id: string; kind: 'material' | 'wikipedia'; title: string; excerpt: string;
+  material_id?: string; page?: number; method?: string; confirmed?: boolean; linked?: boolean;
+  url?: string; license?: string;
+}
+export interface TopicArticle {
+  status: 'none' | 'generating' | 'ready' | 'failed';
+  language: ArticleLanguage;
+  content?: ArticleContent | null;
+  sources?: ArticleSource[];
+  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep'; deepening?: boolean };
+  generated_at?: string | null;
+  error?: string | null;
+  stale?: boolean;
+}
+export interface TopicAnswer {
+  answer: string; grounded: boolean; blocked: boolean;
+  sources: { id: string; kind: 'material' | 'article'; title: string; page?: number | null; material_id?: string | null; confirmed?: boolean | null }[];
+}

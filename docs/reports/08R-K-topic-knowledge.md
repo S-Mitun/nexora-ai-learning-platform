@@ -1,0 +1,70 @@
+# 08R-K — Topic Knowledge Base (core): topic articles, material page text, topic Q&A
+
+## Why (your question, answered)
+A **topic link** is an index. It records which pages of which file teach a topic, so the right pages can be found,
+cited and counted for coverage. On its own it explains nothing. The core of Nexora is that **every topic has its own
+deep knowledge**: what it is, how it works and its parts, explained like a good encyclopedia article on that topic
+alone, built from your uploaded materials and open sources. The tutor, notes, practice, revision, labs and mind maps
+then build on it.
+
+## What you can do now
+Open any topic (Subjects → a subject → Syllabus → click a topic):
+1. **Build the article.**
+   - A **quick version** appears in about 15–30 seconds. Then a **deep version** replaces it automatically once Gemini has written it.
+   - **It contains:** a summary; sections (overview, how it works, key ideas, variants, strengths and limits, formulas or complexity, history); **the topic in parts** (every syllabus subtopic plus other sub-areas, each a mini-article); key terms; worked example; common mistakes; uses; *what your materials say*; check-yourself questions with answers.
+   - **Every block shows its sources:** **[M#]** is a page or slide of *your* material (click it to open the file), **[W#]** is a Wikipedia passage (linked, CC BY-SA), and *General knowledge* is anything with no source.
+2. **Change the language** to தமிழ், తెలుగు or हिन्दी. Sarvam translates the article, and it is kept for next time.
+3. **Ask about this topic.**
+   - Answers come from your material pages and the article, with the pages they used.
+   - Answers that use none of them are labelled *General knowledge*.
+   - Off-topic or unsafe requests are refused politely.
+4. **Read aloud**, **Download PDF** and **Download Markdown** all include the article.
+5. If you link more material to the topic, the article says it is out of date and offers **Update the article**.
+
+## How it works (pipeline)
+```
+upload ─► every page/slide read and stored (material_pages) ─► material shows "Ready"
+            PDF text layer · OCR for scanned/flattened pages (Sarvam Vision → Tesseract → RapidOCR)
+            PPTX slides + tables + speaker notes · DOCX sections · images
+
+Build article (background job, cached per topic + language)
+  1 evidence  your pages linked to the topic (confirmed first)
+              + other pages of the subject that mention the topic's key terms ("suggested")
+              → prompt-injection screening (Groq prompt-guard)
+              + Wikipedia: the AI proposes exact titles for the topic and each subtopic, Wikipedia verifies them,
+                one request per article, relevant sections only
+  2 quick     Groq writes two halves at once (gpt-oss-120b: summary + sections, gpt-oss-20b: parts, terms,
+              example, mistakes, questions) — separate per-model token budgets, so ~15–30 s
+  3 deep      Gemini writes the full article from every passage (long input/output). Busy models fall back
+              (3.8 → 3.7 → 3.6 → 3.5-flash → 3.1-pro → 2.5-pro) and the whole step retries after 1 and 2 minutes
+  4 checking  only citations that exist are kept; uncited blocks are labelled general knowledge; syllabus
+              subtopics missing from the parts are listed
+  5 language  ta / te / hi via Sarvam translation (cached)
+
+Ask: question → safety check (gpt-oss-safeguard) → your topic pages + article sections → Groq answer with sources
+```
+
+## Built
+| Layer | Items |
+|---|---|
+| DB `20261117071500_topic_knowledge` | `material_pages` (text per page/slide, method, OCR engine, language); `topic_articles` (content JSON, sources, models, inputs hash, status, per language). RLS owner-only; the page row must belong to the same material and version |
+| Backend | `app/knowledge/material_text.py` (PDF/PPTX/DOCX/image/TXT reading); `wikipedia.py`; `articles.py` (evidence, quick and deep writers, validation, translation); `service.py` (orchestration, Q&A); `api/v1/knowledge.py` (`GET/POST /syllabus/topics/{id}/article`, `POST …/ask`, `GET /materials/{id}/pages`); uploads read pages in the background; `StorageClient.download`; Gemini fallback to the models this key really has (404 "not available" → next model) |
+| Frontend | `components/ui/Markdown.tsx` (safe renderer — React elements only, never raw HTML); `features/knowledge/TopicArticle.tsx` (article with contents, parts, citations, questions, sources, language, rebuild / update, "being written", "updating"); `AskTopic`; topic page integrates them; Read aloud and the Markdown export include the article |
+
+## Verified (actually run)
+| Check | Result |
+|---|---|
+| Backend pytest / ruff | **153 passed** (+8: slide/table/notes reading, text sections, evidence order, injection screening, Wikipedia parsing and per-article requests, validation, stale fingerprint, background job and endpoint rules) · clean |
+| Frontend vitest / typecheck / lint / build | **41 passed** (+3: build and progress, sections/parts/citations/answers, Ask with pages) · pass · pass · OK |
+| Live — *Introduction to Artificial Intelligence* | your *Introduction to AI* deck was read (39 slides); the article used **4 of your slides + 4 Wikipedia articles**; 6 sections and 9 parts |
+| Live — *Uninformed search* | quick article in **15 s** (5 sections; parts BFS / DFS / Uniform-Cost Search, all subtopics covered; Wikipedia BFS, DFS, Dijkstra) |
+| Live — Ask | "simple reflex vs goal-based agent" answered with examples from the article; "write my exam answers" **blocked** |
+| Live — Gemini deep version | Gemini answered **HTTP 503 "high demand"** on every flash model during testing. Earlier today it wrote a full article (38 s), so it is used when available; the quick version is always kept |
+| Advisors | no new findings |
+
+## Honest limits (and which stage improves them)
+- Finding "suggested" pages uses key-word overlap. Meaning-based matching arrives with embeddings and retrieval (11R–12R), and automatic topic links with 10R.
+- Background jobs run inside the web server for now. If the server restarts mid-job, press **Build** again (a job older than 6 minutes can be restarted). The durable worker comes in 10R.
+- Open sources are Wikipedia for now. Wikibooks, OpenStax and Wikidata are added with the open-corpus index (11R).
+- Tamil/Telugu articles are machine-translated; reviewed terminology comes in 20R.
+- Free-tier limits: Groq 8k tokens per minute per model; Gemini busy spells. Large syllabi are best built one topic at a time.

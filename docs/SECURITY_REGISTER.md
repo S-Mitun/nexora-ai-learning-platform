@@ -27,3 +27,7 @@
 | SEC-23 | AI | `/ai/*` endpoints require sign-in, cap input (8000 chars translate, 2500 speak, 10 MB audio); remote MCP accepts HTTPS only, with secrets in headers, never in URLs; Groq built-in code runs on Groq, never in Nexora | active (tested) | AI services |
 | SEC-24 | Secrets | `SUPABASE_SECRET_KEY` (bypasses RLS) is loaded only by the backend settings and reserved for the 10R worker; never exposed to the browser, `/ai/capabilities` or reports | policy (10R enforces) | AI services |
 | SEC-25 | Files | Storage uploads use a size-scaled timeout (≥ 60 s, ≤ 30 min) so slow links do not abort valid uploads; failures are logged with the network error type, never the payload | active (tested) | 08R fix |
+| SEC-26 | AI | Topic articles: material passages are screened by prompt-guard before reaching an LLM; sources are passed as data; only existing citation ids are kept; uncited text is labelled general knowledge | active (tested) | 08R-K |
+| SEC-27 | AI | Topic questions are moderated (gpt-oss-safeguard) before answering; unsafe or off-purpose requests get a polite refusal | active (tested live) | 08R-K |
+| SEC-28 | Privacy | Wikipedia requests carry a generic User-Agent and only topic/subtopic titles — never user data | active | 08R-K |
+| SEC-29 | Web | Generated Markdown is rendered as React elements only (no HTML injection); external links use rel=noopener noreferrer nofollow | active (tested) | 08R-K |

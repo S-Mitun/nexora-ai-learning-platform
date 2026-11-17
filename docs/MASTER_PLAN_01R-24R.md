@@ -287,6 +287,44 @@ Frontend:
 
 Commit: `feat(materials): 08R secure material library and versioning`
 
+#### 08R-K — Topic Knowledge Base: topic articles & topic Q&A (CORE — built 2026-11-17)
+The core idea of Nexora: **every syllabus topic has its own deep, understandable knowledge**. It is an encyclopedia-depth
+article on that topic alone, split into its parts, built from the student's uploaded materials and open sources.
+It is the base that the tutor, notes, practice, revision, labs and mind maps all build on.
+- **Material text:** every page/slide of every material is read on upload and stored in `material_pages`:
+  - PDF text layer, with OCR (Sarvam Vision → Tesseract → RapidOCR) for pages without one;
+  - PPTX slides with tables and notes;
+  - DOCX sections and images.
+- **Evidence for a topic:**
+  1. pages linked to the topic (confirmed first);
+  2. other pages of the subject that mention the topic (marked *suggested*), screened for injected instructions;
+  3. **Wikipedia** for the topic and each subtopic. The AI proposes exact titles and Wikipedia verifies them; one request per article; CC BY-SA, linked.
+- **Article (background job, cached per topic and language):**
+  - **quick version** in ~15–30 s from Groq — two halves written in parallel on gpt-oss-120b and gpt-oss-20b (separate token budgets);
+  - then a **deep version** from Gemini (every passage, long output), with model fallback (3.8/3.7/3.6/3.5-flash, 3.1-pro, 2.5-pro) and retries when Gemini is busy.
+  - **Contents:** summary; sections (overview, how it works, key ideas, variants, strengths and limits, formulas/complexity, history); **the topic in parts** (every syllabus subtopic and other sub-areas, each a mini-article); key terms; worked example; common mistakes; applications; check-yourself questions; what *your* materials say.
+  - Every block cites `[M#]` (material · page/slide, clickable) or `[W#]` (Wikipedia), or is labelled *general knowledge*. Missing subtopics are reported.
+- **Languages:** Tamil/Telugu/Hindi by Sarvam translation (cached). The article is marked out of date when material links change.
+- **Ask about this topic:**
+  - the question is moderated (gpt-oss-safeguard);
+  - the answer comes from the topic's material pages and the article (Groq), with the pages used;
+  - otherwise it is labelled general knowledge.
+- **Export:** PDF (print) and Markdown include the full article and sources.
+- **[DB]** `material_pages`, `topic_articles` (RLS owner-only).
+
+Upgrades by later stages:
+| Stage | Upgrade |
+|---|---|
+| 09R | better extraction (outlines, figures via Gemini/Groq vision) |
+| 10R | automatic topic links, so more [M#] evidence per topic; the background worker replaces the in-process jobs |
+| 11R–12R | meaning-based (embedding) retrieval instead of keyword matching; open-corpus index (Wikibooks, OpenStax, Wikidata) |
+| 13R | the full tutor uses the articles as grounding |
+| 14R–16R | notes, practice and revision generated from the articles |
+| 19R | concept graph linking articles |
+| 20R | reviewed Tamil/Telugu terminology |
+
+Commit: `feat(knowledge): 08R-K topic articles, material page text and topic Q&A`
+
 ### Phase C — Document intelligence, NLP, RAG
 
 #### 09R — Document understanding and NLP engine
@@ -313,7 +351,7 @@ NLP:
 
 Commit: `feat(nlp): 09R multimodal document understanding`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Materials are read with the OCR chain **Sarvam Vision → Tesseract (eng+tam+tel) → RapidOCR** already used for syllabi.
 - **Gemini** reads whole PDFs natively for the outline and figures; **Groq vision** (`qwen/qwen3.8-27b`) describes diagrams, marked as descriptions.
 - **Sarvam text-lid** detects the language per page.
@@ -349,7 +387,7 @@ Commit: `feat(nlp): 09R multimodal document understanding`
 
 Commit: `feat(ingestion): 10R durable staged ingestion and relevance guard`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - The worker uses the **Supabase secret key** (server-only).
 - The mapping job:
   1. candidates from outline + keyphrases + **Gemini embeddings**;
@@ -378,7 +416,7 @@ Commit: `feat(ingestion): 10R durable staged ingestion and relevance guard`
 
 Commit: `feat(vectors): 11R parent-child chunking and versioned embeddings`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Embedding evaluation: **gemini-embedding-001 vs gemini-embedding-2 vs multilingual-e5-small** on en/ta/te recall. The winner becomes the active space.
 - The open-corpus chunks (Wikipedia en/ta/te, Wikibooks, OpenStax — licence stored per chunk) are embedded in the same space, in a shared read-only table.
 - Chunks keep topic ids and page ranges from mapping.
@@ -405,7 +443,7 @@ Commit: `feat(vectors): 11R parent-child chunking and versioned embeddings`
 
 Commit: `feat(rag): 12R hybrid multilingual retrieval with evaluation`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Retrieval scope order: verified pages of the topic → suggested mappings → subject materials → **open corpus**.
 - Results are labelled `[M]` material / `[O]` open dataset.
 - Optional rerank: local bge, or Groq gpt-oss-20b as a judge on the evaluation set; kept only if it helps.
@@ -444,30 +482,13 @@ Commit: `feat(rag): 12R hybrid multilingual retrieval with evaluation`
 
 Commit: `feat(assistant): 13R grounded multi-document study assistant`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - **Answers:** Groq gpt-oss-120b (streaming), with Gemini flash as a long-context fallback.
 - **Indian languages:** sarvam-105b, or Sarvam translation with a glossary lock.
 - **Safety:** student messages are checked by **gpt-oss-safeguard-20b**; retrieved passages are screened by **prompt-guard**.
 - **Voice:** voice input via Sarvam Saaras / Groq Whisper (`/ai/transcribe`); answers read aloud by Sarvam Bulbul (`/ai/speak`).
 - **Research mode** = Groq built-in `browser_search`, always labelled *general knowledge, not from your materials*.
 - **Optional remote MCP** through Groq's Responses API (`GROQ_MCP_SERVER_URL`).
-
-#### 13R-K — Topic Knowledge Base & inference engine (added 2026-11-17)
-Full design: `docs/KNOWLEDGE_BASE_PLAN.md`. Built after 13R because it needs reading (09R), mapping (10R), vectors (11R), retrieval (12R) and the answer engine (13R).
-- **Topic dossier** for every syllabus topic, at every level:
-  - overview, key concepts, step-by-step explanation, worked example, formulas, diagram;
-  - common mistakes, applications, where it is in your materials (book · page), related outcomes/labs/prerequisites;
-  - check-yourself questions and further reading.
-- **Sources in this order:** your uploaded materials (cited pages) → open datasets (Wikipedia en/ta/te, Wikibooks, OpenStax, Wikidata, ConceptNet, arXiv; licence shown) → AI general knowledge (always labelled).
-- **Inference:** retrieval scope by topic → faithfulness check of every claim against its evidence (Groq reasoning) → safeguard moderation.
-- **Languages:** Sarvam translation into ta/te with a glossary lock; read-aloud.
-- **Caching:** per topic, syllabus version, material set, language and level. Regenerated when a material or mapping changes.
-- **UI:** the topic page gets *From your materials* and *Background from open sources* sections; the PDF/Markdown export includes the dossier.
-- **[DB]** `knowledge_sources`, `topic_evidence`, `topic_dossiers` (+ open-corpus tables from 11R).
-- **Acceptance:** every topic has a dossier or an honest gap note; ≥ 90% of claims pass the faithfulness check; 0 uncited material claims.
-
-Commit: `feat(knowledge): 13R-K topic knowledge base and inference engine`
-
 
 #### 14R — Notes studio
 - Templates by subject type (an engineering topic gets definition, principle, algorithm, complexity, pros/cons and applications).
@@ -487,7 +508,7 @@ Commit: `feat(knowledge): 13R-K topic knowledge base and inference engine`
 
 Commit: `feat(notes): 14R source-linked notes studio`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Notes generated from the **topic dossier** (13R-K) keep the `[M]/[O]/[AI]` citations.
 - Translation by Sarvam with a glossary lock; export to PDF/Markdown.
 
@@ -516,7 +537,7 @@ Commit: `feat(notes): 14R source-linked notes studio`
 
 Commit: `feat(practice): 15R adaptive assessment engine`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Question generation: Groq gpt-oss-120b, strict JSON schema.
 - Written-answer grading: gpt-oss reasoning against a rubric with cited evidence.
 - Generated questions are screened by safeguard moderation.
@@ -546,7 +567,7 @@ Commit: `feat(practice): 15R adaptive assessment engine`
 
 Commit: `feat(revision): 16R FSRS flashcards and spaced repetition`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Cards are created from dossier key points and definitions.
 - Read-aloud review mode (Sarvam Bulbul) in en/ta/te.
 
@@ -575,7 +596,7 @@ Commit: `feat(revision): 16R FSRS flashcards and spaced repetition`
 
 Commit: `feat(labs): 17R reusable virtual lab framework`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Labs stay deterministic.
 - Groq `code_interpreter` runs only on Groq's servers, for explanations — never student-visible arbitrary code, and never inside Nexora.
 
@@ -602,7 +623,7 @@ Commit: `feat(labs): 17R reusable virtual lab framework`
 
 Commit: `feat(visual): 18R computational visualization studio`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Diagrams are produced as sanitised Mermaid from dossier content.
 - Optional Gemini image models produce illustrations, always marked *AI-generated illustration*.
 
@@ -625,7 +646,7 @@ Commit: `feat(visual): 18R computational visualization studio`
 
 Commit: `feat(maps): 19R knowledge maps and comparative learning`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Concept graph: **Wikidata (CC0)** and **ConceptNet (CC BY-SA)** relations, plus Groq relation extraction with evidence ids.
 - Prerequisite edges feed the dossier's "before / after" and 22R pathways.
 
@@ -650,7 +671,7 @@ Commit: `feat(maps): 19R knowledge maps and comparative learning`
 
 Commit: `feat(i18n): 20R English/Tamil/Telugu multilingual intelligence`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Full Sarvam suite:
   - UI and content translation, transliteration (type Tamil/Telugu in English letters);
   - Saaras speech input and Bulbul read-aloud;
@@ -681,7 +702,7 @@ Commit: `feat(i18n): 20R English/Tamil/Telugu multilingual intelligence`
 
 Commit: `feat(analytics): 21R event-driven learning analytics and mastery`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - No generative AI in the numbers.
 - Gemini/Groq are used only to phrase *explanations* of the analytics, labelled as such.
 
@@ -710,7 +731,7 @@ Commit: `feat(analytics): 21R event-driven learning analytics and mastery`
 
 Commit: `feat(recommend): 22R explainable adaptive recommendations`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Each "Why this?" is written by Groq gpt-oss-20b from the real signals: mastery, graph, dossier gaps.
 
 
@@ -753,7 +774,7 @@ Reliability and performance:
 
 Commit: `security(platform): 23R hardening, privacy and performance`
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - `provider_usage` cost/quota tracking for **Groq, Sarvam, Gemini**, with per-user AI budgets and rate limits on `/ai/*`.
 - The secret key is used by the worker only; key rotation is documented.
 - `scripts/check_ai_services.py` is part of the release checklist.
@@ -785,7 +806,7 @@ Commit: `build(release): 24R end-to-end validation and release engineering`
 
 ---
 
-**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live):
+**➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - CI runs the provider tests with mocks; the live self-test is a manual release gate.
 - The end-to-end journey includes: upload → OCR → mapping → topic dossier in en/ta → read-aloud.
 

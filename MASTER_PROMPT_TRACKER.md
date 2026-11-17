@@ -13,12 +13,12 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 06R | Personalised Home & My Learning | 04R, 05R | ✅ | `e190e15` | [06R](docs/reports/06R-home-my-learning.md) |
 | 07R | Subjects, curriculum & syllabus intelligence | 04R | ✅ | `91454d3` | [07R](docs/reports/07R-curriculum-syllabus.md) |
 | 08R | Materials hub: library, storage, versions, manual topic mapping | 07R | ✅ | `9a882ab` | [08R](docs/reports/08R-materials-hub.md) |
+| 08R-K | **Topic Knowledge Base (core): topic articles, material page text, topic Q&A** | 07R, 08R | ✅ | see report | [08R-K](docs/reports/08R-K-topic-knowledge.md) |
 | 09R | Multimodal document understanding & NLP | 08R | ⬜ | | |
 | 10R | Asynchronous ingestion infrastructure + relevance guard | 09R | ⬜ | | |
 | 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |
 | 12R | Advanced RAG & retrieval evaluation | 11R | ⬜ | | |
 | 13R | AI Study Assistant (multi-document, cited, streaming) | 12R | ⬜ | | |
-| 13R-K | Topic Knowledge Base & inference engine (dossier per topic: your materials + open datasets) | 12R, 13R | ⬜ | | [plan](docs/KNOWLEDGE_BASE_PLAN.md) |
 | 14R | Notes & knowledge generation studio | 12R | ⬜ | | |
 | 15R | Practice & assessment engine | 12R | ⬜ | | |
 | 16R | Revision, flashcards & spaced repetition (FSRS) | 14R, 15R | ⬜ | | |

@@ -68,3 +68,6 @@ def get_user_storage(user: CurrentUser) -> StorageClient:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Supabase is not configured.")
     assert settings.SUPABASE_URL and settings.SUPABASE_PUBLISHABLE_KEY
     return StorageClient(settings.SUPABASE_URL, settings.SUPABASE_PUBLISHABLE_KEY, user.token)
+
+
+UserStorage = Annotated[StorageClient, Depends(get_user_storage)]

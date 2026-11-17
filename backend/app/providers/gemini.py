@@ -26,7 +26,13 @@ class GeminiText:
         api_key: str | None,
         *,
         model: str = "gemini-3.8-flash",
-        fallback_models: tuple[str, ...] = ("gemini-3.5-flash", "gemini-2.5-flash"),
+        fallback_models: tuple[str, ...] = (
+            "gemini-3.7-flash",
+            "gemini-3.6-flash",
+            "gemini-3.5-flash",
+            "gemini-3.1-pro-preview",
+            "gemini-2.5-pro",
+        ),
         base_url: str = "https://generativelanguage.googleapis.com/v1beta",
         timeout: float = 120.0,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -61,7 +67,8 @@ class GeminiText:
             try:
                 return await self._call(model, body)
             except ProviderError as exc:
-                if not exc.retryable:
+                # 404 = this model is not offered to this key (e.g. retired for new users): try the next one too.
+                if not exc.retryable and "HTTP 404" not in str(exc):
                     raise
                 last = exc
         raise last or ProviderError(NAME, "no model available")

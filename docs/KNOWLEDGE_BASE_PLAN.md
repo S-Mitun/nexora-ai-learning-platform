@@ -1,5 +1,7 @@
 # Topic Knowledge Base & Inference Engine — design (2026-11-17)
 
+> **Status:** the core was **built as stage 08R-K** (topic articles, material page text, topic Q&A), on your request. This document stays the target design: 09R–20R upgrade the same articles (better extraction, automatic links, embeddings and RAG, notes/practice/revision from articles, concept graph, reviewed translations). Where this plan says "13R-K", read "08R-K + upgrades".
+
 **Goal (your requirement):** every syllabus topic, in every subject and at every level, gets **strong, understandable content of its own**:
 - built from **your uploaded materials** first, at the exact pages;
 - completed with **default content from open-source datasets**;
