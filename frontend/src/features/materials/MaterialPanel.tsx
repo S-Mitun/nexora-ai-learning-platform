@@ -6,33 +6,11 @@ import type { MaterialDetail, TopicMapping } from '../../types';
 import { Alert, Badge, Button, Field, Input, Select, Spinner } from '../../components/ui/primitives';
 import { Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { DocumentView } from '../documents/DocumentView';
+import { OriginalView } from './OriginalView';
 import { useToast } from '../../components/ui/toast';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { formatSize, KindIcon, StatusBadge } from './parts';
 import { openMaterialFile, useAddVersion, useMappingActions, useMaterial, useMaterialAction, useUpdateMaterial } from './hooks';
-
-function Preview({ detail, page }: { detail: MaterialDetail; page?: number }) {
-  const { t } = useTranslation();
-  const [link, setLink] = useState<{ url: string; mime: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const m = detail.material;
-  const previewable = m.kind === 'pdf' || m.kind === 'image';
-  useEffect(() => {
-    setLink(null);
-    setError(null);
-    if (!previewable || m.deleted_at) return;
-    openMaterialFile(m.id, page).then(setLink).catch((e: Error) => setError(e.message));
-  }, [m.id, m.deleted_at, page, previewable, m.current_version?.id]);
-
-  if (!previewable) {
-    return <Alert tone="primary">{t('materials.no_inline_preview', { kind: m.kind.toUpperCase() })}</Alert>;
-  }
-  if (error) return <Alert tone="danger">{error}</Alert>;
-  if (!link) return <div className="grid h-64 place-items-center"><Spinner label={t('materials.opening')} /></div>;
-  return m.kind === 'image'
-    ? <img src={link.url} alt={m.title} className="max-h-[60vh] w-full rounded-xl border border-nexora-border object-contain" />
-    : <iframe title={m.title} src={`${link.url}#page=${page ?? 1}`} className="h-[60vh] w-full rounded-xl border border-nexora-border" />;
-}
 
 function MappingForm({ detail }: { detail: MaterialDetail }) {
   const { t } = useTranslation();
@@ -153,7 +131,9 @@ function MappingRow({ mapping }: { mapping: TopicMapping }) {
   );
 }
 
-export function MaterialPanel({ materialId, onClose, page }: { materialId: string | null; onClose: () => void; page?: number }) {
+export function MaterialPanel({ materialId, onClose, page, view = 'original' }: {
+  materialId: string | null; onClose: () => void; page?: number; view?: 'original' | 'read';
+}) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
   const detail = useMaterial(materialId);
@@ -166,7 +146,7 @@ export function MaterialPanel({ materialId, onClose, page }: { materialId: strin
   const [tab, setTab] = useState('original');
   const [docPage, setDocPage] = useState(page ?? 1);
   useEffect(() => setTitle(detail.data?.material.title ?? ''), [detail.data?.material.title]);
-  useEffect(() => { setDocPage(page ?? 1); setTab('original'); }, [materialId, page]);
+  useEffect(() => { setDocPage(page ?? 1); setTab(view); }, [materialId, page, view]);
   const d = detail.data;
   const m = d?.material;
 
@@ -184,7 +164,7 @@ export function MaterialPanel({ materialId, onClose, page }: { materialId: strin
                   <TabsTrigger value="original">{t('doc.tab_original')}</TabsTrigger>
                   <TabsTrigger value="read">{t('doc.tab_read')}</TabsTrigger>
                 </TabsList>
-                <TabsContent value="original"><Preview detail={d} page={docPage} /></TabsContent>
+                <TabsContent value="original"><OriginalView material={m} page={docPage} onPage={setDocPage} /></TabsContent>
                 <TabsContent value="read">
                   <DocumentView materialId={m.id} page={docPage} onPage={setDocPage}
                                 onShowOriginal={(p) => { setDocPage(p); setTab('original'); }} />

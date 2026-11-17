@@ -1,6 +1,11 @@
 /** 09R "What Nexora read" — document understanding strings (plain language; numbers only in tooltips). */
 export const documentStrings = {
   en: {
+    viewer: {
+      view: 'View',
+      slide_of: 'Slide {{n}} of {{count}}',
+      failed: 'This file could not be shown here.',
+    },
     doc: {
       tab_original: 'Original',
       views: 'How to view this material',

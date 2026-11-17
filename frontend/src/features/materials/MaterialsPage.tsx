@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, FolderOpen, Search, X } from 'lucide-react';
+import { BookOpenText, Check, Eye, FolderOpen, Search, X } from 'lucide-react';
 import { HelpHint } from '../../components/ui/HelpHint';
 import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
@@ -14,15 +14,17 @@ import { formatSize, KindIcon, MappingBadge, StatusBadge, UploadPanel } from './
 import { useLibrary, useMappingActions, useReviewQueue, type LibraryView } from './hooks';
 import type { Material } from '../../types';
 
-function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: (id: string) => void; empty: string }) {
+type OpenMaterial = (id: string, page?: number, view?: 'original' | 'read') => void;
+
+function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: OpenMaterial; empty: string }) {
   const { t, i18n } = useTranslation();
   if (items.length === 0) return <EmptyState icon={<FolderOpen className="w-6 h-6" aria-hidden />} title={empty} />;
   return (
     <ul className="divide-y divide-nexora-border">
       {items.map((m) => (
-        <li key={m.id}>
+        <li key={m.id} className="flex flex-wrap items-center gap-2 rounded-lg hover:bg-nexora-surface-subtle">
           <button type="button" onClick={() => onOpen(m.id)}
-                  className="flex w-full flex-wrap items-center gap-3 px-2 py-3 text-left hover:bg-nexora-surface-subtle rounded-lg">
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-3 px-2 py-3 text-left">
             <KindIcon kind={m.kind} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-nexora-text-main">{m.title}</span>
@@ -37,6 +39,18 @@ function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: (id
             <StatusBadge material={m} />
             <MappingBadge material={m} />
           </button>
+          {!m.deleted_at && (
+            <span className="flex gap-1 pr-2">
+              <Button size="sm" variant="secondary" icon={<Eye className="h-3.5 w-3.5" aria-hidden />}
+                      aria-label={`${t('viewer.view')}: ${m.title}`} onClick={() => onOpen(m.id, undefined, 'original')}>
+                {t('viewer.view')}
+              </Button>
+              <Button size="sm" variant="ghost" icon={<BookOpenText className="h-3.5 w-3.5" aria-hidden />}
+                      aria-label={`${t('doc.tab_read')}: ${m.title}`} onClick={() => onOpen(m.id, undefined, 'read')}>
+                {t('doc.tab_read')}
+              </Button>
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -170,7 +184,9 @@ export function MaterialsPage() {
   const queue = useReviewQueue();
   const open = params.get('open');
   const page = params.get('page') ? Number(params.get('page')) : undefined;
-  const openMaterial = (id: string, p?: number) => setParams(p ? { open: id, page: String(p) } : { open: id });
+  const view = params.get('view') === 'read' ? 'read' : 'original';
+  const openMaterial: OpenMaterial = (id, p, v) =>
+    setParams({ open: id, ...(p ? { page: String(p) } : {}), ...(v === 'read' ? { view: 'read' } : {}) });
 
   return (
     <>
@@ -198,7 +214,7 @@ export function MaterialsPage() {
         <TabsContent value="review"><ReviewQueue onOpen={openMaterial} /></TabsContent>
         <TabsContent value="trash"><Library view="trash" onOpen={openMaterial} /></TabsContent>
       </Tabs>
-      <MaterialPanel materialId={open} page={page} onClose={() => setParams({})} />
+      <MaterialPanel materialId={open} page={page} view={view} onClose={() => setParams({})} />
     </>
   );
 }

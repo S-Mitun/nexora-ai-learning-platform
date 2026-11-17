@@ -221,7 +221,7 @@ export function DocumentView({ materialId, page, onPage, onShowOriginal }: {
                 </Select>
                 <Button size="sm" variant="ghost" aria-label={t('doc.next')} disabled={idx < 0 || idx >= pages.length - 1}
                         icon={<ChevronRight className="h-4 w-4" aria-hidden />} onClick={() => onPage(pages[idx + 1].page_no)} />
-                {onShowOriginal && reading.kind === 'pdf' && (
+                {onShowOriginal && (reading.kind === 'pdf' || reading.kind === 'pptx') && (
                   <Button size="sm" variant="ghost" icon={<Eye className="h-3.5 w-3.5" aria-hidden />} onClick={() => onShowOriginal(current)}>
                     {t('doc.show_original')}
                   </Button>
