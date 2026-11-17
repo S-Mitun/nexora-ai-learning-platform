@@ -39,3 +39,5 @@ Hub responsibilities (15 hubs, no duplication): `docs/HUB_SPECIFICATIONS.md`. 06
 Stage details with hub amendments: `docs/MASTER_PLAN_01R-24R.md`. Hub status: `docs/HUB_TRACKER.md`.
 
 AI services (verified live 2026-11-17): Groq, Sarvam, Gemini, Tesseract — see docs/reports/ai-services-integration.md. Every stage from 09R carries an "AI-services & knowledge-base amendment" in docs/MASTER_PLAN_01R-24R.md.
+
+**Core rules (2026-11-17):** (1) four difficulty levels — Easy, Moderate, Difficult, Advanced — in every hub; (2) Nexora's own models are trained (≥ 5 epochs or boosting rounds, validation loss, committed reports): level classifier 09R, mapping scorer 10R, IRT 15R, mastery (XGBoost vs DKT) 21R, ranker 22R. See `docs/MASTER_PLAN_01R-24R.md` › Core rules.

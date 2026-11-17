@@ -61,6 +61,8 @@ class GeminiText:
         temperature: float,
         max_tokens: int,
         response_schema: dict[str, Any] | None = None,
+        thinking: str | None = None,
+        timeout: float | None = None,
     ) -> str:
         if not self._key:
             raise ProviderUnavailable(NAME, "GEMINI_API_KEY is not set")
@@ -78,7 +80,7 @@ class GeminiText:
         # Busy models answer 503/429; try the next model instead of failing the student's request.
         for model in (self.model, *self.fallback_models):
             try:
-                return await self._call(model, self._with_thinking(body, model))
+                return await self._call(model, self._with_thinking(body, model, thinking), timeout)
             except ProviderError as exc:
                 # 404 = this model is not offered to this key (e.g. retired for new users): try the next one too.
                 if not exc.retryable and "HTTP 404" not in str(exc):
@@ -86,20 +88,22 @@ class GeminiText:
                 last = exc
         raise last or ProviderError(NAME, "no model available")
 
-    def _with_thinking(self, body: dict[str, Any], model: str) -> dict[str, Any]:
-        """Thinking tokens count against the output limit; for writing tasks keep thinking low so the answer fits."""
-        if not self.low_thinking:
+    def _with_thinking(self, body: dict[str, Any], model: str, thinking: str | None = None) -> dict[str, Any]:
+        """Thinking tokens count against the output limit. 'low' keeps writing tasks within the limit; 'high' is the
+        heavy setting used for ADVANCED articles (deeper reasoning, larger output budget)."""
+        level = thinking or ("low" if self.low_thinking else None)
+        if level is None:
             return body
         config = dict(body["generationConfig"])
         if model.startswith("gemini-3"):
-            config["thinkingConfig"] = {"thinkingLevel": "low"}
+            config["thinkingConfig"] = {"thinkingLevel": level}
         elif model.startswith("gemini-2.5"):
-            config["thinkingConfig"] = {"thinkingBudget": 1024}
+            config["thinkingConfig"] = {"thinkingBudget": 8192 if level == "high" else 1024}
         return {**body, "generationConfig": config}
 
-    async def _call(self, model: str, body: dict[str, Any]) -> str:
+    async def _call(self, model: str, body: dict[str, Any], timeout: float | None = None) -> str:
         try:
-            async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
+            async with httpx.AsyncClient(timeout=timeout or self._timeout, transport=self._transport) as client:
                 response = await client.post(
                     f"{self._base}/models/{model}:generateContent", json=body, headers={"x-goog-api-key": self._key}
                 )
@@ -134,8 +138,11 @@ class GeminiText:
         temperature: float = 0.2,
         max_tokens: int = 4096,
         response_schema: dict[str, Any] | None = None,
+        thinking: str | None = None,
+        timeout: float | None = None,
     ) -> str:
-        """With `response_schema` (OpenAPI subset) Gemini's decoding is constrained, so the JSON is always valid."""
+        """With `response_schema` (OpenAPI subset) Gemini's decoding is constrained, so the JSON is always valid.
+        `thinking`: 'low' (default for writing) or 'high' (heavy reasoning)."""
         return await self._generate(
             [{"text": prompt}],
             system=system,
@@ -143,6 +150,8 @@ class GeminiText:
             temperature=temperature,
             max_tokens=max_tokens,
             response_schema=response_schema,
+            thinking=thinking,
+            timeout=timeout,
         )
 
     async def read_document(

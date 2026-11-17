@@ -9,7 +9,7 @@ import {
   Volume2, Wrench,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import type { TopicArticle as TopicArticleData, TopicKnowledge, TopicStatus } from '../../types';
+import type { ArticleLevel, TopicArticle as TopicArticleData, TopicKnowledge, TopicStatus } from '../../types';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { KindIcon } from '../materials/parts';
@@ -150,7 +150,8 @@ export function TopicPage() {
   const { subjectId = '', topicId = '' } = useParams();
   const query = useTopicKnowledge(topicId);
   const progress = useTopicProgress(subjectId);
-  const article = useTopicArticle(topicId, 'en-IN');
+  const [level, setLevel] = useState<ArticleLevel>('moderate');
+  const article = useTopicArticle(topicId, 'en-IN', level);
 
   if (query.isLoading) return <div className="space-y-4"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>;
   if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
@@ -210,9 +211,9 @@ export function TopicPage() {
 
       <LanguageTools k={k} extra={article.data?.status === 'ready' ? article.data.content?.summary : undefined} />
 
-      <TopicArticle topicId={k.topic.id} />
+      <TopicArticle topicId={k.topic.id} level={level} onLevel={setLevel} />
 
-      <AskTopic topicId={k.topic.id} />
+      <AskTopic topicId={k.topic.id} level={level} />
 
       {k.gaps.includes('no_confirmed_material') && (
         <Alert tone="warning" title={t('topic.gap_material')}>

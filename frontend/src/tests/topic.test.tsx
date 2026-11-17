@@ -117,7 +117,7 @@ describe('Topic knowledge page', () => {
     expect(screen.getByText('Linked because both mention: BFS, DFS')).toBeInTheDocument();
     expect(screen.getByText('Apply')).toBeInTheDocument(); // Bloom level in words, not "AP"
     for (const link of screen.getAllByRole('link', { name: /Game playing/ })) expect(link).toHaveAttribute('href', '/subjects/ai/topics/t3');
-    expect(await screen.findByRole('button', { name: 'Build the article' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Build the Moderate article' })).toBeInTheDocument();
     expect(screen.queryByText('No confirmed material for this topic yet.')).not.toBeInTheDocument();
   });
 
@@ -200,9 +200,9 @@ describe('Topic article (core knowledge)', () => {
 
   it('builds the article on request and shows progress while it is written', async () => {
     mount('/subjects/ai/topics/t2');
-    await userEvent.click(await screen.findByRole('button', { name: 'Build the article' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Build the Moderate article' }));
     expect(await screen.findByText(/Reading your materials and open sources/)).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body).toEqual({ language: 'en-IN', refresh: false });
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body).toEqual({ language: 'en-IN', level: 'moderate', refresh: false });
   });
 
   it('shows sections, parts, citations to material slides and Wikipedia, and labels uncited parts', async () => {
@@ -227,6 +227,23 @@ describe('Topic article (core knowledge)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
     expect(await screen.findByText('From your materials / the article')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Search slides · 4' })).toHaveAttribute('href', '/materials?open=mat2');
-    expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'Why does BFS find shortest paths?', language: 'en-IN' });
+    expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'Why does BFS find shortest paths?', language: 'en-IN', level: 'moderate' });
+  });
+
+  it('has four difficulty levels; Advanced builds its own article and the tutor answers at that level', async () => {
+    mount('/subjects/ai/topics/t2');
+    const levels = await screen.findAllByRole('radio');
+    expect(levels.map((r) => r.querySelector('span')?.textContent)).toEqual(['Easy', 'Moderate', 'Difficult', 'Advanced']);
+    expect(screen.getByRole('radio', { name: /Moderate/ })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('radio', { name: /Advanced/ }));
+    expect(await screen.findByRole('button', { name: 'Build the Advanced article' })).toBeInTheDocument();
+    expect(screen.getByText(/research papers \(arXiv\)/)).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'GET' && c.url.includes('/article?language=en-IN&level=advanced'))).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Build the Advanced article' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body)
+      .toEqual({ language: 'en-IN', level: 'advanced', refresh: false }));
+    await userEvent.type(screen.getByLabelText('Ask about this topic'), 'Prove BFS finds shortest paths');
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toMatchObject({ level: 'advanced' }));
   });
 });

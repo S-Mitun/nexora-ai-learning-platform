@@ -1,6 +1,20 @@
 /** Whole-syllabus strings: credits, hours, objectives, lab experiments, books, web resources, tools, levels, OCR pages. */
 export const syllabusDetailsStrings = {
   en: {
+    level: {
+      label: 'Difficulty level',
+      easy: 'Easy', moderate: 'Moderate', difficult: 'Difficult', advanced: 'Advanced',
+      easy_hint: 'Beginner — the basic idea in simple words',
+      moderate_hint: 'Your course level — what your exams expect',
+      difficult_hint: 'Beyond the course — full technical depth',
+      advanced_hint: 'Expert — proofs, research, deepest understanding',
+      easy_how: 'Easy: written for a complete beginner — analogies, intuition first, every term explained (ready in about 20 seconds).',
+      moderate_how: 'Moderate: written at your own course level with exam-ready depth (ready in about 20–40 seconds).',
+      difficult_how: 'Difficult: Gemini reads every source and writes the complete technical picture — mechanisms, complexity, variants, edge cases (usually 1–3 minutes).',
+      advanced_how: 'Advanced: Gemini’s heaviest setting — deep reasoning over more sources plus research papers (arXiv): formal definitions, proofs, bounds and open problems (usually 2–5 minutes).',
+      build: 'Build the {{level}} article',
+      compact: 'compact version — the detailed writer was busy; press Rebuild later',
+    },
     article: {
       title: 'Topic article', subtitle: 'Everything about this topic — what it is, how it works and its parts — from your materials and open sources.',
       explain: 'Nexora writes a full article for this topic, like an encyclopedia page focused only on it, and splits it into its parts.',
@@ -31,6 +45,7 @@ export const syllabusDetailsStrings = {
       ask_placeholder: 'e.g. Why does BFS find the shortest path but DFS does not?', ask: 'Ask',
       answer_grounded: 'From your materials / the article', answer_general: 'General knowledge (not from your materials)',
       answer_sources: 'Used',
+      paper: 'Paper',
     },
     ai: {
       settings_tab: 'AI services',
@@ -100,6 +115,7 @@ export const syllabusDetailsStrings = {
     },
   },
   ta: {
+    level: { label: 'கடின நிலை', easy: 'எளிது', moderate: 'நடுத்தரம்', difficult: 'கடினம்', advanced: 'மேம்பட்டது', build: '{{level}} கட்டுரையை உருவாக்கு' },
     article: { title: 'தலைப்புக் கட்டுரை', build: 'கட்டுரையை உருவாக்கு', parts: 'தலைப்பின் பகுதிகள்', key_terms: 'முக்கியச் சொற்கள்', check: 'உங்களைச் சோதியுங்கள்', sources: 'ஆதாரங்கள்', ask_title: 'இந்தத் தலைப்பைப் பற்றிக் கேளுங்கள்', ask: 'கேள்' },
     ai: { settings_tab: 'AI சேவைகள்', ready: 'தயார்', language: 'மொழி', show_in: '{{language}} இல் காட்டு', read_aloud: 'சத்தமாகப் படி' },
     topic: { covers: 'இந்தத் தலைப்பில் உள்ளவை', where_to_study: 'எங்கே படிப்பது', outcomes: 'இது ஆதரிக்கும் பாட விளைவுகள்', labs: 'ஆய்வகத்தில் பயிற்சி', books: 'இந்தப் பாடத்திற்கான நூல்கள்', sequence: 'கற்றல் வரிசை', download_pdf: 'PDF பதிவிறக்கு', download_md: 'Markdown பதிவிறக்கு' },
@@ -111,6 +127,7 @@ export const syllabusDetailsStrings = {
     },
   },
   te: {
+    level: { label: 'కష్టత స్థాయి', easy: 'సులభం', moderate: 'మధ్యస్థం', difficult: 'కష్టం', advanced: 'అధునాతనం', build: '{{level}} వ్యాసాన్ని రూపొందించు' },
     article: { title: 'అంశ వ్యాసం', build: 'వ్యాసాన్ని రూపొందించు', parts: 'అంశం భాగాలు', key_terms: 'ముఖ్య పదాలు', check: 'మిమ్మల్ని పరీక్షించుకోండి', sources: 'మూలాలు', ask_title: 'ఈ అంశం గురించి అడగండి', ask: 'అడుగు' },
     ai: { settings_tab: 'AI సేవలు', ready: 'సిద్ధం', language: 'భాష', show_in: '{{language}}లో చూపించు', read_aloud: 'బిగ్గరగా చదువు' },
     topic: { covers: 'ఈ అంశంలో ఉన్నవి', where_to_study: 'ఎక్కడ చదవాలి', outcomes: 'ఇది సహాయపడే కోర్సు ఫలితాలు', labs: 'ల్యాబ్‌లో సాధన', books: 'ఈ కోర్సు పుస్తకాలు', sequence: 'అభ్యాస క్రమం', download_pdf: 'PDF డౌన్‌లోడ్', download_md: 'Markdown డౌన్‌లోడ్' },

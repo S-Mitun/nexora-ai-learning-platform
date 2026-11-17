@@ -9,7 +9,7 @@ from typing import Any
 from app.db.supabase import SupabaseRest
 
 PAGE_COLUMNS = "id,material_id,material_version_id,page_no,text,method,engine,language"
-ARTICLE_COLUMNS = "id,topic_id,language,status,content,sources,models,inputs_hash,error,started_at,generated_at"
+ARTICLE_COLUMNS = "id,topic_id,language,level,status,content,sources,models,inputs_hash,error,started_at,generated_at"
 
 
 async def page_count(db: SupabaseRest, version_id: str) -> int:
@@ -53,28 +53,36 @@ async def subject_materials(db: SupabaseRest, subject_id: str) -> list[dict[str,
     )
 
 
-async def get_article(db: SupabaseRest, topic_id: uuid.UUID, language: str) -> dict[str, Any] | None:
+async def get_article(
+    db: SupabaseRest, topic_id: uuid.UUID, language: str, level: str = "moderate"
+) -> dict[str, Any] | None:
     return await db.select_one(
-        "topic_articles", {"select": ARTICLE_COLUMNS, "topic_id": f"eq.{topic_id}", "language": f"eq.{language}"}
+        "topic_articles",
+        {"select": ARTICLE_COLUMNS, "topic_id": f"eq.{topic_id}", "language": f"eq.{language}", "level": f"eq.{level}"},
     )
 
 
-async def start_article(db: SupabaseRest, topic_id: uuid.UUID, language: str) -> None:
+async def start_article(db: SupabaseRest, topic_id: uuid.UUID, language: str, level: str = "moderate") -> None:
     await db.insert(
         "topic_articles",
         {
             "topic_id": str(topic_id),
             "language": language,
+            "level": level,
             "status": "generating",
             "error": None,
             "started_at": datetime.now(UTC).isoformat(),
         },
         upsert=True,
-        on_conflict="topic_id,language",
+        on_conflict="topic_id,language,level",
     )
 
 
-async def finish_article(db: SupabaseRest, topic_id: uuid.UUID, language: str, values: dict[str, Any]) -> None:
+async def finish_article(
+    db: SupabaseRest, topic_id: uuid.UUID, language: str, values: dict[str, Any], level: str = "moderate"
+) -> None:
     await db.update(
-        "topic_articles", values, {"topic_id": f"eq.{topic_id}", "language": f"eq.{language}", "select": "id"}
+        "topic_articles",
+        values,
+        {"topic_id": f"eq.{topic_id}", "language": f"eq.{language}", "level": f"eq.{level}", "select": "id"},
     )

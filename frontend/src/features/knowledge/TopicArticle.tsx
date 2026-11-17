@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpenText, ChevronDown, ChevronRight, MessageCircleQuestion, RefreshCw, Sparkles } from 'lucide-react';
-import type { ArticleBlock, ArticleLanguage, ArticleSource } from '../../types';
+import { ARTICLE_LEVELS, type ArticleBlock, type ArticleLanguage, type ArticleLevel, type ArticleSource } from '../../types';
+import { cn } from '../../lib/cn';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
 import { Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
@@ -25,7 +26,8 @@ function SourceChips({ ids, sources }: { ids: string[]; sources: ArticleSource[]
       {ids.map((id) => {
         const s = sources.find((x) => x.id === id);
         if (!s) return null;
-        const label = s.kind === 'material' ? `${s.title} · ${s.method === 'slide' ? t('materials.slide_short') : t('materials.page_short')} ${s.page}` : s.title;
+        const label = s.kind === 'material' ? `${s.title} · ${s.method === 'slide' ? t('materials.slide_short') : t('materials.page_short')} ${s.page}`
+          : s.kind === 'paper' ? `${t('article.paper')}: ${s.title}${s.published ? ` (${s.published.slice(0, 4)})` : ''}` : s.title;
         return s.kind === 'material' ? (
           <Link key={id} to={`/materials?open=${s.material_id}${s.method !== 'slide' && s.page ? `&page=${s.page}` : ''}`}
                 className="rounded-full bg-[#E7F4EC] px-2 py-0.5 text-[11px] text-[#1F6B3B] hover:underline" title={s.excerpt}>
@@ -82,18 +84,38 @@ function Reveal({ question, answer }: { question: string; answer: string }) {
   );
 }
 
-export function TopicArticle({ topicId }: { topicId: string }) {
+/** Easy · Moderate · Difficult · Advanced — every level is its own article (and the tutor answers at that level). */
+export function LevelPicker({ level, onChange }: { level: ArticleLevel; onChange: (l: ArticleLevel) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="no-print" role="radiogroup" aria-label={t('level.label')}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {ARTICLE_LEVELS.map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={level === l} onClick={() => onChange(l)}
+                  className={cn('rounded-xl border px-3 py-2 text-left text-sm transition-colors',
+                    level === l ? 'border-nexora-primary bg-nexora-surface-secondary' : 'border-nexora-border bg-white hover:bg-nexora-surface-secondary')}>
+            <span className="block font-semibold text-nexora-text-main">{t(`level.${l}`)}</span>
+            <span className="block text-xs text-nexora-text-secondary">{t(`level.${l}_hint`)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function TopicArticle({ topicId, level, onLevel }: { topicId: string; level: ArticleLevel; onLevel: (l: ArticleLevel) => void }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
   const [language, setLanguage] = useState<ArticleLanguage>(i18n.language === 'ta' ? 'ta-IN' : i18n.language === 'te' ? 'te-IN' : 'en-IN');
-  const article = useTopicArticle(topicId, language);
+  const article = useTopicArticle(topicId, language, level);
   const build = useBuildArticle(topicId);
-  const start = (refresh = false) => build.mutate({ language, refresh }, {
+  const start = (refresh = false) => build.mutate({ language, level, refresh }, {
     onError: (e) => notify({ kind: 'error', title: t('article.failed'), description: (e as Error).message }),
   });
   const a = article.data;
 
   const header = (
+    <>
     <CardHeader icon={<BookOpenText className="w-5 h-5" aria-hidden />} title={t('article.title')} description={t('article.subtitle')}
                 action={(
                   <label className="no-print flex items-center gap-2 text-xs text-nexora-text-secondary">{t('ai.language')}
@@ -102,6 +124,8 @@ export function TopicArticle({ topicId }: { topicId: string }) {
                     </Select>
                   </label>
                 )} />
+      <div className="px-6 pb-2"><LevelPicker level={level} onChange={onLevel} /></div>
+    </>
   );
 
   if (article.isLoading) return <Card>{header}<CardBody><Skeleton className="h-40" /></CardBody></Card>;
@@ -116,8 +140,9 @@ export function TopicArticle({ topicId }: { topicId: string }) {
           <ul className="list-disc space-y-1 pl-5 text-nexora-text-secondary">
             <li>{t('article.how_1')}</li><li>{t('article.how_2')}</li><li>{t('article.how_3')}</li>
           </ul>
+          <p className="text-xs text-nexora-text-secondary">{t(`level.${level}_how`)}</p>
           <Button icon={<Sparkles className="w-4 h-4" aria-hidden />} loading={build.isPending} onClick={() => start(a?.status === 'failed')}>
-            {language === 'en-IN' ? t('article.build') : t('article.build_in', { language: LANGS.find((l) => l.value === language)?.label })}
+            {t('level.build', { level: t(`level.${level}`) })}{language !== 'en-IN' ? ` · ${LANGS.find((l) => l.value === language)?.label}` : ''}
           </Button>
         </CardBody>
       </Card>
@@ -157,7 +182,7 @@ export function TopicArticle({ topicId }: { topicId: string }) {
         <p className="text-xs text-nexora-text-secondary">
           {materialCount > 0 ? t('article.based_on', { materials: materialCount, open: sources.length - materialCount })
             : t('article.no_materials_used')}
-          {' · '}{t('article.written_by', { model: a.models?.model ?? '' })}{a.models?.depth === 'quick' ? ` (${t('article.quick')})` : ''}
+          {' · '}{t('article.written_by', { model: a.models?.model ?? '' })}{a.models?.depth === 'compact' ? ` (${t('level.compact')})` : ''}
           {a.models?.translator ? ` · ${t('article.translated')}` : ''}
         </p>
 
@@ -247,7 +272,7 @@ export function TopicArticle({ topicId }: { topicId: string }) {
 }
 
 /** Ask anything about this topic — answered from the student's materials and the article, with sources. */
-export function AskTopic({ topicId }: { topicId: string }) {
+export function AskTopic({ topicId, level }: { topicId: string; level: ArticleLevel }) {
   const { t, i18n } = useTranslation();
   const ask = useAskTopic(topicId);
   const [question, setQuestion] = useState('');
@@ -259,7 +284,7 @@ export function AskTopic({ topicId }: { topicId: string }) {
       <CardBody className="space-y-3 text-sm">
         <Textarea aria-label={t('article.ask_title')} value={question} maxLength={1000} placeholder={t('article.ask_placeholder')}
                   onChange={(e) => setQuestion(e.target.value)} className="min-h-[4rem]" />
-        <Button disabled={question.trim().length < 3} loading={ask.isPending} onClick={() => ask.mutate({ question: question.trim(), language })}>
+        <Button disabled={question.trim().length < 3} loading={ask.isPending} onClick={() => ask.mutate({ question: question.trim(), language, level })}>
           {t('article.ask')}
         </Button>
         {ask.isError && <Alert tone="warning">{(ask.error as Error).message}</Alert>}

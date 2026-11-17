@@ -146,16 +146,47 @@ def env():
 def test_build_starts_a_background_job_and_get_reports_its_status(env, monkeypatch) -> None:
     jobs = []
 
-    async def fake_generate(db, storage, topic_id, language):
-        jobs.append((str(topic_id), language))
+    async def fake_generate(db, storage, topic_id, language, level):
+        jobs.append((str(topic_id), language, level))
 
     monkeypatch.setattr(knowledge_api.service, "generate", fake_generate)
-    assert api.get(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"]).json() == {"status": "none", "language": "en-IN"}
-    r = api.post(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"], json={"language": "ta-IN"})
-    assert r.status_code == 202 and r.json() == {"status": "generating", "language": "ta-IN"}
-    assert jobs == [(env["topic"], "ta-IN")]
+    assert api.get(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"]).json() == {"status": "none", "language": "en-IN", "level": "moderate"}
+    r = api.post(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"], json={"language": "ta-IN", "level": "advanced"})
+    assert r.status_code == 202 and r.json() == {"status": "generating", "language": "ta-IN", "level": "advanced"}
+    assert jobs == [(env["topic"], "ta-IN", "advanced")]
     # a second click while it is running does not start another job
-    assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"], json={"language": "ta-IN"}).json()["status"] == "generating"
-    assert len(jobs) == 1
+    again = {"language": "ta-IN", "level": "advanced"}
+    assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"], json=again).json()["status"] == "generating"
+    # another level is a separate article and may be built at the same time
+    assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"], json={"level": "easy"}).status_code == 202
+    assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"], json={"level": "expert"}).status_code == 422
+    assert [j[2] for j in jobs] == ["advanced", "easy"]
     assert api.post(f"/api/v1/syllabus/topics/{uuid.uuid4()}/article", headers=env["h"], json={}).status_code == 404
     assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/ask", json={"question": "What is BFS?"}).status_code == 401
+
+
+def test_level_guides_and_depths_cover_all_four_levels() -> None:
+    assert engine.LEVELS == ("easy", "moderate", "difficult", "advanced")
+    assert set(engine.LEVEL_GUIDE) == set(engine.DEPTH) == set(engine.GROQ_DEPTH) == set(engine.LEVELS)
+    assert "NO prior knowledge" in engine.LEVEL_GUIDE["easy"]
+    assert "proofs" in engine.LEVEL_GUIDE["advanced"] and "research" in engine.LEVEL_GUIDE["advanced"]
+    ctx = {"subject": "AI", "course_code": None, "level": "undergraduate", "unit_number": 2, "unit_title": "Search",
+           "topic": "BFS", "subtopics": [], "siblings": [], "outcomes": [], "difficulty": "advanced"}
+    papers = [{"kind": "paper", "title": "On BFS", "url": "https://arxiv.org/abs/1", "license": "CC0", "published": "2025-01-01",
+               "authors": ["A"], "text": "We prove…"}]
+    sources = engine._number([], [], papers)
+    prompt = engine._prompt(ctx, sources, engine.deep_schema("advanced"))
+    assert "REQUESTED DIFFICULTY: ADVANCED" in prompt and "[R1] On BFS (2025-01-01)" in prompt
+    assert engine.public_sources(sources)[0]["kind"] == "paper"
+
+
+def test_arxiv_atom_is_parsed_into_linked_papers() -> None:
+    from app.knowledge import arxiv
+
+    xml = """<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/2511.09549v1</id>
+    <published>2025-11-12T00:00:00Z</published><title>Breadth-First Search vs. Random Walks</title>
+    <summary>We compare  BFS and restarts.</summary><author><name>A. Author</name></author></entry></feed>"""
+    papers = arxiv.parse(xml)
+    assert [(p.title, p.url, p.published, p.summary) for p in papers] == [
+        ("Breadth-First Search vs. Random Walks", "https://arxiv.org/abs/2511.09549v1", "2025-11-12", "We compare BFS and restarts.")
+    ]

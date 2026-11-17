@@ -94,55 +94,38 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
     }
 
 
-async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str) -> None:
-    """Background job. A quick article (Groq) is stored first so the student can read within a minute; then a deep
-    version (Gemini, all passages) replaces it when ready. Non-English articles are translated by Sarvam.
-    Failures are stored on the article, never raised."""
+async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, level: str = "moderate") -> None:
+    """Background job for one difficulty level. EASY/MODERATE: Groq (seconds). DIFFICULT/ADVANCED: Gemini with every
+    passage (ADVANCED adds research papers and high thinking), retried when Gemini is busy, with a compact Groq
+    version as the fallback. Non-English articles are translated by Sarvam. Failures are stored, never raised."""
     try:
         data = await load(db, storage, topic_id)
         if data is None:
             raise ProviderError("knowledge", "topic not found", retryable=False)
-        digest = engine.inputs_hash({"title": data["ctx"]["topic"]}, data["mappings"], data["version_ids"])
+        ctx = {**data["ctx"], "difficulty": level}
+        digest = engine.inputs_hash({"title": ctx["topic"]}, data["mappings"], data["version_ids"])
         links = engine.mappings_hash(data["mappings"])
-        english = await repo.get_article(db, topic_id, "en-IN")
-        reuse = english and english["status"] == "ready" and english["inputs_hash"] == digest and language != "en-IN"
-        materials: list[dict[str, Any]] = []
-        wiki: list[dict[str, Any]] = []
+        english = await repo.get_article(db, topic_id, "en-IN", level)
+        reuse = (
+            language != "en-IN" and english and english["status"] == "ready" and english["inputs_hash"] == digest
+        )
         if not reuse:
             materials = await engine.screen_passages(
                 engine.material_passages(data["pages"], data["mappings"], data["titles"], data["topic_terms"], limit=12)
             )
             wiki = await engine.wikipedia_passages(
-                data["ctx"]["topic"],
-                data["ctx"]["subtopics"],
-                data["ctx"]["subject"],
-                data["ctx"]["unit_title"],
-                data["topic_terms"],
-                limit=14,
+                ctx["topic"], ctx["subtopics"], ctx["subject"], ctx["unit_title"], data["topic_terms"],
+                limit=20 if level == "advanced" else 14,
             )
-            deep_next = get_gemini_text().configured
-            raw, models, sources = await engine.write_quick(data["ctx"], materials, wiki)
-            english = await _store_english(db, topic_id, data, raw, models, sources, digest, links, deepening=deep_next)
+            papers = await engine.paper_passages(ctx["topic"], ctx["subject"]) if level == "advanced" else []
+            raw, models, sources = await _write(ctx, materials, wiki, papers)
+            english = await _store_english(db, topic_id, ctx, raw, models, sources, digest, links, level)
         if language != "en-IN":
-            await _store_translation(db, topic_id, language, english, digest)
-        if not reuse and get_gemini_text().configured:
-            try:
-                raw, models, sources = await _deep_with_retries(data["ctx"], materials, wiki)
-                english = await _store_english(db, topic_id, data, raw, models, sources, digest, links, deepening=False)
-                if language != "en-IN":
-                    await _store_translation(db, topic_id, language, english, digest)
-            except (ProviderError, json.JSONDecodeError, ValueError) as exc:
-                logger.warning("deep article not written: %s", exc)
-                await repo.finish_article(
-                    db,
-                    topic_id,
-                    "en-IN",
-                    {"models": {**english["models"], "deepening": False, "deep_error": str(exc)[:200]}},
-                )
+            await _store_translation(db, topic_id, language, english, digest, level)
     except Exception as exc:  # noqa: BLE001 — the page shows the reason and offers a retry
         logger.warning("topic article failed: %s", exc)
         try:
-            await repo.finish_article(db, topic_id, language, {"status": "failed", "error": str(exc)[:480]})
+            await repo.finish_article(db, topic_id, language, {"status": "failed", "error": str(exc)[:480]}, level)
         except Exception:  # noqa: BLE001
             logger.exception("could not record the article failure")
 
@@ -150,65 +133,52 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str) ->
 DEEP_RETRY_WAITS = (60, 120)  # Gemini "high demand" spikes are usually short
 
 
-async def _deep_with_retries(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]]):
+async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]],
+                 papers: list[dict[str, Any]]) -> tuple[dict, dict, list]:
+    if ctx["difficulty"] in ("easy", "moderate") or not get_gemini_text().configured:
+        return await engine.write_groq(ctx, materials, wiki, papers)
+    last: Exception | None = None
     for wait in (*DEEP_RETRY_WAITS, None):
         try:
-            return await engine.write_deep(ctx, materials, wiki)
-        except ProviderError as exc:
-            if not exc.retryable or wait is None:
-                raise
-            logger.info("Gemini busy; retrying the deep article in %ss", wait)
+            return await engine.write_gemini(ctx, materials, wiki, papers)
+        except (ProviderError, json.JSONDecodeError, ValueError) as exc:
+            last = exc
+            if wait is None or (isinstance(exc, ProviderError) and not exc.retryable):
+                break
+            logger.info("Gemini busy; retrying the %s article in %ss", ctx["difficulty"], wait)
             await asyncio.sleep(wait)
-    raise ProviderError("knowledge", "deep writer unavailable", retryable=True)
+    # Gemini could not help: a compact version at the same level, clearly labelled, is better than nothing.
+    raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
+    return raw, {**models, "deep_error": str(last)[:200]}, sources
 
 
-async def _store_english(
-    db: Any,
-    topic_id: uuid.UUID,
-    data: dict[str, Any],
-    raw: dict[str, Any],
-    models: dict[str, Any],
-    sources: list[dict[str, Any]],
-    digest: str,
-    links: str,
-    *,
-    deepening: bool,
-) -> dict[str, Any]:
-    content = engine.validate(raw, {s["id"] for s in sources}, data["ctx"]["subtopics"])
-    english = {
-        "content": content,
-        "sources": engine.public_sources(sources),
-        "models": {**models, "mappings_hash": links, "deepening": deepening},
-    }
-    current = await repo.get_article(db, topic_id, "en-IN")
-    if current is None:
-        await repo.start_article(db, topic_id, "en-IN")
-    await repo.finish_article(
-        db,
-        topic_id,
-        "en-IN",
-        {**english, "status": "ready", "inputs_hash": digest, "generated_at": engine.now(), "error": None},
-    )
+async def _store_english(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], raw: dict[str, Any], models: dict[str, Any],
+                         sources: list[dict[str, Any]], digest: str, links: str, level: str) -> dict[str, Any]:
+    content = engine.validate(raw, {s["id"] for s in sources}, ctx["subtopics"])
+    english = {"content": content, "sources": engine.public_sources(sources),
+               "models": {**models, "mappings_hash": links, "level": level}}
+    if await repo.get_article(db, topic_id, "en-IN", level) is None:
+        await repo.start_article(db, topic_id, "en-IN", level)
+    await repo.finish_article(db, topic_id, "en-IN", {**english, "status": "ready", "inputs_hash": digest,
+                                                      "generated_at": engine.now(), "error": None}, level)
     return english
 
 
-async def _store_translation(db: Any, topic_id: uuid.UUID, language: str, english: dict[str, Any], digest: str) -> None:
+async def _store_translation(db: Any, topic_id: uuid.UUID, language: str, english: dict[str, Any], digest: str,
+                             level: str) -> None:
     translated = await engine.translate_article(english["content"], language)
-    await repo.finish_article(
-        db,
-        topic_id,
-        language,
-        {
-            "content": translated,
-            "sources": english["sources"],
-            "models": {**english["models"], "translator": "sarvam", "translate_model": get_sarvam().translate_model},
-            "status": "ready",
-            "inputs_hash": digest,
-            "generated_at": engine.now(),
-            "error": None,
-        },
-    )
+    await repo.finish_article(db, topic_id, language, {
+        "content": translated, "sources": english["sources"],
+        "models": {**english["models"], "translator": "sarvam", "translate_model": get_sarvam().translate_model},
+        "status": "ready", "inputs_hash": digest, "generated_at": engine.now(), "error": None}, level)
 
+
+ASK_STYLE = {
+    "easy": "Explain like to a beginner: simple words, an everyday analogy, no jargon without explaining it.",
+    "moderate": "Explain at the student's course level, as a good teacher would for this course and its exams.",
+    "difficult": "Give a technically complete answer: precise terms, steps, complexity and edge cases.",
+    "advanced": "Answer at expert level: formal reasoning, proofs or derivations where relevant, deeper links.",
+}
 
 ASK_SYSTEM = (
     "You are a patient tutor. Answer the student's question about ONE syllabus topic using the numbered SOURCES "
@@ -218,7 +188,9 @@ ASK_SYSTEM = (
 )
 
 
-async def ask(db: Any, storage: Any, topic_id: uuid.UUID, question: str, language: str) -> dict[str, Any] | None:
+async def ask(
+    db: Any, storage: Any, topic_id: uuid.UUID, question: str, language: str, level: str = "moderate"
+) -> dict[str, Any] | None:
     groq = get_groq_services()
     if not groq.configured:
         raise ProviderError("knowledge", "the tutor needs a Groq API key", retryable=False)
@@ -236,7 +208,9 @@ async def ask(db: Any, storage: Any, topic_id: uuid.UUID, question: str, languag
     wanted = data["topic_terms"] | set(terms(question))
     material = engine.material_passages(data["pages"], data["mappings"], data["titles"], wanted, limit=4)
     material = await engine.screen_passages(material)
-    article = await repo.get_article(db, topic_id, "en-IN")
+    article = await repo.get_article(db, topic_id, "en-IN", level)
+    if not (article and article["status"] == "ready") and level != "moderate":
+        article = await repo.get_article(db, topic_id, "en-IN", "moderate")
     article_parts: list[dict[str, Any]] = []
     if article and article["status"] == "ready" and article["content"]:
         c = article["content"]
@@ -251,7 +225,8 @@ async def ask(db: Any, storage: Any, topic_id: uuid.UUID, question: str, languag
     sources = [{**m, "id": f"M{i}", "text": m["text"][:1200]} for i, m in enumerate(material, start=1)]
     sources += [{**a, "id": f"A{i}"} for i, a in enumerate(article_parts, start=1)]
     lines = [
-        f"TOPIC: {data['ctx']['topic']} (subject {data['ctx']['subject']}, level {data['ctx']['level']})",
+        f"TOPIC: {data['ctx']['topic']} (subject {data['ctx']['subject']}, course level {data['ctx']['level']})",
+        f"ANSWER DIFFICULTY ({level.upper()}): {ASK_STYLE.get(level, ASK_STYLE['moderate'])}",
         "SOURCES:",
     ]
     for s in sources:

@@ -167,6 +167,51 @@ Every row carries `user_id = auth.uid()` and is protected by RLS. Rows scoped to
 6. One shared `HelpHint` component for all of this; all strings are translated (en/ta/te).
 7. `docs/HUB_TRACKER.md` is updated at the end of every stage.
 
+### ➕ CORE RULE — Four difficulty levels everywhere (2026-11-17)
+Every learning experience in Nexora exists at **four levels**. The student picks the level, and every hub respects it:
+
+| Level | Meaning | How content is produced |
+|---|---|---|
+| **Easy** | Beginner, basic understanding — no prior knowledge, analogies, intuition first, every term defined | Groq (fast) |
+| **Moderate** | The student's actual course level (e.g. B.E. IT Sem 3) — exam-ready depth | Groq (fast) |
+| **Difficult** | Beyond the course, high contextual understanding — full technical depth, complexity, variants, edge cases | Gemini, every source (heavier) |
+| **Advanced** | Expert, very high intellectual understanding — formal definitions, proofs/derivations, tight bounds, research directions | Gemini, heaviest workload: high thinking, more sources + research papers (arXiv) |
+
+Applied per hub (each stage below must implement its row and test all four levels):
+
+| Hub | Easy | Moderate | Difficult | Advanced |
+|---|---|---|---|---|
+| Topic article (08R-K ✅) | beginner article | course-level article | technical article | research-level article |
+| AI tutor / Ask (08R-K ✅, 13R) | simple explanation | course-level answer | complete technical answer | expert answer with proofs |
+| Notes (14R) | key-idea notes | exam notes | detailed technical notes | research notes with derivations |
+| Practice / quiz (15R) | recall and recognition | course-exam questions | multi-step application/analysis | proofs, design, open-ended |
+| Revision (16R) | definition cards | concept cards | mechanism/trace cards | proof/derivation cards |
+| Virtual labs (17R) | guided walkthrough | standard experiment | free exploration with challenges | research-style investigation (vary assumptions, measure bounds) |
+| Visual learning (18R) | simplified animation | standard visual | detailed step tracer | formal/parametric view |
+| Mind maps (19R) | core concepts | course map | full graph with prerequisites | graph with research links |
+| Pathways (22R) | levels as stages: Easy → Moderate → Difficult → Advanced, promoted by evidence (mastery per level) | | | |
+| Progress (21R) | mastery is tracked *per level*, so the student sees where they are on the ladder | | | |
+
+Questions and cards carry their level, and analytics, recommendations and pathways use it. The level is shown in words, never as a number.
+
+### ➕ CORE RULE — Nexora's own trained models (2026-11-17)
+Groq, Gemini and Sarvam are pretrained models used through their APIs; they cannot be retrained by us. Nexora's
+**own** models are trained on real data, and their training is a stage deliverable. Each model must:
+- be trained for **≥ 5 epochs or boosting rounds**, tracking training and **validation loss** every epoch, with early
+  stopping on validation loss and a held-out test set;
+- commit a training report (`ml/<model>/report.json`: loss curves, metrics, data card, seed) and the
+  reproducible training script;
+- ship only if it beats a simple baseline on the test set; model weights stay outside git.
+
+| Stage | Model | Training | Data | Target metric |
+|---|---|---|---|---|
+| 09R | **Level classifier** (Easy / Moderate / Difficult / Advanced) — checks every generated article/answer/question is at the requested level; also tags material pages by level | small neural network (MLP on readability + embedding features), **backpropagation, Adam / gradient descent, cross-entropy loss**, ≥ 5 epochs | OneStopEnglish (CC BY-SA 4.0), Simple English vs English Wikipedia (CC BY-SA), arXiv abstracts (CC0), Nexora's own level-labelled articles | macro-F1 ≥ 0.75; generated text at the wrong level is regenerated |
+| 10R | **Topic-mapping scorer** (does page X teach topic T?) | **gradient boosting** (LightGBM/XGBoost, log-loss), ≥ 5 boosting rounds with early stopping, then isotonic calibration | mapping evaluation set (manually verified examples) | precision/recall per topic, calibrated confidence |
+| 11R | Embedding fine-tune (optional, kept only if it helps) | contrastive loss, backpropagation, ≥ 5 epochs | topic ↔ passage pairs from verified mappings | recall@k vs. the base embedding |
+| 15R | **Question difficulty** (IRT 1PL/2PL) | maximum likelihood by **gradient descent** on student attempts; difficulty → Easy/Moderate/Difficult/Advanced bands | Nexora attempts + SciQ seed | calibration error, level agreement |
+| 21R | **Knowledge tracing / mastery per level** | **gradient boosting (XGBoost)** vs. **deep knowledge tracing (LSTM, backpropagation through time)**, each ≥ 5 epochs or boosting rounds; the better one ships | ASSISTments 2009-10 (on disk) + Nexora events | AUC, log-loss on held-out students |
+| 22R | Recommendation ranking | gradient-boosted ranker (LambdaMART), ≥ 5 rounds | logged recommendations and outcomes | NDCG, completion rate |
+
 ---
 
 ## Part 4 — Stage-by-stage plan
@@ -311,6 +356,7 @@ It is the base that the tutor, notes, practice, revision, labs and mind maps all
   - otherwise it is labelled general knowledge.
 - **Export:** PDF (print) and Markdown include the full article and sources.
 - **[DB]** `material_pages`, `topic_articles` (RLS owner-only).
+- **Levels (built 2026-11-17):** every article and every topic answer exists at Easy / Moderate / Difficult / Advanced (`topic_articles.level`); Advanced adds arXiv research papers ([R#], CC0) and Gemini high thinking.
 
 Upgrades by later stages:
 | Stage | Upgrade |

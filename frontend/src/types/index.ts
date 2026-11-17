@@ -340,6 +340,9 @@ export interface TopicKnowledge {
 
 // ---------------------------------------------------------------- topic articles (core knowledge per topic)
 export type ArticleLanguage = 'en-IN' | 'ta-IN' | 'te-IN' | 'hi-IN';
+/** The four difficulty levels — a core concept used by every learning hub. */
+export type ArticleLevel = 'easy' | 'moderate' | 'difficult' | 'advanced';
+export const ARTICLE_LEVELS: ArticleLevel[] = ['easy', 'moderate', 'difficult', 'advanced'];
 export interface ArticleBlock { title: string; markdown: string; sources: string[] }
 export interface ArticleContent {
   summary: string;
@@ -354,16 +357,17 @@ export interface ArticleContent {
   missing_subtopics: string[];
 }
 export interface ArticleSource {
-  id: string; kind: 'material' | 'wikipedia'; title: string; excerpt: string;
+  id: string; kind: 'material' | 'wikipedia' | 'paper'; title: string; excerpt: string; published?: string; authors?: string[];
   material_id?: string; page?: number; method?: string; confirmed?: boolean; linked?: boolean;
   url?: string; license?: string;
 }
 export interface TopicArticle {
   status: 'none' | 'generating' | 'ready' | 'failed';
   language: ArticleLanguage;
+  level?: ArticleLevel;
   content?: ArticleContent | null;
   sources?: ArticleSource[];
-  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep'; deepening?: boolean; deep_error?: string };
+  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep' | 'compact'; deepening?: boolean; deep_error?: string; thinking?: string };
   generated_at?: string | null;
   error?: string | null;
   stale?: boolean;

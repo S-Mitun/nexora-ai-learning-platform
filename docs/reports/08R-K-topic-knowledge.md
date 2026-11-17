@@ -76,3 +76,28 @@ Ask: question → safety check (gpt-oss-safeguard) → your topic pages + articl
 - **Network blips:** a short loss of connection to Supabase killed a job once. Database requests that are safe to repeat (reads, updates, deletes, upserts — never plain inserts) are now retried twice.
 - **Formulas:** inline LaTeX (`$O(b^{d+1})$`, `\lfloor C^*/\varepsilon \rfloor`, `\frac{a}{b}`) is rendered readably — superscripts, subscripts, Greek letters, symbols — with no extra library.
 - Tests: backend **154**, frontend **43** (math rendering and no-HTML-injection tests).
+
+## Four difficulty levels (core) — added 2026-11-17
+Every topic article is built separately at **Easy**, **Moderate**, **Difficult** or **Advanced**. The level picker sits on the topic page, and the topic Q&A answers at the selected level.
+
+| Level | Meaning | Writer | Live result (*Uninformed search*) |
+|---|---|---|---|
+| Easy | Beginner: basic idea, analogies, intuition first, every term explained | Groq (two halves in parallel) | ✅ ~70 s, with an *Intuition* section first ("lost key in a house: open every drawer one by one…") |
+| Moderate | The student's course level, exam-ready | Groq | builds on request |
+| Difficult | Full technical depth: mechanisms, complexity, variants, edge cases | Gemini, every source | ✅ gemini-3.8-flash, ~17k characters, every block cited |
+| Advanced | Expert: formal definitions, proofs and derivations, bounds, research directions | Gemini **high thinking**, more sources, **arXiv papers [R#]** (CC0), largest output | see below |
+
+- **DB:** `20261117103000_article_levels` adds `topic_articles.level`; uniqueness is now (topic, language, level). The earlier Gemini article was re-filed as Difficult.
+- **Backend:**
+  - `LEVEL_GUIDE` and depth per level;
+  - `write_groq(level)` and `write_gemini(level)` (Advanced: thinking high, 20 Wikipedia passages + 8 papers, 60k output);
+  - `app/knowledge/arxiv.py`;
+  - `level` on GET/POST article and on Ask (tutor style per level);
+  - if Gemini cannot help, a compact Groq version at the same level is stored and labelled.
+- **Frontend:** `LevelPicker` (Easy / Moderate / Difficult / Advanced, each with a one-line meaning); a build button per level; [R#] paper chips; Ask sends the level.
+- **Master plan:** two core rules —
+  1. the four levels apply to every hub (tutor, notes, practice, revision, labs, visuals, maps, pathways, progress);
+  2. Nexora's own models are trained ≥ 5 epochs/rounds with validation loss: level classifier (09R, backprop MLP), mapping scorer (10R, gradient boosting), IRT (15R, gradient descent), mastery XGBoost vs DKT-LSTM (21R), ranker (22R).
+
+  The hosted LLMs are not retrained; that is stated plainly in the plan.
+- **Tests:** backend **156**, frontend **44** (level guides, arXiv parsing, level-separated builds, picker, Advanced build and Ask).
