@@ -51,6 +51,7 @@ const knowledge: TopicKnowledge = {
 
 let calls: { url: string; method: string; body?: unknown }[] = [];
 let articleState: unknown = { status: 'none', language: 'en-IN' };
+let building = new Set<string>();
 const subjects = {
   context_id: 'ctx', regulation: null,
   subjects: [subject('ds', 'Data Structures'), subject('ai', 'Artificial Intelligence and Applications',
@@ -66,8 +67,15 @@ function mount(path: string) {
     let out: unknown = [];
     if (p.endsWith('/users/me')) out = me;
     else if (p.endsWith('/knowledge')) out = knowledge;
-    else if (p.endsWith('/article') && method === 'GET') out = articleState;
-    else if (p.endsWith('/article') && method === 'POST') { articleState = { status: 'generating', language: 'en-IN' }; out = articleState; }
+    // like the server: each difficulty level is its own article
+    else if (p.endsWith('/article') && method === 'GET') {
+      const lvl = new URL(url, 'http://x').searchParams.get('level') ?? 'moderate';
+      out = building.has(lvl) ? { status: 'generating', language: 'en-IN', level: lvl } : articleState;
+    } else if (p.endsWith('/article') && method === 'POST') {
+      const lvl = (JSON.parse(String(init?.body ?? '{}')) as { level?: string }).level ?? 'moderate';
+      building.add(lvl);
+      out = { status: 'generating', language: 'en-IN', level: lvl };
+    }
     else if (p.endsWith('/ask')) out = { answer: 'BFS uses a **queue**, so it reaches nodes level by level.', grounded: true, blocked: false,
       sources: [{ id: 'M1', kind: 'material', title: 'Search slides', page: 4, material_id: 'mat2', confirmed: true }] };
     else if (p.endsWith('/subjects')) out = subjects;
@@ -94,6 +102,7 @@ function mount(path: string) {
 beforeEach(async () => {
   vi.clearAllMocks();
   articleState = { status: 'none', language: 'en-IN' };
+  building = new Set<string>();
   const store = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v),
@@ -117,7 +126,8 @@ describe('Topic knowledge page', () => {
     expect(screen.getByText('Linked because both mention: BFS, DFS')).toBeInTheDocument();
     expect(screen.getByText('Apply')).toBeInTheDocument(); // Bloom level in words, not "AP"
     for (const link of screen.getAllByRole('link', { name: /Game playing/ })) expect(link).toHaveAttribute('href', '/subjects/ai/topics/t3');
-    expect(await screen.findByRole('button', { name: 'Build the Moderate article' })).toBeInTheDocument();
+    // the article for the level being viewed starts by itself — no click needed
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/article'))).toBe(true));
     expect(screen.queryByText('No confirmed material for this topic yet.')).not.toBeInTheDocument();
   });
 
@@ -198,10 +208,10 @@ describe('Topic article (core knowledge)', () => {
     },
   };
 
-  it('builds the article on request and shows progress while it is written', async () => {
+  it('builds the level being viewed by itself and shows progress while it is written', async () => {
     mount('/subjects/ai/topics/t2');
-    await userEvent.click(await screen.findByRole('button', { name: 'Build the Moderate article' }));
     expect(await screen.findByText(/Reading your materials and open sources/)).toBeInTheDocument();
+    expect(screen.getByText(/about 20–30 seconds/)).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body).toEqual({ language: 'en-IN', level: 'moderate', refresh: false });
   });
 
@@ -237,12 +247,10 @@ describe('Topic article (core knowledge)', () => {
     expect(levels.map((r) => r.querySelector('span')?.textContent)).toEqual(['Easy', 'Moderate', 'Difficult', 'Advanced']);
     expect(screen.getByRole('radio', { name: /Moderate/ })).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(screen.getByRole('radio', { name: /Advanced/ }));
-    expect(await screen.findByRole('button', { name: 'Build the Advanced article' })).toBeInTheDocument();
-    expect(screen.getByText(/research papers \(arXiv\)/)).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'GET' && c.url.includes('/article?language=en-IN&level=advanced'))).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Build the Advanced article' }));
-    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body)
-      .toEqual({ language: 'en-IN', level: 'advanced', refresh: false }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'GET' && c.url.includes('/article?language=en-IN&level=advanced'))).toBe(true));
+    // switching level builds that level's own article by itself
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/article')).map((c) => c.body))
+      .toContainEqual({ language: 'en-IN', level: 'advanced', refresh: false }));
     await userEvent.type(screen.getByLabelText('Ask about this topic'), 'Prove BFS finds shortest paths');
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toMatchObject({ level: 'advanced' }));

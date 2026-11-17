@@ -106,7 +106,7 @@ class GroqServices:
             async with self._client() as client:
                 response = await client.post(path, **kwargs)
         except httpx.HTTPError as exc:
-            raise ProviderError(NAME, f"transport error: {exc}") from exc
+            raise ProviderError(NAME, f"transport error: {type(exc).__name__} {exc}".strip()) from exc
         if response.status_code >= 300:
             raise _error(response)
         return response

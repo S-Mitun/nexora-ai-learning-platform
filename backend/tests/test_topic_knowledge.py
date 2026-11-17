@@ -285,3 +285,136 @@ def test_article_text_strips_markup_and_formulas() -> None:
            "parts": [{"markdown": "- level by level"}]}
     text = article_text(raw)
     assert "$" not in text and "*" not in text and "`" not in text and "queue" in text and "level by level" in text
+
+
+def test_difficult_shows_a_quick_version_first_then_the_full_gemini_one(monkeypatch) -> None:
+    from app.knowledge import service
+
+    stored = []
+
+    async def fake_load(db, storage, topic_id):
+        return {"ctx": {"topic": "BFS", "subtopics": [], "subject": "AI", "unit_title": "Search"}, "mappings": [],
+                "version_ids": [], "pages": [], "titles": {}, "topic_terms": {"bfs"}}
+
+    async def fake_sources(db, topic_id, ctx, data, level):
+        return [], [{"kind": "wikipedia", "title": "BFS", "url": "u", "license": "x", "text": "t"}], []
+
+    async def quick(ctx, m, w, p):
+        return {"summary": "quick"}, {"writer": "groq", "depth": "compact"}, []
+
+    async def deep(ctx, m, w, p):
+        return {"summary": "full"}, {"writer": "gemini", "depth": "deep"}, []
+
+    async def store(db, topic_id, ctx, raw, models, sources, digest, links, level):
+        stored.append((raw["summary"], models.get("deepening"), models["writer"]))
+        return {"content": raw, "models": models, "sources": []}
+
+    async def none(*a, **k):
+        return None
+
+    async def same(ctx, raw, models, sources, *rest):
+        return raw, models, sources
+
+    monkeypatch.setattr(service, "load", fake_load)
+    monkeypatch.setattr(service, "gather_sources", fake_sources)
+    monkeypatch.setattr(service.engine, "write_groq", quick)
+    monkeypatch.setattr(service, "_write_deep", deep)
+    monkeypatch.setattr(service, "_store_english", store)
+    monkeypatch.setattr(service, "_check_level", same)
+    monkeypatch.setattr(service.repo, "get_article", none)
+    monkeypatch.setattr(service, "get_gemini_text", lambda: type("G", (), {"configured": True})())
+    run(service.generate(None, None, uuid.uuid4(), "en-IN", "difficult"))
+    assert stored == [("quick", True, "groq"), ("full", False, "gemini")]
+
+    stored.clear()
+    run(service.generate(None, None, uuid.uuid4(), "en-IN", "moderate"))
+    assert stored == [("quick", False, "groq")]  # Easy/Moderate: the Groq article is the article
+
+
+def test_open_sources_are_cached_per_topic_and_reused_by_every_level(monkeypatch) -> None:
+    from datetime import UTC, datetime
+
+    from app.knowledge import service
+
+    saved, fetched = [], []
+    cache: dict = {}
+
+    async def get_sources(db, topic_id):
+        return cache.get("row")
+
+    async def save_sources(db, topic_id, values):
+        saved.append(sorted(values))
+        cache["row"] = {**(cache.get("row") or {"papers": None}), **values}
+
+    async def wiki(*a, **k):
+        fetched.append("wiki")
+        return [{"kind": "wikipedia", "title": f"W{i}", "url": "u", "license": "x", "text": "t"} for i in range(8)]
+
+    async def papers(*a, **k):
+        fetched.append("arxiv")
+        return [{"kind": "paper", "title": "P", "url": "u", "license": "CC0", "text": "t"}]
+
+    async def screen(passages):
+        return passages
+
+    monkeypatch.setattr(service.repo, "get_sources", get_sources)
+    monkeypatch.setattr(service.repo, "save_sources", save_sources)
+    monkeypatch.setattr(service.engine, "wikipedia_passages", wiki)
+    monkeypatch.setattr(service.engine, "paper_passages", papers)
+    monkeypatch.setattr(service.engine, "screen_passages", screen)
+    ctx = {"topic": "BFS", "subtopics": [], "subject": "AI", "unit_title": "Search"}
+    data = {"pages": [], "mappings": [], "titles": {}, "topic_terms": {"bfs"}}
+    _, w, p = run(service.gather_sources(None, uuid.uuid4(), ctx, data, "moderate"))
+    assert len(w) == 8 and p == [] and fetched == ["wiki"]
+    cache["row"]["fetched_at"] = datetime.now(UTC).isoformat()
+    _, w, p = run(service.gather_sources(None, uuid.uuid4(), ctx, data, "advanced"))
+    assert fetched == ["wiki", "arxiv"] and len(p) == 1  # Wikipedia came from the cache; papers fetched once
+    _, w, p = run(service.gather_sources(None, uuid.uuid4(), ctx, data, "advanced"))
+    assert fetched == ["wiki", "arxiv"] and len(p) == 1  # everything cached now
+    cache["row"]["fetched_at"] = "2026-01-01T00:00:00+00:00"  # older than 14 days → fetched again
+    run(service.gather_sources(None, uuid.uuid4(), ctx, data, "easy"))
+    assert fetched == ["wiki", "arxiv", "wiki"]
+
+
+def test_fast_writer_uses_three_models_at_once_and_falls_back_when_one_is_busy(monkeypatch) -> None:
+    from app.providers.base import ProviderError
+
+    asked = []
+
+    class Groq:
+        configured = True
+        reasoning_model, tools_model, vision_model = "big", "small", "qwen"
+
+        async def chat_json(self, model, system, prompt, max_tokens):
+            asked.append(model)
+            if model == "small":
+                raise ProviderError("groq", "rate limited")
+            if "ONLY this key" in prompt:
+                return {"parts": [{"title": "BFS", "markdown": "queue", "sources": []}]}
+            if "key_terms" in prompt:
+                return {"key_terms": [], "check_questions": [{"question": "q", "answer": "a"}]}
+            return {"summary": "S", "sections": []}
+
+    monkeypatch.setattr(engine, "get_groq_services", lambda: Groq())
+    ctx = {"subject": "AI", "course_code": None, "level": "undergraduate", "unit_number": 2, "unit_title": "Search",
+           "topic": "BFS", "subtopics": [], "siblings": [], "outcomes": [], "difficulty": "moderate"}
+    raw, models, _ = run(engine.write_groq(ctx, [], []))
+    assert raw["summary"] == "S" and raw["parts"][0]["title"] == "BFS" and raw["check_questions"]
+    assert set(asked) == {"big", "small", "qwen"} and asked.count("big") == 2  # the busy model's part went to "big"
+    assert "small" in models["attempts"][0]
+    assert models["depth"] == "quick"
+
+
+def test_stored_prompt_guard_scores_are_reused_instead_of_asking_again(monkeypatch) -> None:
+    calls = []
+
+    class Guard:
+        configured = True
+
+        async def injection_score(self, text):
+            calls.append(text)
+            return 0.0
+
+    monkeypatch.setattr(engine, "get_groq_services", lambda: Guard())
+    kept = run(engine.screen_passages([{"text": "a", "guard": 0.01}, {"text": "b", "guard": 0.97}, {"text": "c"}]))
+    assert [p["text"] for p in kept] == ["a", "c"] and calls == ["c"]

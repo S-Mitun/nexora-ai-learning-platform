@@ -3,7 +3,7 @@
  * written from the student's own materials first and Wikipedia second, every block showing its sources.
  * Built in the background (the page polls); cached per language; offers an update when material links change.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpenText, ChevronDown, ChevronRight, MessageCircleQuestion, RefreshCw, Sparkles } from 'lucide-react';
@@ -113,6 +113,15 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
     onError: (e) => notify({ kind: 'error', title: t('article.failed'), description: (e as Error).message }),
   });
   const a = article.data;
+  // The level you are looking at builds by itself (once per topic, level and language); other levels on demand.
+  const autoStarted = useRef(new Set<string>());
+  useEffect(() => {
+    const key = `${topicId}:${level}:${language}`;
+    if (a?.status === 'none' && !build.isPending && !autoStarted.current.has(key)) {
+      autoStarted.current.add(key);
+      start(false);
+    }
+  }, [a?.status, topicId, level, language]); // eslint-disable-line react-hooks/exhaustive-deps -- start is stable enough per render
 
   const header = (
     <>
@@ -170,7 +179,7 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
       <CardBody className="space-y-6">
         {a.status === 'generating' && <Alert tone="primary" title={t('article.updating')}>{t('article.updating_hint')}</Alert>}
         {a.status === 'ready' && a.models?.deepening && <Alert tone="primary" title={t('article.deepening')}>{t('article.deepening_hint')}</Alert>}
-        {a.status === 'ready' && !a.models?.deepening && a.models?.depth === 'quick' && a.models?.deep_error && (
+        {a.status === 'ready' && !a.models?.deepening && (level === 'difficult' || level === 'advanced') && a.models?.deep_error && (
           <p className="no-print text-xs text-nexora-text-secondary">{t('article.deep_unavailable')}</p>
         )}
         {a.stale && (

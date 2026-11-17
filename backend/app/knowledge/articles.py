@@ -152,6 +152,7 @@ def material_passages(
                     "method": page["method"],
                     "confirmed": m["status"] == "verified",
                     "linked": True,
+                    "guard": page.get("injection_score"),
                     "text": _snippet(page["text"], topic_terms),
                 }
             )
@@ -174,6 +175,7 @@ def material_passages(
                 "method": page["method"],
                 "confirmed": False,
                 "linked": False,
+                "guard": page.get("injection_score"),
                 "text": _snippet(page["text"], topic_terms),
             }
         )
@@ -181,20 +183,29 @@ def material_passages(
 
 
 async def screen_passages(passages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Drop material passages that read like instructions to an AI (prompt injection), if the detector is available."""
+    """Drop material passages that read like instructions to an AI (prompt injection). Pages read by 09R already carry
+    their prompt-guard score ("guard"), so only pages without one are checked — all at the same time."""
     guard = get_groq_services()
-    if not guard.configured:
-        return passages
+    sem = asyncio.Semaphore(4)
+
+    async def score(p: dict[str, Any]) -> float:
+        if p.get("guard") is not None:
+            return float(p["guard"])
+        if not guard.configured:
+            return 0.0
+        async with sem:
+            try:
+                return await guard.injection_score(p["text"][:1500])
+            except ProviderError:
+                return 0.0
+
+    scores = await asyncio.gather(*(score(p) for p in passages))
     kept = []
-    for p in passages:
-        try:
-            score = await guard.injection_score(p["text"][:1500])
-        except ProviderError:
-            score = 0.0
-        if score < INJECTION_THRESHOLD:
+    for p, s in zip(passages, scores):
+        if s < INJECTION_THRESHOLD:
             kept.append(p)
         else:
-            logger.warning("material passage excluded (injection score %.3f)", score)
+            logger.warning("material passage excluded (injection score %.3f)", s)
     return kept
 
 
@@ -457,45 +468,71 @@ def _json(text: str) -> dict[str, Any]:
     return json.loads(text)
 
 
-GROQ_DEPTH = {
-    "easy": ("80-150 words", "80-150 words"),
-    "moderate": ("150-250 words", "120-220 words"),
-    "difficult": ("200-300 words", "180-260 words"),
-    "advanced": ("200-300 words", "180-260 words"),
+GROQ_DEPTH = {  # (each section, each part) — three writers in parallel keep this quick
+    "easy": ("120-200 words", "120-200 words"),
+    "moderate": ("250-400 words", "220-350 words"),
+    "difficult": ("220-320 words", "200-300 words"),  # the quick version shown while Gemini writes the full one
+    "advanced": ("220-320 words", "200-300 words"),
 }
+
+QUICK_PARTS = """Return JSON with ONLY this key:
+{
+ "parts": [{"title": string, "markdown": string, "sources": [ids]}]
+}
+'parts' splits the topic into its sub-areas — include EVERY listed subtopic as a part (same name) plus other
+important sub-areas (4-7 parts). Each part %s: what it is, how it works step by step, a short example, its
+properties and when to use it — with sub-points or numbered steps."""
+
+QUICK_EXTRAS = """Return JSON with ONLY these keys:
+{
+ "key_terms": [{"term": string, "definition": string, "sources": [ids]}],
+ "worked_example": {"title": string, "markdown": string, "sources": [ids]} or null,
+ "misconceptions": [{"mistake": string, "correction": string}],
+ "applications": [string],
+ "check_questions": [{"question": string, "answer": string}],
+ "from_your_materials": [{"source": "M#", "takeaway": string}]
+}
+At the REQUESTED DIFFICULTY: 6-8 key terms; one complete worked example showing every step; 3-5 misconceptions;
+4-5 applications; 5 check questions with full answers. 'from_your_materials' summarises what each [M#] source
+teaches about this topic (omit when there is no [M#])."""
 
 
 async def write_groq(
     ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers=None
 ) -> tuple[dict, dict, list]:
-    """Fast writer (~15-40 s). Groq allows 8k tokens/minute *per model*, so the article is written as two halves at
-    once — summary + sections on gpt-oss-120b, parts/terms/questions on gpt-oss-20b — with qwen as a stand-in.
-    Used for EASY and MODERATE, and as the compact fallback for DIFFICULT/ADVANCED when Gemini is unavailable."""
+    """Fast writer (~15-30 s). Groq allows 8k tokens/minute *per model*, so the article is written as three parts at
+    the same time, one per model: summary + sections (gpt-oss-120b), the topic's parts (gpt-oss-20b), and key terms,
+    worked example, misconceptions and questions (qwen). Each part falls back to the other models if its own is busy.
+    EASY and MODERATE articles; the quick first version of DIFFICULT/ADVANCED while Gemini writes the full one."""
     groq = get_groq_services()
     if not groq.configured:
         raise ProviderError("knowledge", "no fast writer available (Groq not configured)", retryable=True)
     level = ctx.get("difficulty", "moderate")
-    sources = _number(materials[:4], wiki[:4], (papers or [])[:2], limit_chars=900)
+    sources = _number(materials[:5], wiki[:5], (papers or [])[:2], limit_chars=800)
     sec, part = GROQ_DEPTH[level]
-    prompt_a = _prompt(ctx, sources, QUICK_A % (", ".join(SECTION_KEYS), sec))
-    prompt_b = _prompt(ctx, sources, QUICK_B % part)
+    prompts = [
+        _prompt(ctx, sources, QUICK_A % (", ".join(SECTION_KEYS), sec)),
+        _prompt(ctx, sources, QUICK_PARTS % part),
+        _prompt(ctx, sources, QUICK_EXTRAS),
+    ]
+    models = [groq.reasoning_model, groq.tools_model, groq.vision_model]
+    budgets = [4500, 4500, 3500]
     attempts: list[str] = []
 
-    async def half(prompt: str, first: str) -> tuple[dict[str, Any], str]:
-        for model in (first, groq.vision_model):
+    async def piece(i: int) -> tuple[dict[str, Any], str]:
+        for model in (models[i], *[m for m in models if m != models[i]]):
             try:
-                return await groq.chat_json(model, SYSTEM, prompt, max_tokens=3800), model
+                return await groq.chat_json(model, SYSTEM, prompts[i], max_tokens=budgets[i]), model
             except (ProviderError, json.JSONDecodeError, ValueError) as exc:
                 attempts.append(f"{model}: {str(exc)[:120]}")
         raise ProviderError("knowledge", "fast writer failed — " + " | ".join(attempts), retryable=True)
 
-    (a, model_a), (b, model_b) = await asyncio.gather(
-        half(prompt_a, groq.reasoning_model), half(prompt_b, groq.tools_model)
-    )
+    (a, model_a), (b, model_b), (c, model_c) = await asyncio.gather(piece(0), piece(1), piece(2))
     depth = "quick" if level in ("easy", "moderate") else "compact"
+    used = " + ".join(dict.fromkeys([model_a, model_b, model_c]))
     return (
-        {**b, **a},
-        {"writer": "groq", "model": f"{model_a} + {model_b}", "depth": depth, "attempts": attempts},
+        {**c, **b, **a},
+        {"writer": "groq", "model": used, "depth": depth, "attempts": attempts},
         sources,
     )
 
@@ -542,17 +579,17 @@ async def write_gemini(
     sources = _number(materials[:12], wiki[: 20 if advanced else 14], (papers or [])[:8] if advanced else [])
     models = {"writer": "gemini", "model": gemini.model, "depth": "deep",
               "thinking": ADVANCED_THINKING if advanced else "low"}
-    if not advanced:
-        raw = await _gemini_json(gemini, _prompt(ctx, sources, deep_schema(level)), ARTICLE_SCHEMA,
-                                 max_tokens=32000, thinking="low")
-        return raw, models, sources
-    # ADVANCED: deeper thinking over every source is the heaviest job. One request for the whole article took over
-    # ten minutes, so the article is written as two halves at the same time (both read every source):
-    # A = summary + sections (proofs, research…), B = parts, terms, worked example, questions.
+    # Both deep levels are written as two halves at the same time (both read every source) — twice the room for
+    # detail in about the time of one: A = summary + sections, B = parts, terms, worked example, questions.
+    # (One request for a whole ADVANCED article took over ten minutes.)
     keys = ", ".join(SECTION_KEYS)
-    prompt_a = _prompt(ctx, sources, QUICK_A % (keys, "is 350-600 words (proofs and derivations may be longer)"))
-    prompt_b = _prompt(ctx, sources, QUICK_B % "is 400-650 words")
-    heavy = {"max_tokens": 32000, "thinking": ADVANCED_THINKING, "timeout": ADVANCED_TIMEOUT}
+    if advanced:
+        sec, part = "is 350-600 words (proofs and derivations may be longer)", "is 400-650 words"
+    else:
+        sec, part = "is 300-500 words", "is 350-550 words"
+    prompt_a = _prompt(ctx, sources, QUICK_A % (keys, sec))
+    prompt_b = _prompt(ctx, sources, QUICK_B % part)
+    heavy = {"max_tokens": 32000, "thinking": ADVANCED_THINKING if advanced else "low", "timeout": ADVANCED_TIMEOUT}
     a, b = await asyncio.gather(
         _gemini_json(gemini, prompt_a, SCHEMA_A, **heavy),
         _gemini_json(gemini, prompt_b, SCHEMA_B, **heavy),

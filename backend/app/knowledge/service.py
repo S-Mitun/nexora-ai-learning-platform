@@ -7,6 +7,7 @@ import json
 import logging
 import re
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.knowledge import articles as engine
@@ -111,18 +112,34 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
         reuse = (
             language != "en-IN" and english and english["status"] == "ready" and english["inputs_hash"] == digest
         )
-        if not reuse:
-            materials = await engine.screen_passages(
-                engine.material_passages(data["pages"], data["mappings"], data["titles"], data["topic_terms"], limit=12)
-            )
-            wiki = await engine.wikipedia_passages(
-                ctx["topic"], ctx["subtopics"], ctx["subject"], ctx["unit_title"], data["topic_terms"],
-                limit=20 if level == "advanced" else 14,
-            )
-            papers = await engine.paper_passages(ctx["topic"], ctx["subject"]) if level == "advanced" else []
-            raw, models, sources = await _write(ctx, materials, wiki, papers)
+        if reuse:
+            await _store_translation(db, topic_id, language, english, digest, level)
+            return
+        materials, wiki, papers = await gather_sources(db, topic_id, ctx, data, level)
+        deep = level in ("difficult", "advanced") and get_gemini_text().configured
+        # 1) a complete article in ~15-30 s (three Groq writers at once) — readable straight away
+        raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
+        if not deep:
             raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
-            english = await _store_english(db, topic_id, ctx, raw, models, sources, digest, links, level)
+        english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": deep}, sources, digest, links,
+                                       level)
+        if language != "en-IN":
+            await _store_translation(db, topic_id, language, english, digest, level)
+        if not deep:
+            return
+        # 2) DIFFICULT / ADVANCED: Gemini writes the full-depth article in the background and replaces the quick one
+        try:
+            raw, models, sources = await _write_deep(ctx, materials, wiki, papers)
+        except (ProviderError, json.JSONDecodeError, ValueError) as exc:
+            await repo.finish_article(db, topic_id, "en-IN", {"models": {**english["models"], "deepening": False,
+                                                                         "deep_error": str(exc)[:200]}}, level)
+            if language != "en-IN":
+                await repo.finish_article(db, topic_id, language, {"models": {**english["models"], "deepening": False,
+                                                                              "deep_error": str(exc)[:200]}}, level)
+            return
+        raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
+        english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": False}, sources, digest, links,
+                                       level)
         if language != "en-IN":
             await _store_translation(db, topic_id, language, english, digest, level)
     except Exception as exc:  # noqa: BLE001 — the page shows the reason and offers a retry
@@ -134,12 +151,49 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
 
 
 DEEP_RETRY_WAITS = (60, 120)  # Gemini "high demand" spikes are usually short
+SOURCES_FRESH = timedelta(days=14)
 
 
-async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]],
-                 papers: list[dict[str, Any]]) -> tuple[dict, dict, list]:
-    if ctx["difficulty"] in ("easy", "moderate") or not get_gemini_text().configured:
-        return await engine.write_groq(ctx, materials, wiki, papers)
+async def gather_sources(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], data: dict[str, Any], level: str
+                         ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Material passages, Wikipedia passages and (ADVANCED) research papers — gathered at the same time. Open-source
+    passages are kept per topic for 14 days, so every other level and every rebuild skips Wikipedia and arXiv."""
+    cached = await repo.get_sources(db, topic_id)
+    fresh = bool(cached) and datetime.now(UTC) - datetime.fromisoformat(
+        str(cached["fetched_at"]).replace("Z", "+00:00")) < SOURCES_FRESH
+
+    async def wiki() -> list[dict[str, Any]]:
+        if fresh and len(cached.get("wiki") or []) >= 6:
+            return cached["wiki"]
+        found = await engine.wikipedia_passages(ctx["topic"], ctx["subtopics"], ctx["subject"], ctx["unit_title"],
+                                                data["topic_terms"], limit=20)
+        if found:
+            await repo.save_sources(db, topic_id, {"wiki": found, "fetched_at": datetime.now(UTC).isoformat()})
+        return found
+
+    async def papers() -> list[dict[str, Any]]:
+        if level != "advanced":
+            return []
+        if fresh and cached.get("papers"):
+            return cached["papers"]
+        found = await engine.paper_passages(ctx["topic"], ctx["subject"])
+        if found:
+            await repo.save_sources(db, topic_id, {"papers": found})
+        return found
+
+    materials, wiki_passages, paper_passages = await asyncio.gather(
+        engine.screen_passages(
+            engine.material_passages(data["pages"], data["mappings"], data["titles"], data["topic_terms"], limit=12)
+        ),
+        wiki(),
+        papers(),
+    )
+    return materials, wiki_passages[: 20 if level == "advanced" else 14], paper_passages
+
+
+async def _write_deep(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]],
+                      papers: list[dict[str, Any]]) -> tuple[dict, dict, list]:
+    """Gemini at full depth, retried while it is busy (a timeout is not retried: it would only repeat)."""
     last: Exception | None = None
     for wait in (*DEEP_RETRY_WAITS, None):
         try:
@@ -147,12 +201,23 @@ async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: lis
         except (ProviderError, json.JSONDecodeError, ValueError) as exc:
             last = exc
             if wait is None or (isinstance(exc, ProviderError) and (not exc.retryable or exc.timed_out)):
-                break  # a timeout would only repeat: go straight to the compact version
+                break
             logger.info("Gemini busy; retrying the %s article in %ss", ctx["difficulty"], wait)
             await asyncio.sleep(wait)
-    # Gemini could not help: a compact version at the same level, clearly labelled, is better than nothing.
-    raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
-    return raw, {**models, "deep_error": str(last)[:200]}, sources
+    raise last if last else ProviderError("knowledge", "Gemini gave no answer")
+
+
+async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]],
+                 papers: list[dict[str, Any]]) -> tuple[dict, dict, list]:
+    """One-shot writer (no quick first version): Groq for EASY/MODERATE; Gemini for DIFFICULT/ADVANCED with a compact
+    Groq version, clearly labelled, when Gemini cannot help."""
+    if ctx["difficulty"] in ("easy", "moderate") or not get_gemini_text().configured:
+        return await engine.write_groq(ctx, materials, wiki, papers)
+    try:
+        return await _write_deep(ctx, materials, wiki, papers)
+    except (ProviderError, json.JSONDecodeError, ValueError) as last:
+        raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
+        return raw, {**models, "deep_error": str(last)[:200]}, sources
 
 
 def article_text(raw: dict[str, Any]) -> str:

@@ -8,7 +8,7 @@ from typing import Any
 
 from app.db.supabase import SupabaseRest
 
-PAGE_COLUMNS = "id,material_id,material_version_id,page_no,text,method,engine,language"
+PAGE_COLUMNS = "id,material_id,material_version_id,page_no,text,method,engine,language,injection_score"
 ARTICLE_COLUMNS = "id,topic_id,language,level,status,content,sources,models,inputs_hash,error,started_at,generated_at"
 
 
@@ -86,3 +86,14 @@ async def finish_article(
         values,
         {"topic_id": f"eq.{topic_id}", "language": f"eq.{language}", "level": f"eq.{level}", "select": "id"},
     )
+
+
+# ------------------------------------------------------------------------------------------- open-source cache
+async def get_sources(db: SupabaseRest, topic_id: uuid.UUID) -> dict[str, Any] | None:
+    return await db.select_one(
+        "topic_sources", {"select": "wiki,papers,fetched_at", "topic_id": f"eq.{topic_id}"}
+    )
+
+
+async def save_sources(db: SupabaseRest, topic_id: uuid.UUID, values: dict[str, Any]) -> None:
+    await db.insert("topic_sources", {"topic_id": str(topic_id), **values}, upsert=True, on_conflict="topic_id")
