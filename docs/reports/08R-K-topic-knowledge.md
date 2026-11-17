@@ -85,12 +85,12 @@ Every topic article is built separately at **Easy**, **Moderate**, **Difficult**
 | Easy | Beginner: basic idea, analogies, intuition first, every term explained | Groq (two halves in parallel) | ✅ ~70 s, with an *Intuition* section first ("lost key in a house: open every drawer one by one…") |
 | Moderate | The student's course level, exam-ready | Groq | builds on request |
 | Difficult | Full technical depth: mechanisms, complexity, variants, edge cases | Gemini, every source | ✅ gemini-3.8-flash, ~17k characters, every block cited |
-| Advanced | Expert: formal definitions, proofs and derivations, bounds, research directions | Gemini **high thinking**, more sources, **arXiv papers [R#]** (CC0), largest output | see below |
+| Advanced | Expert: formal definitions, proofs and derivations, bounds, research directions | Gemini **deeper (medium) thinking**, two halves in parallel, more sources, **arXiv papers [R#]** (CC0) | ✅ gemini-3.8-flash, ~7 min, ~18.5k characters, 20 cited sources: proofs (BFS completeness, UCS optimality), bounds, variants, research directions |
 
 - **DB:** `20261117103000_article_levels` adds `topic_articles.level`; uniqueness is now (topic, language, level). The earlier Gemini article was re-filed as Difficult.
 - **Backend:**
   - `LEVEL_GUIDE` and depth per level;
-  - `write_groq(level)` and `write_gemini(level)` (Advanced: thinking high, 20 Wikipedia passages + 8 papers, 60k output);
+  - `write_groq(level)` and `write_gemini(level)` (Advanced: two halves at once, medium thinking, 20 Wikipedia passages + 8 papers, 5 min per half);
   - `app/knowledge/arxiv.py`;
   - `level` on GET/POST article and on Ask (tutor style per level);
   - if Gemini cannot help, a compact Groq version at the same level is stored and labelled.
@@ -101,3 +101,14 @@ Every topic article is built separately at **Easy**, **Moderate**, **Difficult**
 
   The hosted LLMs are not retrained; that is stated plainly in the plan.
 - **Tests:** backend **156**, frontend **44** (level guides, arXiv parsing, level-separated builds, picker, Advanced build and Ask).
+
+### Making Advanced reliable (live findings, 2026-11-17)
+- **First try:** one request for the whole Advanced article with *high* thinking ran past 10 minutes. The cause: a timeout was treated as "model busy", so all six fallback models were tried one after another, each with the full wait.
+- **Measured:** on an Advanced-sized prompt, *high* thinking used up the whole output budget, so the answer was cut off. *Medium* finished half an article in ~30 s. Gemini's speed under load varies a lot (one *low* run took 325 s).
+- **Fix:**
+  - Advanced is written as **two halves at the same time**: summary + sections, and parts + terms + questions.
+  - Each half uses **medium** thinking, with 5 minutes per half.
+  - After a timeout, only **one** sibling model gets a second try.
+  - A timeout skips the 60 s / 120 s "busy" retries and goes straight to the labelled compact version.
+- **Result:** deep Gemini article in ~7 min (above). arXiv returned no papers on this run, so its sources are Wikipedia only; the [R#] path is covered by tests and by the earlier compact run, which cited 2 papers.
+- **Tests:** backend **159** (+3: two-half Advanced, timeout not repeated across models, timeout goes straight to the compact version).

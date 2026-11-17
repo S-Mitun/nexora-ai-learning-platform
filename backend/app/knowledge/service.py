@@ -96,7 +96,7 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
 
 async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, level: str = "moderate") -> None:
     """Background job for one difficulty level. EASY/MODERATE: Groq (seconds). DIFFICULT/ADVANCED: Gemini with every
-    passage (ADVANCED adds research papers and high thinking), retried when Gemini is busy, with a compact Groq
+    passage (ADVANCED adds research papers and deeper thinking), retried when Gemini is busy, with a compact Groq
     version as the fallback. Non-English articles are translated by Sarvam. Failures are stored, never raised."""
     try:
         data = await load(db, storage, topic_id)
@@ -143,8 +143,8 @@ async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: lis
             return await engine.write_gemini(ctx, materials, wiki, papers)
         except (ProviderError, json.JSONDecodeError, ValueError) as exc:
             last = exc
-            if wait is None or (isinstance(exc, ProviderError) and not exc.retryable):
-                break
+            if wait is None or (isinstance(exc, ProviderError) and (not exc.retryable or exc.timed_out)):
+                break  # a timeout would only repeat: go straight to the compact version
             logger.info("Gemini busy; retrying the %s article in %ss", ctx["difficulty"], wait)
             await asyncio.sleep(wait)
     # Gemini could not help: a compact version at the same level, clearly labelled, is better than nothing.

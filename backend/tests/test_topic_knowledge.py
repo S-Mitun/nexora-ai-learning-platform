@@ -190,3 +190,53 @@ def test_arxiv_atom_is_parsed_into_linked_papers() -> None:
     assert [(p.title, p.url, p.published, p.summary) for p in papers] == [
         ("Breadth-First Search vs. Random Walks", "https://arxiv.org/abs/2511.09549v1", "2025-11-12", "We compare BFS and restarts.")
     ]
+
+
+def test_advanced_is_written_as_two_gemini_halves_at_once(monkeypatch) -> None:
+    calls = []
+
+    class FakeGemini:
+        configured = True
+        model = "gemini-test"
+
+        async def generate(self, prompt, **kw):
+            calls.append((kw["thinking"], kw["timeout"], sorted(kw["response_schema"]["properties"])))
+            if "summary" in kw["response_schema"]["properties"]:
+                return '{"summary": "S", "sections": [{"key": "proofs", "title": "Proof", "markdown": "QED", "sources": ["R1"]}]}'
+            return '{"parts": [{"title": "BFS", "markdown": "Queue", "sources": []}], "key_terms": [], "misconceptions": [], "applications": [], "check_questions": []}'
+
+    monkeypatch.setattr(engine, "get_gemini_text", lambda: FakeGemini())
+    ctx = {"subject": "AI", "course_code": None, "level": "undergraduate", "unit_number": 2, "unit_title": "Search",
+           "topic": "BFS", "subtopics": [], "siblings": [], "outcomes": [], "difficulty": "advanced"}
+    papers = [{"kind": "paper", "title": "On BFS", "url": "u", "license": "CC0", "published": "2025", "authors": [], "text": "t"}]
+    raw, models, sources = run(engine.write_gemini(ctx, [], [], papers))
+    assert len(calls) == 2 and all(c[0] == engine.ADVANCED_THINKING and c[1] == engine.ADVANCED_TIMEOUT for c in calls)
+    assert {tuple(c[2]) for c in calls} == {("sections", "summary"), tuple(sorted(engine.SCHEMA_B["properties"]))}
+    assert raw["sections"][0]["key"] == "proofs" and raw["parts"][0]["title"] == "BFS" and models["halves"] == 2
+    assert sources[0]["id"] == "R1"
+
+
+def test_a_gemini_timeout_goes_straight_to_the_compact_version(monkeypatch) -> None:
+    from app.knowledge import service
+    from app.providers.base import ProviderError
+
+    tries, slept = [], []
+
+    async def slow(*a):
+        tries.append(1)
+        err = ProviderError("gemini", "no answer within 480 s")
+        err.timed_out = True
+        raise err
+
+    async def compact(*a):
+        return {"summary": "short"}, {"writer": "groq", "depth": "compact"}, []
+
+    async def no_sleep(s):
+        slept.append(s)
+
+    monkeypatch.setattr(service.engine, "write_gemini", slow)
+    monkeypatch.setattr(service.engine, "write_groq", compact)
+    monkeypatch.setattr(service.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(service, "get_gemini_text", lambda: type("G", (), {"configured": True})())
+    raw, models, _ = run(service._write({"difficulty": "advanced"}, [], [], []))
+    assert tries == [1] and slept == [] and models["depth"] == "compact" and "480 s" in models["deep_error"]

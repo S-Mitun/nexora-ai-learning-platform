@@ -175,7 +175,7 @@ Every learning experience in Nexora exists at **four levels**. The student picks
 | **Easy** | Beginner, basic understanding — no prior knowledge, analogies, intuition first, every term defined | Groq (fast) |
 | **Moderate** | The student's actual course level (e.g. B.E. IT Sem 3) — exam-ready depth | Groq (fast) |
 | **Difficult** | Beyond the course, high contextual understanding — full technical depth, complexity, variants, edge cases | Gemini, every source (heavier) |
-| **Advanced** | Expert, very high intellectual understanding — formal definitions, proofs/derivations, tight bounds, research directions | Gemini, heaviest workload: high thinking, more sources + research papers (arXiv) |
+| **Advanced** | Expert, very high intellectual understanding — formal definitions, proofs/derivations, tight bounds, research directions | Gemini, heaviest workload: deeper (medium) thinking, two halves written in parallel, more sources + research papers (arXiv) |
 
 Applied per hub (each stage below must implement its row and test all four levels):
 
@@ -356,7 +356,7 @@ It is the base that the tutor, notes, practice, revision, labs and mind maps all
   - otherwise it is labelled general knowledge.
 - **Export:** PDF (print) and Markdown include the full article and sources.
 - **[DB]** `material_pages`, `topic_articles` (RLS owner-only).
-- **Levels (built 2026-11-17):** every article and every topic answer exists at Easy / Moderate / Difficult / Advanced (`topic_articles.level`); Advanced adds arXiv research papers ([R#], CC0) and Gemini high thinking.
+- **Levels (built 2026-11-17):** every article and every topic answer exists at Easy / Moderate / Difficult / Advanced (`topic_articles.level`); Advanced adds arXiv research papers ([R#], CC0) and Gemini deeper thinking, written as two halves at once.
 
 Upgrades by later stages:
 | Stage | Upgrade |

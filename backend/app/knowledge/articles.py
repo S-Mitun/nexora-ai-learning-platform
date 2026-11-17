@@ -542,37 +542,64 @@ async def write_groq(
     )
 
 
+def _half_schema(keys: list[str]) -> dict[str, Any]:
+    props = {k: v for k, v in ARTICLE_SCHEMA["properties"].items() if k in keys}
+    return _obj(props, required=[k for k in ARTICLE_SCHEMA["required"] if k in keys])
+
+
+SCHEMA_A = _half_schema(["summary", "sections"])
+SCHEMA_B = _half_schema(
+    ["parts", "key_terms", "worked_example", "misconceptions", "applications", "check_questions", "from_your_materials"]
+)
+ADVANCED_TIMEOUT = 300.0  # per half and model; both halves run at the same time
+# Measured 2026-11-17: "high" thinking used up the whole output budget (answer cut off); "medium" reasons more than
+# "low" and finished a half in ~30 s.
+ADVANCED_THINKING = "medium"
+
+
+async def _gemini_json(gemini: Any, prompt: str, schema: dict[str, Any], *, max_tokens: int, thinking: str,
+                       timeout: float | None = None) -> dict[str, Any]:
+    last: Exception | None = None
+    for _ in range(2):  # the schema makes broken JSON very unlikely; one more try covers the rest
+        raw = await gemini.generate(prompt, system=SYSTEM, max_tokens=max_tokens, temperature=0.3,
+                                    response_schema=schema, thinking=thinking, timeout=timeout)
+        try:
+            return _json(raw)
+        except (json.JSONDecodeError, ValueError) as exc:
+            last = exc
+    raise ProviderError("knowledge", f"Gemini returned unreadable JSON twice: {last}", retryable=True)
+
+
 async def write_gemini(
     ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers=None
 ) -> tuple[dict, dict, list]:
     """DIFFICULT and ADVANCED: Gemini with every passage (long input and output, schema-constrained JSON).
-    ADVANCED is the heavy workload: more passages, research abstracts, high thinking and the longest output."""
+    ADVANCED is the heavy workload: more passages, research abstracts, deeper (medium) thinking, written as
+    two halves at once."""
     gemini = get_gemini_text()
     if not gemini.configured:
         raise ProviderError("knowledge", "Gemini is not configured", retryable=False)
     level = ctx.get("difficulty", "difficult")
     advanced = level == "advanced"
     sources = _number(materials[:12], wiki[: 20 if advanced else 14], (papers or [])[:8] if advanced else [])
-    last: Exception | None = None
-    for _ in range(2):  # the schema makes broken JSON very unlikely; one more try covers the rest
-        raw = await gemini.generate(
-            _prompt(ctx, sources, deep_schema(level)),
-            system=SYSTEM,
-            max_tokens=60000 if advanced else 32000,
-            temperature=0.3,
-            response_schema=ARTICLE_SCHEMA,
-            thinking="high" if advanced else "low",
-            timeout=600.0 if advanced else None,  # heavy reasoning + long output can take minutes
-        )
-        try:
-            return (
-                _json(raw),
-                {"writer": "gemini", "model": gemini.model, "depth": "deep", "thinking": "high" if advanced else "low"},
-                sources,
-            )
-        except (json.JSONDecodeError, ValueError) as exc:
-            last = exc
-    raise ProviderError("knowledge", f"Gemini returned unreadable JSON twice: {last}", retryable=True)
+    models = {"writer": "gemini", "model": gemini.model, "depth": "deep",
+              "thinking": ADVANCED_THINKING if advanced else "low"}
+    if not advanced:
+        raw = await _gemini_json(gemini, _prompt(ctx, sources, deep_schema(level)), ARTICLE_SCHEMA,
+                                 max_tokens=32000, thinking="low")
+        return raw, models, sources
+    # ADVANCED: deeper thinking over every source is the heaviest job. One request for the whole article took over
+    # ten minutes, so the article is written as two halves at the same time (both read every source):
+    # A = summary + sections (proofs, research…), B = parts, terms, worked example, questions.
+    keys = ", ".join(SECTION_KEYS)
+    prompt_a = _prompt(ctx, sources, QUICK_A % (keys, "is 350-600 words (proofs and derivations may be longer)"))
+    prompt_b = _prompt(ctx, sources, QUICK_B % "is 400-650 words")
+    heavy = {"max_tokens": 32000, "thinking": ADVANCED_THINKING, "timeout": ADVANCED_TIMEOUT}
+    a, b = await asyncio.gather(
+        _gemini_json(gemini, prompt_a, SCHEMA_A, **heavy),
+        _gemini_json(gemini, prompt_b, SCHEMA_B, **heavy),
+    )
+    return {**b, **a}, {**models, "halves": 2}, sources
 
 
 def _number(

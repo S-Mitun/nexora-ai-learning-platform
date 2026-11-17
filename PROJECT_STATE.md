@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-16 · Stage 08R_
+_Last updated: 2026-11-17 · Stage 08R + 08R-K (topic knowledge, four levels)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -21,6 +21,7 @@ _Last updated: 2026-11-16 · Stage 08R_
 | Home / My Learning / Progress (activity) | ✅ 06R (revised per hub spec) | distinct hubs; learning_events, summary RPC, Realtime |
 | Subjects & Curriculum hubs | ✅ 07R | versioned syllabus hierarchy, import parser + matching + review, topic progress |
 | Materials hub | ✅ 08R | private storage, byte-level validation, dedupe, versions, Trash, manual topic mapping + review, coverage, version compare |
+| Topic knowledge (08R-K) | ✅ 2026-11-17 | per-topic articles from materials + Wikipedia (+ arXiv) at **four levels** Easy / Moderate (Groq) · Difficult / Advanced (Gemini); grounded topic Q&A at the chosen level; Sarvam translation |
 | Ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 09R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |

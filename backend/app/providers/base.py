@@ -21,6 +21,7 @@ class ProviderError(RuntimeError):
         super().__init__(f"{provider}: {message}")
         self.provider = provider
         self.retryable = retryable
+        self.timed_out = False  # set when the provider did not answer in time (a sibling model will be as slow)
 
 
 class ProviderUnavailable(ProviderError):

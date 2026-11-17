@@ -226,3 +226,19 @@ def test_gemini_falls_back_to_the_next_model_when_one_is_busy() -> None:
     bad = GeminiText("AIza_test", transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"error": {"message": "bad"}})))
     with pytest.raises(ProviderError):
         run(bad.generate("x"))  # a request error is not retried on other models
+
+
+def test_gemini_timeout_gets_one_more_model_not_every_fallback() -> None:
+    from app.providers.gemini import GeminiText
+
+    asked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        raise httpx.ReadTimeout("slow", request=request)
+
+    g = GeminiText("AIza_test", transport=httpx.MockTransport(handler))
+    with pytest.raises(ProviderError) as err:
+        run(g.generate("long job", timeout=5.0))
+    assert err.value.timed_out and "no answer within 5 s" in str(err.value)
+    assert len(asked) == 2  # one second chance; six sibling models would have multiplied the wait

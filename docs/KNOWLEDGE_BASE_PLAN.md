@@ -12,7 +12,7 @@
 This is built **after** the stages it depends on. Materials must first be read (09R), mapped (10R), embedded (11R) and searchable (12R), and the AI answer engine must exist (13R). It therefore ships as its own stage, **13R-K**, right after 13R. Until then the topic page already shows the deterministic layer built in 08R: subtopics, linked materials, outcomes and labs with reasons, books, sequence, and export.
 
 ## 0. Four levels (core)
-Every article exists as **Easy** (beginner), **Moderate** (course level), **Difficult** (technical depth, Gemini) and **Advanced** (expert/research — Gemini high thinking + arXiv papers). The tutor answers at the chosen level. Later hubs (notes, quizzes, revision, labs, visuals, maps, pathways) follow the same four levels — see the core rules in `MASTER_PLAN_01R-24R.md`.
+Every article exists as **Easy** (beginner), **Moderate** (course level), **Difficult** (technical depth, Gemini) and **Advanced** (expert/research — Gemini deeper thinking, two halves in parallel + arXiv papers). The tutor answers at the chosen level. Later hubs (notes, quizzes, revision, labs, visuals, maps, pathways) follow the same four levels — see the core rules in `MASTER_PLAN_01R-24R.md`.
 
 ## 1. What a topic gets (the "topic dossier")
 | Section | Source (always labelled) |

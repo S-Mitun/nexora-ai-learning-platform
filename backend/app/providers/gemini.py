@@ -77,6 +77,7 @@ class GeminiText:
         if response_schema:
             body["generationConfig"]["responseSchema"] = response_schema
         last: ProviderError | None = None
+        timeouts = 0
         # Busy models answer 503/429; try the next model instead of failing the student's request.
         for model in (self.model, *self.fallback_models):
             try:
@@ -85,6 +86,12 @@ class GeminiText:
                 # 404 = this model is not offered to this key (e.g. retired for new users): try the next one too.
                 if not exc.retryable and "HTTP 404" not in str(exc):
                     raise
+                # Latency swings a lot under load, so one sibling model gets a second chance after a timeout — but
+                # not all of them, which would multiply a long wait. Then the caller decides (fall back).
+                if exc.timed_out:
+                    timeouts += 1
+                    if timeouts >= 2:
+                        raise
                 last = exc
         raise last or ProviderError(NAME, "no model available")
 
@@ -107,6 +114,10 @@ class GeminiText:
                 response = await client.post(
                     f"{self._base}/models/{model}:generateContent", json=body, headers={"x-goog-api-key": self._key}
                 )
+        except httpx.TimeoutException as exc:
+            err = ProviderError(NAME, f"{model}: no answer within {timeout or self._timeout:.0f} s")
+            err.timed_out = True
+            raise err from exc
         except httpx.HTTPError as exc:
             raise ProviderError(NAME, f"transport error: {exc}") from exc
         if response.status_code >= 300:
