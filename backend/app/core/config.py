@@ -90,6 +90,8 @@ class Settings(BaseSettings):
     TESSERACT_LANGS: str = "eng+tam+tel"
     # Nexora's own trained level classifier (09R). Weights live outside git; without them level checks are skipped.
     LEVEL_MODEL_DIR: str = "D:/NexoraData/models/level_classifier"
+    LEVEL_MODEL_V2_DIR: str = "D:/NexoraData/models/level_classifier_v2"  # fine-tuned transformer
+    MAPPING_MODEL_DIR: str = "D:/NexoraData/models/mapping_scorer"  # page ↔ topic scorer (gradient boosting)
 
     # --- Datasets (optional) ----------------------------------------------------------------
     HF_TOKEN: SecretStr | None = None

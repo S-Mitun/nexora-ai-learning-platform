@@ -5,14 +5,14 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Download, FileText, FlaskConical, Globe, Languages, ListTree, Printer, Target,
+  ArrowLeft, ArrowRight, BookOpen, Download, FlaskConical, Globe, Languages, ListTree, Printer, Target,
   Volume2, Wrench,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ArticleLevel, TopicArticle as TopicArticleData, TopicKnowledge, TopicStatus } from '../../types';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
-import { KindIcon } from '../materials/parts';
+import { WhereToStudy } from '../linking/WhereToStudy';
 import { useTopicKnowledge, useTopicProgress } from './hooks';
 import { levelWord } from './syllabus';
 import { AskTopic, TopicArticle } from '../knowledge/TopicArticle';
@@ -229,22 +229,7 @@ export function TopicPage() {
           ) : <p className="text-nexora-text-secondary">{t('topic.no_subtopics')}</p>}
         </Section>
 
-        <Section icon={<FileText className="w-5 h-5" aria-hidden />} title={t('topic.where_to_study')} hint={t('topic.where_hint')}>
-          {k.materials.length ? (
-            <ul className="space-y-2">{k.materials.map((m) => (
-              <li key={m.mapping_id} className="flex items-start gap-2">
-                {m.kind && <KindIcon kind={m.kind} className="mt-0.5 w-4 h-4" />}
-                <span className="min-w-0 flex-1">
-                  <Link className="font-medium text-nexora-primary hover:underline"
-                        to={`/materials?open=${m.material_id}${m.location_from && m.location_kind === 'page' ? `&page=${m.location_from}` : ''}`}>
-                    {m.title}
-                  </Link>
-                  <span className="block text-xs text-nexora-text-secondary">{where(m, t)}</span>
-                </span>
-                <Badge tone={m.status === 'verified' ? 'success' : 'warning'}>{t(`materials.status_${m.status}`)}</Badge>
-              </li>))}</ul>
-          ) : <p className="text-nexora-text-secondary">{t('topic.no_materials')}</p>}
-        </Section>
+        <div className="lg:col-span-2"><WhereToStudy topicId={k.topic.id} materials={k.materials} /></div>
 
         <Section icon={<Target className="w-5 h-5" aria-hidden />} title={t('topic.outcomes')}
                  hint={k.outcomes_basis === 'unit' ? t('topic.basis_unit') : t('topic.outcomes_hint')}>

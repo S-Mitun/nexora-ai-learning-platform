@@ -80,6 +80,8 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Search (title) and subject filter | ✅ · search inside documents ⬜ 12R |
 | Preview (PDF at page, images; DOCX/PPTX in new tab) | ✅ |
 | **What Nexora read** (09R): outline, pages/slides as headings · lists · tables · notes, language, key phrases, difficulty (level model), OCR quality in words, safety screening, Read again | ✅ 09R |
+| **Exact-format view** (PPTX slides, Word pages, PDF, images) + View / What Nexora read buttons per material | ✅ 09R-B |
+| **Precise topic links**: suggestions with exact pages, strength, reason, quoted evidence; ask-first (link mode); Find topics in this file; honest flags on unsupported links | ✅ 09R-B |
 | Version history (upload newer version; links flagged for review) | ✅ |
 | Topic links with page/slide ranges, confirm/reject/remove, link history | ✅ |
 | Processing status (Reading → Ready) | ✅ 09R (status per material + Reading… view) · per-stage processing view ⬜ 10R |

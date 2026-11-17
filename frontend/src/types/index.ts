@@ -272,7 +272,7 @@ export interface Material {
   relevance_status: string | null; language: string | null;
   subject_id: string | null; subject_name: string | null;
   current_version: MaterialVersion | null; deleted_at: string | null; created_at: string; updated_at: string;
-  mappings: Record<MappingStatus, number>; mapped: boolean;
+  mappings: Record<MappingStatus, number>; mapped: boolean; link_mode?: 'suggest' | 'manual';
 }
 
 export interface TopicMapping {
@@ -282,6 +282,14 @@ export interface TopicMapping {
   location_kind: 'page' | 'slide' | 'whole'; location_from: number | null; location_to: number | null;
   method: 'manual' | 'automatic' | 'corrected'; confidence: number | null; status: MappingStatus;
   note: string | null; verified_at: string | null; updated_at: string; material_title?: string;
+  reason?: string | null; strength?: LinkStrength | null; evidence?: LinkEvidence[];
+}
+/** How much of a topic a material's pages explain: teaches it · covers part of it · only mentions it. */
+export type LinkStrength = 'teaches' | 'covers_part' | 'mentions';
+export interface LinkEvidence { page: number; score: number; quote: string }
+export interface LinkSuggestionSummary {
+  status: 'done' | 'no_subject' | 'no_syllabus' | 'model_missing' | 'nothing_to_compare' | 'not_found';
+  suggested?: number; updated?: number; withdrawn?: number; checked_by?: string; pages?: number; topics?: number;
 }
 
 export interface MaterialDetail {
@@ -326,7 +334,8 @@ export interface TopicKnowledge {
   key_terms: string[];
   materials: { mapping_id: string; material_id: string; title: string | null; kind: MaterialKind | null;
     status: MappingStatus; method: string | null; confidence: number | null;
-    location_kind: 'page' | 'slide' | 'document'; location_from: number | null; location_to: number | null }[];
+    location_kind: 'page' | 'slide' | 'document' | 'whole'; location_from: number | null; location_to: number | null;
+    reason?: string | null; strength?: LinkStrength | null; evidence?: LinkEvidence[] }[];
   outcomes: { code: string; description: string; level: string | null; because: string[] }[];
   outcomes_basis: 'topic' | 'unit';
   practicals: { text: string; because: string[] }[];

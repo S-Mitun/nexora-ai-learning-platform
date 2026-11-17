@@ -206,7 +206,7 @@ Groq, Gemini and Sarvam are pretrained models used through their APIs; they cann
 | Stage | Model | Training | Data | Target metric |
 |---|---|---|---|---|
 | 09R | **Level classifier** (Easy / Moderate / Difficult / Advanced) — checks every generated article/answer/question is at the requested level; also tags material pages by level | small neural network (MLP on readability + embedding features), **backpropagation, Adam / gradient descent, cross-entropy loss**, ≥ 5 epochs | OneStopEnglish (CC BY-SA 4.0), Simple English vs English Wikipedia (CC BY-SA), arXiv abstracts (CC0), Nexora's own level-labelled articles | macro-F1 ≥ 0.75; generated text at the wrong level is regenerated |
-| 10R | **Topic-mapping scorer** (does page X teach topic T?) | **gradient boosting** (LightGBM/XGBoost, log-loss), ≥ 5 boosting rounds with early stopping, then isotonic calibration | mapping evaluation set (manually verified examples) | precision/recall per topic, calibrated confidence |
+| 10R → **built in 09R-B** ✅ | **Topic-mapping scorer** (does page X teach topic T?) | **gradient boosting** (LightGBM/XGBoost, log-loss), ≥ 5 boosting rounds with early stopping, then isotonic calibration | mapping evaluation set (manually verified examples) | precision/recall per topic, calibrated confidence |
 | 11R | Embedding fine-tune (optional, kept only if it helps) | contrastive loss, backpropagation, ≥ 5 epochs | topic ↔ passage pairs from verified mappings | recall@k vs. the base embedding |
 | 15R | **Question difficulty** (IRT 1PL/2PL) | maximum likelihood by **gradient descent** on student attempts; difficulty → Easy/Moderate/Difficult/Advanced bands | Nexora attempts + SciQ seed | calibration error, level agreement |
 | 21R | **Knowledge tracing / mastery per level** | **gradient boosting (XGBoost)** vs. **deep knowledge tracing (LSTM, backpropagation through time)**, each ≥ 5 epochs or boosting rounds; the better one ships | ASSISTments 2009-10 (on disk) + Nexora events | AUC, log-loss on held-out students |
@@ -416,6 +416,7 @@ Commit: `feat(nlp): 09R multimodal document understanding`
 
 
 #### 10R — Asynchronous ingestion infrastructure
+**✔ Brought forward in 09R-B (2026-11-18):** the mapping scorer (XGBoost + isotonic), section reading by three voting language models, the strict check, ask-first suggestions with reasons/evidence/strength, and the real-material evaluation set. 10R still owns: the durable job queue + worker, per-stage processing view, relevance guard (quarantine), and **retraining the scorer on the student's confirmed/rejected links** (real labels).
 **[DB]** processing_jobs and job_stages, `claim_next_job()` RPC (SKIP LOCKED), notifications.
 - Separate worker process (`launch.json` entry).
 - Per-stage retry with backoff; stale-lease recovery.

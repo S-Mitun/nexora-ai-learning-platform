@@ -26,6 +26,11 @@ dependencies = [
 ai = [
     "sentence-transformers>=3.0.0",
 ]
+ml = [
+    # Nexora's own trained models (level classifier v1/v2, mapping scorer) — training scripts live in ml/
+    "numpy>=2.0", "scikit-learn>=1.5", "joblib>=1.4", "xgboost>=2.1", "torch>=2.4", "transformers>=4.45",
+    "sentence-transformers>=3.0.0", "scipy>=1.13", "pandas>=2.2", "pyarrow>=17",
+]
 ocr = [
     # Local OCR for syllabus pages without a text layer (scans / flattened text).
     "pypdfium2>=4.30.0",

@@ -1,6 +1,39 @@
 /** 09R "What Nexora read" — document understanding strings (plain language; numbers only in tooltips). */
 export const documentStrings = {
   en: {
+    links: {
+      purpose: 'The exact pages of your materials that teach this topic — and why. The topic article, the AI tutor, notes and practice read these pages first, so their answers come from your own materials.',
+      none_yet: 'No material teaches this topic yet — or Nexora has not looked. Use “Find pages in my materials”.',
+      find_pages: 'Find pages in my materials',
+      finding: 'Reading your materials for this topic…',
+      found_result: 'Checked {{materials}} material(s): {{links}} link(s) found or updated. Suggestions wait for your OK.',
+      why: 'Why linked:',
+      found_on: 'Nexora found it on {{unit}} {{pages}}',
+      use_pages: 'Use {{unit}} {{pages}} instead of the whole file',
+      read_text: 'read the text',
+      confirm: 'Confirm', not_this: 'Not this',
+      status_verified: 'Confirmed', status_suggested: 'Suggested — confirm?', status_needs_review: 'Needs your review', status_rejected: 'Rejected',
+      strength_teaches: 'Teaches it', strength_covers_part: 'Covers part of it', strength_mentions: 'Only mentions it',
+      confidence_high: 'very likely', confidence_medium: 'likely', confidence_low: 'possible',
+      confidence_tip: 'Nexora’s mapping model: {{value}}% sure these pages teach this topic',
+      how_title: 'How Nexora links materials to topics',
+      how_1: 'Nexora’s own trained mapping model compares every page with every topic of your syllabus — meaning, key words and where the page sits in its section — and keeps only pages that clearly teach a topic.',
+      how_2: 'A language model then reads those pages and must say whether they teach the topic, cover part of it or only mention it, with a one-line reason. Mentions are never linked.',
+      how_3: 'Nothing is linked without you: suggestions wait for Confirm or Not this, and a topic you reject is never suggested again for that file.',
+      in_material: 'Topics this material teaches',
+      suggest: 'Find topics in this file',
+      suggesting: 'Reading the file and matching it to your syllabus…',
+      suggest_done: '{{n}} new suggestion(s) to confirm; {{u}} link(s) given their pages and reasons.',
+      suggest_none: 'Nexora found no topic that these pages clearly teach.',
+      suggest_status_no_subject: 'Choose this material’s subject first.',
+      suggest_status_no_syllabus: 'This subject has no active syllabus yet.',
+      suggest_status_model_missing: 'The mapping model is not installed on this server.',
+      suggest_status_nothing_to_compare: 'Nexora has not read this file yet — open “What Nexora read” and press Read it now.',
+      mode_label: 'How should Nexora link this file?',
+      mode_suggest: 'Suggest topics for me to confirm (recommended)',
+      mode_manual: 'I will link it myself',
+      waiting: '{{count}} suggestion(s) waiting for your OK',
+    },
     viewer: {
       view: 'View',
       slide_of: 'Slide {{n}} of {{count}}',
@@ -55,6 +88,7 @@ export const documentStrings = {
     },
   },
   ta: {
+    links: { find_pages: 'என் பொருட்களில் பக்கங்களைக் கண்டறி', why: 'இணைப்பின் காரணம்:', confirm: 'உறுதிசெய்', not_this: 'இது அல்ல', status_verified: 'உறுதிசெய்யப்பட்டது', status_suggested: 'பரிந்துரை — உறுதிசெய்யவா?', strength_teaches: 'கற்பிக்கிறது', strength_covers_part: 'ஒரு பகுதியை விளக்குகிறது', strength_mentions: 'குறிப்பிடுகிறது மட்டும்' },
     doc: {
       tab_original: 'மூலம்', tab_read: 'நெக்ஸோரா படித்தது', read_now: 'இப்போது படி', read_again: 'மீண்டும் படி',
       language: 'மொழி', level: 'கடின நிலை', keyphrases: 'முக்கிய சொற்றொடர்கள்', outline: 'உள்ளடக்க அமைப்பு', page: 'பக்கம்', slide: 'ஸ்லைடு',
@@ -62,6 +96,7 @@ export const documentStrings = {
     },
   },
   te: {
+    links: { find_pages: 'నా మెటీరియల్స్‌లో పేజీలు కనుగొను', why: 'లింక్ కారణం:', confirm: 'నిర్ధారించు', not_this: 'ఇది కాదు', status_verified: 'నిర్ధారించబడింది', status_suggested: 'సూచన — నిర్ధారించాలా?', strength_teaches: 'బోధిస్తుంది', strength_covers_part: 'కొంత భాగం వివరిస్తుంది', strength_mentions: 'పేర్కొంటుంది మాత్రమే' },
     doc: {
       tab_original: 'అసలు', tab_read: 'నెక్సోరా చదివింది', read_now: 'ఇప్పుడు చదువు', read_again: 'మళ్లీ చదువు',
       language: 'భాష', level: 'కష్టత స్థాయి', keyphrases: 'ముఖ్య పదబంధాలు', outline: 'రూపురేఖ', page: 'పేజీ', slide: 'స్లైడ్',

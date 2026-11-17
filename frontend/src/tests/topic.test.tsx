@@ -37,7 +37,12 @@ const knowledge: TopicKnowledge = {
     siblings: [{ id: 't2', title: 'Uninformed search' }, { id: 't3', title: 'Game playing' }] },
   key_terms: ['BFS', 'DFS', 'search', 'uninformed'],
   materials: [{ mapping_id: 'm2', material_id: 'mat2', title: 'Search slides', kind: 'pptx', status: 'verified', method: 'manual',
-    confidence: null, location_kind: 'slide', location_from: 4, location_to: 9 }],
+    confidence: 0.93, location_kind: 'slide', location_from: 4, location_to: 9, strength: 'teaches',
+    reason: 'Slides 4–9 explain BFS and DFS step by step with a worked queue/stack trace.',
+    evidence: [{ page: 5, score: 0.97, quote: 'BFS expands the shallowest node first using a FIFO queue.' }] },
+    { mapping_id: 'm3', material_id: 'mat3', title: 'AI notes', kind: 'pdf', status: 'suggested', method: 'automatic',
+    confidence: 0.81, location_kind: 'page', location_from: 12, location_to: 14, strength: 'covers_part',
+    reason: 'Pages 12–14 cover uniform-cost search, one part of this topic.', evidence: [] }],
   outcomes: [{ code: 'CO2', description: 'Formulate problems as search problems', level: 'AP', because: ['search'] }],
   outcomes_basis: 'topic',
   practicals: [{ text: 'Implementation of BFS and DFS algorithms', because: ['BFS', 'DFS'] }],
@@ -120,7 +125,15 @@ describe('Topic knowledge page', () => {
     mount('/subjects/ai/topics/t2');
     expect(await screen.findByRole('heading', { level: 1, name: 'Uninformed search' })).toBeInTheDocument();
     expect(screen.getByText('Topic 1 of 3 in this unit')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Search slides' })).toHaveAttribute('href', '/materials?open=mat2');
+    expect(screen.getByRole('link', { name: 'Search slides' })).toHaveAttribute('href', '/materials?open=mat2&page=4');
+    expect(screen.getByText('Teaches it')).toBeInTheDocument();
+    expect(screen.getByText(/explain BFS and DFS step by step/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'slide 5' })).toHaveAttribute('href', '/materials?open=mat2&page=5');
+    expect(screen.getByRole('link', { name: 'read the text' })).toHaveAttribute('href', '/materials?open=mat2&page=5&view=read');
+    expect(screen.getByText('Covers part of it')).toBeInTheDocument();
+    expect(screen.getByText('Suggested — confirm?')).toBeInTheDocument();
+    expect(screen.getByText('1 suggestion(s) waiting for your OK')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
     expect(screen.getByText('slide 4–9')).toBeInTheDocument();
     expect(screen.getByText('Implementation of BFS and DFS algorithms')).toBeInTheDocument();
     expect(screen.getByText('Linked because both mention: BFS, DFS')).toBeInTheDocument();

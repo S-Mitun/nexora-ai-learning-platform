@@ -190,9 +190,13 @@ def topic_knowledge(
                 "location_kind": m["location_kind"],
                 "location_from": m.get("location_from"),
                 "location_to": m.get("location_to"),
+                "reason": m.get("reason"),
+                "strength": m.get("strength"),
+                "evidence": m.get("evidence") or [],
             }
         )
-    materials.sort(key=lambda x: (x["status"] != "verified", x["title"] or ""))
+    strength_rank = {"teaches": 0, "covers_part": 1, "mentions": 2, None: 3}
+    materials.sort(key=lambda x: (x["status"] != "verified", strength_rank.get(x["strength"], 3), x["title"] or ""))
 
     def brief(t: dict[str, Any] | None) -> dict[str, Any] | None:
         return {"id": t["id"], "title": t["title"]} if t else None

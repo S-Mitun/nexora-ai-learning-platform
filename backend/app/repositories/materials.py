@@ -14,7 +14,7 @@ VERSION_OWNER = "materials!material_versions_material_id_fkey"
 MAPPING_OWNER = "materials!material_topic_mappings_material_id_fkey"
 
 MATERIAL_COLUMNS = (
-    "id,context_id,subject_id,title,description,kind,status,relevance_status,language,current_version_id,"
+    "id,context_id,subject_id,title,description,kind,status,relevance_status,language,current_version_id,link_mode,"
     "deleted_at,created_at,updated_at,subjects(name),"
     "current:material_versions!materials_current_version_fk(id,version_no,original_filename,mime,size_bytes,page_count,created_at),"
     "material_topic_mappings(status)"
@@ -24,7 +24,7 @@ VERSION_COLUMNS = (
 )
 MAPPING_COLUMNS = (
     "id,material_id,material_version_id,topic_id,syllabus_version_id,location_kind,location_from,location_to,method,"
-    "confidence,status,note,verified_at,created_at,updated_at,"
+    "confidence,status,note,verified_at,created_at,updated_at,reason,evidence,strength,"
     "syllabus_topics(title,syllabus_units(number,title)),syllabus_versions(version_no,subject_id,subjects(name))"
 )
 
@@ -201,6 +201,7 @@ async def mappings_for_topic(db: SupabaseRest, topic_id: uuid.UUID) -> list[dict
         "material_topic_mappings",
         {
             "select": "id,material_id,status,method,confidence,location_kind,location_from,location_to,"
+            "reason,evidence,strength,"
             f"{MAPPING_OWNER}(id,title,kind,deleted_at)",
             "topic_id": f"eq.{topic_id}",
             "status": "neq.rejected",

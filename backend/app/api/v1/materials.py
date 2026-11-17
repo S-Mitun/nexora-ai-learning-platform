@@ -38,6 +38,7 @@ def shape_material(row: dict[str, Any]) -> dict[str, Any]:
         "kind": row["kind"],
         "status": row["status"],
         "relevance_status": row.get("relevance_status"),
+        "link_mode": row.get("link_mode", "suggest"),
         "language": row.get("language"),
         "subject_id": row.get("subject_id"),
         "subject_name": subject.get("name") if subject else None,
@@ -76,6 +77,9 @@ def shape_mapping(row: dict[str, Any]) -> dict[str, Any]:
         "note": row.get("note"),
         "verified_at": row.get("verified_at"),
         "updated_at": row["updated_at"],
+        "reason": row.get("reason"),
+        "strength": row.get("strength"),
+        "evidence": row.get("evidence") or [],
     }
 
 
@@ -245,6 +249,16 @@ class MaterialUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
     subject_id: UUID | None = None
+    link_mode: Literal["suggest", "manual"] | None = None  # how the student wants this material linked to topics
+
+
+@router.post("/{material_id}/links/suggest", summary="Find the topics this material teaches (suggestions to confirm)")
+async def suggest_links(material_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    from app.linking.suggest import suggest
+
+    await _material_or_404(db, material_id)
+    summary = await suggest(db, material_id)
+    return {**await material_detail(db, material_id), "suggestion": summary}
 
 
 @router.patch("/{material_id}")

@@ -15,7 +15,8 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 08R | Materials hub: library, storage, versions, manual topic mapping | 07R | ✅ | `9a882ab` | [08R](docs/reports/08R-materials-hub.md) |
 | 08R-K | **Topic Knowledge Base (core): topic articles, material page text, topic Q&A** | 07R, 08R | ✅ | see report | [08R-K](docs/reports/08R-K-topic-knowledge.md) |
 | 09R | Multimodal document understanding & NLP (+ trained level classifier) | 08R | ✅ | see report | [09R](docs/reports/09R-document-understanding.md) |
-| 10R | Asynchronous ingestion infrastructure + relevance guard | 09R | ⬜ | | |
+| 09R-B | **Precise topic links (trained mapping scorer + section reading + check), quick detailed articles, exact viewers, level model v2** | 09R | ✅ | see report | [09R-B](docs/reports/09R-B-links-speed-viewers-models.md) |
+| 10R | Asynchronous ingestion infrastructure + relevance guard (mapping scorer already built in 09R-B) | 09R | ⬜ | | |
 | 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |
 | 12R | Advanced RAG & retrieval evaluation | 11R | ⬜ | | |
 | 13R | AI Study Assistant (multi-document, cited, streaming) | 12R | ⬜ | | |

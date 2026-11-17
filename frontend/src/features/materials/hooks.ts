@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, uploadWithProgress } from '../../lib/api';
-import type { MaterialDetail, Material, MaterialsOverview, SyllabusCompare, TopicCoverage, TopicMapping } from '../../types';
+import type { LinkSuggestionSummary, MaterialDetail, Material, MaterialsOverview, SyllabusCompare, TopicCoverage, TopicMapping } from '../../types';
 
 export type LibraryView = 'all' | 'unmapped' | 'trash' | 'no_subject';
 
@@ -53,7 +53,26 @@ function useInvalidate() {
     void qc.invalidateQueries({ queryKey: materialKeys.all });
     void qc.invalidateQueries({ queryKey: ['workspace'] });
     void qc.invalidateQueries({ queryKey: ['curriculum'] });
+    void qc.invalidateQueries({ queryKey: ['topic-knowledge'] });
   };
+}
+
+/** Nexora looks through the material for the topics it really teaches (suggestions you confirm). */
+export function useSuggestLinks(materialId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: () => api.post<MaterialDetail & { suggestion: LinkSuggestionSummary }>(`/materials/${materialId}/links/suggest`, {}),
+    onSuccess: invalidate,
+  });
+}
+
+/** Look through every material of the topic's subject for the exact pages that teach it. */
+export function useFindPages(topicId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: () => api.post<{ materials_checked: number; links_found: number }>(`/syllabus/topics/${topicId}/find-pages`, {}),
+    onSuccess: invalidate,
+  });
 }
 
 export function useUpload() {
@@ -98,7 +117,7 @@ export function useMaterialAction() {
 export function useUpdateMaterial(id: string) {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (body: { title?: string; description?: string | null; subject_id?: string | null }) =>
+    mutationFn: (body: { title?: string; description?: string | null; subject_id?: string | null; link_mode?: 'suggest' | 'manual' }) =>
       api.patch<MaterialDetail>(`/materials/${id}`, body),
     onSuccess: invalidate,
   });

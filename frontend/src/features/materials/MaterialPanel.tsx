@@ -1,12 +1,13 @@
 /** Material detail: preview, details, versions, topic mapping (many-to-many, page ranges) and audit history. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArchiveRestore, Check, ExternalLink, History, ListTree, Trash2, Upload, X } from 'lucide-react';
-import type { MaterialDetail, TopicMapping } from '../../types';
-import { Alert, Badge, Button, Field, Input, Select, Spinner } from '../../components/ui/primitives';
+import { ArchiveRestore, ExternalLink, History, Trash2, Upload } from 'lucide-react';
+import type { MaterialDetail } from '../../types';
+import { Alert, Button, Field, Input, Select, Spinner } from '../../components/ui/primitives';
 import { Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { DocumentView } from '../documents/DocumentView';
 import { OriginalView } from './OriginalView';
+import { MaterialLinks } from '../linking/MaterialLinks';
 import { useToast } from '../../components/ui/toast';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { formatSize, KindIcon, StatusBadge } from './parts';
@@ -94,43 +95,6 @@ function MappingForm({ detail }: { detail: MaterialDetail }) {
   );
 }
 
-function MappingRow({ mapping }: { mapping: TopicMapping }) {
-  const { t } = useTranslation();
-  const { update, remove } = useMappingActions(mapping.material_id);
-  const where = mapping.location_kind === 'whole' ? t('materials.whole_document')
-    : mapping.location_from ? `${t(mapping.location_kind === 'slide' ? 'materials.slide_short' : 'materials.page_short')} ${mapping.location_from}${mapping.location_to && mapping.location_to !== mapping.location_from ? `–${mapping.location_to}` : ''}`
-      : t('materials.no_range');
-  const confidence = mapping.confidence == null ? null : mapping.confidence >= 0.8 ? 'high' : mapping.confidence >= 0.5 ? 'medium' : 'low';
-  return (
-    <li className="flex flex-wrap items-start justify-between gap-2 py-2.5">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-nexora-text-main">{mapping.topic_title}</p>
-        <p className="text-xs text-nexora-text-secondary">
-          {mapping.subject_name} · {t('syllabus.unit')} {mapping.unit_number} · {where}
-          {confidence && <> · {t(`materials.confidence_${confidence}`)}</>}
-        </p>
-        {mapping.note && <p className="text-xs text-nexora-warning">{mapping.note}</p>}
-      </div>
-      <div className="flex items-center gap-1">
-        {mapping.status === 'verified' && <Badge tone="success">{t('materials.status_verified')}</Badge>}
-        {mapping.status === 'rejected' && <Badge>{t('materials.status_rejected')}</Badge>}
-        {(mapping.status === 'suggested' || mapping.status === 'needs_review') && (
-          <>
-            <Badge tone="warning">{t(`materials.status_${mapping.status}`)}</Badge>
-            <Button size="sm" variant="secondary" icon={<Check className="w-3.5 h-3.5" aria-hidden />}
-                    onClick={() => update.mutate({ id: mapping.id, status: 'verified' })}>{t('materials.verify')}</Button>
-            <Button size="sm" variant="ghost" icon={<X className="w-3.5 h-3.5" aria-hidden />}
-                    onClick={() => update.mutate({ id: mapping.id, status: 'rejected' })}>{t('materials.reject')}</Button>
-          </>
-        )}
-        <Button size="sm" variant="ghost" aria-label={t('materials.remove_mapping')} onClick={() => remove.mutate(mapping.id)}>
-          <Trash2 className="w-3.5 h-3.5" aria-hidden />
-        </Button>
-      </div>
-    </li>
-  );
-}
-
 export function MaterialPanel({ materialId, onClose, page, view = 'original' }: {
   materialId: string | null; onClose: () => void; page?: number; view?: 'original' | 'read';
 }) {
@@ -200,12 +164,9 @@ export function MaterialPanel({ materialId, onClose, page, view = 'original' }: 
               </Field>
             </section>
 
-            <section>
-              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><ListTree className="w-4 h-4 text-nexora-primary" aria-hidden />{t('materials.topics_heading')}</h3>
-              {d.mappings.length === 0 ? <p className="text-sm text-nexora-text-secondary">{t('materials.no_mappings')}</p>
-                : <ul className="divide-y divide-nexora-border">{d.mappings.map((mp) => <MappingRow key={mp.id} mapping={mp} />)}</ul>}
+            <MaterialLinks detail={d}>
               {!m.deleted_at && <div className="mt-3"><MappingForm detail={d} /></div>}
-            </section>
+            </MaterialLinks>
 
             <section>
               <h3 className="mb-2 text-sm font-semibold">{t('materials.versions')}</h3>

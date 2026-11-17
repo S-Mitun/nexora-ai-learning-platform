@@ -129,17 +129,18 @@ class GroqServices:
         )
         return {"answer": msg.get("content") or "", "reasoning": msg.get("reasoning") or ""}
 
-    async def chat_json(self, model: str, system: str, prompt: str, *, max_tokens: int = 4000) -> dict[str, Any]:
+    async def chat_json(self, model: str, system: str, prompt: str, *, max_tokens: int = 4000, temperature: float = 0.3,
+                        reasoning: str | None = None) -> dict[str, Any]:
         """One JSON answer from a given model (json_object mode); reasoning kept short to save the token budget."""
         body: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
             "response_format": {"type": "json_object"},
             "max_completion_tokens": max_tokens,
-            "temperature": 0.3,
+            "temperature": temperature,
         }
         if "gpt-oss" in model:
-            body["reasoning_effort"] = "low"
+            body["reasoning_effort"] = reasoning or "low"
         elif "qwen" in model:
             body["reasoning_effort"] = "none"
         content = (await self._chat(body)).get("content") or "{}"

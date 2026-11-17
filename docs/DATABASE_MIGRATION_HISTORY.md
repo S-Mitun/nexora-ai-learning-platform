@@ -18,4 +18,6 @@ are run and findings fixed.
 | 8 | `20261116170512_07r_syllabus_details` — syllabus credits/hours, unit tools, CO level, `syllabus_items`; save RPC updated | 07R fix | ✅ 2026-11-16 | no new findings |
 | 9 | `20261117071500_topic_knowledge` — `material_pages`, `topic_articles` (RLS owner-only) | 08R-K | ✅ 2026-11-17 | no new findings |
 | 10 | `20261117103000_article_levels` — `topic_articles.level` (easy/moderate/difficult/advanced), unique per topic+language+level | 08R-K levels | ✅ 2026-11-17 | no new findings |
+| 12 | `20261117190000_topic_sources_cache` — `topic_sources` per-topic open-source passages, reused 14 days (RLS owner-only) | 09R-B | ✅ 2026-11-17 | no new findings |
+| 13 | `20261117210000_precise_topic_links` — mappings gain `reason`, `evidence` (≤ 40), `strength`; `materials.link_mode` | 09R-B | ✅ 2026-11-17 | no new findings |
 | 11 | `20261117150000_09r_document_understanding` — `material_pages` + OCR confidence, keyphrases, level, code-mixed flag; `document_elements` (layout, boxes, heading path); `document_analyses` (summary per version); RLS owner-only with version-ownership check | 09R | ✅ 2026-11-17 | security: no new findings (leaked-password WARN is the known dashboard setting) · perf: unused-index INFO on new tables |

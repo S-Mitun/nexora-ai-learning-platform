@@ -121,3 +121,23 @@ async def material_pages(material_id: UUID, _: CurrentUser, db: UserDB, storage:
             {"page_no": p["page_no"], "text": p["text"], "method": p["method"], "engine": p["engine"]} for p in pages
         ],
     }
+
+
+@router.post(
+    "/syllabus/topics/{topic_id}/find-pages",
+    summary="Look through the subject's materials for the exact pages that teach this topic (suggestions to confirm)",
+)
+async def find_pages(topic_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    from app.linking.suggest import suggest
+
+    topic = await _topic_or_404(db, topic_id)
+    subject_id = (topic.get("syllabus_versions") or {}).get("subject_id")
+    if not subject_id:
+        raise AppError("NOT_FOUND", "This topic has no subject.", status.HTTP_404_NOT_FOUND)
+    materials = [m for m in await repo.subject_materials(db, subject_id) if m.get("status") == "ready"]
+    results = []
+    for m in materials:  # one at a time: each check asks the language model a few short questions
+        summary = await suggest(db, UUID(m["id"]), topic_ids={str(topic_id)})
+        results.append({"material_id": m["id"], "title": m["title"], **summary})
+    found = sum(r.get("suggested", 0) + r.get("updated", 0) for r in results)
+    return {"materials_checked": len(materials), "links_found": found, "results": results}

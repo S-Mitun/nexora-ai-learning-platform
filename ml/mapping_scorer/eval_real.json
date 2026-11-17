@@ -1,0 +1,364 @@
+{
+  "model_version": "20261117",
+  "page_threshold": 0.594,
+  "topic_threshold": 0.71,
+  "sets": {
+    "intro_ai_slides": {
+      "scorer_only": {
+        "pages": 39,
+        "topics": 44,
+        "page_links": {
+          "gold": 44,
+          "found": 10,
+          "correct": 6,
+          "precision": 0.6,
+          "recall": 0.136
+        },
+        "topic_links": {
+          "gold": [
+            "AI applications in real-world scenarios",
+            "AI in healthcare, finance, and industry",
+            "Characteristics of intelligent agents",
+            "History and evolution",
+            "Introduction to Artificial Intelligence",
+            "Propositional logic and predicate logic",
+            "Robotics and automation"
+          ],
+          "found": [
+            "Introduction to Artificial Intelligence"
+          ],
+          "precision": 1.0,
+          "recall": 0.143
+        },
+        "per_topic": {
+          "Introduction to Artificial Intelligence": {
+            "gold_pages": [
+              2,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              38
+            ],
+            "found_pages": [
+              1,
+              4,
+              5,
+              6,
+              14,
+              16,
+              24,
+              36,
+              37,
+              38
+            ],
+            "best": [
+              [
+                16,
+                0.978
+              ],
+              [
+                24,
+                0.958
+              ],
+              [
+                14,
+                0.71
+              ],
+              [
+                5,
+                0.71
+              ],
+              [
+                4,
+                0.706
+              ]
+            ]
+          },
+          "History and evolution": {
+            "gold_pages": [
+              22,
+              23,
+              24
+            ],
+            "found_pages": [],
+            "best": [
+              [
+                32,
+                0.025
+              ],
+              [
+                17,
+                0.009
+              ],
+              [
+                20,
+                0.009
+              ],
+              [
+                16,
+                0.008
+              ],
+              [
+                27,
+                0.006
+              ]
+            ]
+          },
+          "Characteristics of intelligent agents": {
+            "gold_pages": [
+              4,
+              20,
+              21
+            ],
+            "found_pages": [],
+            "best": [
+              [
+                21,
+                0.625
+              ],
+              [
+                12,
+                0.5
+              ],
+              [
+                11,
+                0.357
+              ],
+              [
+                10,
+                0.345
+              ],
+              [
+                22,
+                0.289
+              ]
+            ]
+          },
+          "AI applications in real-world scenarios": {
+            "gold_pages": [
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35
+            ],
+            "found_pages": [],
+            "best": [
+              [
+                35,
+                0.706
+              ],
+              [
+                34,
+                0.667
+              ],
+              [
+                25,
+                0.289
+              ],
+              [
+                26,
+                0.289
+              ],
+              [
+                29,
+                0.065
+              ]
+            ]
+          },
+          "Propositional logic and predicate logic": {
+            "gold_pages": [
+              17,
+              18
+            ],
+            "found_pages": [],
+            "best": [
+              [
+                29,
+                0.025
+              ],
+              [
+                18,
+                0.025
+              ],
+              [
+                17,
+                0.022
+              ],
+              [
+                13,
+                0.009
+              ],
+              [
+                24,
+                0.009
+              ]
+            ]
+          },
+          "Robotics and automation": {
+            "gold_pages": [
+              27,
+              28,
+              30,
+              33
+            ],
+            "found_pages": [],
+            "best": [
+              [
+                27,
+                0.345
+              ],
+              [
+                33,
+                0.118
+              ],
+              [
+                28,
+                0.065
+              ],
+              [
+                26,
+                0.051
+              ],
+              [
+                32,
+                0.051
+              ]
+            ]
+          },
+          "AI in healthcare, finance, and industry": {
+            "gold_pages": [
+              34
+            ],
+            "found_pages": [],
+            "best": [
+              [
+                25,
+                0.289
+              ],
+              [
+                26,
+                0.2
+              ],
+              [
+                8,
+                0.176
+              ],
+              [
+                23,
+                0.176
+              ],
+              [
+                1,
+                0.118
+              ]
+            ]
+          }
+        }
+      },
+      "full_pipeline": {
+        "page_links": {
+          "gold": 44,
+          "found": 32,
+          "correct": 32,
+          "precision": 1.0,
+          "recall": 0.727
+        },
+        "topic_links": {
+          "found": [
+            "AI applications in real-world scenarios",
+            "History and evolution",
+            "Introduction to Artificial Intelligence"
+          ],
+          "precision": 1.0,
+          "recall": 0.429
+        },
+        "links": [
+          {
+            "topic": "Introduction to Artificial Intelligence",
+            "pages": [
+              2,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21
+            ],
+            "strength": "teaches",
+            "found_by": [
+              "section reading",
+              "mapping model"
+            ]
+          },
+          {
+            "topic": "AI applications in real-world scenarios",
+            "pages": [
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35
+            ],
+            "strength": "teaches",
+            "found_by": [
+              "section reading",
+              "mapping model"
+            ]
+          },
+          {
+            "topic": "History and evolution",
+            "pages": [
+              23,
+              24
+            ],
+            "strength": "teaches",
+            "found_by": [
+              "section reading"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "note": "scorer_only = the trained model alone; full_pipeline = scorer + section reading by a language model + the strict check, exactly as suggestions are made in the app"
+}

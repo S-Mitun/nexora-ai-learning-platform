@@ -66,6 +66,22 @@ async def _set_material(db: Any, material_id: str, values: dict[str, Any]) -> No
         logger.warning("could not update material %s: %s", material_id, exc)
 
 
+async def _suggest_links(db: Any, material_id: str) -> None:
+    """After reading: find the topics this material teaches, if the student lets Nexora suggest links."""
+    import uuid
+
+    from app.linking.suggest import suggest
+    from app.repositories import materials as materials_repo
+
+    try:
+        material = await materials_repo.get_material(db, uuid.UUID(material_id))
+        if material and material.get("link_mode", "suggest") == "suggest":
+            summary = await suggest(db, uuid.UUID(material_id))
+            logger.info("link suggestions for %s: %s", material_id, summary)
+    except Exception as exc:  # noqa: BLE001 — linking is a bonus; reading already succeeded
+        logger.warning("link suggestions for %s failed: %s", material_id, exc)
+
+
 async def process(db: Any, material_id: str, version_id: str, kind: str, mime: str, data: bytes) -> int:
     """Understand one version. Returns the number of pages stored (0 when nothing could be read)."""
     if kind in ("doc", "ppt"):
@@ -85,6 +101,7 @@ async def process(db: Any, material_id: str, version_id: str, kind: str, mime: s
         if summary.get("language"):
             values["language"] = summary["language"]
         await _set_material(db, material_id, values)
+        await _suggest_links(db, material_id)
         return len(pages)
     except Exception as exc:  # noqa: BLE001 — the student sees "Could not read" and can try "Read again"
         logger.warning("reading material %s failed: %s", material_id, exc)

@@ -199,15 +199,84 @@ def load(directory: str | Path) -> LevelModel | None:
     return LevelModel(joblib.load(path / "vectoriser.joblib"), weights, meta)
 
 
+def LevelHead(encoder: Any, dense_dim: int, hidden: int, dropout: float, n_labels: int) -> Any:  # noqa: N802
+    """v2 network: a transformer encoder, mean-pooled, joined with the readability measures, then a small head.
+    Built lazily so importing this module never imports PyTorch."""
+    import torch
+
+    class _LevelHead(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.encoder = encoder
+            size = encoder.config.hidden_size
+            self.head = torch.nn.Sequential(
+                torch.nn.Dropout(dropout), torch.nn.Linear(size + dense_dim, hidden), torch.nn.ReLU(),
+                torch.nn.Dropout(dropout), torch.nn.Linear(hidden, n_labels),
+            )
+
+        def forward(self, input_ids: Any, attention_mask: Any, dense: Any) -> Any:
+            out = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
+            mask = attention_mask.unsqueeze(-1).float()
+            pooled = (out * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
+            return self.head(torch.cat([pooled, dense], dim=-1))
+
+    return _LevelHead()
+
+
+class TransformerLevelModel(LevelModel):
+    """v2: the fine-tuned transformer (optionally averaged with v1, when validation chose that)."""
+
+    def __init__(self, directory: Path, v1: LevelModel | None) -> None:  # noqa: D107 — not calling super on purpose
+        import torch
+        from transformers import AutoConfig, AutoModel, AutoTokenizer
+
+        meta = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
+        self.tokenizer = AutoTokenizer.from_pretrained(directory / "tokenizer")
+        encoder = AutoModel.from_config(AutoConfig.from_pretrained(directory / "encoder_config"))
+        dims = (int(meta["dense"]), int(meta["head"]), float(meta["dropout"]), len(meta["labels"]))
+        self.net = LevelHead(encoder, *dims)
+        self.net.load_state_dict(torch.load(directory / "model.pt", map_location="cpu", weights_only=True))
+        self.net.eval()
+        scaler = np.load(directory / "readability_scaler.npz")
+        self.mean, self.scale = scaler["mean"], scaler["scale"]
+        self.max_len = int(meta.get("max_len", 256))
+        self.v1 = v1 if meta.get("shipped") == "v2+v1" else None
+        self.labels = tuple(meta["labels"])
+        self.version = f"v2-{meta.get('version', 'unknown')}" + ("+v1" if self.v1 else "")
+
+    def probabilities(self, texts: list[str]) -> np.ndarray:
+        import torch
+
+        out = []
+        for s in range(0, len(texts), 16):
+            chunk = texts[s : s + 16]
+            enc = self.tokenizer(chunk, truncation=True, max_length=self.max_len, padding=True, return_tensors="pt")
+            dense = torch.tensor(((np.vstack([readability(t) for t in chunk]) - self.mean) / self.scale)
+                                 .astype(np.float32))
+            with torch.no_grad():
+                out.append(torch.softmax(self.net(enc["input_ids"], enc["attention_mask"], dense), -1).numpy())
+        probs = np.vstack(out)
+        return (probs + self.v1.probabilities(texts)) / 2 if self.v1 is not None else probs
+
+
 @lru_cache(maxsize=1)
 def get_level_model() -> LevelModel | None:
+    """The best trained level model available: v2 (fine-tuned transformer) when its weights exist, else v1."""
     from app.core.config import get_settings
 
+    settings = get_settings()
+    v1 = None
     try:
-        return load(get_settings().LEVEL_MODEL_DIR)
+        v1 = load(settings.LEVEL_MODEL_DIR)
     except Exception as exc:  # noqa: BLE001 — a broken model file must never break uploads or articles
-        logger.warning("level model could not be loaded: %s", exc)
-        return None
+        logger.warning("level model v1 could not be loaded: %s", exc)
+    v2_dir = Path(settings.LEVEL_MODEL_V2_DIR)
+    if (v2_dir / "meta.json").exists():
+        try:
+            return TransformerLevelModel(v2_dir, v1)
+        except Exception as exc:  # noqa: BLE001 — fall back to v1
+            logger.warning("level model v2 could not be loaded: %s", exc)
+    return v1
 
 
 def distance(a: str, b: str) -> int:
