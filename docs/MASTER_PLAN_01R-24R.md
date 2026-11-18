@@ -194,6 +194,19 @@ Applied per hub (each stage below must implement its row and test all four level
 
 Questions and cards carry their level, and analytics, recommendations and pathways use it. The level is shown in words, never as a number.
 
+**➕ Added 2026-11-18 (user rule — applies to every stage from 10R):**
+1. **For every subject, syllabus, curriculum board and education level**, not one demo topic. Four-level articles,
+   quick-then-deep rebuilds and precise topic links are generic. 10R's job queue also **(re)builds every topic × 4 levels
+   in the background**, paced to the Groq/Gemini free-tier limits, plus on-demand building. Each stage is tested on at
+   least two subjects.
+2. **The material's level drives each hub's level.** The 09R level classifier tags every material page Easy / Moderate /
+   Difficult / Advanced. The AI tutor (13R), notes (14R), practice (15R), revision (16R), labs (17R), visuals (18R) and
+   mind maps (19R) choose the student's pages **by level**:
+   - Easy draws mostly on easy/moderate pages;
+   - Advanced draws on difficult/advanced pages;
+   - each falls back to the nearest level and says so;
+   - a level is offered only "if it can be done", that is, when the materials or open sources support it.
+
 ### ➕ CORE RULE — Nexora's own trained models (2026-11-17)
 Groq, Gemini and Sarvam are pretrained models used through their APIs; they cannot be retrained by us. Nexora's
 **own** models are trained on real data, and their training is a stage deliverable. Each model must:
