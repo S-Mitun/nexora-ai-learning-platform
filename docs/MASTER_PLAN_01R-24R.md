@@ -429,6 +429,7 @@ Commit: `feat(nlp): 09R multimodal document understanding`
 
 
 #### 10R — Asynchronous ingestion infrastructure
+**✔ As built (2026-11-18, report `docs/reports/10R-durable-jobs-relevance.md`):** `processing_jobs` queue (steps stored on the job, so no separate job_stages table) + `claim_next_job()` with leases; worker runs in the API process by default or alone via `python -m app.worker`; per-student scoped server client; retries 30 s / 2 min / 10 min; Processing view; notifications inbox; relevance guard (Keep / Move / Trash); Prepare every topic (paced build_article jobs); link-label export. Deferred: retraining on real labels (needs more and negative labels), 30-day automatic purge (23R), re-check on curriculum change.
 **✔ Brought forward in 09R-B (2026-11-18):** the mapping scorer (XGBoost + isotonic), section reading by three voting language models, the strict check, ask-first suggestions with reasons/evidence/strength, and the real-material evaluation set. 10R still owns: the durable job queue + worker, per-stage processing view, relevance guard (quarantine), and **retraining the scorer on the student's confirmed/rejected links** (real labels).
 **[DB]** processing_jobs and job_stages, `claim_next_job()` RPC (SKIP LOCKED), notifications.
 - Separate worker process (`launch.json` entry).

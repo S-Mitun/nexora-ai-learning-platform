@@ -8,6 +8,7 @@ import { Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from '../../componen
 import { DocumentView } from '../documents/DocumentView';
 import { OriginalView } from './OriginalView';
 import { MaterialLinks } from '../linking/MaterialLinks';
+import { OffTopicBanner } from '../jobs/OffTopicBanner';
 import { useToast } from '../../components/ui/toast';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { formatSize, KindIcon, StatusBadge } from './parts';
@@ -122,6 +123,7 @@ export function MaterialPanel({ materialId, onClose, page, view = 'original' }: 
       {d && m && (
         <div className="grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3 space-y-3">
+            <OffTopicBanner material={m} onTrashed={onClose} />
             {m.deleted_at ? <Alert tone="warning">{t('materials.trash_notice')}</Alert> : (
               <Tabs value={tab} onValueChange={setTab}>
                 <TabsList label={t('doc.views')}>
@@ -137,7 +139,7 @@ export function MaterialPanel({ materialId, onClose, page, view = 'original' }: 
             )}
             <div className="flex flex-wrap gap-2">
               <StatusBadge material={m} />
-              {m.status === 'uploaded' && <span className="text-xs text-nexora-text-secondary">{t('materials.reading_later')}</span>}
+              {m.status === 'uploaded' && <span className="text-xs text-nexora-text-secondary">{t('materials.reading_now')}</span>}
               {m.status === 'needs_conversion' && <span className="text-xs text-nexora-text-secondary">{t('materials.conversion_later')}</span>}
             </div>
             {!m.deleted_at && (

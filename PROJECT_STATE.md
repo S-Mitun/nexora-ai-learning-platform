@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-18 · Stage 09R-B (precise topic links, quick articles, exact viewers, level model v2)_
+_Last updated: 2026-11-18 · Stage 10R (durable background jobs, relevance guard, notifications)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -25,7 +25,8 @@ _Last updated: 2026-11-18 · Stage 09R-B (precise topic links, quick articles, e
 | Document understanding (09R) | ✅ 2026-11-17 | layout elements with boxes, outline, page furniture removed, OCR quality, language, key phrases, prompt-guard screening; "What Nexora read" view |
 | Nexora's own models | ✅ level classifier v2 + mapping scorer (09R-B) | level: fine-tuned MiniLM + v1, test macro-F1 0.815, OneStopEnglish rho 0.63; mapping: XGBoost, simulated page F1 0.86, real deck (full pipeline) topic precision 1.0; weights in `D:/NexoraData/models` |
 | Precise topic links (09R-B) | ✅ 2026-11-18 | mapping scorer (XGBoost) + 3-reader section reading + strict check; reasons, evidence, strength; ask-first suggestions; Where to study it redesigned |
-| Ingestion, RAG, chat, notes, practice, revision | ⬜ missing | 10R–16R |
+| Durable ingestion (10R) | ✅ 2026-11-18 | processing_jobs queue + worker (SKIP LOCKED leases, retries with backoff, per-student scoped server client); Processing view; notifications inbox; relevance guard with Keep / Move / Trash; Prepare every topic (paced article builds); link-label export |
+| RAG, chat, notes, practice, revision | ⬜ missing | 11R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
 | Supabase migrations in repo | ✅ 7 applied | see `docs/DATABASE_MIGRATION_HISTORY.md` |

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -30,7 +32,20 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         logger.info(
             "Starting %s v%s (%s)", settings.PROJECT_NAME, settings.VERSION, settings.ENVIRONMENT
         )
+        worker, task = None, None
+        if settings.RUN_WORKER:  # 10R: durable background jobs, inside this process unless run separately
+            from app.worker.runner import from_settings
+
+            worker = from_settings()
+            if worker is not None:
+                task = asyncio.create_task(worker.run_forever())
+            else:
+                logger.warning("background jobs are off: SUPABASE_SECRET_KEY is not set")
         yield
+        if worker is not None and task is not None:
+            worker.stop()
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(task, timeout=5)
         await close_shared_http_client()
         logger.info("Shutting down %s", settings.PROJECT_NAME)
 

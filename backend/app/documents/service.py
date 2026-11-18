@@ -82,16 +82,30 @@ async def _suggest_links(db: Any, material_id: str) -> None:
         logger.warning("link suggestions for %s failed: %s", material_id, exc)
 
 
-async def process(db: Any, material_id: str, version_id: str, kind: str, mime: str, data: bytes) -> int:
-    """Understand one version. Returns the number of pages stored (0 when nothing could be read)."""
+async def _noop(stage: str, status: str) -> None:
+    return None
+
+
+async def process(db: Any, material_id: str, version_id: str, kind: str, mime: str, data: bytes, *,
+                  on_stage: Any = None, follow_up: bool = True, raise_errors: bool = False) -> int:
+    """Understand one version. Returns the number of pages stored (0 when nothing could be read).
+    `on_stage(name, status)` reports progress (the 10R processing view); with `follow_up=False` the caller (the job
+    worker) queues the relevance check and topic links as their own jobs instead of running them here."""
     if kind in ("doc", "ppt"):
         return 0
+    report = on_stage or _noop
     await _set_material(db, material_id, {"status": "processing"})
     try:
         await repo.start(db, material_id, version_id)
+        await report("layout", "running")
         a = await asyncio.to_thread(analyse, data, kind, mime)
+        for done in ("layout", "language and key phrases", "difficulty"):
+            await report(done, "done")
+        await report("safety check", "running")
         await screen(a)
         await confirm_language(a)
+        await report("safety check", "done")
+        await report("save", "running")
         pages = page_rows(material_id, version_id, a)
         await repo.replace(db, version_id, pages, element_rows(material_id, version_id, a))
         summary = {**a.summary, "notes": a.notes}
@@ -101,7 +115,9 @@ async def process(db: Any, material_id: str, version_id: str, kind: str, mime: s
         if summary.get("language"):
             values["language"] = summary["language"]
         await _set_material(db, material_id, values)
-        await _suggest_links(db, material_id)
+        await report("save", "done")
+        if follow_up:
+            await _suggest_links(db, material_id)
         return len(pages)
     except Exception as exc:  # noqa: BLE001 — the student sees "Could not read" and can try "Read again"
         logger.warning("reading material %s failed: %s", material_id, exc)
@@ -110,6 +126,8 @@ async def process(db: Any, material_id: str, version_id: str, kind: str, mime: s
         except Exception:  # noqa: BLE001
             pass
         await _set_material(db, material_id, {"status": "failed"})
+        if raise_errors:
+            raise
         return 0
 
 

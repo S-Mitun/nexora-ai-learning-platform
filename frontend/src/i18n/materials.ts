@@ -21,7 +21,7 @@ export const materialsStrings = {
       count: '{{count}} materials', unmapped_count: '{{count}} not linked yet',
       in_trash: 'In Trash', status_uploaded: 'Uploaded', status_processing: 'Reading', status_ready: 'Ready',
       status_failed: 'Could not read', status_needs_conversion: 'Needs conversion',
-      reading_later: 'Reading the text (for search and AI answers) arrives in the next stages.',
+      reading_now: 'Nexora is reading this file in the background — see the Processing tab.',
       conversion_later: 'Old .doc/.ppt files will be converted automatically once document reading arrives.',
       needs_review: '{{count}} to review', mapped_topics: 'Linked to {{count}} topic(s)', unmapped: 'Not linked yet',
       no_inline_preview: '{{kind}} files cannot be shown here as pictures — open the “What Nexora read” tab to see their text slide by slide, or open the file in a new tab.',

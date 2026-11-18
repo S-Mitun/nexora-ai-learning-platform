@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     LEVEL_MODEL_DIR: str = "D:/NexoraData/models/level_classifier"
     LEVEL_MODEL_V2_DIR: str = "D:/NexoraData/models/level_classifier_v2"  # fine-tuned transformer
     MAPPING_MODEL_DIR: str = "D:/NexoraData/models/mapping_scorer"  # page ↔ topic scorer (gradient boosting)
+    # 10R background jobs: run the worker inside the API process (set false when `python -m app.worker` runs it)
+    RUN_WORKER: bool = True
+    WORKER_BUILD_GAP_SECONDS: float = 60.0  # at most one background article build per minute (Groq budget)
 
     # --- Datasets (optional) ----------------------------------------------------------------
     HF_TOKEN: SecretStr | None = None

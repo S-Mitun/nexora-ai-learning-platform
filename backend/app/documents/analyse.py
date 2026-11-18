@@ -21,6 +21,8 @@ logger = logging.getLogger("nexora.documents")
 
 INJECTION_FLAG = 0.9
 SCREEN_MAX_PAGES = 120
+SCREEN_RETRIES = 3  # a rate-limited page waits for the per-minute budget instead of being skipped
+SCREEN_MAX_WAIT = 30.0
 LEVEL_MIN_WORDS = 40
 
 
@@ -119,11 +121,22 @@ async def screen(analysis: Analysis) -> None:
         async def one(page: PageInfo) -> None:
             nonlocal failures
             async with sem:
-                try:
-                    page.injection_score = max(page.injection_score, await guard.injection_score(page.text[:2000]))
-                except (ProviderError, Exception) as exc:  # noqa: BLE001 — keep the phrase-check score
-                    failures += 1
-                    logger.info("prompt-guard skipped page %s: %s", page.page_no, exc)
+                for attempt in range(SCREEN_RETRIES + 1):
+                    try:
+                        score = await guard.injection_score(page.text[:2000])
+                        page.injection_score = max(page.injection_score, score)
+                        return
+                    except ProviderError as exc:
+                        wait = exc.retry_after  # prompt-guard allows 30 requests a minute: wait for the refill
+                        if wait is None or wait > SCREEN_MAX_WAIT or attempt == SCREEN_RETRIES:
+                            failures += 1
+                            logger.info("prompt-guard skipped page %s: %s", page.page_no, exc)
+                            return
+                        await asyncio.sleep(wait + 0.5)
+                    except Exception as exc:  # noqa: BLE001 — keep the phrase-check score
+                        failures += 1
+                        logger.info("prompt-guard skipped page %s: %s", page.page_no, exc)
+                        return
 
         await asyncio.gather(*(one(p) for p in analysis.pages[:SCREEN_MAX_PAGES] if p.text.strip()))
         analysis.screened_by = "prompt-guard" if failures < len(analysis.pages[:SCREEN_MAX_PAGES]) else "phrases"

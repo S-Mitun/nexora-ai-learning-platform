@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, Check, ChevronDown, Globe, LogOut, Menu as MenuIcon, Plus, Search, Settings2, UserRound } from 'lucide-react';
+import { Check, ChevronDown, Globe, LogOut, Menu as MenuIcon, Plus, Search, Settings2, UserRound } from 'lucide-react';
 import { api } from '../../lib/api';
 import { LANGUAGES, applyUiLanguage } from '../../i18n';
 import type { Language, MeWithContext } from '../../types';
@@ -10,6 +10,7 @@ import { keys, useContextAction, useContexts, useMeContext } from '../../feature
 import { Button, IconButton } from '../../components/ui/primitives';
 import { DropdownContent, DropdownItem, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger } from '../../components/ui/overlays';
 import { useToast } from '../../components/ui/toast';
+import { NotificationsMenu } from '../../features/jobs/NotificationsMenu';
 
 function ContextSwitcher() {
   const { t } = useTranslation();
@@ -107,23 +108,6 @@ function UserMenu() {
         <DropdownItem icon={<Settings2 className="w-4 h-4" />} onSelect={() => navigate('/settings/academics')}>{t('top.manage_contexts')}</DropdownItem>
         <DropdownSeparator />
         <DropdownItem tone="danger" icon={<LogOut className="w-4 h-4" />} onSelect={() => void signOut()}>{t('top.sign_out')}</DropdownItem>
-      </DropdownContent>
-    </DropdownMenu>
-  );
-}
-
-function NotificationsMenu() {
-  const { t } = useTranslation();
-  // The notification store (relevance guard, processing results) arrives in 10R; until then the
-  // menu truthfully shows an empty inbox.
-  return (
-    <DropdownMenu>
-      <DropdownTrigger asChild>
-        <IconButton label={t('top.notifications')}><Bell className="w-[18px] h-[18px]" aria-hidden /></IconButton>
-      </DropdownTrigger>
-      <DropdownContent>
-        <DropdownLabel>{t('top.notifications')}</DropdownLabel>
-        <p className="px-3 pb-3 text-sm text-nexora-text-secondary">{t('top.no_notifications')}</p>
       </DropdownContent>
     </DropdownMenu>
   );

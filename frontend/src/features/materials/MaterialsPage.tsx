@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/ov
 import { useSubjects } from '../subjects/hooks';
 import { useFocusSubject } from '../subjects/focus';
 import { CoverageTree } from './CoverageTree';
+import { ProcessingView } from '../jobs/ProcessingView';
+import { useJobs } from '../jobs/hooks';
 import { MaterialPanel } from './MaterialPanel';
 import { formatSize, KindIcon, MappingBadge, StatusBadge, UploadPanel } from './parts';
 import { useLibrary, useMappingActions, useReviewQueue, type LibraryView } from './hooks';
@@ -182,6 +184,9 @@ export function MaterialsPage() {
   const [focus] = useFocusSubject();
   const overview = useLibrary('all');
   const queue = useReviewQueue();
+  const jobs = useJobs();
+  const titles = Object.fromEntries((overview.data?.items ?? []).map((m) => [m.id, m.title]));
+  const active = jobs.data?.counts ? jobs.data.counts.queued + jobs.data.counts.running : 0;
   const open = params.get('open');
   const page = params.get('page') ? Number(params.get('page')) : undefined;
   const view = params.get('view') === 'read' ? 'read' : 'original';
@@ -205,6 +210,7 @@ export function MaterialsPage() {
           <TabsTrigger value="topic">{t('materials.tab_topic')}</TabsTrigger>
           <TabsTrigger value="unmapped">{t('materials.tab_unmapped')}</TabsTrigger>
           <TabsTrigger value="review">{t('materials.tab_review')}{queue.data?.length ? ` (${queue.data.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="processing">{t('jobs.tab')}{active ? ` (${active})` : ''}</TabsTrigger>
           <TabsTrigger value="trash">{t('materials.tab_trash')}</TabsTrigger>
         </TabsList>
         <TabsContent value="all"><Library view="all" onOpen={openMaterial} /></TabsContent>
@@ -212,6 +218,7 @@ export function MaterialsPage() {
         <TabsContent value="topic"><ByTopic onOpen={openMaterial} /></TabsContent>
         <TabsContent value="unmapped"><Library view="unmapped" onOpen={openMaterial} /></TabsContent>
         <TabsContent value="review"><ReviewQueue onOpen={openMaterial} /></TabsContent>
+        <TabsContent value="processing"><ProcessingView titles={titles} /></TabsContent>
         <TabsContent value="trash"><Library view="trash" onOpen={openMaterial} /></TabsContent>
       </Tabs>
       <MaterialPanel materialId={open} page={page} view={view} onClose={() => setParams({})} />

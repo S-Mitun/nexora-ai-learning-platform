@@ -1,0 +1,151 @@
+"""What each job kind does. Every handler gets a client scoped to the job's student (see app/db/service_client.py)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import uuid
+from pathlib import Path
+from typing import Any
+
+from app.worker import queue
+
+logger = logging.getLogger("nexora.worker")
+LABELS_DIR = Path("D:/NexoraData/datasets/mapping_labels")
+
+
+class RetryLater(Exception):
+    """The job could not run now (e.g. a provider's rate limit); run it again after `seconds`."""
+
+    def __init__(self, message: str, seconds: float) -> None:
+        super().__init__(message)
+        self.seconds = seconds
+
+
+async def notify(db: Any, kind: str, title: str, body: str, link: str | None = None, data: dict | None = None) -> None:
+    await db.insert("notifications", {"kind": kind, "title": title[:200], "body": body[:1000], "link": link,
+                                      "data": data or {}})
+
+
+async def read_document(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    from app.documents import service as documents
+    from app.repositories import materials as materials_repo
+
+    t = job["target"]
+    material = await materials_repo.get_material(db, uuid.UUID(t["material_id"]))
+    if material is None or material.get("deleted_at"):
+        return {"skipped": "material removed"}
+    versions = await materials_repo.versions(db, uuid.UUID(t["material_id"]))
+    version = next((v for v in versions if v["id"] == t.get("version_id", material.get("current_version_id"))), None)
+    if version is None:
+        return {"skipped": "version removed"}
+    data = await storage.download(version["storage_path"], version.get("size_bytes") or 0)
+    pages = await documents.process(db, material["id"], version["id"], material["kind"], version.get("mime") or "",
+                                    data, on_stage=progress.stage, follow_up=False, raise_errors=True)
+    # what comes next is its own job: relevance first (a quarantined file gets no topic links), then links
+    await queue.enqueue(db, "check_relevance", {"material_id": material["id"]}, dedupe=f"rel:{material['id']}")
+    return {"pages": pages}
+
+
+async def check_relevance(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    from app.linking import relevance
+    from app.repositories import materials as materials_repo
+
+    material_id = uuid.UUID(job["target"]["material_id"])
+    await progress.stage("compare with your subjects")
+    result = await relevance.check(db, material_id)
+    await progress.stage("compare with your subjects", "done")
+    await progress.stage("decide", "done", note=result.get("status"))
+    material = await materials_repo.get_material(db, material_id)
+    if result.get("status") == "quarantined" and material:
+        move = result.get("move_to")
+        body = result.get("reason") or "It does not match your subjects."
+        if move:
+            body += f" It fits your “{move.get('title')}” workspace better."
+        await notify(db, "off_topic", f"“{material['title']}” doesn’t look related to your subjects", body,
+                     f"/materials?open={material_id}", {"material_id": str(material_id), "move_to": move})
+    elif result.get("status") in ("accepted", "kept") and material and material.get("link_mode") != "manual":
+        await queue.enqueue(db, "suggest_links", {"material_id": str(material_id)}, dedupe=f"links:{material_id}")
+    return result
+
+
+async def suggest_links(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    from app.linking.suggest import suggest
+    from app.repositories import materials as materials_repo
+
+    material_id = uuid.UUID(job["target"]["material_id"])
+    material = await materials_repo.get_material(db, material_id)
+    if material is None or material.get("relevance_status") == "quarantined":
+        return {"skipped": "quarantined or removed"}
+    await progress.stage("score pages")
+    summary = await suggest(db, material_id, topic_ids=set(job["target"].get("topic_ids") or []) or None)
+    for name in ("score pages", "read sections", "check", "save suggestions"):
+        await progress.stage(name, "done")
+    if summary.get("suggested"):
+        await notify(db, "links_ready", f"Nexora found {summary['suggested']} topic(s) in “{material['title']}”",
+                     "Each suggestion shows the exact pages and why. Confirm the ones that are right.",
+                     f"/materials?open={material_id}", {"material_id": str(material_id)})
+    return summary
+
+
+async def build_article(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    from app.knowledge import service
+    from app.repositories import knowledge as knowledge_repo
+
+    t = job["target"]
+    topic_id, language, level = uuid.UUID(t["topic_id"]), t.get("language", "en-IN"), t["level"]
+    current = await knowledge_repo.get_article(db, topic_id, language, level)
+    if current and current["status"] == "ready" and not t.get("refresh"):
+        return {"skipped": "already built"}
+    await progress.stage("gather sources")
+    await knowledge_repo.start_article(db, topic_id, language, level)
+    await service.generate(db, storage, topic_id, language, level)
+    article = await knowledge_repo.get_article(db, topic_id, language, level)
+    for name in ("gather sources", "write", "check level", "save"):
+        await progress.stage(name, "done")
+    if article and article["status"] == "failed":
+        error = article.get("error") or "the article could not be written"
+        if "rate limit" in error.lower() or "busy" in error.lower():
+            raise RetryLater(error, 90)  # Groq's per-minute budget: try again after it refills
+        raise RuntimeError(error)
+    return {"status": article["status"] if article else "missing"}
+
+
+async def export_link_labels(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    """The student's link decisions → labelled (topic, page) examples for retraining the mapping scorer on real
+    materials. Saved on this computer outside git (D:/NexoraData/datasets/mapping_labels/<student>.jsonl)."""
+    from app.repositories import knowledge as knowledge_repo
+
+    await progress.stage("collect decisions")
+    rows = await db.select("material_topic_mappings", {
+        "select": "material_id,material_version_id,topic_id,status,method,location_from,location_to,evidence,"
+                  "syllabus_topics(title)", "status": "in.(verified,rejected)", "limit": "5000"})
+    versions = sorted({r["material_version_id"] for r in rows if r.get("material_version_id")})
+    pages = await knowledge_repo.pages_for_versions(db, versions)
+    text = {(p["material_version_id"], p["page_no"]): p["text"] for p in pages}
+    examples = []
+    for r in rows:
+        label = 1 if r["status"] == "verified" else 0
+        nums = [e["page"] for e in r.get("evidence") or []] or (
+            list(range(r["location_from"], (r.get("location_to") or r["location_from"]) + 1)) if r.get("location_from")
+            else [])
+        for n in nums:
+            key = (r["material_version_id"], n)
+            if key in text:
+                examples.append({"topic": (r.get("syllabus_topics") or {}).get("title"), "page": n, "label": label,
+                                 "text": text[key], "decided": r["method"]})
+    LABELS_DIR.mkdir(parents=True, exist_ok=True)
+    path = LABELS_DIR / f"{job['user_id']}.jsonl"
+    path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in examples), encoding="utf-8")
+    await progress.stage("collect decisions", "done")
+    await progress.stage("save labels", "done", note=f"{len(examples)} examples")
+    return {"examples": len(examples), "positive": sum(e["label"] for e in examples)}
+
+
+HANDLERS = {
+    "read_document": read_document,
+    "check_relevance": check_relevance,
+    "suggest_links": suggest_links,
+    "build_article": build_article,
+    "export_link_labels": export_link_labels,
+}

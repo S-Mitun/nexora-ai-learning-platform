@@ -47,6 +47,7 @@ async def subject_materials(db: SupabaseRest, subject_id: str) -> list[dict[str,
             "current:material_versions!materials_current_version_fk(id,storage_path,mime,size_bytes,page_count)",
             "subject_id": f"eq.{subject_id}",
             "deleted_at": "is.null",
+            "relevance_status": "neq.quarantined",  # off-topic files stay out of articles and answers
             "order": "created_at",
             "limit": "30",
         },

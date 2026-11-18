@@ -270,6 +270,7 @@ export interface Material {
   id: string; title: string; description: string | null; kind: MaterialKind;
   status: 'uploaded' | 'processing' | 'ready' | 'failed' | 'needs_conversion';
   relevance_status: string | null; language: string | null;
+  relevance_reason?: string | null; relevance_score?: number | null;
   subject_id: string | null; subject_name: string | null;
   current_version: MaterialVersion | null; deleted_at: string | null; created_at: string; updated_at: string;
   mappings: Record<MappingStatus, number>; mapped: boolean; link_mode?: 'suggest' | 'manual';

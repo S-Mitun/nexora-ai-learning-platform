@@ -12,10 +12,10 @@ from fastapi import APIRouter, BackgroundTasks, Path, Response, status
 from app.api.deps import CurrentUser, UserDB, UserStorage
 from app.core.errors import AppError
 from app.documents import nlp
-from app.documents import service as documents
 from app.documents.analyse import INJECTION_FLAG
 from app.repositories import documents as repo
 from app.repositories import materials as materials_repo
+from app.worker import queue
 
 router = APIRouter(prefix="/materials")
 STALE_READING = timedelta(minutes=15)
@@ -98,5 +98,6 @@ async def read_again(
         response.status_code = status.HTTP_200_OK
         return {"status": "reading"}
     await repo.start(db, material["id"], version["id"])
-    background.add_task(documents.process_stored, db, storage, material, version)
+    await queue.enqueue(db, "read_document", {"material_id": material["id"], "version_id": version["id"]},
+                        dedupe=f"read:{version['id']}", priority=5)
     return {"status": "reading"}

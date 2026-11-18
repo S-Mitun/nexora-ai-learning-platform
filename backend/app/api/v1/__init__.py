@@ -8,6 +8,7 @@ from app.api.v1.ai import router as ai_router
 from app.api.v1.curriculum import router as curriculum_router
 from app.api.v1.documents import router as documents_router
 from app.api.v1.health import router as health_router
+from app.api.v1.jobs import router as jobs_router
 from app.api.v1.knowledge import router as knowledge_router
 from app.api.v1.materials import router as materials_router
 from app.api.v1.subjects import router as subjects_router
@@ -28,3 +29,4 @@ api_v1_router.include_router(documents_router, tags=["Document understanding"])
 api_v1_router.include_router(materials_router, tags=["Materials"])
 api_v1_router.include_router(ai_router, tags=["AI services"])
 api_v1_router.include_router(knowledge_router, tags=["Topic knowledge"])
+api_v1_router.include_router(jobs_router, tags=["Background work & notifications"])

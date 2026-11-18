@@ -6,3 +6,4 @@ os.environ["NEXORA_ENV_FILE"] = ""
 os.environ["ENVIRONMENT"] = "test"
 os.environ["SUPABASE_URL"] = "https://test-project.supabase.co"
 os.environ["SUPABASE_PUBLISHABLE_KEY"] = "sb_publishable_test"
+os.environ["RUN_WORKER"] = "false"  # tests never start the background worker

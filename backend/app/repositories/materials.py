@@ -14,7 +14,8 @@ VERSION_OWNER = "materials!material_versions_material_id_fkey"
 MAPPING_OWNER = "materials!material_topic_mappings_material_id_fkey"
 
 MATERIAL_COLUMNS = (
-    "id,context_id,subject_id,title,description,kind,status,relevance_status,language,current_version_id,link_mode,"
+    "id,context_id,subject_id,title,description,kind,status,relevance_status,relevance_score,relevance_reason,"
+    "relevance_checked_at,language,current_version_id,link_mode,"
     "deleted_at,created_at,updated_at,subjects(name),"
     "current:material_versions!materials_current_version_fk(id,version_no,original_filename,mime,size_bytes,page_count,created_at),"
     "material_topic_mappings(status)"

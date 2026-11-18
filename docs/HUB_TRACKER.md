@@ -9,8 +9,8 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 1 | Home | 🟡 | 06R–08R | today's revision/practice 15R/16R · reminders 16R · AI next step 22R |
 | 2 | My Learning | 🟡 | 06R–08R | saved knowledge 14R/16R · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
-| 4 | Curriculum & Syllabus | 🟡 | 07R, 08R | automatic mapping suggestions + calibrated confidence 10R |
-| 5 | Materials | 🟡 | 08R, 09R | processing view + auto suggestions 10R · search inside documents 12R |
+| 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · re-check on curriculum change later |
+| 5 | Materials | 🟡 | 08R, 09R, 10R | ✅ processing view, relevance guard, notifications (10R) · search inside documents 12R |
 | 6 | AI Study Assistant | ⬜ | — | 13R |
 | 7 | Notes | ⬜ | — | 14R |
 | 8 | Practice | ⬜ | — | 15R |
@@ -84,9 +84,9 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | **Precise topic links**: suggestions with exact pages, strength, reason, quoted evidence; ask-first (link mode); Find topics in this file; honest flags on unsupported links | ✅ 09R-B |
 | Version history (upload newer version; links flagged for review) | ✅ |
 | Topic links with page/slide ranges, confirm/reject/remove, link history | ✅ |
-| Processing status (Reading → Ready) | ✅ 09R (status per material + Reading… view) · per-stage processing view ⬜ 10R |
-| Relevance guard (off-context quarantine) | ⬜ 10R |
-| Trash with restore; permanent delete with confirmation | ✅ · 30-day auto purge ⬜ 10R |
+| Processing status (Reading → Ready) | ✅ 09R · ✅ 10R **Processing** tab: every job and step, retries, cancel; survives restarts |
+| Relevance guard (off-context quarantine) | ✅ 10R — meaning match + language-model verdict; banner with Keep / Move / Trash; notification |
+| Trash with restore; permanent delete with confirmation | ✅ · 30-day auto purge ⬜ 23R (automatic deletion needs retention rules + your OK) |
 | Unique empty state + "How this works" | ✅ |
 
 ### 14 · Progress

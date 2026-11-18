@@ -322,6 +322,8 @@ async def suggest(db: Any, material_id: uuid.UUID, *, topic_ids: set[str] | None
         return {"status": "not_found"}
     if not material.get("subject_id"):
         return {"status": "no_subject"}
+    if material.get("relevance_status") == "quarantined":
+        return {"status": "quarantined"}
     versions = await curriculum_repo.versions(db, uuid.UUID(material["subject_id"]))
     active = next((v for v in versions if v.get("is_active")), None)
     if active is None:

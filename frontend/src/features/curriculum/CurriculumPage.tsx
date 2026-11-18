@@ -9,6 +9,7 @@ import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, PageHeade
 import { useToast } from '../../components/ui/toast';
 import { useCurriculumOverview } from '../subjects/hooks';
 import { SyllabusImport } from './SyllabusImport';
+import { PrepareAllCard } from '../jobs/PrepareAllCard';
 import { CompareCard, CoverageCard, MappingVerificationCard } from './CurriculumMapping';
 
 function RegulationEditor({ contextId, value }: { contextId: string; value: string | null }) {
@@ -68,6 +69,8 @@ export function CurriculumPage() {
       </div>
 
       <div className="mb-6"><SyllabusImport /></div>
+
+      {totals.topics > 0 && <div className="mb-6"><PrepareAllCard /></div>}
 
       <Card className="mb-6">
         <CardHeader icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('curriculum.structure')} description={t('curriculum.structure_hint')} />
