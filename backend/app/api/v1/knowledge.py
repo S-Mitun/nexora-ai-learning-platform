@@ -22,7 +22,9 @@ router = APIRouter()
 Language = Literal["en-IN", "ta-IN", "te-IN", "hi-IN"]
 Level = Literal["easy", "moderate", "difficult", "advanced"]
 STALE_GENERATING = timedelta(minutes=6)
-STALE_DEEPENING = timedelta(minutes=15)
+STALE_DEEPENING = timedelta(minutes=12)  # both Gemini halves time out within 2 × 5 min
+RETRY_AFTER = timedelta(minutes=1)  # a rate-limited build is retried after Groq's window has passed
+AUTO_RESUMES = 2
 
 
 async def _topic_or_404(db: UserDB, topic_id: UUID) -> dict[str, Any]:
@@ -36,7 +38,8 @@ async def _topic_or_404(db: UserDB, topic_id: UUID) -> dict[str, Any]:
     "/syllabus/topics/{topic_id}/article", summary="The topic's article in a language (status while it is being built)"
 )
 async def get_article(
-    topic_id: UUID, _: CurrentUser, db: UserDB, language: Language = "en-IN", level: Level = "moderate"
+    topic_id: UUID, _: CurrentUser, db: UserDB, storage: UserStorage, background: BackgroundTasks,
+    language: Language = "en-IN", level: Level = "moderate",
 ) -> dict[str, Any]:
     await _topic_or_404(db, topic_id)
     article = await repo.get_article(db, topic_id, language, level)
@@ -47,12 +50,48 @@ async def get_article(
     article["stale"] = (
         article["status"] == "ready" and built_with is not None and built_with != engine.mappings_hash(mappings)
     )
+    return await _resume_if_stalled(db, storage, background, topic_id, language, level, article)
+
+
+def _when(value: Any) -> datetime | None:
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+
+
+TEMPORARY = ("rate limit", "busy", "interrupted", "transport error", "timed out", "no answer within", "http 5")
+
+
+async def _resume_if_stalled(db: UserDB, storage: UserStorage, background: BackgroundTasks, topic_id: UUID,
+                             language: str, level: str, article: dict[str, Any]) -> dict[str, Any]:
+    """A full version must always arrive without the student pressing anything. When the server restarted during a
+    build, or a build failed for a temporary reason (rate limit, busy service), the job is started again by itself —
+    at most AUTO_RESUMES times; after that the reason is shown with a Rebuild button."""
     models = article.get("models") or {}
-    if models.get("deepening") and article.get("generated_at"):
-        # A deep upgrade that has not reported for 15 minutes was interrupted (e.g. the server restarted).
-        written = datetime.fromisoformat(article["generated_at"].replace("Z", "+00:00"))
-        if datetime.now(UTC) - written > STALE_DEEPENING:
-            article["models"] = {**models, "deepening": False, "deep_error": "interrupted — press Rebuild to try again"}
+    tries = int(models.get("auto_resumes", 0))
+    now = datetime.now(UTC)
+    if tries >= AUTO_RESUMES:
+        if models.get("deepening"):
+            article["models"] = {**models, "deepening": False, "deep_error": "the full version could not be finished"}
+        return article
+    if article["status"] == "ready" and models.get("deepening"):
+        last = max(filter(None, (_when(article.get("generated_at")), _when(models.get("deep_started_at")))))
+        died = models.get("deep_worker") != service.BOOT_ID  # the server that ran it has restarted
+        if died or now - last > STALE_DEEPENING:  # the deep step stopped — finish it in the background
+            await repo.finish_article(db, topic_id, "en-IN", {"models": {
+                **models, "auto_resumes": tries + 1, "deep_started_at": now.isoformat(),
+                "deep_worker": service.BOOT_ID}}, level)
+            background.add_task(service.deepen, db, storage, topic_id, language, level)
+            article["models"] = {**models, "deepening": True}
+        return article
+    stuck = article["status"] == "generating" and (
+        models.get("build_worker", service.BOOT_ID) != service.BOOT_ID
+        or now - _when(article["started_at"]) > STALE_GENERATING)
+    retryable = article["status"] == "failed" and any(w in (article.get("error") or "").lower() for w in TEMPORARY)
+    if stuck or (retryable and now - _when(article["started_at"]) > RETRY_AFTER):
+        await repo.start_article(db, topic_id, language, level)
+        await repo.finish_article(db, topic_id, language, {"models": {
+            **models, "auto_resumes": tries + 1, "build_worker": service.BOOT_ID}}, level)
+        background.add_task(service.generate, db, storage, topic_id, language, level)
+        return {**article, "status": "generating", "error": None}
     return article
 
 
@@ -79,6 +118,8 @@ async def build_article(
     if current and current["status"] == "ready" and not body.refresh:
         return {"status": "ready", "language": body.language, "level": body.level}
     await repo.start_article(db, topic_id, body.language, body.level)
+    await repo.finish_article(db, topic_id, body.language, {"models": {
+        **((current or {}).get("models") or {}), "build_worker": service.BOOT_ID}}, body.level)
     background.add_task(service.generate, db, storage, topic_id, body.language, body.level)
     return {"status": "generating", "language": body.language, "level": body.level}
 

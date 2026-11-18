@@ -21,6 +21,9 @@ from app.services import knowledge as topic_view
 from app.services.knowledge import terms
 
 logger = logging.getLogger("nexora.knowledge")
+# Which server process is running a background build. A build recorded under another process died with it (the
+# server restarted) and is resumed at once. One API process in development; 10R moves builds to a durable queue.
+BOOT_ID = uuid.uuid4().hex[:12]
 
 LEVELS = {
     "school": "school (secondary)",
@@ -38,11 +41,13 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
     if topic is None:
         return None
     version_id = uuid.UUID(topic["version_id"])
-    version = await curriculum_repo.get_version(db, version_id)
+    version, (units, topics, outcomes), items, mappings = await asyncio.gather(
+        curriculum_repo.get_version(db, version_id),
+        curriculum_repo.version_parts(db, version_id),
+        curriculum_repo.version_items(db, version_id),
+        materials_repo.mappings_for_topic(db, topic_id),
+    )
     subject = await curriculum_repo.get_subject(db, uuid.UUID(version["subject_id"]))
-    units, topics, outcomes = await curriculum_repo.version_parts(db, version_id)
-    items = await curriculum_repo.version_items(db, version_id)
-    mappings = await materials_repo.mappings_for_topic(db, topic_id)
     view = topic_view.topic_knowledge(
         topic_id=str(topic_id),
         subject=subject,
@@ -97,6 +102,31 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
     }
 
 
+async def deepen(db: Any, storage: Any, topic_id: uuid.UUID, language: str, level: str) -> None:
+    """Finish an interrupted DIFFICULT/ADVANCED upgrade: only the Gemini step runs again (sources are cached), the
+    quick version stays readable meanwhile. Used when the server restarted during the deep step."""
+    try:
+        data = await load(db, storage, topic_id)
+        if data is None:
+            return
+        ctx = {**data["ctx"], "difficulty": level}
+        digest = engine.inputs_hash({"title": ctx["topic"]}, data["mappings"], data["version_ids"])
+        links = engine.mappings_hash(data["mappings"])
+        materials, wiki, papers = await gather_sources(db, topic_id, ctx, data, level)
+        raw, models, sources = await _write_deep(ctx, materials, wiki, papers)
+        raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
+        english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": False}, sources, digest, links,
+                                       level)
+        if language != "en-IN":
+            await _store_translation(db, topic_id, language, english, digest, level)
+    except Exception as exc:  # noqa: BLE001 — keep the quick version; say why the full one is missing
+        logger.warning("resuming the deep %s article failed: %s", level, exc)
+        current = await repo.get_article(db, topic_id, "en-IN", level)
+        if current is not None:
+            await repo.finish_article(db, topic_id, "en-IN", {"models": {
+                **(current.get("models") or {}), "deepening": False, "deep_error": str(exc)[:200]}}, level)
+
+
 async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, level: str = "moderate") -> None:
     """Background job for one difficulty level. EASY/MODERATE: Groq (seconds). DIFFICULT/ADVANCED: Gemini with every
     passage (ADVANCED adds research papers and deeper thinking), retried when Gemini is busy, with a compact Groq
@@ -121,7 +151,8 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
         raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
         if not deep:
             raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
-        english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": deep}, sources, digest, links,
+        english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": deep, "deep_worker": BOOT_ID},
+                                       sources, digest, links,
                                        level)
         if language != "en-IN":
             await _store_translation(db, topic_id, language, english, digest, level)

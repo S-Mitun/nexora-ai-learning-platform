@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Literal
 from uuid import UUID
 
@@ -131,8 +132,9 @@ async def subject_detail(db: UserDB, subject: dict[str, Any], version_id: UUID |
         raise AppError("NOT_FOUND", "Syllabus version not found.", status.HTTP_404_NOT_FOUND)
     syllabus = None
     if chosen:
-        units, topics, outcomes = await repo.version_parts(db, UUID(chosen["id"]))
-        items = await repo.version_items(db, UUID(chosen["id"]))
+        (units, topics, outcomes), items = await asyncio.gather(
+            repo.version_parts(db, UUID(chosen["id"])), repo.version_items(db, UUID(chosen["id"]))
+        )
         syllabus = {"version": chosen, **service.build_tree(units, topics, outcomes, items)}
     return {"subject": subject, "syllabus": syllabus, "versions": versions}
 
@@ -141,8 +143,10 @@ async def subject_detail(db: UserDB, subject: dict[str, Any], version_id: UUID |
 @router.get("/subjects", summary="Subjects of the active context with syllabus coverage")
 async def list_subjects(_: CurrentUser, db: UserDB, include_archived: bool = False) -> dict[str, Any]:
     ctx = await _active_context(db)
-    subjects = await repo.list_subjects(db, UUID(ctx["id"]), include_archived=include_archived)
-    overview = {o["subject_id"]: o for o in await repo.overview(db, UUID(ctx["id"]))}
+    subjects, overview_rows = await asyncio.gather(
+        repo.list_subjects(db, UUID(ctx["id"]), include_archived=include_archived), repo.overview(db, UUID(ctx["id"]))
+    )
+    overview = {o["subject_id"]: o for o in overview_rows}
     return {
         "context_id": ctx["id"],
         "regulation": ctx.get("regulation"),
@@ -298,11 +302,17 @@ async def topic_knowledge(topic_id: UUID, _: CurrentUser, db: UserDB) -> dict[st
     if topic is None:
         raise AppError("NOT_FOUND", "Topic not found.", status.HTTP_404_NOT_FOUND)
     version_id = UUID(topic["version_id"])
-    version = await repo.get_version(db, version_id)
-    subject = await _subject_or_404(db, UUID(version["subject_id"]))
-    units, topics, outcomes = await repo.version_parts(db, version_id)
-    items = await repo.version_items(db, version_id)
-    mappings = await materials_repo.mappings_for_topic(db, topic_id)
+    subject_id = (topic.get("syllabus_versions") or {}).get("subject_id")
+    # everything below depends only on the topic, so it is fetched in parallel (one round trip instead of six)
+    version, subject, (units, topics, outcomes), items, mappings = await asyncio.gather(
+        repo.get_version(db, version_id),
+        _subject_or_404(db, UUID(subject_id)) if subject_id else asyncio.sleep(0, result=None),
+        repo.version_parts(db, version_id),
+        repo.version_items(db, version_id),
+        materials_repo.mappings_for_topic(db, topic_id),
+    )
+    if subject is None:
+        subject = await _subject_or_404(db, UUID(version["subject_id"]))
     return knowledge.topic_knowledge(
         topic_id=str(topic_id), subject=subject, version=version, units=units, topics=topics, outcomes=outcomes,
         items=items, mappings=mappings,

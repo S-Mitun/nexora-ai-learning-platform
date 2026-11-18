@@ -458,3 +458,105 @@ def test_groq_429_reads_how_long_to_wait() -> None:
     err = _error(httpx.Response(429, json={"error": {"message": "slow down"}}, headers={"retry-after": "11"}))
     assert err.retry_after == 11.0
     assert _error(httpx.Response(500, json={"error": {"message": "boom"}})).retry_after is None
+
+
+def test_a_full_version_always_arrives_stalled_builds_resume_by_themselves(env, monkeypatch) -> None:
+    started = []
+
+    async def fake_deepen(db, storage, topic_id, language, level):
+        started.append(("deepen", level))
+
+    async def fake_generate(db, storage, topic_id, language, level):
+        started.append(("generate", level))
+
+    monkeypatch.setattr(knowledge_api.service, "deepen", fake_deepen)
+    monkeypatch.setattr(knowledge_api.service, "generate", fake_generate)
+    rows = env["fake"].tables.setdefault("topic_articles", {})
+    old = "2026-01-01T00:00:00+00:00"
+    base = {"topic_id": env["topic"], "language": "en-IN", "sources": [], "content": {"summary": "quick"},
+            "inputs_hash": None, "error": None, "started_at": old, "generated_at": old}
+    rows["a1"] = {**base, "id": "a1", "level": "advanced", "status": "ready",
+                  "models": {"writer": "groq", "deepening": True}}
+    rows["a2"] = {**base, "id": "a2", "level": "difficult", "status": "failed",
+                  "error": "knowledge: the fast writers are busy (rate limit) — …", "models": {}}
+    rows["a3"] = {**base, "id": "a3", "level": "easy", "status": "failed", "error": "topic not found", "models": {}}
+    url = f"/api/v1/syllabus/topics/{env['topic']}/article?language=en-IN&level="
+
+    body = api.get(url + "advanced", headers=env["h"]).json()
+    assert body["models"]["deepening"] is True and ("deepen", "advanced") in started  # interrupted deep step resumed
+    assert rows["a1"]["models"]["auto_resumes"] == 1
+    assert api.get(url + "advanced", headers=env["h"]).json()["models"]["deepening"] is True
+    assert started.count(("deepen", "advanced")) == 1  # just restarted: not started twice
+
+    body = api.get(url + "difficult", headers=env["h"]).json()
+    assert body["status"] == "generating" and ("generate", "difficult") in started  # temporary failure retried
+    assert api.get(url + "easy", headers=env["h"]).json()["status"] == "failed"  # a real error is shown, not retried
+    assert ("generate", "easy") not in started
+
+    rows["a1"]["models"] = {"writer": "groq", "deepening": True, "auto_resumes": 2, "deep_started_at": old}
+    body = api.get(url + "advanced", headers=env["h"]).json()
+    assert body["models"]["deepening"] is False and "could not be finished" in body["models"]["deep_error"]
+    assert started.count(("deepen", "advanced")) == 1  # after two tries the student decides
+
+
+def test_deepen_replaces_the_quick_version_or_keeps_it_with_the_reason(monkeypatch) -> None:
+    from app.knowledge import service
+    from app.providers.base import ProviderError
+
+    stored, finished = [], []
+
+    async def fake_load(db, storage, topic_id):
+        return {"ctx": {"topic": "BFS"}, "mappings": [], "version_ids": [], "pages": [], "titles": {}, "topic_terms": set()}
+
+    async def sources(*a):
+        return [], [], []
+
+    async def deep(*a):
+        return {"summary": "full"}, {"writer": "gemini"}, []
+
+    async def same(ctx, raw, models, src, *rest):
+        return raw, models, src
+
+    async def store(db, topic_id, ctx, raw, models, src, digest, links, level):
+        stored.append((raw["summary"], models["deepening"]))
+        return {"content": raw, "models": models, "sources": []}
+
+    async def current(*a, **k):
+        return {"models": {"writer": "groq", "deepening": True}}
+
+    async def finish(db, topic_id, language, values, level):
+        finished.append(values["models"])
+
+    for name, fn in (("load", fake_load), ("gather_sources", sources), ("_write_deep", deep), ("_check_level", same),
+                     ("_store_english", store)):
+        monkeypatch.setattr(service, name, fn)
+    monkeypatch.setattr(service.repo, "get_article", current)
+    monkeypatch.setattr(service.repo, "finish_article", finish)
+    run(service.deepen(None, None, uuid.uuid4(), "en-IN", "advanced"))
+    assert stored == [("full", False)] and finished == []
+
+    async def busy(*a):
+        raise ProviderError("gemini", "no answer within 300 s")
+
+    monkeypatch.setattr(service, "_write_deep", busy)
+    run(service.deepen(None, None, uuid.uuid4(), "en-IN", "advanced"))
+    assert finished[-1]["deepening"] is False and "300 s" in finished[-1]["deep_error"]
+
+
+def test_a_running_deep_step_of_this_server_is_left_alone(env, monkeypatch) -> None:
+    from datetime import UTC, datetime
+
+    started = []
+
+    async def fake_deepen(*a):
+        started.append(a)
+
+    monkeypatch.setattr(knowledge_api.service, "deepen", fake_deepen)
+    now = datetime.now(UTC).isoformat()
+    env["fake"].tables.setdefault("topic_articles", {})["live"] = {
+        "id": "live", "topic_id": env["topic"], "language": "en-IN", "level": "difficult", "status": "ready",
+        "content": {"summary": "quick"}, "sources": [], "error": None, "started_at": now, "generated_at": now,
+        "models": {"writer": "groq", "deepening": True, "deep_worker": knowledge_api.service.BOOT_ID}}
+    body = api.get(f"/api/v1/syllabus/topics/{env['topic']}/article?language=en-IN&level=difficult",
+                   headers=env["h"]).json()
+    assert body["models"]["deepening"] is True and started == []  # still running here: no duplicate job

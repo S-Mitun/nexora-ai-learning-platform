@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -70,10 +71,12 @@ async def _active_context(db: UserDB) -> dict[str, Any]:
 async def home(_: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _active_context(db)
     context_id = UUID(ctx["id"])
-    summary = await events_repo.summary(db, context_id, days=366)  # a full year for the contribution calendar
-    recent = await events_repo.timeline(db, context_id=context_id, limit=8)
-    contexts = await academics_repo.list_contexts(db)
-    coverage = await curriculum_repo.overview(db, context_id)
+    summary, recent, contexts, coverage = await asyncio.gather(  # independent: fetched at the same time
+        events_repo.summary(db, context_id, days=366),  # a full year for the contribution calendar
+        events_repo.timeline(db, context_id=context_id, limit=8),
+        academics_repo.list_contexts(db),
+        curriculum_repo.overview(db, context_id),
+    )
     return {
         "context": shape_context(ctx),
         "summary": summary,

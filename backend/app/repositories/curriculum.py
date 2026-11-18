@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -61,21 +62,24 @@ async def get_version(db: SupabaseRest, version_id: uuid.UUID) -> dict[str, Any]
 
 
 async def version_parts(db: SupabaseRest, version_id: uuid.UUID) -> tuple[list[dict], list[dict], list[dict]]:
-    units = await db.select(
-        "syllabus_units",
-        {"select": "id,number,title,hours,position,tools", "version_id": f"eq.{version_id}", "order": "position"},
-    )
-    topics = await db.select(
-        "syllabus_topics",
-        {
-            "select": "id,unit_id,parent_id,title,position,topic_progress(status)",
-            "version_id": f"eq.{version_id}",
-            "order": "position",
-        },
-    )
-    outcomes = await db.select(
-        "course_outcomes",
-        {"select": "id,code,description,level,position", "version_id": f"eq.{version_id}", "order": "position"},
+    """Units, topics and outcomes of a version — three independent queries, sent at the same time."""
+    units, topics, outcomes = await asyncio.gather(
+        db.select(
+            "syllabus_units",
+            {"select": "id,number,title,hours,position,tools", "version_id": f"eq.{version_id}", "order": "position"},
+        ),
+        db.select(
+            "syllabus_topics",
+            {
+                "select": "id,unit_id,parent_id,title,position,topic_progress(status)",
+                "version_id": f"eq.{version_id}",
+                "order": "position",
+            },
+        ),
+        db.select(
+            "course_outcomes",
+            {"select": "id,code,description,level,position", "version_id": f"eq.{version_id}", "order": "position"},
+        ),
     )
     return units, topics, outcomes
 
