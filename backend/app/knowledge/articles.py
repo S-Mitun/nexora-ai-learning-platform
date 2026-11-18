@@ -520,12 +520,22 @@ async def write_groq(
     attempts: list[str] = []
 
     async def piece(i: int) -> tuple[dict[str, Any], str]:
-        for model in (models[i], *[m for m in models if m != models[i]]):
-            try:
-                return await groq.chat_json(model, SYSTEM, prompts[i], max_tokens=budgets[i]), model
-            except (ProviderError, json.JSONDecodeError, ValueError) as exc:
-                attempts.append(f"{model}: {str(exc)[:120]}")
-        raise ProviderError("knowledge", "fast writer failed — " + " | ".join(attempts), retryable=True)
+        order = (models[i], *[m for m in models if m != models[i]])
+        for round_ in range(3):
+            waits: list[float] = []
+            for model in order:
+                try:
+                    return await groq.chat_json(model, SYSTEM, prompts[i], max_tokens=budgets[i]), model
+                except (ProviderError, json.JSONDecodeError, ValueError) as exc:
+                    attempts.append(f"{model}: {str(exc)[:120]}")
+                    if getattr(exc, "retry_after", None) is not None:
+                        waits.append(exc.retry_after)
+            # every model is at its tokens-per-minute limit: wait as long as Groq asks, then try again (twice)
+            if len(waits) < len(order) or round_ == 2:
+                break
+            await asyncio.sleep(min(max(waits) + 1.0, 60.0))
+        raise ProviderError("knowledge", "the fast writers are busy (rate limit) — " + " | ".join(attempts[-3:]),
+                            retryable=True)
 
     (a, model_a), (b, model_b), (c, model_c) = await asyncio.gather(piece(0), piece(1), piece(2))
     depth = "quick" if level in ("easy", "moderate") else "compact"

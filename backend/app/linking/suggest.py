@@ -110,11 +110,19 @@ async def _groq_json(system: str, prompt: str, models: list[str], max_tokens: in
     groq = get_groq_services()
     if not groq.configured:
         return None
-    for m in models:
-        try:
-            return await groq.chat_json(m, system, prompt, max_tokens=max_tokens, temperature=0.0, reasoning=reasoning)
-        except (ProviderError, json.JSONDecodeError, ValueError) as exc:
-            logger.info("linking call with %s failed: %s", m, exc)
+    for round_ in range(2):
+        waits: list[float] = []
+        for m in models:
+            try:
+                return await groq.chat_json(m, system, prompt, max_tokens=max_tokens, temperature=0.0,
+                                            reasoning=reasoning)
+            except (ProviderError, json.JSONDecodeError, ValueError) as exc:
+                logger.info("linking call with %s failed: %s", m, exc)
+                if getattr(exc, "retry_after", None) is not None:
+                    waits.append(exc.retry_after)
+        if len(waits) < len(models) or round_ == 1:
+            return None
+        await asyncio.sleep(min(max(waits) + 1.0, 60.0))  # rate limit: wait as long as Groq asks, once
     return None
 
 

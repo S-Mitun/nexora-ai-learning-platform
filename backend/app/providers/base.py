@@ -22,6 +22,7 @@ class ProviderError(RuntimeError):
         self.provider = provider
         self.retryable = retryable
         self.timed_out = False  # set when the provider did not answer in time (a sibling model will be as slow)
+        self.retry_after: float | None = None  # seconds the provider asked us to wait (rate limit), when known
 
 
 class ProviderUnavailable(ProviderError):

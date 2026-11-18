@@ -418,3 +418,43 @@ def test_stored_prompt_guard_scores_are_reused_instead_of_asking_again(monkeypat
     monkeypatch.setattr(engine, "get_groq_services", lambda: Guard())
     kept = run(engine.screen_passages([{"text": "a", "guard": 0.01}, {"text": "b", "guard": 0.97}, {"text": "c"}]))
     assert [p["text"] for p in kept] == ["a", "c"] and calls == ["c"]
+
+
+def test_rate_limited_writers_wait_as_groq_asks_and_then_succeed(monkeypatch) -> None:
+    from app.providers.base import ProviderError
+
+    calls, slept = [], []
+
+    class Groq:
+        configured = True
+        reasoning_model, tools_model, vision_model = "big", "small", "qwen"
+
+        async def chat_json(self, model, system, prompt, max_tokens):
+            calls.append(model)
+            if len(slept) == 0:  # first round: every model is at its tokens-per-minute limit
+                err = ProviderError("groq", "HTTP 429: Rate limit reached. Please try again in 7.5s.")
+                err.retry_after = 7.5
+                raise err
+            return {"summary": "S", "sections": [], "parts": [], "key_terms": []}
+
+    async def no_sleep(s):
+        slept.append(s)
+
+    monkeypatch.setattr(engine, "get_groq_services", lambda: Groq())
+    monkeypatch.setattr(engine.asyncio, "sleep", no_sleep)
+    ctx = {"subject": "AI", "course_code": None, "level": "undergraduate", "unit_number": 2, "unit_title": "Search",
+           "topic": "BFS", "subtopics": [], "siblings": [], "outcomes": [], "difficulty": "easy"}
+    raw, models, _ = run(engine.write_groq(ctx, [], []))
+    assert raw["summary"] == "S" and slept and all(abs(s - 8.5) < 1e-6 for s in slept)  # waited 7.5 s + 1 s
+
+
+def test_groq_429_reads_how_long_to_wait() -> None:
+    import httpx
+
+    from app.providers.groq_services import _error
+
+    err = _error(httpx.Response(429, json={"error": {"message": "Rate limit reached ... Please try again in 1m2.5s."}}))
+    assert err.retryable and err.retry_after == 62.5
+    err = _error(httpx.Response(429, json={"error": {"message": "slow down"}}, headers={"retry-after": "11"}))
+    assert err.retry_after == 11.0
+    assert _error(httpx.Response(500, json={"error": {"message": "boom"}})).retry_after is None

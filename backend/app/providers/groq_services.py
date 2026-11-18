@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -52,7 +53,18 @@ def _error(response: httpx.Response) -> ProviderError:
             NAME, "this model needs its terms accepted in the Groq console by the org admin", retryable=False
         )
     retryable = response.status_code in (408, 429) or response.status_code >= 500
-    return ProviderError(NAME, f"HTTP {response.status_code}: {message}", retryable=retryable)
+    error = ProviderError(NAME, f"HTTP {response.status_code}: {message}", retryable=retryable)
+    if response.status_code == 429:  # tokens-per-minute limit: Groq says how long to wait
+        hint = re.search(r"try again in (?:(\d+)m)?([\d.]+)(ms|s)", message or "")
+        header = response.headers.get("retry-after")
+        if hint:
+            minutes, value, unit = hint.groups()
+            error.retry_after = int(minutes or 0) * 60 + float(value) / (1000 if unit == "ms" else 1)
+        elif header and header.replace(".", "", 1).isdigit():
+            error.retry_after = float(header)
+        else:
+            error.retry_after = 20.0
+    return error
 
 
 class GroqServices:
