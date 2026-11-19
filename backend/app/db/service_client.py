@@ -23,13 +23,15 @@ from app.db.supabase import SupabaseRest
 
 # Every table that belongs to a student (column user_id), kept in step with the migrations.
 USER_TABLES = frozenset({
-    "academic_contexts", "context_profiles", "course_outcomes", "document_analyses", "document_elements",
+    "academic_contexts", "chunk_embeddings", "context_profiles", "course_outcomes", "document_analyses",
+    "document_elements", "material_chunks",
     "learning_events", "learning_preferences", "material_mapping_history", "material_pages", "material_topic_mappings",
     "material_versions", "materials", "notifications", "processing_jobs", "subjects", "syllabus_items",
     "syllabus_topics", "syllabus_units", "syllabus_versions", "topic_articles", "topic_progress", "topic_sources",
 })
 OWNER_KEY = {"user_profiles": "id"}  # tables keyed by the user's own id
-SHARED_TABLES = frozenset({"catalog_subjects", "curricula", "departments", "education_levels", "programmes"})
+SHARED_TABLES = frozenset({"catalog_subjects", "curricula", "departments", "education_levels", "programmes",
+                           "embedding_spaces", "open_chunks", "open_chunk_embeddings"})
 
 
 class ServiceRest(SupabaseRest):

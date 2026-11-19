@@ -14,6 +14,7 @@ import type { DocumentReading } from '../types';
 
 const ready: DocumentReading = {
   status: 'ready', material_status: 'ready', kind: 'pdf', version_id: 'v1', error: null, analysed_at: '',
+  search: { passages: 12, searchable: 12 },
   summary: {
     page_count: 2, element_count: 9, element_kinds: { heading: 2, paragraph: 3, list_item: 2, table: 1, notes: 1 },
     outline: [{ title: 'Unit 2: Search', level: 1, page: 1 }, { title: 'Depth-first search', level: 2, page: 2 }],
@@ -65,6 +66,7 @@ describe('What Nexora read (09R)', () => {
     });
     const onOriginal = mount();
     expect(await screen.findByText('2 pages read')).toBeInTheDocument();
+    expect(screen.getByText('Searchable: 12 passages')).toBeInTheDocument();  // 11R: ready to be found by meaning
     expect(screen.getByText(/Language: English/)).toBeInTheDocument();
     expect(screen.getByText(/Reads as: Moderate/)).toBeInTheDocument();
     expect(screen.getByText(/1 scanned page/)).toHaveTextContent('read partly — check the text');

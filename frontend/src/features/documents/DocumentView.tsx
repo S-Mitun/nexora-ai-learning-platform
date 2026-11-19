@@ -5,7 +5,7 @@
  */
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpenText, ChevronLeft, ChevronRight, Eye, Languages, ListTree, RefreshCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { BookOpenText, ChevronLeft, ChevronRight, Eye, Languages, ListTree, RefreshCw, Search, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import type { DocumentElement, DocumentPageInfo, DocumentReading } from '../../types';
 import { Alert, Badge, Button, Select, Spinner } from '../../components/ui/primitives';
 import { Tooltip } from '../../components/ui/overlays';
@@ -36,6 +36,13 @@ function Overview({ reading }: { reading: DocumentReading }) {
         <Chip icon={<BookOpenText className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />}>
           {t(slides ? 'doc.slides_read' : 'doc.pages_read', { count: s.page_count })}
         </Chip>
+        {reading.search && reading.search.passages > 0 && (
+          <Chip icon={<Search className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />}>
+            {reading.search.searchable >= reading.search.passages
+              ? t('doc.search_ready', { count: reading.search.passages })
+              : t('doc.search_preparing', { done: reading.search.searchable, count: reading.search.passages })}
+          </Chip>
+        )}
         {s.language && (
           <Chip icon={<Languages className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />}>
             {t('doc.language')}: {t(LANG(s.language))}

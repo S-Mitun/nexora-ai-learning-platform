@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     LLM_TIMEOUT_SECONDS: float = 60.0
 
     # --- Embeddings -----------------------------------------------------------------------
-    EMBEDDING_PROVIDER: EmbeddingProviderName = "gemini"
+    EMBEDDING_PROVIDER: EmbeddingProviderName = "local"  # 11R: offline multilingual-e5-small (ml/embedding_eval)
     GEMINI_API_KEY: SecretStr | None = None
     GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"

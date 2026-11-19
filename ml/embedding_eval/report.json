@@ -1,0 +1,79 @@
+{
+  "task": "passage retrieval: rank all ~300-token passages of a language for each question",
+  "data": {
+    "en": {
+      "questions": 300,
+      "passages": 494
+    },
+    "ta": {
+      "questions": 300,
+      "passages": 191
+    },
+    "te": {
+      "questions": 300,
+      "passages": 238
+    }
+  },
+  "sources": {
+    "en": "allenai/sciq test (support paragraphs)",
+    "ta": "ai4bharat/IndicQA ta",
+    "te": "ai4bharat/IndicQA te"
+  },
+  "seed": 20261119,
+  "results": {
+    "gemini-embedding-001": {
+      "en": {
+        "not_measured": "daily free-tier limit; retry in 17.4 h"
+      },
+      "ta": {
+        "not_measured": "free-tier limit reached (refused for 5 minutes in a row)"
+      },
+      "te": {
+        "not_measured": "free-tier limit reached (refused for 5 minutes in a row)"
+      },
+      "complete": false
+    },
+    "gemini-embedding-2": {
+      "en": {
+        "recall@1": 0.9367,
+        "recall@5": 0.9867,
+        "recall@10": 0.9867,
+        "mrr": 0.957
+      },
+      "ta": {
+        "not_measured": "daily free-tier limit; retry in 17.4 h"
+      },
+      "te": {
+        "not_measured": "daily free-tier limit; retry in 17.4 h"
+      },
+      "complete": false,
+      "mean_recall@5": 0.9867,
+      "mean_mrr": 0.957
+    },
+    "multilingual-e5-small": {
+      "en": {
+        "recall@1": 0.9033,
+        "recall@5": 0.9767,
+        "recall@10": 0.9833,
+        "mrr": 0.9363
+      },
+      "ta": {
+        "recall@1": 0.6333,
+        "recall@5": 0.9033,
+        "recall@10": 0.93,
+        "mrr": 0.749
+      },
+      "te": {
+        "recall@1": 0.64,
+        "recall@5": 0.8833,
+        "recall@10": 0.93,
+        "mrr": 0.7519
+      },
+      "complete": true,
+      "mean_recall@5": 0.9211,
+      "mean_mrr": 0.8124
+    }
+  },
+  "winner": "multilingual-e5-small",
+  "date": "2026-11-19"
+}

@@ -10,7 +10,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 2 | My Learning | 🟡 | 06R–08R | saved knowledge 14R/16R · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
-| 5 | Materials | 🟡 | 08R, 09R, 10R | ✅ processing view, relevance guard, notifications (10R) · search inside documents 12R |
+| 5 | Materials | 🟡 | 08R, 09R, 10R, 11R | ✅ processing view, relevance guard, notifications (10R) · passages ready for search by meaning (11R) · search box inside documents 12R |
 | 6 | AI Study Assistant | ⬜ | — | 13R |
 | 7 | Notes | ⬜ | — | 14R |
 | 8 | Practice | ⬜ | — | 15R |
@@ -77,7 +77,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 |---|---|
 | Upload (drag & drop, multi-file, progress, subject choice, byte-level validation, duplicate detection) | ✅ |
 | All · By subject · By unit & topic · Not linked yet · Needs your review · Trash | ✅ |
-| Search (title) and subject filter | ✅ · search inside documents ⬜ 12R |
+| Search (title) and subject filter | ✅ · search by meaning API + "Searchable: N passages" ✅ 11R · search box inside documents (hybrid) ⬜ 12R |
 | Preview (PDF at page, images; DOCX/PPTX in new tab) | ✅ |
 | **What Nexora read** (09R): outline, pages/slides as headings · lists · tables · notes, language, key phrases, difficulty (level model), OCR quality in words, safety screening, Read again | ✅ 09R |
 | **Exact-format view** (PPTX slides, Word pages, PDF, images) + View / What Nexora read buttons per material | ✅ 09R-B |

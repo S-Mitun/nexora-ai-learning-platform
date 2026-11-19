@@ -469,6 +469,7 @@ Commit: `feat(ingestion): 10R durable staged ingestion and relevance guard`
 
 
 #### 11R — Chunking, embeddings and vector infrastructure
+**✔ As built (2026-11-19, report `docs/reports/11R-chunks-embeddings.md`):** parent (~1200) / child (~300) passages from the 09R layout with pages, section path and topic ids (verified kept apart); `embedding_spaces` with one active; HNSW per space; `match_chunks` / `match_open_chunks` (SECURITY INVOKER); `index_material` job (after reading, re-tag after link changes) + half-hourly re-embed sweep; vector reuse by text fingerprint; shared open corpus. **Evaluation:** multilingual-e5-small (offline) is active — en/ta/te recall@5 0.977/0.903/0.883; gemini-embedding-2 was slightly better on English (0.987) but the free tier's ~1000 embeddings/model/day stopped its Tamil/Telugu run and could not index a student's library. The `pgroonga` keyword index and hybrid ranking stay in 12R.
 **[DB]** `vector` extension; chunks (parent ~1200 tokens, child ~300); embedding_spaces; chunk_embeddings with HNSW index.
 - Batch embedding with cache; re-embed job when the model changes.
 - **Gemini embedding** (model id validated at runtime against the models API; output dimension fixed per space) versus local `multilingual-e5-small`, compared on en/ta/te recall. The winner becomes the active space.

@@ -35,6 +35,8 @@ export const documentStrings = {
       failed: 'This file could not be shown here.',
     },
     doc: {
+      search_ready_one: 'Searchable: {{count}} passage', search_ready_other: 'Searchable: {{count}} passages',
+      search_preparing: 'Preparing for search: {{done}} of {{count}} passages',
       tab_original: 'Original',
       views: 'How to view this material',
       tab_read: 'What Nexora read',
@@ -101,6 +103,8 @@ export const documentStrings = {
       waiting: '{{count}} பரிந்துரை(கள்) உங்கள் ஒப்புதலுக்குக் காத்திருக்கின்றன',
     },
     doc: {
+      search_ready_one: 'தேடக்கூடியது: {{count}} பகுதி', search_ready_other: 'தேடக்கூடியது: {{count}} பகுதிகள்',
+      search_preparing: 'தேடலுக்குத் தயாராகிறது: {{count}} பகுதிகளில் {{done}}',
       tab_original: 'மூலம்', tab_read: 'நெக்ஸோரா படித்தது', read_now: 'இப்போது படி', read_again: 'மீண்டும் படி',
       language: 'மொழி', level: 'கடின நிலை', keyphrases: 'முக்கிய சொற்றொடர்கள்', outline: 'உள்ளடக்க அமைப்பு', page: 'பக்கம்', slide: 'ஸ்லைடு',
       prev: 'முந்தையது', next: 'அடுத்தது',
@@ -176,6 +180,8 @@ export const documentStrings = {
       waiting: '{{count}} సూచన(లు) మీ ఆమోదం కోసం వేచి ఉన్నాయి',
     },
     doc: {
+      search_ready_one: 'వెతకదగినది: {{count}} భాగం', search_ready_other: 'వెతకదగినవి: {{count}} భాగాలు',
+      search_preparing: 'వెతుకులాటకు సిద్ధమవుతోంది: {{count}} భాగాల్లో {{done}}',
       tab_original: 'అసలు', tab_read: 'నెక్సోరా చదివింది', read_now: 'ఇప్పుడు చదువు', read_again: 'మళ్లీ చదువు',
       language: 'భాష', level: 'కష్టత స్థాయి', keyphrases: 'ముఖ్య పదబంధాలు', outline: 'రూపురేఖ', page: 'పేజీ', slide: 'స్లైడ్',
       prev: 'మునుపటి', next: 'తదుపరి',

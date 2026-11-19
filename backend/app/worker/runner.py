@@ -23,6 +23,7 @@ from app.worker.handlers import HANDLERS, RetryLater, notify
 
 logger = logging.getLogger("nexora.worker")
 IDLE_SECONDS = 2.0
+SWEEP_SECONDS = 1800.0  # look for passages without a vector in the active space (model change, rate limits)
 HEARTBEAT_SECONDS = 45.0
 # What the student reads when a job gives up (the technical error stays in the job record for support)
 FAILED_TEXT = {
@@ -44,6 +45,7 @@ class Worker:
         self.build_gap = build_gap
         self._last_build = 0.0
         self._stop = asyncio.Event()
+        self._last_sweep = time.monotonic() - SWEEP_SECONDS + 60  # first sweep a minute after start
 
     def stop(self) -> None:
         self._stop.set()
@@ -99,9 +101,24 @@ class Worker:
             await stop_heart()
         return True
 
+    async def sweep(self) -> int:
+        """Queue embedding for every material whose passages miss a vector in the active space (11R)."""
+        self._last_sweep = time.monotonic()
+        rows = await self.service._request("POST", "rpc/materials_missing_vectors", json={"p_limit": 50}) or []
+        for row in rows:
+            db = ScopedServiceRest(self.base_url, self.secret, row["user_id"], client=self.client)
+            await queue.enqueue(db, "index_material", {"material_id": row["material_id"], "retag": True},
+                                dedupe=f"retag:{row['material_id']}")
+        if rows:
+            logger.info("sweep: %d material(s) queued for embedding", len(rows))
+        return len(rows)
+
     async def run_forever(self) -> None:
         logger.info("worker %s started", self.name)
         while not self._stop.is_set():
+            if time.monotonic() - self._last_sweep >= SWEEP_SECONDS:
+                with contextlib.suppress(Exception):
+                    await self.sweep()
             try:
                 busy = await self.run_once()
             except Exception as exc:  # noqa: BLE001 — e.g. the database is briefly unreachable

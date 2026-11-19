@@ -103,6 +103,12 @@ async def enqueue_processing(db: UserDB, material_id: str, version_id: str, kind
         await queue.enqueue(db, "read_document", target, dedupe=f"read:{version_id}")
 
 
+async def retag_later(db: UserDB, material_id: str) -> None:
+    """Links changed: the material's search passages learn their (new) topics in the background (11R)."""
+    await queue.enqueue(db, "index_material", {"material_id": material_id, "retag": True},
+                        dedupe=f"retag:{material_id}")
+
+
 async def _material_or_404(db: UserDB, material_id: UUID) -> dict[str, Any]:
     row = await repo.get_material(db, material_id)
     if row is None:
@@ -609,6 +615,7 @@ async def add_mapping(material_id: UUID, body: MappingIn, _: CurrentUser, db: Us
         payload={"title": material["title"], "topic": topic["title"], "subject": subject["name"]},
     )
     detail = await material_detail(db, material_id)
+    await retag_later(db, str(material_id))
     return {**detail, "warning": warning}
 
 
@@ -650,6 +657,7 @@ async def update_mapping(mapping_id: UUID, body: MappingUpdate, _: CurrentUser, 
         before=before,
         after={k: v for k, v in values.items() if k != "verified_at"},
     )
+    await retag_later(db, mapping["material_id"])
     return await material_detail(db, UUID(mapping["material_id"]))
 
 
@@ -667,4 +675,5 @@ async def remove_mapping(mapping_id: UUID, _: CurrentUser, db: UserDB) -> dict[s
         before={"status": mapping["status"], "from": mapping.get("location_from"), "to": mapping.get("location_to")},
     )
     await repo.delete_mapping(db, mapping_id)
+    await retag_later(db, mapping["material_id"])
     return await material_detail(db, UUID(mapping["material_id"]))

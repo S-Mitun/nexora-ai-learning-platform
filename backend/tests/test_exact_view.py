@@ -237,7 +237,8 @@ def test_legacy_ppt_is_read_from_its_pdf_then_checked(render_env, monkeypatch) -
     out = run(handlers.render_original(e["db"], e["store"], {"target": {"material_id": e["m"], "version_id": e["v"]}},
                                        e["progress"]))
     assert out["pages"] == 12 and read == {"kind": "pdf", "data": b"%PDF slides", "follow_up": False}
-    assert [j["kind"] for j in e["fake"].tables["processing_jobs"].values() if j.get("kind")] == ["check_relevance"]
+    assert [j["kind"] for j in e["fake"].tables["processing_jobs"].values() if j.get("kind")] == [
+        "check_relevance", "index_material"]  # then made searchable
 
 
 # ------------------------------------------------------------------------------------------------------- the API

@@ -8,6 +8,7 @@ export const jobStrings = {
       no_converter_legacy: 'Old .doc/.ppt files need LibreOffice or Microsoft Office on the server to be shown and read.',
     },
     jobs: {
+      kind_index_material: 'Preparing it for search',
       tab: 'Processing',
       purpose: 'What Nexora is doing with your files in the background. You can close the page — work continues and you get a notification when something needs you.',
       empty: 'Nothing is being processed. Upload a material and you will see each step here.',
@@ -50,6 +51,7 @@ export const jobStrings = {
       no_converter_legacy: 'பழைய .doc/.ppt கோப்புகளைக் காட்டவும் படிக்கவும் சர்வரில் LibreOffice அல்லது Microsoft Office தேவை.',
     },
     jobs: {
+      kind_index_material: 'தேடலுக்குத் தயார் செய்கிறது',
       tab: 'செயலாக்கம்',
       purpose: 'உங்கள் கோப்புகளுடன் Nexora பின்னணியில் செய்வது. பக்கத்தை மூடலாம் — வேலை தொடரும்; உங்களுக்குத் தேவைப்படும்போது அறிவிப்பு வரும்.',
       empty: 'எதுவும் செயலாக்கப்படவில்லை. ஒரு பொருளைப் பதிவேற்றினால் ஒவ்வொரு படியும் இங்கே தெரியும்.',
@@ -92,6 +94,7 @@ export const jobStrings = {
       no_converter_legacy: 'పాత .doc/.ppt ఫైళ్లను చూపించడానికి, చదవడానికి సర్వర్‌లో LibreOffice లేదా Microsoft Office అవసరం.',
     },
     jobs: {
+      kind_index_material: 'వెతుకులాటకు సిద్ధం చేస్తోంది',
       tab: 'ప్రాసెసింగ్',
       purpose: 'మీ ఫైళ్లతో Nexora నేపథ్యంలో చేస్తున్న పని. పేజీ మూసినా పని కొనసాగుతుంది; మీ అవసరం వచ్చినప్పుడు నోటిఫికేషన్ వస్తుంది.',
       empty: 'ఏదీ ప్రాసెస్ కావడం లేదు. ఒక మెటీరియల్ అప్‌లోడ్ చేస్తే ప్రతి దశ ఇక్కడ కనిపిస్తుంది.',

@@ -166,6 +166,9 @@ def test_registry_selection_and_status_has_no_secrets() -> None:
     keyed = Settings(_env_file=None, GROQ_API_KEY=SecretStr("gsk_secretvalue123"),
                      GEMINI_API_KEY=SecretStr("AIza_secretvalue"))
     assert [p.name for p in build_llm(keyed).providers] == ["groq", "ollama"]
-    assert build_embeddings(keyed).name == "gemini"
+    # 11R: the offline model is the default even with a Gemini key; Gemini only when chosen explicitly
+    assert build_embeddings(keyed).name == "local"
+    chosen = Settings(_env_file=None, GEMINI_API_KEY=SecretStr("AIza_secretvalue"), EMBEDDING_PROVIDER="gemini")
+    assert build_embeddings(chosen).name == "gemini"
     status = json.dumps(provider_status(keyed))
     assert "secretvalue" not in status

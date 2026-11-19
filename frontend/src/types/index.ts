@@ -413,5 +413,7 @@ export interface DocumentReading {
   status: 'not_readable' | 'not_read' | 'reading' | 'ready' | 'failed';
   material_status: string; kind: string; version_id?: string; error?: string | null;
   analysed_at?: string | null; summary: DocumentSummary | null; pages: DocumentPageInfo[];
+  /** 11R: passages of this version and how many can already be found by meaning */
+  search?: { passages: number; searchable: number };
 }
 export interface DocumentPage { page: DocumentPageInfo & { text: string }; elements: DocumentElement[] }

@@ -18,6 +18,18 @@ from app.providers.base import ProviderError, ProviderUnavailable
 GEMINI_BATCH = 100
 
 
+def _retry_delay(response: httpx.Response) -> float | None:
+    """Seconds Google asks us to wait (error.details[].retryDelay, e.g. "59s"), if it said."""
+    try:
+        for detail in response.json().get("error", {}).get("details", []) or []:
+            delay = str(detail.get("retryDelay") or "")
+            if delay.endswith("s"):
+                return float(delay[:-1]) + 1.0
+    except (ValueError, AttributeError):
+        return None
+    return None
+
+
 def l2_normalise(vector: Sequence[float]) -> list[float]:
     norm = math.sqrt(sum(v * v for v in vector))
     return [v / norm for v in vector] if norm else list(vector)
@@ -72,7 +84,9 @@ class GeminiEmbeddings:
             raise ProviderError(self.name, f"transport error: {exc}") from exc
         if response.status_code != 200:
             retryable = response.status_code == 429 or response.status_code >= 500
-            raise ProviderError(self.name, f"HTTP {response.status_code}", retryable=retryable)
+            error = ProviderError(self.name, f"HTTP {response.status_code}", retryable=retryable)
+            error.retry_after = _retry_delay(response)  # free tier: 100 texts/minute/model — Google says how long
+            raise error
         embeddings = response.json().get("embeddings", [])
         if len(embeddings) != len(texts):
             raise ProviderError(self.name, "embedding count mismatch", retryable=False)

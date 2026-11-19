@@ -15,6 +15,7 @@ from app.documents import nlp
 from app.documents.analyse import INJECTION_FLAG
 from app.repositories import documents as repo
 from app.repositories import materials as materials_repo
+from app.vectors import index as vector_index
 from app.worker import queue
 
 router = APIRouter(prefix="/materials")
@@ -62,9 +63,10 @@ async def document(material_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, A
     state = "failed" if _stale(row) else row["status"]
     error = "Reading was interrupted (the server restarted). Press Read again." if _stale(row) else row.get("error")
     pages = await repo.pages_overview(db, version["id"]) if state == "ready" else []
+    search = await vector_index.status(db, version["id"]) if state == "ready" else {"passages": 0, "searchable": 0}
     return {**base, "status": state, "version_id": version["id"], "error": error,
             "analysed_at": row.get("analysed_at"), "summary": row.get("summary") if state == "ready" else None,
-            "pages": [shape_page(p) for p in pages]}
+            "pages": [shape_page(p) for p in pages], "search": search}
 
 
 @router.get("/{material_id}/document/pages/{page_no}", summary="One page/slide: its text and layout elements")

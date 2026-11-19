@@ -127,6 +127,21 @@ async def deepen(db: Any, storage: Any, topic_id: uuid.UUID, language: str, leve
                 **(current.get("models") or {}), "deepening": False, "deep_error": str(exc)[:200]}}, level)
 
 
+_OPEN_TASKS: set[asyncio.Task] = set()
+
+
+def keep_open_passages(passages: list[dict[str, Any]]) -> None:
+    """Save the open-licence passages an article used into the shared, searchable open corpus (11R) — in the
+    background, never delaying or failing the article."""
+    from app.vectors import open_corpus
+
+    if not passages:
+        return
+    task = asyncio.create_task(open_corpus.store(passages))
+    _OPEN_TASKS.add(task)
+    task.add_done_callback(_OPEN_TASKS.discard)
+
+
 async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, level: str = "moderate") -> None:
     """Background job for one difficulty level. EASY/MODERATE: Groq (seconds). DIFFICULT/ADVANCED: Gemini with every
     passage (ADVANCED adds research papers and deeper thinking), retried when Gemini is busy, with a compact Groq
@@ -146,6 +161,7 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
             await _store_translation(db, topic_id, language, english, digest, level)
             return
         materials, wiki, papers = await gather_sources(db, topic_id, ctx, data, level)
+        keep_open_passages([*wiki, *(papers or [])])
         deep = level in ("difficult", "advanced") and get_gemini_text().configured
         # 1) a complete article in ~15-30 s (three Groq writers at once) — readable straight away
         raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
