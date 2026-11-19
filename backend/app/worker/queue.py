@@ -7,6 +7,7 @@ whose worker stopped renewing its lease returns to the queue) and then acts for 
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -15,15 +16,17 @@ from app.core.errors import AppError
 
 logger = logging.getLogger("nexora.worker")
 
-KINDS = ("read_document", "suggest_links", "check_relevance", "build_article", "export_link_labels")
+KINDS = ("read_document", "suggest_links", "check_relevance", "build_article", "export_link_labels",
+         "render_original")
 PRIORITY = {"read_document": 10, "check_relevance": 15, "suggest_links": 20, "build_article": 60,
-            "export_link_labels": 90}
+            "export_link_labels": 90, "render_original": 12}
 STAGES = {
     "read_document": ["layout", "language and key phrases", "difficulty", "safety check", "save"],
     "check_relevance": ["compare with your subjects", "decide"],
     "suggest_links": ["score pages", "read sections", "check", "save suggestions"],
     "build_article": ["gather sources", "write", "check level", "save"],
     "export_link_labels": ["collect decisions", "save labels"],
+    "render_original": ["make exact view", "save"],
 }
 LEASE_SECONDS = 180
 BACKOFF = (30, 120, 600)  # seconds before attempts 2, 3, 4
@@ -67,11 +70,14 @@ class Progress:
     def __init__(self, service_db: Any, job: dict[str, Any]) -> None:
         self.db, self.job = service_db, job
         self.stages: list[dict[str, Any]] = [dict(s) for s in job.get("stages") or []]
+        self._lock = asyncio.Lock()  # one write at a time: a heartbeat must never land after a newer step
 
     async def _save(self, extra: dict[str, Any] | None = None) -> None:
-        await self.db.update("processing_jobs", {
-            "stages": self.stages, "lease_until": (now() + timedelta(seconds=LEASE_SECONDS)).isoformat(),
-            **(extra or {})}, {"id": f"eq.{self.job['id']}"})
+        async with self._lock:
+            await self.db.update("processing_jobs", {
+                "stages": [dict(s) for s in self.stages],
+                "lease_until": (now() + timedelta(seconds=LEASE_SECONDS)).isoformat(), **(extra or {})},
+                {"id": f"eq.{self.job['id']}"})
 
     async def stage(self, name: str, status: str = "running", note: str | None = None) -> None:
         for s in self.stages:

@@ -3,9 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const opened = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+const opened = vi.hoisted(() => ({ calls: [] as unknown[][], rendition: null as unknown }));
 vi.mock('../features/materials/hooks', () => ({
-  openMaterialFile: async (...args: unknown[]) => { opened.calls.push(args); return { url: 'https://storage.test/file', mime: '' }; },
+  openMaterialFile: async (...args: unknown[]) => {
+    opened.calls.push(args);
+    return { url: 'https://storage.test/file', mime: '', rendition: opened.rendition };
+  },
+}));
+const posted = vi.hoisted(() => ({ urls: [] as string[] }));
+vi.mock('../lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/api')>()),
+  api: { post: async (url: string) => { posted.urls.push(url); return { status: 'queued' }; } },
 }));
 const slides = vi.hoisted(() => ({ init: vi.fn(), shown: [] as number[], size: { width: 0, height: 0 } }));
 vi.mock('pptx-preview', () => ({
@@ -46,6 +54,8 @@ function Harness({ kind, id }: { kind: string; id?: string }) {
 describe('Original view (exact file format)', () => {
   beforeEach(() => {
     opened.calls = [];
+    opened.rendition = null;
+    posted.urls = [];
     slides.shown = [];
     word.renderAsync.mockReset();
     vi.stubGlobal('fetch', vi.fn(async () => new Response(new ArrayBuffer(8))));
@@ -73,5 +83,31 @@ describe('Original view (exact file format)', () => {
     render(<Harness kind="docx" id="w1" />);
     await waitFor(() => expect(word.renderAsync).toHaveBeenCalledTimes(2));
     expect(fetch).toHaveBeenCalledTimes(1);  // second open came from memory
+  });
+
+  it('shows the exact view made by PowerPoint when it is ready - no in-browser approximation', async () => {
+    opened.rendition = { status: 'ready', url: 'https://storage.test/rendition.pdf', available: true };
+    render(<Harness kind="pptx" />);
+    const frame = await screen.findByTestId('exact-view');
+    expect(frame.getAttribute('src')).toBe('https://storage.test/rendition.pdf#page=9&view=Fit&toolbar=0&navpanes=0');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByTestId('exact-view').getAttribute('src')).toContain('#page=10');
+    expect(slides.shown).toEqual([]);  // the approximate renderer never ran
+    expect(fetch).not.toHaveBeenCalled();  // and the .pptx itself was not downloaded
+    expect(opened.calls[0][3]).toEqual({ record: true });
+  });
+
+  it('asks for the exact view when it is missing and says the quick preview is temporary', async () => {
+    opened.rendition = { status: 'missing', url: null, available: true };
+    render(<Harness kind="pptx" />);
+    expect(await screen.findByText(/the exact view \(made by PowerPoint\/Word\) is being prepared/)).toBeInTheDocument();
+    await waitFor(() => expect(posted.urls).toEqual(['/materials/m1/render']));
+    expect(await screen.findByText('Slide 9 of 39')).toBeInTheDocument();
+  });
+
+  it('old .ppt files are shown from their converted PDF', async () => {
+    opened.rendition = { status: 'ready', url: 'https://storage.test/r.pdf', available: true };
+    render(<Harness kind="ppt" id="old" />);
+    expect((await screen.findByTestId('exact-view')).getAttribute('src')).toContain('r.pdf#page=9');
   });
 });

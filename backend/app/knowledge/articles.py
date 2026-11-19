@@ -118,6 +118,22 @@ def _snippet(text: str, wanted: set[str], limit: int = PASSAGE_CHARS) -> str:
     return out.strip() or text[:limit]
 
 
+def _passage(page: dict[str, Any], titles: dict[str, str], text: str, *, linked: bool, confirmed: bool,
+             page_to: int | None = None) -> dict[str, Any]:
+    return {
+        "kind": "material",
+        "material_id": page["material_id"],
+        "title": titles.get(page["material_id"], ""),
+        "page": page["page_no"],
+        "page_to": page_to if page_to and page_to != page["page_no"] else None,
+        "method": page["method"],
+        "confirmed": confirmed,
+        "linked": linked,
+        "guard": page.get("injection_score"),
+        "text": text,
+    }
+
+
 def material_passages(
     pages: list[dict[str, Any]],
     mappings: list[dict[str, Any]],
@@ -126,36 +142,45 @@ def material_passages(
     *,
     limit: int,
 ) -> list[dict[str, Any]]:
-    """Linked page ranges first (confirmed before 'needs review'), then other pages that mention the topic."""
+    """Every page linked to the topic (confirmed links first), then other pages that mention the topic.
+
+    Neighbouring linked pages of one material are joined into one passage ("slides 11-14", each page marked), up to
+    PASSAGE_CHARS, so a 20-slide section reaches the writer whole instead of as its first few slides. A long page is
+    its own passage, cut to the part that mentions the topic most."""
     by_material: dict[str, list[dict[str, Any]]] = {}
     for page in pages:
         by_material.setdefault(page["material_id"], []).append(page)
+    for group in by_material.values():
+        group.sort(key=lambda p: p["page_no"])
     out: list[dict[str, Any]] = []
     used: set[tuple[str, int]] = set()
     for m in sorted(mappings, key=lambda x: x["status"] != "verified"):
-        for page in by_material.get(m["material_id"], []):
-            lo, hi = m.get("location_from"), m.get("location_to") or m.get("location_from")
-            if lo is not None and not (lo <= page["page_no"] <= (hi or lo)):
-                continue
-            if m.get("location_kind") == "document" and len(out) >= limit // 2:
-                break
-            key = (page["material_id"], page["page_no"])
-            if key in used:
-                continue
-            used.add(key)
-            out.append(
-                {
-                    "kind": "material",
-                    "material_id": page["material_id"],
-                    "title": titles.get(page["material_id"], ""),
-                    "page": page["page_no"],
-                    "method": page["method"],
-                    "confirmed": m["status"] == "verified",
-                    "linked": True,
-                    "guard": page.get("injection_score"),
-                    "text": _snippet(page["text"], topic_terms),
-                }
-            )
+        lo, hi = m.get("location_from"), m.get("location_to") or m.get("location_from")
+        chosen = [p for p in by_material.get(m["material_id"], [])
+                  if (lo is None or lo <= p["page_no"] <= (hi or lo)) and (p["material_id"], p["page_no"]) not in used
+                  and (p.get("text") or "").strip()]
+        run: list[tuple[dict[str, Any], str]] = []
+        size = 0
+
+        def flush() -> None:
+            nonlocal run, size
+            if run:
+                first, last = run[0][0], run[-1][0]
+                marked = "\n".join(f"[{_unit(first)} {pg['page_no']}] {t}" for pg, t in run)
+                text = run[0][1] if len(run) == 1 else marked
+                out.append(_passage(first, titles, text, linked=True, confirmed=m["status"] == "verified",
+                                    page_to=last["page_no"]))
+            run, size = [], 0
+
+        for page in chosen:
+            used.add((page["material_id"], page["page_no"]))
+            text = _snippet(page["text"], topic_terms)
+            joined = bool(run) and page["page_no"] == run[-1][0]["page_no"] + 1 and size + len(text) <= PASSAGE_CHARS
+            if not joined:
+                flush()
+            run.append((page, text))
+            size += len(text) + 12
+        flush()
     scored = []
     for page in pages:
         key = (page["material_id"], page["page_no"])
@@ -166,20 +191,12 @@ def material_passages(
         if len(hits) >= need:
             scored.append((len(hits), page))
     for _, page in sorted(scored, key=lambda x: -x[0]):
-        out.append(
-            {
-                "kind": "material",
-                "material_id": page["material_id"],
-                "title": titles.get(page["material_id"], ""),
-                "page": page["page_no"],
-                "method": page["method"],
-                "confirmed": False,
-                "linked": False,
-                "guard": page.get("injection_score"),
-                "text": _snippet(page["text"], topic_terms),
-            }
-        )
+        out.append(_passage(page, titles, _snippet(page["text"], topic_terms), linked=False, confirmed=False))
     return out[:limit]
+
+
+def _unit(page: dict[str, Any]) -> str:
+    return "slide" if page.get("method") == "slide" else "page"
 
 
 async def screen_passages(passages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -508,7 +525,11 @@ async def write_groq(
     if not groq.configured:
         raise ProviderError("knowledge", "no fast writer available (Groq not configured)", retryable=True)
     level = ctx.get("difficulty", "moderate")
-    sources = _number(materials[:5], wiki[:5], (papers or [])[:2], limit_chars=800)
+    linked = sum(1 for m in materials if m.get("linked"))
+    # Groq allows 8k tokens a minute per model: when the student's own pages teach the topic they get most of the
+    # room (6 passages of up to 1600 characters - a whole slide section), and open sources fill in around them.
+    sources = _number(materials[: 6 if linked else 4], wiki[: 3 if linked else 5], (papers or [])[:2], limit_chars=800,
+                      material_chars=PASSAGE_CHARS if linked else 800)
     sec, part = GROQ_DEPTH[level]
     prompts = [
         _prompt(ctx, sources, QUICK_A % (", ".join(SECTION_KEYS), sec)),
@@ -612,12 +633,14 @@ def _number(
     wiki: list[dict[str, Any]],
     papers: list[dict[str, Any]] | None = None,
     limit_chars: int | None = None,
+    material_chars: int | None = None,
 ) -> list[dict[str, Any]]:
     out = []
     for i, r in enumerate(papers or [], start=1):
         out.append({**r, "id": f"R{i}", "text": r["text"][:limit_chars] if limit_chars else r["text"]})
+    cut = material_chars or limit_chars
     for i, m in enumerate(materials, start=1):
-        out.append({**m, "id": f"M{i}", "text": m["text"][:limit_chars] if limit_chars else m["text"]})
+        out.append({**m, "id": f"M{i}", "text": m["text"][:cut] if cut else m["text"]})
     for i, w in enumerate(wiki, start=1):
         out.append({**w, "id": f"W{i}", "text": w["text"][:limit_chars] if limit_chars else w["text"]})
     return out
@@ -682,6 +705,7 @@ def public_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 {
                     "material_id": s["material_id"],
                     "page": s["page"],
+                    "page_to": s.get("page_to"),
                     "method": s["method"],
                     "confirmed": s["confirmed"],
                     "linked": s["linked"],

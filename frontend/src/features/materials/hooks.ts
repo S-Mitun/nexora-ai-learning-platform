@@ -143,9 +143,18 @@ export function useMappingActions(materialId?: string) {
   return { add, update, remove };
 }
 
-export async function openMaterialFile(id: string, page?: number, versionId?: string): Promise<{ url: string; mime: string }> {
+export interface FileLink {
+  url: string; mime: string;
+  /** The exact view of PowerPoint/Word files (a PDF made on the server); null for other kinds. */
+  rendition?: { status: 'missing' | 'pending' | 'ready' | 'failed' | 'unavailable'; url: string | null; available: boolean } | null;
+}
+
+/** A short-lived private link to the file. `record: false` checks without counting as "opened" (no activity entry). */
+export async function openMaterialFile(id: string, page?: number, versionId?: string,
+  opts: { record?: boolean } = {}): Promise<FileLink> {
   const q = new URLSearchParams();
   if (page) q.set('page', String(page));
   if (versionId) q.set('version_id', versionId);
-  return api.get<{ url: string; mime: string }>(`/materials/${id}/file?${q.toString()}`);
+  if (opts.record === false) q.set('record', 'false');
+  return api.get<FileLink>(`/materials/${id}/file?${q.toString()}`);
 }

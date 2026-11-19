@@ -61,7 +61,7 @@ class StorageClient:
             )
         return response
 
-    async def upload(self, path: str, data: bytes, content_type: str) -> None:
+    async def upload(self, path: str, data: bytes, content_type: str, *, upsert: bool = False) -> None:
         await self._call(
             "POST",
             f"{self._base}/object/{BUCKET}/{self._key(path)}",
@@ -69,7 +69,7 @@ class StorageClient:
             headers={
                 **self._headers,
                 "Content-Type": content_type,
-                "x-upsert": "false",
+                "x-upsert": "true" if upsert else "false",
                 "cache-control": "private, max-age=0",
             },
             timeout=upload_timeout(len(data)),

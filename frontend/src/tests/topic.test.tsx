@@ -235,7 +235,7 @@ describe('Topic article (core knowledge)', () => {
     expect(screen.getByText('systematically').tagName).toBe('STRONG');
     expect(screen.getByText(/Nexora’s level model reads it as Moderate/)).toBeInTheDocument();
     const slide = screen.getAllByRole('link', { name: /M1 · Search slides · slide 4/ })[0];
-    expect(slide).toHaveAttribute('href', '/materials?open=mat2');
+    expect(slide).toHaveAttribute('href', '/materials?open=mat2&page=4');  // opens at the cited slide
     expect(screen.getAllByRole('link', { name: /W1 · Breadth-first search/ })[0]).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Breadth-first_search');
     expect(screen.getAllByText('General knowledge').length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: 'The topic in parts' })).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe('Topic article (core knowledge)', () => {
     await userEvent.type(await screen.findByLabelText('Ask about this topic'), 'Why does BFS find shortest paths?');
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
     expect(await screen.findByText('From your materials / the article')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Search slides · 4' })).toHaveAttribute('href', '/materials?open=mat2');
+    expect(screen.getByRole('link', { name: 'Search slides · 4' })).toHaveAttribute('href', '/materials?open=mat2&page=4');  // opens at the cited slide
     expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'Why does BFS find shortest paths?', language: 'en-IN', level: 'moderate' });
   });
 

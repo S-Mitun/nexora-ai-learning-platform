@@ -18,6 +18,12 @@ const LANGS: { value: ArticleLanguage; label: string }[] = [
   { value: 'en-IN', label: 'English' }, { value: 'ta-IN', label: 'தமிழ்' }, { value: 'te-IN', label: 'తెలుగు' }, { value: 'hi-IN', label: 'हिन्दी' },
 ];
 
+/** "Deck · slides 11–14" / "Book · page 42" for a material source. */
+function whereIn(s: ArticleSource, t: (k: string) => string): string {
+  const unit = s.method === 'slide' ? t('materials.slide_short') : t('materials.page_short');
+  return `${s.title} · ${unit} ${s.page}${s.page_to ? `–${s.page_to}` : ''}`;
+}
+
 function SourceChips({ ids, sources }: { ids: string[]; sources: ArticleSource[] }) {
   const { t } = useTranslation();
   if (!ids.length) return <Badge title={t('article.general_hint')}>{t('article.general')}</Badge>;
@@ -26,10 +32,10 @@ function SourceChips({ ids, sources }: { ids: string[]; sources: ArticleSource[]
       {ids.map((id) => {
         const s = sources.find((x) => x.id === id);
         if (!s) return null;
-        const label = s.kind === 'material' ? `${s.title} · ${s.method === 'slide' ? t('materials.slide_short') : t('materials.page_short')} ${s.page}`
+        const label = s.kind === 'material' ? whereIn(s, t)
           : s.kind === 'paper' ? `${t('article.paper')}: ${s.title}${s.published ? ` (${s.published.slice(0, 4)})` : ''}` : s.title;
         return s.kind === 'material' ? (
-          <Link key={id} to={`/materials?open=${s.material_id}${s.method !== 'slide' && s.page ? `&page=${s.page}` : ''}`}
+          <Link key={id} to={`/materials?open=${s.material_id}${s.page ? `&page=${s.page}` : ''}`}
                 className="rounded-full bg-[#E7F4EC] px-2 py-0.5 text-[11px] text-[#1F6B3B] hover:underline" title={s.excerpt}>
             {id} · {label}
           </Link>
@@ -270,7 +276,7 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
           <h3 className="text-sm font-semibold text-nexora-text-main">{t('article.sources')}</h3>
           <ul className="mt-1 space-y-0.5">{sources.map((s) => (
             <li key={s.id}><strong>{s.id}</strong> · {s.kind === 'material'
-              ? `${s.title} · ${s.method === 'slide' ? t('materials.slide_short') : t('materials.page_short')} ${s.page} · ${s.linked ? (s.confirmed ? t('article.linked_confirmed') : t('article.linked_review')) : t('article.suggested')}`
+              ? `${whereIn(s, t)} · ${s.linked ? (s.confirmed ? t('article.linked_confirmed') : t('article.linked_review')) : t('article.suggested')}`
               : <>{s.title} — <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline">Wikipedia</a> ({s.license})</>}</li>))}</ul>
         </section>
 
@@ -308,7 +314,7 @@ export function AskTopic({ topicId, level }: { topicId: string; level: ArticleLe
             {result.sources.length > 0 && (
               <p className="text-xs text-nexora-text-secondary">{t('article.answer_sources')}: {result.sources.map((s) => (
                 s.kind === 'material'
-                  ? <Link key={s.id} className="mr-2 text-nexora-primary hover:underline" to={`/materials?open=${s.material_id}`}>{s.title} · {s.page}</Link>
+                  ? <Link key={s.id} className="mr-2 text-nexora-primary hover:underline" to={`/materials?open=${s.material_id}${s.page ? `&page=${s.page}` : ''}`}>{s.title} · {s.page}</Link>
                   : <span key={s.id} className="mr-2">{t('article.title')} › {s.title}</span>))}</p>
             )}
           </div>

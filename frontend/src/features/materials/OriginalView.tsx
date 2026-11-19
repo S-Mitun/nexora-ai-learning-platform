@@ -1,13 +1,15 @@
 /**
- * The material exactly as it was uploaded: PDF pages, images, PowerPoint slides (pptx-preview) and Word pages
- * (docx-preview), rendered in the browser from a short-lived private link. The two Office viewers are loaded only
- * when such a file is opened, so they never slow down the rest of Nexora.
+ * The material exactly as it was uploaded. PDFs and images open directly. PowerPoint and Word files (also old
+ * .ppt/.doc) are shown from the PDF that PowerPoint/Word or LibreOffice made of them on the server - exactly as the
+ * author made them. Until that exact view is ready (or when no converter is installed) a quick in-browser preview
+ * (pptx-preview / docx-preview) is shown and labelled as approximate. Those viewers load only when needed.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Material } from '../../types';
 import { Alert, Button, Spinner } from '../../components/ui/primitives';
+import { api } from '../../lib/api';
 import { openMaterialFile } from './hooks';
 
 /** The last few opened Office/text files, so reopening one (or switching tabs) is instant. */
@@ -111,29 +113,76 @@ function WordView({ data }: { data: ArrayBuffer }) {
   return <div ref={box} className="max-h-[70vh] overflow-auto rounded-xl border border-nexora-border bg-nexora-surface-subtle" data-testid="word-view" />;
 }
 
+type Rendition = { status: 'missing' | 'pending' | 'ready' | 'failed' | 'unavailable'; url: string | null; available: boolean };
+
+/** Slides / pages from the server-made PDF: what PowerPoint or Word shows, page for page. */
+function ExactView({ url, title, page, count, onPage, slides }: {
+  url: string; title: string; page: number; count: number | null; onPage: (p: number) => void; slides: boolean;
+}) {
+  const { t } = useTranslation();
+  const n = count ? Math.min(Math.max(page, 1), count) : Math.max(page, 1);
+  return (
+    <div className="space-y-2">
+      {/* a new frame per slide: the browser keeps the PDF cached, and #page is honoured on load */}
+      <iframe key={slides ? n : 'doc'} title={title} data-testid="exact-view"
+              src={`${url}#page=${n}${slides ? '&view=Fit&toolbar=0&navpanes=0' : ''}`}
+              className={`w-full rounded-xl border border-nexora-border bg-white ${slides ? 'aspect-[4/3] max-h-[70vh]' : 'h-[70vh]'}`} />
+      {slides && count ? (
+        <div className="flex items-center justify-center gap-2 text-sm">
+          <Button size="sm" variant="ghost" aria-label={t('doc.prev')} disabled={n <= 1}
+                  icon={<ChevronLeft className="h-4 w-4" aria-hidden />} onClick={() => onPage(n - 1)} />
+          <span>{t('viewer.slide_of', { n, count })}</span>
+          <Button size="sm" variant="ghost" aria-label={t('doc.next')} disabled={n >= count}
+                  icon={<ChevronRight className="h-4 w-4" aria-hidden />} onClick={() => onPage(n + 1)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function OriginalView({ material, page, onPage }: { material: Material; page: number; onPage: (p: number) => void }) {
   const { t } = useTranslation();
   const [link, setLink] = useState<{ url: string; mime: string } | null>(null);
+  const [rendition, setRendition] = useState<Rendition | null>(null);
+  const [refresh, setRefresh] = useState(0);
   const [bytes, setBytes] = useState<ArrayBuffer | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const kind = material.kind;
   const office = kind === 'pptx' || kind === 'docx';
+  const convertible = office || kind === 'ppt' || kind === 'doc';
 
   // PDFs reopen at the requested page (the link records where you are); Office files load once and move in place.
   const linkPage = kind === 'pdf' ? page : undefined;
   const cacheKey = `${material.id}:${material.current_version?.id ?? ''}`;
+  // 1. Office files: is the exact view (server-made PDF) ready? Ask for it when it is missing.
+  useEffect(() => {
+    if (material.deleted_at || !convertible) return undefined;
+    let cancelled = false;
+    openMaterialFile(material.id, undefined, undefined, { record: refresh === 0 }).then(async (l) => {
+      if (cancelled) return;
+      const r = l.rendition ?? null;
+      setRendition(r ?? { status: 'unavailable', url: null, available: false });
+      if (r && r.available && (r.status === 'missing' || r.status === 'failed') && refresh === 0) {
+        await api.post(`/materials/${material.id}/render`, {});
+      }
+    }).catch((e: Error) => !cancelled && setError(e.message));
+    return () => { cancelled = true; };
+  }, [material.id, material.deleted_at, convertible, cacheKey, refresh]);
+
+  // 2. The file itself: PDFs/images/text always; Office files only while their exact view is not ready
+  const needBytes = !convertible || (rendition !== null && rendition.status !== 'ready' && (kind === 'pptx' || kind === 'docx'));
   useEffect(() => {
     setError(null);
-    if (material.deleted_at || kind === 'doc' || kind === 'ppt') return;
+    if (material.deleted_at || !needBytes) return undefined;
+    let cancelled = false;
     const cached = fileCache.get(cacheKey);
     if (cached !== undefined && (office || kind === 'txt')) {
       setLink({ url: '', mime: '' });
       if (typeof cached === 'string') setText(cached); else setBytes(cached);
-      return;
+      return undefined;
     }
-    let cancelled = false;
-    openMaterialFile(material.id, linkPage).then(async (l) => {
+    openMaterialFile(material.id, linkPage, undefined, { record: !convertible }).then(async (l) => {
       if (cancelled) return;
       setLink(l);
       if (office || kind === 'txt') {
@@ -146,16 +195,40 @@ export function OriginalView({ material, page, onPage }: { material: Material; p
       }
     }).catch((e: Error) => !cancelled && setError(e.message));
     return () => { cancelled = true; };
-  }, [material.id, cacheKey, material.deleted_at, kind, linkPage, office]);
+  }, [material.id, cacheKey, material.deleted_at, kind, linkPage, office, convertible, needBytes]);
 
-  if (kind === 'doc' || kind === 'ppt') return <Alert tone="primary">{t('materials.conversion_later')}</Alert>;
+  // while the exact view is being made, look again every few seconds (it takes about 10-60 s)
+  const waiting = Boolean(convertible && rendition?.available && rendition.status !== 'ready');
+  useEffect(() => {
+    if (!waiting || refresh > 40) return undefined;
+    const id = window.setTimeout(() => setRefresh((n) => n + 1), 4000);
+    return () => window.clearTimeout(id);
+  }, [waiting, refresh]);
+
   if (error) return <Alert tone="danger">{t('viewer.failed')} {error}</Alert>;
+  if (convertible && rendition?.status === 'ready' && rendition.url) {
+    return <ExactView url={rendition.url} title={material.title} page={page} onPage={onPage}
+                      count={material.current_version?.page_count ?? null} slides={kind === 'pptx' || kind === 'ppt'} />;
+  }
+  if (convertible && rendition === null) {
+    return <div className="grid h-64 place-items-center"><Spinner label={t('materials.opening')} /></div>;
+  }
+  if (kind === 'doc' || kind === 'ppt') {
+    return <Alert tone="primary">{rendition && !rendition.available ? t('viewer.no_converter_legacy') : t('viewer.converting')}</Alert>;
+  }
   if (!link || (office && !bytes) || (kind === 'txt' && text == null)) {
     return <div className="grid h-64 place-items-center"><Spinner label={t('materials.opening')} /></div>;
   }
   if (kind === 'image') return <img src={link.url} alt={material.title} className="max-h-[70vh] w-full rounded-xl border border-nexora-border object-contain" />;
   if (kind === 'pdf') return <iframe title={material.title} src={`${link.url}#page=${page}`} className="h-[70vh] w-full rounded-xl border border-nexora-border" />;
-  if (kind === 'pptx') return <SlidesView data={bytes!} slide={page} onSlide={onPage} />;
-  if (kind === 'docx') return <WordView data={bytes!} />;
+  const note = rendition && (rendition.available ? t('viewer.preparing_exact') : t('viewer.approximate'));
+  if (kind === 'pptx' || kind === 'docx') {
+    return (
+      <div className="space-y-2">
+        {note && <p className="text-xs text-nexora-text-secondary" role="status">{note}</p>}
+        {kind === 'pptx' ? <SlidesView data={bytes!} slide={page} onSlide={onPage} /> : <WordView data={bytes!} />}
+      </div>
+    );
+  }
   return <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl border border-nexora-border bg-white p-4 text-sm">{text}</pre>;
 }

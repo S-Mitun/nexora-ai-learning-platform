@@ -16,7 +16,8 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 08R-K | **Topic Knowledge Base (core): topic articles, material page text, topic Q&A** | 07R, 08R | ✅ | see report | [08R-K](docs/reports/08R-K-topic-knowledge.md) |
 | 09R | Multimodal document understanding & NLP (+ trained level classifier) | 08R | ✅ | see report | [09R](docs/reports/09R-document-understanding.md) |
 | 09R-B | **Precise topic links (trained mapping scorer + section reading + check), quick detailed articles, exact viewers, level model v2** | 09R | ✅ | see report | [09R-B](docs/reports/09R-B-links-speed-viewers-models.md) |
-| 10R | Asynchronous ingestion infrastructure + relevance guard (mapping scorer already built in 09R-B) | 09R | ✅ | see report | [10R](docs/reports/10R-durable-jobs-relevance.md) |
+| 10R | Asynchronous ingestion infrastructure + relevance guard (mapping scorer already built in 09R-B) | 09R | ✅ | `7abf066` | [10R](docs/reports/10R-durable-jobs-relevance.md) |
+| 10R-B | **Exact slide/Word view (PDF by PowerPoint/Word or LibreOffice), text inside pictures, fuller articles from linked pages, fixes across 01R–10R** | 10R | ✅ | see report | [10R-B](docs/reports/10R-B-exact-view-picture-text-fixes.md) |
 | 11R | Chunking, embeddings & vector infrastructure | 10R | ⬜ | | |
 | 12R | Advanced RAG & retrieval evaluation | 11R | ⬜ | | |
 | 13R | AI Study Assistant (multi-document, cited, streaming) | 12R | ⬜ | | |

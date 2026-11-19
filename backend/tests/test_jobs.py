@@ -420,3 +420,43 @@ def test_link_decisions_become_labelled_page_examples(monkeypatch, tmp_path) -> 
     rows = [json.loads(line) for line in (tmp_path / f"{user}.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {(r["topic"], r["page"], r["label"]) for r in rows} == {
         ("Uninformed search", 2, 1), ("Uninformed search", 3, 1), ("Logic", 5, 0)}
+
+
+def test_a_syllabus_change_rechecks_every_file_of_the_workspace() -> None:
+    from app.api.v1.subjects import recheck_materials
+    from app.db.supabase import SupabaseRest
+
+    fake = FakePostgrest()
+    fake.tables["materials"] = {
+        "a": {"id": "a", "context_id": "c1", "deleted_at": None},
+        "b": {"id": "b", "context_id": "c1", "deleted_at": "2026-11-18T00:00:00Z"},  # in Trash: left alone
+        "c": {"id": "c", "context_id": "c2", "deleted_at": None}}  # another workspace
+    db = SupabaseRest(BASE, "sb_publishable_test", "jwt", client=fake_client(fake))
+    assert run(recheck_materials(db, "c1")) == 1
+    [job] = fake.tables["processing_jobs"].values()
+    assert (job["kind"], job["target"], job["priority"]) == ("check_relevance", {"material_id": "a"}, 40)
+
+
+def test_a_slow_heartbeat_never_overwrites_a_newer_step() -> None:
+    """Regression: the lease heartbeat sent an older copy of the steps that arrived after "save: done"."""
+    stored: dict[str, str] = {}  # like the database row: the write that arrives last wins
+    calls: list[int] = []
+
+    class SlowDb:
+        async def update(self, table, values, filters):
+            calls.append(1)
+            status = values["stages"][0]["status"]
+            if len(calls) == 1:
+                await asyncio.sleep(0.05)  # the heartbeat's request is slow
+            stored["save"] = status
+            return []
+
+    async def scenario():
+        p = queue.Progress(SlowDb(), {"id": "j", "stages": [{"name": "save", "status": "running"}]})
+        beat = asyncio.create_task(p.heartbeat())
+        await asyncio.sleep(0)
+        await p.stage("save", "done")
+        await beat
+
+    run(scenario())
+    assert stored == {"save": "done"} and len(calls) == 2

@@ -65,9 +65,25 @@ def test_linked_pages_come_first_then_pages_that_mention_the_topic() -> None:
     mappings = [{"id": "x", "material_id": "m1", "status": "verified", "location_kind": "slide", "location_from": 3, "location_to": 4}]
     topic_terms = set(terms("Uninformed search BFS DFS Uniform Cost Search"))
     out = engine.material_passages(PAGES, mappings, {"m1": "AI slides", "m2": "AIMA"}, topic_terms, limit=5)
-    assert [(p["material_id"], p["page"], p["linked"], p["confirmed"]) for p in out] == [
-        ("m1", 3, True, True), ("m1", 4, True, True), ("m2", 12, False, False),
-    ]  # slide 9 (minimax) is neither linked nor about the topic
+    # linked neighbouring slides 3-4 reach the writer as one passage, each slide marked; slide 9 (minimax) is
+    # neither linked nor about the topic
+    assert [(p["material_id"], p["page"], p["page_to"], p["linked"], p["confirmed"]) for p in out] == [
+        ("m1", 3, 4, True, True), ("m2", 12, None, False, False),
+    ]
+    assert out[0]["text"] == ("[slide 3] Breadth-first search uses a queue and visits BFS levels.\n"
+                              "[slide 4] Depth-first search uses a stack.")
+
+
+def test_a_long_linked_section_reaches_the_writer_whole() -> None:
+    """20 linked slides used to arrive as their first 5; now every slide is in a passage (grouped up to the limit)."""
+    slides = [{"material_id": "m1", "page_no": n, "method": "slide", "text": f"Agents point {n}: " + "sensor " * 30}
+              for n in range(2, 22)]
+    mappings = [{"id": "x", "material_id": "m1", "status": "verified", "location_kind": "slide", "location_from": 2,
+                 "location_to": 21}]
+    out = engine.material_passages(slides, mappings, {"m1": "AI slides"}, set(terms("intelligent agents")), limit=16)
+    covered = {n for p in out for n in range(p["page"], (p["page_to"] or p["page"]) + 1)}
+    assert covered == set(range(2, 22)) and len(out) < 20
+    assert all(len(p["text"]) <= engine.PASSAGE_CHARS + 200 for p in out)
 
 
 def test_injection_like_passages_are_excluded(monkeypatch) -> None:

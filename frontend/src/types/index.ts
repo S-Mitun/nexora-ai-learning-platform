@@ -368,7 +368,7 @@ export interface ArticleContent {
 }
 export interface ArticleSource {
   id: string; kind: 'material' | 'wikipedia' | 'paper'; title: string; excerpt: string; published?: string; authors?: string[];
-  material_id?: string; page?: number; method?: string; confirmed?: boolean; linked?: boolean;
+  material_id?: string; page?: number; page_to?: number | null; method?: string; confirmed?: boolean; linked?: boolean;
   url?: string; license?: string;
 }
 export interface TopicArticle {

@@ -142,10 +142,55 @@ async def export_link_labels(db: Any, storage: Any, job: dict[str, Any], progres
     return {"examples": len(examples), "positive": sum(e["label"] for e in examples)}
 
 
+async def render_original(
+    db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress
+) -> dict[str, Any]:
+    """PowerPoint/Word (or LibreOffice) turns the file into a PDF once: the viewer then shows the slides/pages exactly
+    as made. Legacy .ppt/.doc files are read from that PDF (they cannot be read directly)."""
+    from app.documents import convert
+    from app.documents import service as documents
+    from app.repositories import materials as materials_repo
+
+    t = job["target"]
+    material = await materials_repo.get_material(db, uuid.UUID(t["material_id"]))
+    if material is None or material.get("deleted_at"):
+        return {"skipped": "material removed"}
+    versions = await materials_repo.versions(db, uuid.UUID(t["material_id"]))
+    version = next((v for v in versions if v["id"] == t.get("version_id", material.get("current_version_id"))), None)
+    if version is None:
+        return {"skipped": "version removed"}
+    where = {"id": f"eq.{version['id']}"}
+    await progress.stage("make exact view")
+    await db.update("material_versions", {"rendition_status": "pending", "rendition_error": None}, where)
+    data = await storage.download(version["storage_path"], version.get("size_bytes") or 0)
+    try:
+        pdf, engine = await convert.to_pdf(material["kind"], data)
+    except LookupError as exc:
+        await db.update("material_versions", {"rendition_status": "unavailable", "rendition_error": str(exc)}, where)
+        return {"status": "unavailable"}
+    except RuntimeError as exc:
+        await db.update("material_versions", {"rendition_status": "failed", "rendition_error": str(exc)[:500]}, where)
+        raise
+    await progress.stage("make exact view", "done", note=engine)
+    await progress.stage("save")
+    path = version["storage_path"].rsplit("/", 1)[0] + "/rendition.pdf"
+    await storage.upload(path, pdf, "application/pdf", upsert=True)
+    await db.update("material_versions", {"rendition_path": path, "rendition_status": "ready",
+                                          "rendition_engine": engine, "rendition_error": None}, where)
+    await progress.stage("save", "done")
+    result: dict[str, Any] = {"status": "ready", "engine": engine, "bytes": len(pdf)}
+    if material["kind"] in ("ppt", "doc"):  # now readable: read the PDF, then check relevance → topic links
+        result["pages"] = await documents.process(db, material["id"], version["id"], "pdf", "application/pdf", pdf,
+                                                  follow_up=False, raise_errors=True)
+        await queue.enqueue(db, "check_relevance", {"material_id": material["id"]}, dedupe=f"rel:{material['id']}")
+    return result
+
+
 HANDLERS = {
     "read_document": read_document,
     "check_relevance": check_relevance,
     "suggest_links": suggest_links,
     "build_article": build_article,
     "export_link_labels": export_link_labels,
+    "render_original": render_original,
 }

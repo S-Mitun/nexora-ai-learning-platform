@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.deps import CurrentUser, UserDB, UserStorage
 from app.core.errors import AppError
+from app.documents import convert
 from app.materials.files import MAX_MATERIAL_BYTES, MaterialRejected, default_title, inspect_upload, safe_filename
 from app.repositories import academics as academics_repo
 from app.repositories import curriculum as curriculum_repo
@@ -90,6 +91,16 @@ async def _active_context(db: UserDB) -> dict[str, Any]:
     if ctx is None:
         raise AppError("NO_ACTIVE_CONTEXT", "Create an academic context first.", status.HTTP_409_CONFLICT)
     return ctx
+
+
+async def enqueue_processing(db: UserDB, material_id: str, version_id: str, kind: str) -> None:
+    """Background work for a new version (10R durable jobs): read its text (topic links, articles and the AI cite it)
+    and, for Office files, make the exact-view PDF. Legacy .ppt/.doc can only be read from that PDF."""
+    target = {"material_id": material_id, "version_id": version_id}
+    if kind in convert.KINDS:
+        await queue.enqueue(db, "render_original", target, dedupe=f"render:{version_id}", priority=12)
+    if kind not in ("ppt", "doc"):
+        await queue.enqueue(db, "read_document", target, dedupe=f"read:{version_id}")
 
 
 async def _material_or_404(db: UserDB, material_id: UUID) -> dict[str, Any]:
@@ -217,8 +228,7 @@ async def upload_material(
     )
     # Read the text of every page/slide right away (topic articles and the topic Q&A cite it).
     # 10R: reading is a durable job (survives restarts, retries, shows its stages in "Processing")
-    await queue.enqueue(db, "read_document", {"material_id": material["id"], "version_id": version["id"]},
-                        dedupe=f"read:{version['id']}")
+    await enqueue_processing(db, material["id"], version["id"], info.kind)
     return await material_detail(db, UUID(material["id"]))
 
 
@@ -343,8 +353,7 @@ async def add_version(
         material_id,
         {"current_version_id": version["id"], "status": "needs_conversion" if info.needs_conversion else "uploaded"},
     )
-    await queue.enqueue(db, "read_document", {"material_id": str(material_id), "version_id": version["id"]},
-                        dedupe=f"read:{version['id']}")
+    await enqueue_processing(db, str(material_id), version["id"], info.kind)
     # Version-aware mapping: page ranges may have moved, so verified mappings go back for review.
     flagged = await repo.update_mappings_for_material(
         db,
@@ -382,6 +391,7 @@ async def open_file(
     storage: UserStorage,
     version_id: UUID | None = None,
     page: int | None = Query(default=None, ge=1, le=10000),
+    record: bool = Query(default=True, description="false: only check (e.g. is the exact view ready?)"),
 ) -> dict[str, Any]:
     row = await _material_or_404(db, material_id)
     versions = await repo.versions(db, material_id)
@@ -393,7 +403,13 @@ async def open_file(
     if target is None:
         raise AppError("NOT_FOUND", "File version not found.", status.HTTP_404_NOT_FOUND)
     url = await storage.signed_url(target["storage_path"], expires_in=300)
-    if not row.get("deleted_at"):
+    rendition = None
+    if row["kind"] in convert.KINDS:  # the exact view (PDF made by PowerPoint/Word or LibreOffice)
+        rendition = {"status": target.get("rendition_status") or "missing", "engine": target.get("rendition_engine"),
+                     "url": await storage.signed_url(target["rendition_path"], expires_in=300)
+                     if target.get("rendition_status") == "ready" and target.get("rendition_path") else None,
+                     "available": convert.engine_for(row["kind"]) is not None}
+    if record and not row.get("deleted_at"):
         await events_repo.log_event(
             db,
             context_id=row["context_id"],
@@ -403,7 +419,23 @@ async def open_file(
             entity_id=material_id,
             payload={"title": row["title"], "page": page, "version": target["version_no"]},
         )
-    return {"url": url, "expires_in": 300, "mime": target["mime"], "page": page, "version_no": target["version_no"]}
+    return {"url": url, "expires_in": 300, "mime": target["mime"], "page": page, "version_no": target["version_no"],
+            "rendition": rendition}
+
+
+@router.post("/{material_id}/render", status_code=status.HTTP_202_ACCEPTED,
+             summary="Make the exact view (PDF) of a PowerPoint/Word file in the background")
+async def render_original(material_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    row = await _material_or_404(db, material_id)
+    if row["kind"] not in convert.KINDS or not row.get("current_version_id"):
+        raise AppError("NOT_OFFICE", "Only PowerPoint and Word files need an exact view.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT)
+    if convert.engine_for(row["kind"]) is None:
+        return {"status": "unavailable"}
+    job = await queue.enqueue(db, "render_original", {"material_id": str(material_id),
+                                                      "version_id": row["current_version_id"]},
+                              dedupe=f"render:{row['current_version_id']}", priority=8)
+    return {"status": "queued" if job else "already_queued"}
 
 
 @router.delete("/{material_id}", summary="Move to Trash (restorable)")
@@ -457,7 +489,8 @@ async def delete_permanently(
         raise AppError(
             "CONFIRMATION_REQUIRED", "Type DELETE to confirm permanent deletion.", status.HTTP_422_UNPROCESSABLE_CONTENT
         )
-    paths = [v["storage_path"] for v in await repo.versions(db, material_id)]
+    versions = await repo.versions(db, material_id)
+    paths = [v["storage_path"] for v in versions] + [v["rendition_path"] for v in versions if v.get("rendition_path")]
     await storage.remove(paths)
     await repo.delete_material_row(db, material_id)
 

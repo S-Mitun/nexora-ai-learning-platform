@@ -4,10 +4,11 @@
           short lines (or numbered lines like "2.3 Search") are headings, ranked into levels by size. Lines repeated
           at the top/bottom of many pages (running headers, footers, page numbers) are dropped as page furniture.
           Pages without a text layer go through the OCR chain (Sarvam Vision → Tesseract → RapidOCR).
-* PPTX  — slide title = heading; text boxes (bullets = list items), tables, pictures (alt text) and speaker notes,
-          in reading order (top → bottom, left → right), with each shape's box.
-* DOCX  — Word heading styles, list paragraphs, tables, in document order; grouped into ~2500-character sections
-          (Word has no fixed pages), starting a new section at a heading where possible.
+* PPTX  — slide title = heading; text boxes (bullets = list items), tables, pictures and speaker notes, in reading
+          order (top → bottom, left → right), with each shape's box. Pictures are read by OCR (Tesseract, offline):
+          lecture slides often carry their diagrams and tables as images. Logos repeated on many slides are skipped.
+* DOCX  — Word heading styles, list paragraphs, tables and the text inside pictures, in document order; grouped into
+          ~2500-character sections (Word has no fixed pages), starting a new section at a heading where possible.
 * TXT / image — the same text rules ('#' headings, bullets, numbered lines, blank-line paragraphs).
 
 Boxes are fractions of the page (0–1, origin top-left) so the preview can highlight them at any zoom.
@@ -24,6 +25,11 @@ from dataclasses import dataclass, field
 MAX_PAGES = 400
 SECTION_CHARS = 2500
 MAX_ELEMENT_CHARS = 8000
+PICTURE_MIN_AREA = 0.02  # pictures smaller than 2% of the slide (icons, bullets) are not read
+PICTURE_MIN_PIXELS = 120 * 60
+PICTURE_REPEATED = 3  # a picture on this many slides is a logo/background: not content
+PICTURE_MIN_CONFIDENCE = 0.55
+PICTURE_MAX = 120  # pictures read per file
 BULLET = re.compile(r"^\s*(?:[•●▪◦‣∙·\-–—*]|\(?\d{1,2}[.)]|\(?[a-z][.)])\s+")
 NUMBERED_HEADING = re.compile(r"^(\d+(?:\.\d+){0,3})\.?\s+[A-Z][^.!?]{2,90}$")
 
@@ -321,6 +327,101 @@ def _outline_from_headings(elements: list[Element]) -> list[OutlineItem]:
             if e.kind == "heading" and (e.heading_level or 1) <= 3][:300]
 
 
+# ------------------------------------------------------------------------------------------------- text in pictures
+def _picture_png(blob: bytes) -> bytes | None:
+    """Greyscale PNG sized for OCR (small pictures enlarged), or None when it is not a readable raster picture."""
+    from PIL import Image
+
+    try:
+        image = Image.open(io.BytesIO(blob))
+        image.load()
+    except Exception:  # noqa: BLE001 — WMF/EMF/SVG or damaged pictures are skipped
+        return None
+    if image.width * image.height < PICTURE_MIN_PIXELS:
+        return None
+    if image.mode in ("RGBA", "LA", "P"):
+        image = image.convert("RGBA")
+        canvas = Image.new("RGBA", image.size, (255, 255, 255, 255))
+        canvas.alpha_composite(image)
+        image = canvas
+    image = image.convert("L")
+    if image.width < 1400:
+        factor = min(3.0, 1400 / image.width)
+        image = image.resize((int(image.width * factor), int(image.height * factor)), Image.LANCZOS)
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
+def _script(ch: str) -> str:
+    code = ord(ch)
+    if 0x0B80 <= code <= 0x0BFF:
+        return "tamil"
+    if 0x0C00 <= code <= 0x0C7F:
+        return "telugu"
+    if 0x0900 <= code <= 0x097F:
+        return "devanagari"
+    return "latin" if ch.isascii() else "other"
+
+
+def _clean_ocr(text: str) -> str:
+    """Keep word-like text in the picture's main script. OCR of logos, icons and arrows produces stray symbols and,
+    with several languages enabled, letters of another script; those are dropped."""
+    letters = Counter(_script(ch) for ch in text if ch.isalpha())
+    main = letters.most_common(1)[0][0] if letters else "latin"
+    keep = []
+    for line in text.splitlines():
+        words = []
+        for w in line.split():
+            alpha = [ch for ch in w if ch.isalpha()]
+            if len(alpha) >= 2 and sum(_script(ch) == main for ch in alpha) >= 0.8 * len(alpha):
+                words.append(w)
+            elif w.isdigit() or (len(alpha) == 1 and _script(alpha[0]) == main and len(w) <= 3):
+                words.append(w)  # numbers, "a", "I", "(1)"
+        if sum(ch.isalpha() for w in words for ch in w) >= 3:
+            keep.append(" ".join(words))
+    return "\n".join(keep)
+
+
+def _alt_text(shape) -> str:
+    """The picture's description — unless PowerPoint stored the original file path/name there (common in old decks)."""
+    alt = shape._element.xpath("./p:nvPicPr/p:cNvPr/@descr")
+    label = (alt[0] if alt else "").strip()
+    if re.search(r"^[A-Za-z]:\\|^/|\\|\.(jpe?g|png|gif|bmp|tiff?|emf|wmf|svg)$", label, re.IGNORECASE):
+        return ""
+    return label
+
+
+def read_pictures(blobs: dict[str, bytes]) -> dict[str, tuple[str, float]]:
+    """OCR of each picture (by its hash) with Tesseract, a few at a time; only confident, word-like text is kept."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.providers.registry import get_tesseract
+
+    engine = get_tesseract()
+    if not engine.configured or not blobs:
+        return {}
+
+    def one(item: tuple[str, bytes]) -> tuple[str, tuple[str, float] | None]:
+        key, blob = item
+        png = _picture_png(blob)
+        if png is None:
+            return key, None
+        try:
+            result = engine.read(png)
+        except Exception:  # noqa: BLE001 — one unreadable picture never stops reading the file
+            return key, None
+        text = _clean_ocr(result.text)
+        confidence = result.confidence or 0.0
+        if len(text) < 12 or confidence < PICTURE_MIN_CONFIDENCE:
+            return key, None
+        return key, (text, confidence)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        found = dict(pool.map(one, list(blobs.items())[:PICTURE_MAX]))
+    return {k: v for k, v in found.items() if v}
+
+
 # ------------------------------------------------------------------------------------------------------------- PPTX
 def _pptx(data: bytes) -> Layout:
     from pptx import Presentation
@@ -341,9 +442,33 @@ def _pptx(data: bytes) -> Layout:
                 out.append(s)
         return out
 
-    for number, slide in enumerate(deck.slides, start=1):
+    import hashlib
+
+    def picture(shape) -> tuple[str, bytes] | None:
+        try:
+            blob = shape.image.blob
+        except Exception:  # noqa: BLE001 — not a picture (or a linked one that is not in the file)
+            return None
+        return hashlib.sha1(blob).hexdigest(), blob  # noqa: S324 — a fingerprint, not security
+
+    slide_shapes = [sorted(shapes(slide.shapes), key=lambda s: (round((s.top or 0) / sh * 20), s.left or 0))
+                    for slide in deck.slides]
+    seen: Counter[str] = Counter()
+    blobs: dict[str, bytes] = {}
+    for ordered in slide_shapes:
+        here = set()
+        for shape in ordered:
+            area = ((shape.width or 0) * (shape.height or 0)) / (sw * sh)
+            got = picture(shape) if area >= PICTURE_MIN_AREA else None
+            if got:
+                here.add(got[0])
+                blobs[got[0]] = got[1]
+        seen.update(here)
+    texts = read_pictures({k: b for k, b in blobs.items() if seen[k] < PICTURE_REPEATED})
+
+    for number, (slide, ordered) in enumerate(zip(deck.slides, slide_shapes, strict=True), start=1):
         items: list[Element] = []
-        ordered = sorted(shapes(slide.shapes), key=lambda s: (round((s.top or 0) / sh * 20), s.left or 0))
+        read_by_ocr: list[float] = []
         for shape in ordered:
             box = None
             if shape.width and shape.height:
@@ -364,15 +489,23 @@ def _pptx(data: bytes) -> Layout:
             elif getattr(shape, "has_table", False):
                 rows = [" | ".join(c.text.strip() for c in row.cells) for row in shape.table.rows]
                 items.append(Element(number, "table", _clip("\n".join(rows)), None, box))
-            elif shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
-                alt = shape._element.xpath("./p:nvPicPr/p:cNvPr/@descr")
-                label = (alt[0] if alt else "").strip()
-                if label:
+            else:
+                got = picture(shape)
+                if got is None:
+                    continue
+                label = _alt_text(shape)
+                ocr = texts.get(got[0])
+                if ocr:
+                    read_by_ocr.append(ocr[1])
+                    lead = f"Picture ({label}): " if label else "Picture text: "
+                    items.append(Element(number, "figure", _clip(lead + ocr[0]), None, box))
+                elif label:
                     items.append(Element(number, "figure", _clip(f"Picture: {label}"), None, box))
         if slide.has_notes_slide and slide.notes_slide.notes_text_frame.text.strip():
             items.append(Element(number, "notes", _clip("Notes: " + slide.notes_slide.notes_text_frame.text)))
-        if any(e.kind != "figure" for e in items):
-            pages.append(Page(number, "slide"))
+        if items:
+            conf = sum(read_by_ocr) / len(read_by_ocr) if read_by_ocr else None
+            pages.append(Page(number, "slide", "tesseract" if read_by_ocr else None, None, conf))
             elements.extend(items)
             title = next((e.text for e in items if e.kind == "heading"), None)
             if title:
@@ -389,10 +522,27 @@ def _docx(data: bytes) -> Layout:
 
     doc = Document(io.BytesIO(data))
     elements: list[Element] = []
+    rels = doc.part.related_parts
+
+    def pictures_in(paragraph_xml) -> list[str]:
+        ids = paragraph_xml.xpath(".//a:blip/@r:embed")
+        return [i for i in ids if i in rels and hasattr(rels[i], "blob")]
+
+    import hashlib
+
+    blobs: dict[str, bytes] = {}
+    for rid in {i for child in doc.element.body.iterchildren() if child.tag == qn("w:p") for i in pictures_in(child)}:
+        blob = rels[rid].blob
+        blobs[hashlib.sha1(blob).hexdigest()] = blob  # noqa: S324 — a fingerprint, not security
+    texts = read_pictures(blobs)
     for child in doc.element.body.iterchildren():
         if child.tag == qn("w:p"):
             p = Paragraph(child, doc)
             text = p.text.strip()
+            for rid in pictures_in(child):
+                ocr = texts.get(hashlib.sha1(rels[rid].blob).hexdigest())  # noqa: S324
+                if ocr:
+                    elements.append(Element(0, "figure", _clip("Picture text: " + ocr[0])))
             if not text:
                 continue
             style = (p.style.name if p.style is not None else "") or ""

@@ -214,7 +214,7 @@ async def gather_sources(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], data
 
     materials, wiki_passages, paper_passages = await asyncio.gather(
         engine.screen_passages(
-            engine.material_passages(data["pages"], data["mappings"], data["titles"], data["topic_terms"], limit=12)
+            engine.material_passages(data["pages"], data["mappings"], data["titles"], data["topic_terms"], limit=16)
         ),
         wiki(),
         papers(),

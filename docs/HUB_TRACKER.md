@@ -9,7 +9,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 1 | Home | 🟡 | 06R–08R | today's revision/practice 15R/16R · reminders 16R · AI next step 22R |
 | 2 | My Learning | 🟡 | 06R–08R | saved knowledge 14R/16R · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
-| 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · re-check on curriculum change later |
+| 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
 | 5 | Materials | 🟡 | 08R, 09R, 10R | ✅ processing view, relevance guard, notifications (10R) · search inside documents 12R |
 | 6 | AI Study Assistant | ⬜ | — | 13R |
 | 7 | Notes | ⬜ | — | 14R |
@@ -67,7 +67,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Syllabus structure | ✅ |
 | Course outcomes | ✅ |
 | Curriculum versions | ✅ save / view / make current · ✅ compare two versions (units/topics added, removed, renamed) |
-| Topic mapping | ✅ manual (pages/slides, many-to-many, audit history) · ⬜ automatic suggestions 10R |
+| Topic mapping | ✅ manual (pages/slides, many-to-many, audit history) · ✅ automatic suggestions with reasons and evidence (09R-B), queued after every reading (10R) |
 | Mapping verification | ✅ counts + review queue (Confirm / Reject); new versions and subject changes send links back to review |
 | Coverage analysis | ✅ topics with / without a confirmed material, per unit |
 | Add/edit topics | ✅ via "Edit syllabus" (creates a new version) |
@@ -121,4 +121,4 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 7 Responsive | ✅ Playwright mobile + desktop |
 | 8 Unique empty states | ✅ each built hub has its own |
 | 9 Independent performance | ✅ lazy-loaded hubs, per-hub endpoints; budget test in 23R |
-| 10 Syllabus-aware context | 🟡 syllabus (07R) + manual material mapping (08R) ✅; automatic mapping 10R, retrieval scoping 12R |
+| 10 Syllabus-aware context | 🟡 syllabus (07R) + manual and automatic material mapping (08R, 09R-B, 10R) ✅; retrieval scoping 12R |

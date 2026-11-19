@@ -1,6 +1,12 @@
 /** 10R background work, notifications and the relevance guard — plain language in English, Tamil and Telugu. */
 export const jobStrings = {
   en: {
+    viewer: {
+      preparing_exact: 'Quick preview - the exact view (made by PowerPoint/Word) is being prepared and replaces it in a moment.',
+      approximate: 'Quick preview - the layout may differ slightly from the real file. Install LibreOffice (or Microsoft Office) on the server for the exact view.',
+      converting: 'Converting this older Office file so it can be shown and read…',
+      no_converter_legacy: 'Old .doc/.ppt files need LibreOffice or Microsoft Office on the server to be shown and read.',
+    },
     jobs: {
       tab: 'Processing',
       purpose: 'What Nexora is doing with your files in the background. You can close the page — work continues and you get a notification when something needs you.',
@@ -8,6 +14,7 @@ export const jobStrings = {
       kind_read_document: 'Reading the file', kind_check_relevance: 'Checking it fits your subjects',
       kind_suggest_links: 'Finding the topics it teaches', kind_build_article: 'Writing a topic article',
       kind_export_link_labels: 'Saving your link decisions for training',
+      kind_render_original: 'Making the exact view (as PowerPoint/Word shows it)',
       status_queued: 'Waiting', status_running: 'Working', status_done: 'Done', status_failed: 'Stopped', status_cancelled: 'Cancelled',
       stage_waiting: 'waiting', stage_running: 'working', stage_done: 'done',
       retry_note: 'Trying again after a short wait (attempt {{n}} of {{max}}).',
@@ -38,6 +45,12 @@ export const jobStrings = {
     },
   },
   ta: {
+    viewer: {
+      preparing_exact: 'விரைவு முன்னோட்டம் - சரியான காட்சி (PowerPoint/Word உருவாக்கியது) தயாராகிறது; சிறிது நேரத்தில் மாறும்.',
+      approximate: 'விரைவு முன்னோட்டம் - அமைப்பு உண்மைக் கோப்பிலிருந்து சற்று வேறுபடலாம். சரியான காட்சிக்கு சர்வரில் LibreOffice (அல்லது Microsoft Office) நிறுவவும்.',
+      converting: 'இந்தப் பழைய Office கோப்பைக் காட்டவும் படிக்கவும் மாற்றுகிறது…',
+      no_converter_legacy: 'பழைய .doc/.ppt கோப்புகளைக் காட்டவும் படிக்கவும் சர்வரில் LibreOffice அல்லது Microsoft Office தேவை.',
+    },
     jobs: {
       tab: 'செயலாக்கம்',
       purpose: 'உங்கள் கோப்புகளுடன் Nexora பின்னணியில் செய்வது. பக்கத்தை மூடலாம் — வேலை தொடரும்; உங்களுக்குத் தேவைப்படும்போது அறிவிப்பு வரும்.',
@@ -45,6 +58,7 @@ export const jobStrings = {
       kind_read_document: 'கோப்பைப் படிக்கிறது', kind_check_relevance: 'உங்கள் பாடங்களுக்குப் பொருந்துகிறதா எனச் சரிபார்க்கிறது',
       kind_suggest_links: 'கற்பிக்கும் தலைப்புகளைக் கண்டறிகிறது', kind_build_article: 'தலைப்புக் கட்டுரை எழுதுகிறது',
       kind_export_link_labels: 'உங்கள் இணைப்பு முடிவுகளைப் பயிற்சிக்காகச் சேமிக்கிறது',
+      kind_render_original: 'சரியான காட்சியை உருவாக்குகிறது (PowerPoint/Word காட்டுவது போல)',
       status_queued: 'காத்திருக்கிறது', status_running: 'வேலை நடக்கிறது', status_done: 'முடிந்தது', status_failed: 'நின்றது', status_cancelled: 'ரத்து செய்யப்பட்டது',
       stage_waiting: 'காத்திருப்பு', stage_running: 'நடக்கிறது', stage_done: 'முடிந்தது',
       retry_note: 'சிறிது நேரம் கழித்து மீண்டும் முயல்கிறது (முயற்சி {{n}} / {{max}}).',
@@ -75,6 +89,12 @@ export const jobStrings = {
     },
   },
   te: {
+    viewer: {
+      preparing_exact: 'త్వరిత ప్రివ్యూ - ఖచ్చితమైన వీక్షణ (PowerPoint/Word తయారు చేసినది) సిద్ధమవుతోంది; కొద్దిసేపట్లో మారుతుంది.',
+      approximate: 'త్వరిత ప్రివ్యూ - లేఅవుట్ అసలు ఫైల్ నుంచి కొంచెం భిన్నంగా ఉండవచ్చు. ఖచ్చితమైన వీక్షణ కోసం సర్వర్‌లో LibreOffice (లేదా Microsoft Office) ఇన్‌స్టాల్ చేయండి.',
+      converting: 'ఈ పాత Office ఫైల్‌ను చూపించడానికి, చదవడానికి మారుస్తోంది…',
+      no_converter_legacy: 'పాత .doc/.ppt ఫైళ్లను చూపించడానికి, చదవడానికి సర్వర్‌లో LibreOffice లేదా Microsoft Office అవసరం.',
+    },
     jobs: {
       tab: 'ప్రాసెసింగ్',
       purpose: 'మీ ఫైళ్లతో Nexora నేపథ్యంలో చేస్తున్న పని. పేజీ మూసినా పని కొనసాగుతుంది; మీ అవసరం వచ్చినప్పుడు నోటిఫికేషన్ వస్తుంది.',
@@ -82,6 +102,7 @@ export const jobStrings = {
       kind_read_document: 'ఫైల్ చదువుతోంది', kind_check_relevance: 'మీ సబ్జెక్టులకు సరిపోతుందో చూస్తోంది',
       kind_suggest_links: 'ఇది బోధించే అంశాలను కనుగొంటోంది', kind_build_article: 'అంశ వ్యాసం రాస్తోంది',
       kind_export_link_labels: 'మీ లింక్ నిర్ణయాలను శిక్షణ కోసం సేవ్ చేస్తోంది',
+      kind_render_original: 'ఖచ్చితమైన వీక్షణను తయారు చేస్తోంది (PowerPoint/Word చూపినట్లే)',
       status_queued: 'వేచి ఉంది', status_running: 'పని జరుగుతోంది', status_done: 'పూర్తైంది', status_failed: 'ఆగిపోయింది', status_cancelled: 'రద్దు చేయబడింది',
       stage_waiting: 'వేచి ఉంది', stage_running: 'జరుగుతోంది', stage_done: 'పూర్తైంది',
       retry_note: 'కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నిస్తోంది (ప్రయత్నం {{n}} / {{max}}).',

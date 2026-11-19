@@ -94,6 +94,8 @@ class Settings(BaseSettings):
     MAPPING_MODEL_DIR: str = "D:/NexoraData/models/mapping_scorer"  # page ↔ topic scorer (gradient boosting)
     # 10R background jobs: run the worker inside the API process (set false when `python -m app.worker` runs it)
     RUN_WORKER: bool = True
+    # Exact view of Office files: PDF made by PowerPoint/Word (Windows) or LibreOffice (documents/convert.py)
+    OFFICE_CONVERTER: Literal["auto", "office", "libreoffice", "off"] = "auto"
     WORKER_BUILD_GAP_SECONDS: float = 60.0  # at most one background article build per minute (Groq budget)
 
     # --- Datasets (optional) ----------------------------------------------------------------

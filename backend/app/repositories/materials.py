@@ -21,7 +21,8 @@ MATERIAL_COLUMNS = (
     "material_topic_mappings(status)"
 )
 VERSION_COLUMNS = (
-    "id,material_id,version_no,storage_path,original_filename,mime,size_bytes,sha256,page_count,created_at"
+    "id,material_id,version_no,storage_path,original_filename,mime,size_bytes,sha256,page_count,created_at,"
+    "rendition_path,rendition_status,rendition_engine,rendition_error"
 )
 MAPPING_COLUMNS = (
     "id,material_id,material_version_id,topic_id,syllabus_version_id,location_kind,location_from,location_to,method,"

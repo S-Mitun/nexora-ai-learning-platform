@@ -17,6 +17,7 @@ from app.repositories import events as events_repo
 from app.repositories import materials as materials_repo
 from app.services import curriculum as service
 from app.services import knowledge
+from app.worker import queue
 
 router = APIRouter()
 
@@ -213,6 +214,20 @@ async def restore_subject(subject_id: UUID, _: CurrentUser, db: UserDB) -> dict[
 
 
 # ----------------------------------------------------------------- syllabus
+RECHECK_LIMIT = 200
+
+
+async def recheck_materials(db: UserDB, context_id: str) -> int:
+    """After a syllabus changes, every file of the workspace is judged again in the background (10R): does it still
+    fit the subjects, and which of the (new) topics does it teach? Confirmed links are never moved; new suggestions
+    wait for the student, and a file that no longer fits gets a notification instead of being removed."""
+    rows = await db.select("materials", {"select": "id", "context_id": f"eq.{context_id}", "deleted_at": "is.null",
+                                         "limit": str(RECHECK_LIMIT)})
+    for row in rows:
+        await queue.enqueue(db, "check_relevance", {"material_id": row["id"]}, dedupe=f"rel:{row['id']}", priority=40)
+    return len(rows)
+
+
 @router.post(
     "/subjects/{subject_id}/syllabus",
     status_code=status.HTTP_201_CREATED,
@@ -228,6 +243,7 @@ async def save_syllabus(subject_id: UUID, body: SyllabusIn, _: CurrentUser, db: 
         raise AppError("EMPTY_SYLLABUS", "Add at least one topic before saving.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     await repo.save_version(db, subject_id, body.model_dump())
     await service.refresh_context_profile(db, UUID(subject["context_id"]))
+    await recheck_materials(db, subject["context_id"])
     return await subject_detail(db, await _subject_or_404(db, subject_id))
 
 
@@ -239,6 +255,7 @@ async def activate_version(version_id: UUID, _: CurrentUser, db: UserDB) -> dict
     await repo.activate_version(db, version_id)
     subject = await _subject_or_404(db, UUID(version["subject_id"]))
     await service.refresh_context_profile(db, UUID(subject["context_id"]))
+    await recheck_materials(db, subject["context_id"])
     return await subject_detail(db, subject)
 
 

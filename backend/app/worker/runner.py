@@ -65,8 +65,15 @@ class Worker:
                     await progress.heartbeat()
 
         heart = asyncio.create_task(beat())
+
+        async def stop_heart() -> None:
+            heart.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await heart
+
         try:
             result = await HANDLERS[job["kind"]](db, storage, job, progress)
+            await stop_heart()  # no lease renewal may land after the job is recorded as finished
             await queue.finish(self.service, job, result)
             logger.info("job %s %s done: %s", job["kind"], job["id"], result)
         except RetryLater as exc:
@@ -80,7 +87,7 @@ class Worker:
                                  f"{job['kind'].replace('_', ' ').capitalize()} stopped: {str(exc)[:300]}",
                                  None, {"job_id": job["id"]})
         finally:
-            heart.cancel()
+            await stop_heart()
         return True
 
     async def run_forever(self) -> None:
