@@ -4,10 +4,6 @@ export const materialsStrings = {
     help: { how_it_works: 'How this works' },
     materials: {
       description: 'Your personal library. Every file stays private to you and is organised by subject, unit and syllabus topic.',
-      help_1: 'Upload PDFs, Word or PowerPoint files, photos of notes or text files (up to 50 MB each). Nexora checks the real file type, so renamed files are caught.',
-      help_2: 'Choose the subject now or later. Uploading the exact same file twice is detected and stopped.',
-      help_3: 'Open a material and link it to the syllabus topics it covers, with the pages or slides where each topic appears. One book can cover many topics.',
-      help_4: 'Anything not yet linked to a topic waits in "Not linked yet" — nothing is hidden or guessed. Automatic suggestions arrive later and always ask for your confirmation.',
       drop_here: 'Drag and drop files here', types_hint: 'PDF · DOCX · PPTX · PNG/JPG/WEBP · TXT — up to 50 MB',
       subject_for_upload: 'Subject for these files', no_subject_yet: 'No subject yet', choose_files: 'Choose files',
       uploaded_ok: 'Uploaded', upload_failed: 'Upload failed',

@@ -30,7 +30,6 @@ export const curriculumStrings = {
       no_versions: 'No versions yet.', current: 'Current', view: 'View', make_current: 'Make current',
       version_activated: 'Version {{version}} is now current', source_import: 'Imported', source_import_ai: 'Imported (AI-structured)', source_manual: 'Edited manually',
       archived_notice: 'This subject is archived. Restore it from the Subjects hub to change its syllabus.',
-      scoped_coming: '{{module}} for this subject — available in {{stage}}',
       scoped_text: 'This tab will show only the {{module}} records of {{subject}}, linked to its syllabus topics. Nothing is shown until then.',
     },
     syllabus: {

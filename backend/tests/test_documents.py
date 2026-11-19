@@ -398,3 +398,12 @@ def test_safety_check_waits_for_the_rate_limit_instead_of_skipping_pages(monkeyp
     run(analyse_mod.screen(a))
     assert len(calls) == 3  # the rate-limited page was tried again, not skipped
     assert a.summary["screening"] == {"by": "prompt-guard", "flagged_pages": [2]}
+
+
+def test_links_and_emails_never_become_key_phrases() -> None:
+    pages = {1: "Turing test http://www.ai.mit.edu/projects/infolab chat bot. Turing test.",
+             2: "See aimovie.warnerbros.com and mail tutor@college.ac.in about the turing test. Chat bot. Sentence.In short"}
+    per, doc = nlp.keyphrases(pages)
+    every = [g for phrases in per.values() for g in phrases] + doc
+    assert "turing test" in doc
+    assert not [g for g in every if any(w in g.split() for w in ("http", "www", "com", "mit", "edu", "warnerbros", "tutor"))]

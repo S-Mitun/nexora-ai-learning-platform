@@ -60,10 +60,10 @@ function Overview({ reading }: { reading: DocumentReading }) {
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />{t('doc.safety_ok')}
         </p>
       )}
-      {s.keyphrases.length > 0 && (
+      {phrases(s.keyphrases).length > 0 && (
         <div>
           <p className="mb-1 text-xs font-medium text-nexora-text-secondary">{t('doc.keyphrases')}</p>
-          <div className="flex flex-wrap gap-1.5">{s.keyphrases.map((k) => <Badge key={k}>{k}</Badge>)}</div>
+          <div className="flex flex-wrap gap-1.5">{phrases(s.keyphrases).map((k) => <Badge key={k}>{k}</Badge>)}</div>
         </div>
       )}
       {s.furniture_removed > 0 && <p className="text-xs text-nexora-text-secondary">{t('doc.furniture', { count: s.furniture_removed })}</p>}
@@ -147,6 +147,10 @@ export function PageElements({ elements }: { elements: DocumentElement[] }) {
   return <div className="space-y-2 text-sm leading-relaxed text-nexora-text-main">{out.map((n, i) => <Fragment key={i}>{n}</Fragment>)}</div>;
 }
 
+/** Pieces of web addresses ("http www") are not key phrases — hidden for files read before that was fixed. */
+const WEB = /(^|\s)(https?|www|com|org|net|html?)(\s|$)/;
+const phrases = (list: string[]) => list.filter((k) => !WEB.test(k));
+
 function PageMeta({ info }: { info: DocumentPageInfo }) {
   const { t } = useTranslation();
   const how = t(`doc.how_read_${info.method}`);
@@ -164,7 +168,7 @@ function PageMeta({ info }: { info: DocumentPageInfo }) {
       {info.flagged && (
         <Badge tone="warning"><ShieldAlert className="mr-1 inline h-3 w-3" aria-hidden />{t('doc.flagged_page')}</Badge>
       )}
-      {info.keyphrases.slice(0, 5).map((k) => <Badge key={k}>{k}</Badge>)}
+      {phrases(info.keyphrases).slice(0, 5).map((k) => <Badge key={k}>{k}</Badge>)}
     </div>
   );
 }

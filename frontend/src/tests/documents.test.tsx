@@ -17,7 +17,7 @@ const ready: DocumentReading = {
   summary: {
     page_count: 2, element_count: 9, element_kinds: { heading: 2, paragraph: 3, list_item: 2, table: 1, notes: 1 },
     outline: [{ title: 'Unit 2: Search', level: 1, page: 1 }, { title: 'Depth-first search', level: 2, page: 2 }],
-    outline_source: 'headings', keyphrases: ['breadth first search', 'fifo queue'], language: 'en-IN', languages: { 'en-IN': 2 },
+    outline_source: 'headings', keyphrases: ['breadth first search', 'fifo queue', 'http www'], language: 'en-IN', languages: { 'en-IN': 2 },
     mixed_script_pages: 0, level: { label: 'moderate', confidence: 0.62, probabilities: { easy: 0.1, moderate: 0.62, difficult: 0.2, advanced: 0.08 } },
     level_model: 'trained', ocr: { pages: 1, engines: { tesseract: 1 }, confidence: 0.72, quality: 'partly' },
     furniture_removed: 4, screening: { by: 'prompt-guard', flagged_pages: [2] },
@@ -71,6 +71,7 @@ describe('What Nexora read (09R)', () => {
     expect(document.body.textContent).not.toMatch(/OCR|prompt-guard|Sarvam|Tesseract|level model/);
     expect(screen.getByText(/1 page contains instructions to an AI/)).toBeInTheDocument();
     expect(screen.getByText('fifo queue')).toBeInTheDocument();
+    expect(screen.queryByText('http www')).toBeNull();  // pieces of a web address are not key phrases
 
     expect(await screen.findByRole('heading', { name: 'Unit 2: Search' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(

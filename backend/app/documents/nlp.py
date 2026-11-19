@@ -64,8 +64,17 @@ def injection_hint(text: str) -> float:
     return 0.0 if not hits else min(0.95, 0.6 + 0.15 * (hits - 1))
 
 
+_LINKS = re.compile(
+    r"(?:https?://|www\.)\S+|\S+@\S+\.\S+"  # web addresses and e-mail
+    r"|\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|ac\.in|co\.in|html?)\b\S*",  # bare domains (aimovie.warnerbros.com)
+    re.I,
+)
+_WEB_WORDS = {"http", "https", "www", "com", "org", "net", "html", "htm"}
+
+
 def _phrases(text: str) -> list[str]:
-    words = re.findall(r"[A-Za-z][A-Za-z0-9+#\-]*", text.lower())
+    # links and e-mail addresses are not key phrases ("http www" from a URL on a slide)
+    words = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9+#\-]*", _LINKS.sub(" ", text).lower()) if w not in _WEB_WORDS]
     out: list[str] = []
     run: list[str] = []
     for w in [*words, "."]:

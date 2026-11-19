@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-19 · Stage 10R-B (exact Office view, text in pictures, fuller articles, 01R–10R fixes)_
+_Last updated: 2026-11-19 · Stage 10R-C (simple student-facing UI across all hubs)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -27,6 +27,7 @@ _Last updated: 2026-11-19 · Stage 10R-B (exact Office view, text in pictures, f
 | Precise topic links (09R-B) | ✅ 2026-11-18 | mapping scorer (XGBoost) + 3-reader section reading + strict check; reasons, evidence, strength; ask-first suggestions; Where to study it redesigned |
 | Durable ingestion (10R) | ✅ 2026-11-18 | processing_jobs queue + worker (SKIP LOCKED leases, retries with backoff, per-student scoped server client); Processing view; notifications inbox; relevance guard with Keep / Move / Trash; Prepare every topic (paced article builds); link-label export |
 | Exact view + picture text (10R-B) | ✅ 2026-11-19 | PowerPoint/Word (or LibreOffice) PDF per version; legacy .ppt/.doc shown and read; OCR of slide/Word pictures; articles use every linked page |
+| Simple student UI (10R-C) | ✅ 2026-11-19 | readable maths; no stage codes, provider names, guide panels or raw errors; unbuilt hubs show "Soon"; ta/te for the touched screens |
 | RAG, chat, notes, practice, revision | ⬜ missing | 11R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |

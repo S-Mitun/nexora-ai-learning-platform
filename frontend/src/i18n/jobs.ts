@@ -22,9 +22,6 @@ export const jobStrings = {
       cancel: 'Cancel', cancelled: 'Cancelled.',
       counts: '{{running}} working · {{queued}} waiting',
       level_easy: 'Easy', level_moderate: 'Moderate', level_difficult: 'Difficult', level_advanced: 'Advanced',
-      how_1: 'Each upload becomes a list of steps that are saved — if the server restarts, the work continues where it stopped.',
-      how_2: 'After reading, Nexora checks that the file belongs to your subjects, then looks for the topics it teaches.',
-      how_3: 'If a step fails because an AI service is busy, Nexora waits and tries again by itself.',
     },
     inbox: {
       title: 'Notifications', empty: 'No notifications yet.', mark_all: 'Mark all read', unread: '{{count}} unread',
@@ -67,9 +64,6 @@ export const jobStrings = {
       cancel: 'ரத்து செய்', cancelled: 'ரத்து செய்யப்பட்டது.',
       counts: '{{running}} நடக்கிறது · {{queued}} காத்திருக்கிறது',
       level_easy: 'எளிது', level_moderate: 'நடுத்தரம்', level_difficult: 'கடினம்', level_advanced: 'மேம்பட்டது',
-      how_1: 'ஒவ்வொரு பதிவேற்றமும் சேமிக்கப்படும் படிகளாகிறது — சர்வர் மறுதொடக்கமானாலும் நின்ற இடத்திலிருந்து தொடரும்.',
-      how_2: 'படித்த பின், கோப்பு உங்கள் பாடங்களுக்கு உரியதா எனச் சரிபார்த்து, அது கற்பிக்கும் தலைப்புகளைத் தேடுகிறது.',
-      how_3: 'AI சேவை பிஸியாக இருந்தால் Nexora காத்திருந்து தானே மீண்டும் முயல்கிறது.',
     },
     inbox: {
       title: 'அறிவிப்புகள்', empty: 'இன்னும் அறிவிப்புகள் இல்லை.', mark_all: 'அனைத்தையும் படித்ததாகக் குறி', unread: '{{count}} படிக்காதவை',
@@ -112,9 +106,6 @@ export const jobStrings = {
       cancel: 'రద్దు చేయి', cancelled: 'రద్దు చేయబడింది.',
       counts: '{{running}} జరుగుతోంది · {{queued}} వేచి ఉంది',
       level_easy: 'సులభం', level_moderate: 'మధ్యస్థం', level_difficult: 'కఠినం', level_advanced: 'అధునాతనం',
-      how_1: 'ప్రతి అప్‌లోడ్ సేవ్ అయ్యే దశలుగా మారుతుంది — సర్వర్ రీస్టార్ట్ అయినా ఆగిన చోట నుంచి కొనసాగుతుంది.',
-      how_2: 'చదివిన తర్వాత, ఫైల్ మీ సబ్జెక్టులకు చెందినదో చూసి, అది బోధించే అంశాలను వెతుకుతుంది.',
-      how_3: 'AI సేవ బిజీగా ఉంటే Nexora వేచి ఉండి తనంతట తానే మళ్లీ ప్రయత్నిస్తుంది.',
     },
     inbox: {
       title: 'నోటిఫికేషన్లు', empty: 'ఇంకా నోటిఫికేషన్లు లేవు.', mark_all: 'అన్నీ చదివినట్లు గుర్తించు', unread: '{{count}} చదవనివి',
