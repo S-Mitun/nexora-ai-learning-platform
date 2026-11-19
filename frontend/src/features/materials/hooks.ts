@@ -146,7 +146,8 @@ export function useMappingActions(materialId?: string) {
 export interface FileLink {
   url: string; mime: string;
   /** The exact view of PowerPoint/Word files (a PDF made on the server); null for other kinds. */
-  rendition?: { status: 'missing' | 'pending' | 'ready' | 'failed' | 'unavailable'; url: string | null; available: boolean } | null;
+  rendition?: { status: 'missing' | 'pending' | 'ready' | 'failed' | 'unavailable'; url: string | null; available: boolean;
+    /** slide pictures of the exact view (decks) */ slides?: number } | null;
 }
 
 /** A short-lived private link to the file. `record: false` checks without counting as "opened" (no activity entry). */

@@ -460,3 +460,13 @@ def test_a_slow_heartbeat_never_overwrites_a_newer_step() -> None:
 
     run(scenario())
     assert stored == {"save": "done"} and len(calls) == 2
+
+
+def test_a_step_added_after_the_job_was_queued_still_shows() -> None:
+    fake = FakePostgrest()
+    job = {"id": "j", "stages": [{"name": "make exact view", "status": "waiting"}]}
+    fake.tables["processing_jobs"] = {"j": dict(job)}
+    p = queue.Progress(ServiceRest(BASE, "k", client=fake_client(fake)), job)
+    run(p.stage("slide pictures", "done", note="39 slides"))
+    names = [(s["name"], s["status"]) for s in fake.tables["processing_jobs"]["j"]["stages"]]
+    assert names == [("make exact view", "waiting"), ("slide pictures", "done")]

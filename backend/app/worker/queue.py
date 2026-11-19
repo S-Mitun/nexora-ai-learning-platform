@@ -26,7 +26,7 @@ STAGES = {
     "suggest_links": ["score pages", "read sections", "check", "save suggestions"],
     "build_article": ["gather sources", "write", "check level", "save"],
     "export_link_labels": ["collect decisions", "save labels"],
-    "render_original": ["make exact view", "save"],
+    "render_original": ["make exact view", "save", "slide pictures"],
 }
 LEASE_SECONDS = 180
 BACKOFF = (30, 120, 600)  # seconds before attempts 2, 3, 4
@@ -80,12 +80,14 @@ class Progress:
                 {"id": f"eq.{self.job['id']}"})
 
     async def stage(self, name: str, status: str = "running", note: str | None = None) -> None:
-        for s in self.stages:
-            if s["name"] == name:
-                s["status"] = status
-                s[f"{status}_at"] = now().isoformat()
-                if note:
-                    s["note"] = note[:200]
+        found = next((s for s in self.stages if s["name"] == name), None)
+        if found is None:  # a job queued before a step was added to its kind still shows that step
+            found = {"name": name, "status": "waiting"}
+            self.stages.append(found)
+        found["status"] = status
+        found[f"{status}_at"] = now().isoformat()
+        if note:
+            found["note"] = note[:200]
         await self._save()
 
     async def heartbeat(self) -> None:

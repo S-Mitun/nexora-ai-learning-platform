@@ -13,7 +13,10 @@ vi.mock('../features/materials/hooks', () => ({
 const posted = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/api')>()),
-  api: { post: async (url: string) => { posted.urls.push(url); return { status: 'queued' }; } },
+  api: {
+    post: async (url: string) => { posted.urls.push(url); return { status: 'queued' }; },
+    get: async () => ({ count: 39, urls: Array.from({ length: 39 }, (_, i) => `https://storage.test/slides/${i + 1}.webp`) }),
+  },
 }));
 const slides = vi.hoisted(() => ({ init: vi.fn(), shown: [] as number[], size: { width: 0, height: 0 } }));
 vi.mock('pptx-preview', () => ({
@@ -109,5 +112,26 @@ describe('Original view (exact file format)', () => {
     opened.rendition = { status: 'ready', url: 'https://storage.test/r.pdf', available: true };
     render(<Harness kind="ppt" id="old" />);
     expect((await screen.findByTestId('exact-view')).getAttribute('src')).toContain('r.pdf#page=9');
+  });
+
+  it('shows one clean slide picture at a time from the exact view, with buttons and arrow keys', async () => {
+    opened.rendition = { status: 'ready', url: 'https://storage.test/rendition.pdf', available: true, slides: 39 };
+    render(<Harness kind="pptx" />);
+    const slide = await screen.findByTestId('exact-slide');
+    expect(slide).toHaveAttribute('src', 'https://storage.test/slides/9.webp');
+    expect(screen.getByText('Slide 9 of 39')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByTestId('exact-slide')).toHaveAttribute('src', 'https://storage.test/slides/10.webp');
+    screen.getByTestId('exact-slide').closest('[tabindex]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(await screen.findByText('Slide 9 of 39')).toBeInTheDocument();
+    expect(slides.shown).toEqual([]);
+    expect(posted.urls).toEqual([]);  // pictures exist: nothing to make
+  });
+
+  it('an exact view made before slide pictures existed is made again once', async () => {
+    opened.rendition = { status: 'ready', url: 'https://storage.test/rendition.pdf', available: true, slides: 0 };
+    render(<Harness kind="pptx" />);
+    expect(await screen.findByTestId('exact-view')).toBeInTheDocument();  // the PDF meanwhile
+    await waitFor(() => expect(posted.urls).toEqual(['/materials/m1/render']));
   });
 });

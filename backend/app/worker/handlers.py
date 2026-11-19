@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import uuid
@@ -179,6 +180,21 @@ async def render_original(
                                           "rendition_engine": engine, "rendition_error": None}, where)
     await progress.stage("save", "done")
     result: dict[str, Any] = {"status": "ready", "engine": engine, "bytes": len(pdf)}
+    if material["kind"] in ("pptx", "ppt"):  # one clean picture per slide for the slide viewer
+        await progress.stage("slide pictures")
+        images = await convert.slide_images(pdf)
+        gate = asyncio.Semaphore(4)  # a few at a time: on a slow connection the waits, not the bytes, add up
+
+        async def put(number: int, image: bytes) -> None:
+            async with gate:
+                await storage.upload(convert.slide_path(path, number), image, "image/webp", upsert=True)
+
+        await asyncio.gather(*(put(n, image) for n, image in enumerate(images, start=1)))
+        await db.update("material_versions", {"rendition_images": len(images)}, where)
+        await progress.stage("slide pictures", "done", note=f"{len(images)} slides")
+        result["slides"] = len(images)
+    else:
+        await progress.stage("slide pictures", "done", note="not a slide deck")
     if material["kind"] in ("ppt", "doc"):  # now readable: read the PDF, then check relevance → topic links
         result["pages"] = await documents.process(db, material["id"], version["id"], "pdf", "application/pdf", pdf,
                                                   follow_up=False, raise_errors=True)

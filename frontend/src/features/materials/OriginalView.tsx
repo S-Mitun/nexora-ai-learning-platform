@@ -113,7 +113,51 @@ function WordView({ data }: { data: ArrayBuffer }) {
   return <div ref={box} className="max-h-[70vh] overflow-auto rounded-xl border border-nexora-border bg-nexora-surface-subtle" data-testid="word-view" />;
 }
 
-type Rendition = { status: 'missing' | 'pending' | 'ready' | 'failed' | 'unavailable'; url: string | null; available: boolean };
+type Rendition = { status: 'missing' | 'pending' | 'ready' | 'failed' | 'unavailable'; url: string | null; available: boolean; slides?: number };
+
+/** Slides of the exact view as pictures (drawn from the PowerPoint/LibreOffice PDF): one clean slide at a time,
+ * with the previous/next slides loaded ahead so moving between them is instant. Arrow keys move too. */
+function ExactSlides({ materialId, title, page, onPage }: {
+  materialId: string; title: string; page: number; onPage: (p: number) => void;
+}) {
+  const { t } = useTranslation();
+  const [urls, setUrls] = useState<(string | null)[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.get<{ count: number; urls: (string | null)[] }>(`/materials/${materialId}/slides`)
+      .then((r) => { if (!cancelled) setUrls(r.urls); })
+      .catch((e: Error) => !cancelled && setError(e.message));
+    return () => { cancelled = true; };
+  }, [materialId]);
+  const count = urls?.length ?? 0;
+  const n = count ? Math.min(Math.max(page, 1), count) : 1;
+  useEffect(() => {  // load the neighbours ahead
+    for (const i of [n, n - 2]) if (urls?.[i]) { const img = new Image(); img.src = urls[i]!; }
+  }, [n, urls]);
+  if (error) return <Alert tone="danger">{t('viewer.failed')} {error}</Alert>;
+  if (!urls) return <div className="grid h-64 place-items-center"><Spinner label={t('materials.opening')} /></div>;
+  return (
+    <div className="space-y-2 outline-none" tabIndex={0} aria-label={title}
+         onKeyDown={(e) => {
+           if (e.key === 'ArrowRight' && n < count) { e.preventDefault(); onPage(n + 1); }
+           if (e.key === 'ArrowLeft' && n > 1) { e.preventDefault(); onPage(n - 1); }
+         }}>
+      <div className="overflow-hidden rounded-xl border border-nexora-border bg-white">
+        {urls[n - 1]
+          ? <img src={urls[n - 1]!} alt={t('viewer.slide_of', { n, count })} data-testid="exact-slide" className="block h-auto w-full" />
+          : <div className="grid h-64 place-items-center text-sm text-nexora-text-secondary">{t('viewer.failed')}</div>}
+      </div>
+      <div className="flex items-center justify-center gap-2 text-sm">
+        <Button size="sm" variant="ghost" aria-label={t('doc.prev')} disabled={n <= 1}
+                icon={<ChevronLeft className="h-4 w-4" aria-hidden />} onClick={() => onPage(n - 1)} />
+        <span>{t('viewer.slide_of', { n, count })}</span>
+        <Button size="sm" variant="ghost" aria-label={t('doc.next')} disabled={n >= count}
+                icon={<ChevronRight className="h-4 w-4" aria-hidden />} onClick={() => onPage(n + 1)} />
+      </div>
+    </div>
+  );
+}
 
 /** Slides / pages from the server-made PDF: what PowerPoint or Word shows, page for page. */
 function ExactView({ url, title, page, count, onPage, slides }: {
@@ -163,12 +207,13 @@ export function OriginalView({ material, page, onPage }: { material: Material; p
       if (cancelled) return;
       const r = l.rendition ?? null;
       setRendition(r ?? { status: 'unavailable', url: null, available: false });
-      if (r && r.available && (r.status === 'missing' || r.status === 'failed') && refresh === 0) {
+      const noPictures = r?.status === 'ready' && (kind === 'pptx' || kind === 'ppt') && !r.slides;
+      if (r && r.available && (r.status === 'missing' || r.status === 'failed' || noPictures) && refresh === 0) {
         await api.post(`/materials/${material.id}/render`, {});
       }
     }).catch((e: Error) => !cancelled && setError(e.message));
     return () => { cancelled = true; };
-  }, [material.id, material.deleted_at, convertible, cacheKey, refresh]);
+  }, [material.id, material.deleted_at, convertible, cacheKey, refresh, kind]);
 
   // 2. The file itself: PDFs/images/text always; Office files only while their exact view is not ready
   const needBytes = !convertible || (rendition !== null && rendition.status !== 'ready' && (kind === 'pptx' || kind === 'docx'));
@@ -206,6 +251,10 @@ export function OriginalView({ material, page, onPage }: { material: Material; p
   }, [waiting, refresh]);
 
   if (error) return <Alert tone="danger">{t('viewer.failed')} {error}</Alert>;
+  const slideDeck = kind === 'pptx' || kind === 'ppt';
+  if (slideDeck && rendition?.status === 'ready' && rendition.slides) {
+    return <ExactSlides materialId={material.id} title={material.title} page={page} onPage={onPage} />;
+  }
   if (convertible && rendition?.status === 'ready' && rendition.url) {
     return <ExactView url={rendition.url} title={material.title} page={page} onPage={onPage}
                       count={material.current_version?.page_count ?? null} slides={kind === 'pptx' || kind === 'ppt'} />;

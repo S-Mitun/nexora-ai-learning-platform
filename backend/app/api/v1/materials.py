@@ -408,7 +408,8 @@ async def open_file(
         rendition = {"status": target.get("rendition_status") or "missing", "engine": target.get("rendition_engine"),
                      "url": await storage.signed_url(target["rendition_path"], expires_in=300)
                      if target.get("rendition_status") == "ready" and target.get("rendition_path") else None,
-                     "available": convert.engine_for(row["kind"]) is not None}
+                     "available": convert.engine_for(row["kind"]) is not None,
+                     "slides": target.get("rendition_images") or 0}
     if record and not row.get("deleted_at"):
         await events_repo.log_event(
             db,
@@ -421,6 +422,19 @@ async def open_file(
         )
     return {"url": url, "expires_in": 300, "mime": target["mime"], "page": page, "version_no": target["version_no"],
             "rendition": rendition}
+
+
+@router.get("/{material_id}/slides", summary="Short-lived links to every slide picture of the exact view")
+async def slide_links(material_id: UUID, _: CurrentUser, db: UserDB, storage: UserStorage) -> dict[str, Any]:
+    row = await _material_or_404(db, material_id)
+    versions = await repo.versions(db, material_id)
+    current = next((v for v in versions if v["id"] == row.get("current_version_id")), None)
+    count = (current or {}).get("rendition_images") or 0
+    if not current or current.get("rendition_status") != "ready" or not count:
+        return {"count": 0, "urls": []}
+    urls = await storage.signed_urls([convert.slide_path(current["rendition_path"], n) for n in range(1, count + 1)],
+                                     expires_in=900)
+    return {"count": count, "urls": urls, "expires_in": 900}
 
 
 @router.post("/{material_id}/render", status_code=status.HTTP_202_ACCEPTED,
@@ -491,6 +505,8 @@ async def delete_permanently(
         )
     versions = await repo.versions(db, material_id)
     paths = [v["storage_path"] for v in versions] + [v["rendition_path"] for v in versions if v.get("rendition_path")]
+    paths += [convert.slide_path(v["rendition_path"], n) for v in versions if v.get("rendition_path")
+              for n in range(1, (v.get("rendition_images") or 0) + 1)]
     await storage.remove(paths)
     await repo.delete_material_row(db, material_id)
 

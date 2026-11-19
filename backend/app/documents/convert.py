@@ -133,3 +133,34 @@ async def to_pdf(kind: str, data: bytes) -> tuple[bytes, str]:
         pdf = await asyncio.to_thread(_run, engine, kind, data)
     logger.info("converted %s with %s (%d bytes → %d bytes)", kind, engine, len(data), len(pdf))
     return pdf, engine
+
+
+SLIDE_WIDTH = 1600  # pixels: sharp on large screens, ~50-150 KB per slide as WebP
+
+
+def _slide_images(pdf: bytes, width: int, quality: int) -> list[bytes]:
+    import io
+
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument(io.BytesIO(pdf))
+    try:
+        out = []
+        for page in doc:
+            scale = width / page.get_size()[0]
+            image = page.render(scale=scale).to_pil().convert("RGB")
+            buf = io.BytesIO()
+            image.save(buf, format="WEBP", quality=quality, method=4)
+            out.append(buf.getvalue())
+        return out
+    finally:
+        doc.close()
+
+
+async def slide_images(pdf: bytes, *, width: int = SLIDE_WIDTH, quality: int = 82) -> list[bytes]:
+    """One picture per page of the exact-view PDF (slides are shown one at a time, exactly as PowerPoint draws them)."""
+    return await asyncio.to_thread(_slide_images, pdf, width, quality)
+
+
+def slide_path(rendition_path: str, number: int) -> str:
+    return rendition_path.rsplit("/", 1)[0] + f"/slides/{number:03d}.webp"

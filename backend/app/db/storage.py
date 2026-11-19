@@ -87,6 +87,23 @@ class StorageClient:
             raise AppError("STORAGE_ERROR", "Could not create a preview link.", status.HTTP_502_BAD_GATEWAY)
         return f"{self._base}{signed}" if signed.startswith("/") else signed
 
+    async def signed_urls(self, paths: list[str], expires_in: int = 600) -> list[str | None]:
+        """Short-lived links for many objects in one request (e.g. every slide of a deck)."""
+        if not paths:
+            return []
+        for path in paths:
+            self._key(path)  # same path checks as single objects (the worker's client limits them to one student)
+        response = await self._call(
+            "POST", f"{self._base}/object/sign/{BUCKET}", json={"expiresIn": expires_in, "paths": paths},
+            headers=self._headers,
+        )
+        by_path = {}
+        for item in response.json() or []:
+            signed = item.get("signedURL") or item.get("signedUrl")
+            if signed and not item.get("error"):
+                by_path[item.get("path")] = f"{self._base}{signed}" if signed.startswith("/") else signed
+        return [by_path.get(p) for p in paths]
+
     async def download(self, path: str, size_hint: int = 0) -> bytes:
         """Read a private object with the caller's JWT (storage RLS decides)."""
         response = await self._call(

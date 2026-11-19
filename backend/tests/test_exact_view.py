@@ -160,15 +160,37 @@ def test_render_job_saves_the_exact_view_next_to_the_file(render_env, monkeypatc
         assert (kind, data) == ("pptx", b"PK-deck")
         return b"%PDF-1.7 slides", "powerpoint"
 
+    async def pictures(pdf):
+        return [b"webp-1", b"webp-2"]
+
     monkeypatch.setattr(convert, "to_pdf", to_pdf)
+    monkeypatch.setattr(convert, "slide_images", pictures)
     e = render_env
     out = run(handlers.render_original(e["db"], e["store"], {"target": {"material_id": e["m"], "version_id": e["v"]}},
                                        e["progress"]))
-    rendition = e["path"].rsplit("/", 1)[0] + "/rendition.pdf"
-    assert out["status"] == "ready" and out["engine"] == "powerpoint"
-    assert e["store"].saved == {rendition: (b"%PDF-1.7 slides", "application/pdf", True)}
+    folder = e["path"].rsplit("/", 1)[0]
+    rendition = folder + "/rendition.pdf"
+    assert out["status"] == "ready" and out["engine"] == "powerpoint" and out["slides"] == 2
+    assert e["store"].saved == {rendition: (b"%PDF-1.7 slides", "application/pdf", True),
+                                folder + "/slides/001.webp": (b"webp-1", "image/webp", True),
+                                folder + "/slides/002.webp": (b"webp-2", "image/webp", True)}
     row = e["fake"].tables["material_versions"][e["v"]]
-    assert (row["rendition_status"], row["rendition_path"], row["rendition_engine"]) == ("ready", rendition, "powerpoint")
+    assert (row["rendition_status"], row["rendition_path"], row["rendition_engine"], row["rendition_images"]) == (
+        "ready", rendition, "powerpoint", 2)
+
+
+def test_slide_pictures_are_drawn_from_the_pdf_one_per_page() -> None:
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument.new()
+    for _ in range(3):
+        doc.new_page(720, 540)
+    buf = io.BytesIO()
+    doc.save(buf)
+    images = run(convert.slide_images(buf.getvalue(), width=400))
+    assert len(images) == 3
+    first = Image.open(io.BytesIO(images[0]))
+    assert first.format == "WEBP" and first.size == (400, 300)  # the deck's own 4:3 shape
 
 
 def test_render_job_without_a_converter_says_so_and_failures_are_recorded(render_env, monkeypatch) -> None:
@@ -206,7 +228,11 @@ def test_legacy_ppt_is_read_from_its_pdf_then_checked(render_env, monkeypatch) -
         read.update(kind=kind, data=data, follow_up=kw.get("follow_up"))
         return 12
 
+    async def no_pictures(pdf):
+        return []
+
     monkeypatch.setattr(convert, "to_pdf", to_pdf)
+    monkeypatch.setattr(convert, "slide_images", no_pictures)
     monkeypatch.setattr(documents, "process", process)
     out = run(handlers.render_original(e["db"], e["store"], {"target": {"material_id": e["m"], "version_id": e["v"]}},
                                        e["progress"]))
@@ -247,4 +273,20 @@ def test_render_endpoint_queues_one_job(api_env, monkeypatch) -> None:
     assert api.post(url, headers=api_env["h"]).json() == {"status": "queued"}
     [job] = api_env["fake"].tables["processing_jobs"].values()
     assert job["kind"] == "render_original" and job["target"] == {"material_id": api_env["m"], "version_id": api_env["v"]}
-    assert queue.STAGES["render_original"] == ["make exact view", "save"]
+    assert queue.STAGES["render_original"] == ["make exact view", "save", "slide pictures"]
+
+
+def test_slide_links_for_the_viewer(api_env, monkeypatch) -> None:
+    url = f"/api/v1/materials/{api_env['m']}/slides"
+    assert api.get(url, headers=api_env["h"]).json() == {"count": 0, "urls": []}  # no pictures yet
+    api_env["fake"].tables["material_versions"][api_env["v"]]["rendition_images"] = 2
+
+    async def sign_many(self, paths, expires_in=600):
+        return [f"https://signed/{p}" for p in paths]
+
+    from app.db.storage import StorageClient
+
+    monkeypatch.setattr(StorageClient, "signed_urls", sign_many)
+    body = api.get(url, headers=api_env["h"]).json()
+    assert body["count"] == 2 and body["urls"] == ["https://signed/u/c/m/v1/slides/001.webp",
+                                                   "https://signed/u/c/m/v1/slides/002.webp"]

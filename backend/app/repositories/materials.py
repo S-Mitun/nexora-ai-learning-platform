@@ -22,7 +22,7 @@ MATERIAL_COLUMNS = (
 )
 VERSION_COLUMNS = (
     "id,material_id,version_no,storage_path,original_filename,mime,size_bytes,sha256,page_count,created_at,"
-    "rendition_path,rendition_status,rendition_engine,rendition_error"
+    "rendition_path,rendition_status,rendition_engine,rendition_error,rendition_images"
 )
 MAPPING_COLUMNS = (
     "id,material_id,material_version_id,topic_id,syllabus_version_id,location_kind,location_from,location_to,method,"

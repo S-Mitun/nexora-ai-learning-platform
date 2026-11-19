@@ -23,6 +23,20 @@ This stage fixes all three. Each fix below says what was wrong, what changed, an
 - Without a converter, the quick preview stays, labelled as approximate.
 - **Old .ppt/.doc files** (marked *Needs conversion* since 08R) can now be shown *and read*: they are read from their PDF, then checked and linked like any other file.
 
+**Slide pictures (follow-up after checking it with you signed in).**
+- Shown through the browser's own PDF viewer, the exact view still had a grey gutter and an inner scrollbar, and you could scroll into the next slide while the counter stayed on the old one.
+- Each slide of the exact view is now also saved as one picture: 1600×1200 WebP, about 65 KB each, 2.5 MB for your deck.
+- The viewer shows one clean slide at a time:
+  - Previous/Next buttons, and the ← → arrow keys;
+  - the neighbouring slides load ahead, so moving is instant;
+  - all links come from one request.
+- Exact views made before this change are made again once, automatically.
+- Checked live in the material panel:
+  - slide 10 matches PowerPoint;
+  - the → key moves to slide 11;
+  - the picture is sharp at your 125% display scale.
+- The job survived a server restart in the middle of it: its lease ran out and the new worker finished it (attempt 2). A step added after a job was queued now still shows in Processing.
+
 **Checked.**
 - PowerPoint exported reference images of slides 1, 3, 10 and 22.
 - The exact view of slide 10 is identical to PowerPoint's image, and it opens at the asked slide in the browser.
@@ -84,7 +98,7 @@ This stage fixes all three. Each fix below says what was wrong, what changed, an
 | Docs | The hub tracker still listed automatic suggestions as "10R, not started" | Updated |
 
 ## Database (applied to nexora-dev)
-Migration `20261119090000_exact_view_renditions`:
+Migrations `20261119090000_exact_view_renditions` and `20261119110000_slide_images` (`rendition_images`: how many slide pictures):
 - `material_versions` gains `rendition_path`, `rendition_status` (pending / ready / failed / unavailable), `rendition_engine` and `rendition_error`;
 - the job kind `render_original` is allowed;
 - deleting a material forever also removes its PDF.
@@ -102,8 +116,8 @@ Advisors: only the known leaked-password dashboard setting.
 | Tests | `backend/tests/test_exact_view.py` (new, 10), `test_jobs.py` (+2), `test_topic_knowledge.py` (+1, 1 updated), `frontend/src/tests/viewer.test.tsx` (+3), `topic.test.tsx` (2 updated: slide links now carry the slide) |
 
 ## Checks
-- Backend pytest **227 passed**, ruff clean.
-- Frontend vitest **58 passed**; typecheck, lint and build pass.
+- Backend pytest **230 passed**, ruff clean.
+- Frontend vitest **60 passed**; typecheck, lint and build pass.
 - Live (worker on this computer):
   - exact view made by PowerPoint;
   - deck re-read with picture text (39 slides);
