@@ -210,7 +210,7 @@ export function TopicPage() {
               <li key={o.code}>
                 <span className="font-medium text-nexora-primary">{o.code}</span> {o.description}
                 {o.level && <> <Badge tone="primary" title={o.level}>{levelWord(o.level, t)}</Badge></>}
-                
+
               </li>))}</ul>
           ) : none}
         </Section>
