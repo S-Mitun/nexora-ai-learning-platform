@@ -7,7 +7,7 @@ export const curriculumStrings = {
   en: {
     common: { cancel: 'Cancel', save: 'Save' },
     subjects: {
-      description: 'A dedicated workspace for every subject: its syllabus, progress and — as later hubs arrive — materials, notes, practice and labs.',
+      description: 'A workspace for every subject: its syllabus, materials and progress.',
       add: 'Add subject', add_hint: 'Add a subject you study in this academic context.', added: 'Added {{name}}', add_failed: 'Subject not added',
       name: 'Subject name', code: 'Course code', code_hint: 'e.g. CS3492 — filled automatically when you import its syllabus.',
       description_label: 'Description', show_archived: 'Show archived', hide_archived: 'Hide archived',
@@ -19,7 +19,7 @@ export const curriculumStrings = {
     },
     subject: {
       details: 'Subject details', credits: 'Credits', save: 'Save details', save_failed: 'Not saved',
-      progress: 'Syllabus progress', progress_hint: 'Mark topics as you study them in the Syllabus tab. Later hubs (practice, revision) will add evidence automatically.',
+      progress: 'Syllabus progress', progress_hint: 'Mark topics as you study them in the Syllabus tab.',
       tab_overview: 'Overview', tab_syllabus: 'Syllabus', edit_syllabus: 'Edit syllabus',
       edit_syllabus_hint: 'Saving creates a new version; earlier versions stay available and can be made current again.',
       save_new_version: 'Save as new version', version_saved: 'New syllabus version saved',
@@ -43,8 +43,8 @@ export const curriculumStrings = {
       remove_outcome: 'Remove outcome', add_outcome: 'Add outcome',
     },
     import: {
-      title: 'Syllabus import', description: 'Upload your official syllabus (PDF, DOCX or text) or paste it. Nexora finds each course, its units, topics, hours and course outcomes — you confirm everything before it is saved.',
-      choose_file: 'Choose syllabus file', file_hint: 'PDF with a text layer, DOCX or TXT · up to 10 MB · scanned PDFs need OCR (09R)',
+      title: 'Syllabus import', description: 'Upload or paste your official syllabus. Nexora finds the courses, units, topics and outcomes — you check them before saving.',
+      choose_file: 'Choose syllabus file', file_hint: 'PDF, DOCX or TXT · up to 10 MB · scanned PDFs are read too',
       or_paste: 'Or paste the syllabus text', analyse: 'Analyse text', parse_failed: 'Could not read the syllabus',
       method_ai: 'Structured by AI — review carefully', method_rules: 'Detected from the document structure',
       found: '{{count}} course(s) found', no_code: 'No code', untitled: 'Untitled course',
@@ -60,7 +60,7 @@ export const curriculumStrings = {
       save: 'Save {{count}} syllabus version(s)', saved: 'Saved {{count}} syllabus version(s)', save_failed: 'Saving stopped after {{count}} course(s)',
     },
     curriculum: {
-      description: 'Your exact syllabus: regulation, subjects, units, topics and course outcomes — the structure that organises materials, notes, AI answers and progress.',
+      description: 'Your syllabus: subjects, units, topics and course outcomes.',
       profile: 'Curriculum profile', regulation: 'Regulation / curriculum version', totals: 'Syllabus totals',
       total_subjects_with_syllabus: 'subjects with a syllabus', total_units: 'units', total_topics: 'topics', total_outcomes: 'course outcomes',
       structure: 'Syllabus structure', structure_hint: 'Every subject in this context, its current syllabus version and topic progress.',

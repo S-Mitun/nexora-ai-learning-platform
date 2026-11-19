@@ -43,7 +43,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                                   onSelect={() => go(item.path)} className={ITEM}>
                       <Icon className="w-4 h-4 text-nexora-primary" aria-hidden />
                       <span className="flex-1">{t(`nav.${item.key}`)}</span>
-                      {!item.ready && <span className="text-[10px] text-nexora-text-secondary">{item.stage}</span>}
+                      {!item.ready && <span className="text-[10px] text-nexora-text-secondary">{t('nav.soon')}</span>}
                     </Command.Item>
                   );
                 })}

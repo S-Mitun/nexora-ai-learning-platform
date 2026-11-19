@@ -55,7 +55,7 @@ export function SidebarNav({ compact, onNavigate }: { compact?: boolean; onNavig
                     {!compact && <span className="flex-1 truncate" title={label}>{label}</span>}
                     {!compact && !item.ready && (
                       <span className="rounded-full bg-nexora-surface-highlight px-1.5 py-0.5 text-[10px] text-nexora-text-secondary">
-                        {item.stage}
+                        {t('nav.soon')}
                       </span>
                     )}
                     {compact && <span className="sr-only">{label}</span>}

@@ -23,7 +23,6 @@ interface Draft {
   extras: SyllabusExtras;
 }
 
-const ENGINE_NAMES: Record<string, string> = { sarvam: 'Sarvam Vision', tesseract: 'Tesseract', rapidocr: 'local OCR' };
 
 export function SyllabusImport() {
   const { t } = useTranslation();
@@ -144,7 +143,7 @@ export function SyllabusImport() {
               <p className="flex flex-wrap gap-1.5 text-xs text-nexora-text-secondary" aria-label={t('details.pages_label')}>
                 {result.pages.map((p) => (
                   <Badge key={p.page} tone={p.method === 'text' ? 'success' : p.method === 'ocr' ? 'warning' : 'danger'}>
-                    {t(`details.page_${p.method}`, { page: p.page, engine: ENGINE_NAMES[p.engine ?? ''] ?? p.engine })}
+                    {t(`details.page_${p.method}`, { page: p.page })}
                   </Badge>
                 ))}
               </p>

@@ -11,14 +11,20 @@ function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
   // Emphasis follows CommonMark's flanking rule: the opening * or _ is not glued to a word on its left and the
   // closing one is not glued to a word on its right, so "IDA* … SMA*" and snake_case stay plain text.
-  const re = /(\$[^$\n]+\$|\*\*[^*\n]+\*\*|`[^`]+`|(?<![\w*])\*(?![\s*])[^*\n]*?[^\s*]\*(?![\w*])|(?<![\w*])\*[^\s*]\*(?![\w*])|(?<![\w_])_(?![\s_])[^_\n]*?[^\s_]_(?![\w_]))/g;
+  // Maths: $…$, $$…$$, \(…\) and \[…\]; citations like [M3] or [M1, W2] become small superscripts.
+  const re = /(\$\$[^$]+\$\$|\$[^$\n]+\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|\[(?:[MWRA]\d+)(?:\s*[,;]\s*[MWRA]\d+)*\]|\*\*[^*\n]+\*\*|`[^`]+`|(?<![\w*])\*(?![\s*])[^*\n]*?[^\s*]\*(?![\w*])|(?<![\w*])\*[^\s*]\*(?![\w*])|(?<![\w_])_(?![\s_])[^_\n]*?[^\s_]_(?![\w_]))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const tok = m[0];
-    if (tok.startsWith('$')) out.push(<span key={`${key}-${i}`} className="font-serif italic">{renderMath(tok.slice(1, -1), `${key}-${i}`)}</span>);
+    const math = tok.startsWith('$$') ? tok.slice(2, -2) : tok.startsWith('$') ? tok.slice(1, -1)
+      : tok.startsWith('\\(') || tok.startsWith('\\[') ? tok.slice(2, -2) : null;
+    if (math !== null) out.push(<span key={`${key}-${i}`} className="font-serif">{renderMath(math.trim(), `${key}-${i}`)}</span>);
+    else if (/^\[[MWRA]\d/.test(tok)) {
+      out.push(<sup key={`${key}-${i}`} className="ml-0.5 text-[10px] font-medium text-nexora-text-secondary">{tok.slice(1, -1).replace(/\s+/g, '')}</sup>);
+    }
     else if (tok.startsWith('**')) out.push(<strong key={`${key}-${i}`}>{tok.slice(2, -2)}</strong>);
     else if (tok.startsWith('`')) out.push(<code key={`${key}-${i}`} className="rounded bg-nexora-surface-secondary px-1 text-[0.9em]">{tok.slice(1, -1)}</code>);
     else out.push(<em key={`${key}-${i}`}>{tok.slice(1, -1)}</em>);

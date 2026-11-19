@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { Check, Crosshair, Quote, X } from 'lucide-react';
 import type { LinkEvidence, LinkStrength, MappingStatus, MaterialKind } from '../../types';
 import { Badge, Button } from '../../components/ui/primitives';
-import { Tooltip } from '../../components/ui/overlays';
 import { KindIcon } from '../materials/parts';
 import { useMappingActions } from '../materials/hooks';
 
@@ -74,11 +73,7 @@ export function LinkCard({ link, heading }: { link: LinkView; heading?: string }
       {link.reason && (
         <p className="mt-2 text-sm text-nexora-text-main">
           <span className="font-medium">{t('links.why')}</span> {link.reason}
-          {confidence && (
-            <Tooltip content={t('links.confidence_tip', { value: Math.round((link.confidence ?? 0) * 100) })}>
-              <span tabIndex={0} className="ml-1 text-xs text-nexora-text-secondary">({t(`links.confidence_${confidence}`)})</span>
-            </Tooltip>
-          )}
+          {confidence && <span className="ml-1 text-xs text-nexora-text-secondary">({t(`links.confidence_${confidence}`)})</span>}
         </p>
       )}
 

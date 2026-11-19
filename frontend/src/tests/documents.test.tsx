@@ -67,7 +67,8 @@ describe('What Nexora read (09R)', () => {
     expect(await screen.findByText('2 pages read')).toBeInTheDocument();
     expect(screen.getByText(/Language: English/)).toBeInTheDocument();
     expect(screen.getByText(/Reads as: Moderate/)).toBeInTheDocument();
-    expect(screen.getByText(/1 page read by OCR/)).toHaveTextContent('read partly — check the text');
+    expect(screen.getByText(/1 scanned page/)).toHaveTextContent('read partly — check the text');
+    expect(document.body.textContent).not.toMatch(/OCR|prompt-guard|Sarvam|Tesseract|level model/);
     expect(screen.getByText(/1 page contains instructions to an AI/)).toBeInTheDocument();
     expect(screen.getByText('fifo queue')).toBeInTheDocument();
 
@@ -80,7 +81,7 @@ describe('What Nexora read (09R)', () => {
     await userEvent.click(screen.getByRole('button', { name: /Depth-first search/ }));  // outline jumps to page 2
     expect(await screen.findByText('mention backtracking')).toBeInTheDocument();
     expect(screen.getByText('Speaker notes')).toBeInTheDocument();
-    expect(screen.getByText(/Read by OCR \(Tesseract\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Scanned page/)).toBeInTheDocument();  // what happened, not which engine
     expect(screen.getByText(/Contains instructions to an AI/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show this page in the original' }));
     expect(onOriginal).toHaveBeenCalledWith(2);

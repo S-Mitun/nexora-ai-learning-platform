@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpenText, Check, Eye, FolderOpen, Search, X } from 'lucide-react';
-import { HelpHint } from '../../components/ui/HelpHint';
 import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { useSubjects } from '../subjects/hooks';
@@ -199,7 +198,6 @@ export function MaterialsPage() {
                   actions={overview.data ? <span className="text-sm text-nexora-text-secondary">
                     {t('materials.count', { count: overview.data.overview.total })} · {t('materials.unmapped_count', { count: overview.data.overview.unmapped })}
                   </span> : undefined} />
-      <HelpHint steps={[t('materials.help_1'), t('materials.help_2'), t('materials.help_3'), t('materials.help_4')]} />
       <div className="mb-6">
         <UploadPanel key={focus || 'none'} subjects={subjects.data?.subjects ?? []} defaultSubject={focus} onUploaded={() => undefined} />
       </div>

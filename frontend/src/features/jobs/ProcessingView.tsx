@@ -1,7 +1,6 @@
 /** 10R "Processing" — every background step Nexora takes with the student's files, in plain words. */
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Circle, Loader2, X } from 'lucide-react';
-import { HelpHint } from '../../components/ui/HelpHint';
 import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useCancelJob, useJobs, type Job, type JobStatus } from './hooks';
@@ -53,7 +52,7 @@ export function JobRow({ job, titles }: { job: Job; titles: Record<string, strin
         </ol>
       )}
       {retrying && <p className="text-xs text-nexora-warning">{t('jobs.retry_note', { n: job.attempts + 1, max: job.max_attempts })}</p>}
-      {job.status === 'failed' && job.error && <p className="text-xs text-nexora-danger">{job.error}</p>}
+      {job.status === 'failed' && <p className="text-xs text-nexora-danger" title={job.error ?? undefined}>{t('jobs.failed_text')}</p>}
     </li>
   );
 }
@@ -65,7 +64,6 @@ export function ProcessingView({ titles }: { titles: Record<string, string> }) {
     <Card>
       <CardBody className="space-y-3">
         <p className="text-sm text-nexora-text-secondary">{t('jobs.purpose')}</p>
-        <HelpHint steps={[t('jobs.how_1'), t('jobs.how_2'), t('jobs.how_3')]} />
         {jobs.isLoading && <Skeleton className="h-32" />}
         {jobs.isError && <ErrorState error={jobs.error} onRetry={() => void jobs.refetch()} />}
         {jobs.data && (!jobs.data.jobs?.length ? <EmptyState title={t('jobs.empty')} /> : (

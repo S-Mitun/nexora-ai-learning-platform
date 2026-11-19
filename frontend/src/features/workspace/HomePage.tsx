@@ -5,12 +5,12 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowRight, BellRing, Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles,
+  ArrowRight, Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles,
 } from 'lucide-react';
 import { LANGUAGES } from '../../i18n';
 import { useMeContext } from '../academics/hooks';
 import { NAV_ITEMS } from '../../app/shell/nav';
-import { Badge, Card, CardBody, CardHeader, ErrorState, Skeleton } from '../../components/ui/primitives';
+import { Card, CardBody, CardHeader, ErrorState, Skeleton } from '../../components/ui/primitives';
 import { cn } from '../../lib/cn';
 import { ActivityList, relativeTime } from './activity';
 import { useHome, useLiveWorkspace } from './hooks';
@@ -33,15 +33,14 @@ function QuickActions() {
   return (
     <Card>
       <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.quick_actions')} />
-      <CardBody className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {QUICK_ACTIONS.map((a) => {
+      <CardBody className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {QUICK_ACTIONS.filter((a) => NAV_ITEMS.find((n) => n.key === a.hub)?.ready).map((a) => {
           const hub = NAV_ITEMS.find((n) => n.key === a.hub)!;
           const Icon = a.icon;
           const body = (
             <>
               <Icon className="w-5 h-5" aria-hidden />
               <span className="text-sm font-medium">{t(`home.${a.key}`)}</span>
-              {!hub.ready && <Badge className="text-[10px]">{t('common_stage.available', { stage: hub.stage })}</Badge>}
             </>
           );
           const cls = 'flex flex-col items-center gap-1.5 rounded-xl border px-3 py-4 text-center transition-colors';
@@ -155,7 +154,6 @@ export function HomePage() {
                 <p className="text-sm text-nexora-text-main">
                   {todayCount > 0 ? t('home.today_count', { count: todayCount }) : t('home.today_none')}
                 </p>
-                <p className="text-xs text-nexora-text-secondary">{t('home.today_due_note')}</p>
               </CardBody>
             </Card>
           </div>
@@ -168,7 +166,7 @@ export function HomePage() {
             <CardBody className="pt-2">
               {recent.length === 0
                 ? <p className="text-sm text-nexora-text-secondary">{t('home.no_activity')}</p>
-                : <ActivityList events={recent.slice(0, 5)} />}
+                : <ActivityList events={recent} limit={5} />}
             </CardBody>
           </Card>
         </div>
@@ -184,11 +182,6 @@ export function HomePage() {
                 <ArrowRight className="w-4 h-4" aria-hidden /> {t('home.go')}
               </Link>
             </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader icon={<BellRing className="w-5 h-5" aria-hidden />} title={t('home.reminders')} />
-            <CardBody className="pt-3"><p className="text-sm text-nexora-text-secondary">{t('home.reminders_empty')}</p></CardBody>
           </Card>
 
           {/* Snapshot only — detailed analytics live in Progress */}

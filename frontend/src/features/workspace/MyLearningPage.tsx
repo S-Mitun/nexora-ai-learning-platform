@@ -3,32 +3,17 @@
  * Academic command centre: profile, structure & subjects, curriculum/materials/pathways/knowledge
  * overviews and academic history. No quick-action dashboard, no file library, no activity timeline.
  */
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArchiveRestore, BookOpenText, FolderOpen, GraduationCap, History, Layers, ListTree, Pencil, Repeat, Route,
+  ArchiveRestore, FolderOpen, GraduationCap, History, Layers, ListTree, Pencil, Repeat,
 } from 'lucide-react';
-import { NAV_ITEMS } from '../../app/shell/nav';
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, PageHeader, ProgressBar, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useContextAction, useContexts } from '../academics/hooks';
 import { relativeTime } from './activity';
 import { useHome } from './hooks';
 import { useMaterialsOverview } from '../materials/hooks';
-
-function StageCard({ icon, title, text, hub }: { icon: ReactNode; title: string; text: string; hub: string }) {
-  const { t } = useTranslation();
-  const item = NAV_ITEMS.find((n) => n.key === hub)!;
-  return (
-    <Card>
-      <CardHeader icon={icon} title={title}
-                  action={item.ready ? <Link to={item.path} className="text-sm text-nexora-primary hover:underline">{t(`nav.${hub}`)}</Link>
-                    : <Badge>{t('common_stage.available', { stage: item.stage })}</Badge>} />
-      <CardBody className="pt-2"><p className="text-sm text-nexora-text-secondary">{text}</p></CardBody>
-    </Card>
-  );
-}
 
 export function MyLearningPage() {
   const { t, i18n } = useTranslation();
@@ -134,10 +119,6 @@ export function MyLearningPage() {
               )}
           </CardBody>
         </Card>
-        <StageCard icon={<Route className="w-5 h-5" aria-hidden />} title={t('learning.pathways')}
-                   text={t('learning.pathways_text')} hub="pathways" />
-        <StageCard icon={<BookOpenText className="w-5 h-5" aria-hidden />} title={t('learning.saved_knowledge')}
-                   text={t('learning.saved_knowledge_text')} hub="notes" />
       </div>
 
       {/* Academic history */}

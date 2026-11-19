@@ -9,7 +9,6 @@ import { BookOpenText, ChevronLeft, ChevronRight, Eye, Languages, ListTree, Refr
 import type { DocumentElement, DocumentPageInfo, DocumentReading } from '../../types';
 import { Alert, Badge, Button, Select, Spinner } from '../../components/ui/primitives';
 import { Tooltip } from '../../components/ui/overlays';
-import { HelpHint } from '../../components/ui/HelpHint';
 import { cn } from '../../lib/cn';
 import { useDocument, useDocumentPage, useReadAgain } from './hooks';
 
@@ -31,7 +30,6 @@ function Overview({ reading }: { reading: DocumentReading }) {
   const s = reading.summary!;
   const slides = reading.kind === 'pptx';
   const flagged = s.screening?.flagged_pages ?? [];
-  const probs = s.level ? Object.entries(s.level.probabilities).map(([k, v]) => `${t(`level.${k}`)} ${Math.round(v * 100)}%`).join(', ') : '';
   return (
     <section aria-label={t('doc.overview')} className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -39,21 +37,18 @@ function Overview({ reading }: { reading: DocumentReading }) {
           {t(slides ? 'doc.slides_read' : 'doc.pages_read', { count: s.page_count })}
         </Chip>
         {s.language && (
-          <Chip icon={<Languages className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />}
-                tip={s.language_checked_by ? t('doc.checked_by') : undefined}>
+          <Chip icon={<Languages className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />}>
             {t('doc.language')}: {t(LANG(s.language))}
             {s.mixed_script_pages > 0 && <span className="text-nexora-text-secondary"> · {t('doc.mixed', { count: s.mixed_script_pages })}</span>}
           </Chip>
         )}
         {s.level ? (
-          <Chip icon={<Sparkles className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />} tip={t('doc.level_tip', { list: probs })}>
+          <Chip icon={<Sparkles className="h-3.5 w-3.5 text-nexora-primary" aria-hidden />}>
             {t('doc.level')}: {s.level.confidence >= MIXED_BELOW ? t(`level.${s.level.label}`) : t('doc.level_mixed')}
           </Chip>
-        ) : (
-          <span className="text-xs text-nexora-text-secondary">{t('doc.level_missing')}</span>
-        )}
+        ) : null}
         {s.ocr.pages > 0 && (
-          <Chip tip={s.ocr.confidence != null ? t('doc.ocr_tip', { value: Math.round(s.ocr.confidence * 100) }) : undefined}>
+          <Chip>
             {t('doc.ocr_pages', { count: s.ocr.pages })}{s.ocr.quality && <> · {t(`doc.quality_${s.ocr.quality}`)}</>}
           </Chip>
         )}
@@ -63,7 +58,6 @@ function Overview({ reading }: { reading: DocumentReading }) {
       ) : (
         <p className="flex items-center gap-1.5 text-xs text-nexora-success">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />{t('doc.safety_ok')}
-          <span className="text-nexora-text-secondary">· {t(s.screening?.by === 'prompt-guard' ? 'doc.safety_by_guard' : 'doc.safety_by_phrases')}</span>
         </p>
       )}
       {s.keyphrases.length > 0 && (
@@ -155,12 +149,10 @@ export function PageElements({ elements }: { elements: DocumentElement[] }) {
 
 function PageMeta({ info }: { info: DocumentPageInfo }) {
   const { t } = useTranslation();
-  const how = info.method === 'ocr'
-    ? t('doc.how_read_ocr', { engine: t(`doc.engine_${info.engine ?? 'rapidocr'}`) })
-    : t(`doc.how_read_${info.method}`);
+  const how = t(`doc.how_read_${info.method}`);
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <Chip tip={info.ocr_confidence != null ? t('doc.ocr_tip', { value: Math.round(info.ocr_confidence * 100) }) : undefined}>
+      <Chip>
         {how}{info.ocr_quality && <> · {t(`doc.quality_${info.ocr_quality}`)}</>}
       </Chip>
       {info.language && <Chip>{t(LANG(info.language))}</Chip>}
@@ -200,7 +192,6 @@ export function DocumentView({ materialId, page, onPage, onShowOriginal }: {
 
   return (
     <div className="space-y-4">
-      <HelpHint title={t('doc.how_title')} steps={[t('doc.how_1'), t('doc.how_2'), t('doc.how_3')]} />
       {reading.status === 'not_readable' && <Alert tone="primary">{t('doc.not_readable')}</Alert>}
       {reading.status === 'not_read' && <Alert tone="primary"><span className="mr-3">{t('doc.not_read')}</span>{again}</Alert>}
       {reading.status === 'reading' && <Spinner label={t('doc.reading')} />}

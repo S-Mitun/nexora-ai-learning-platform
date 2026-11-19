@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { FileText, Search } from 'lucide-react';
 import type { TopicKnowledge } from '../../types';
 import { Button, Card, CardBody, CardHeader } from '../../components/ui/primitives';
-import { HelpHint } from '../../components/ui/HelpHint';
 import { useFindPages } from '../materials/hooks';
 import { LinkCard } from './LinkCard';
 
@@ -33,7 +32,6 @@ export function WhereToStudy({ topicId, materials }: { topicId: string; material
             {materials.filter((m) => m.status !== 'rejected').map((m) => <LinkCard key={m.mapping_id} link={m} />)}
           </ul>
         ) : <p className="text-nexora-text-secondary">{t('links.none_yet')}</p>}
-        <HelpHint title={t('links.how_title')} steps={[t('links.how_1'), t('links.how_2'), t('links.how_3')]} />
       </CardBody>
     </Card>
   );

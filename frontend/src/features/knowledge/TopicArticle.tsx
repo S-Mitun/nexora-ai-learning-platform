@@ -9,14 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { BookOpenText, ChevronDown, ChevronRight, MessageCircleQuestion, RefreshCw, Sparkles } from 'lucide-react';
 import { ARTICLE_LEVELS, type ArticleBlock, type ArticleLanguage, type ArticleLevel, type ArticleSource } from '../../types';
 import { cn } from '../../lib/cn';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Skeleton, Textarea } from '../../components/ui/primitives';
 import { Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
 import { useAskTopic, useBuildArticle, useTopicArticle } from './hooks';
 
-const LANGS: { value: ArticleLanguage; label: string }[] = [
-  { value: 'en-IN', label: 'English' }, { value: 'ta-IN', label: 'தமிழ்' }, { value: 'te-IN', label: 'తెలుగు' }, { value: 'hi-IN', label: 'हिन्दी' },
-];
 
 /** "Deck · slides 11–14" / "Book · page 42" for a material source. */
 function whereIn(s: ArticleSource, t: (k: string) => string): string {
@@ -109,10 +106,11 @@ export function LevelPicker({ level, onChange }: { level: ArticleLevel; onChange
   );
 }
 
-export function TopicArticle({ topicId, level, onLevel }: { topicId: string; level: ArticleLevel; onLevel: (l: ArticleLevel) => void }) {
-  const { t, i18n } = useTranslation();
+export function TopicArticle({ topicId, level, onLevel, language }: {
+  topicId: string; level: ArticleLevel; onLevel: (l: ArticleLevel) => void; language: ArticleLanguage;
+}) {
+  const { t } = useTranslation();
   const { notify } = useToast();
-  const [language, setLanguage] = useState<ArticleLanguage>(i18n.language === 'ta' ? 'ta-IN' : i18n.language === 'te' ? 'te-IN' : 'en-IN');
   const article = useTopicArticle(topicId, language, level);
   const build = useBuildArticle(topicId);
   const start = (refresh = false) => build.mutate({ language, level, refresh }, {
@@ -131,14 +129,7 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
 
   const header = (
     <>
-    <CardHeader icon={<BookOpenText className="w-5 h-5" aria-hidden />} title={t('article.title')} description={t('article.subtitle')}
-                action={(
-                  <label className="no-print flex items-center gap-2 text-xs text-nexora-text-secondary">{t('ai.language')}
-                    <Select className="w-32" value={language} onChange={(e) => setLanguage(e.target.value as ArticleLanguage)}>
-                      {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-                    </Select>
-                  </label>
-                )} />
+    <CardHeader icon={<BookOpenText className="w-5 h-5" aria-hidden />} title={t('article.title')} description={t('article.subtitle')} />
       <div className="px-6 pb-2"><LevelPicker level={level} onChange={onLevel} /></div>
     </>
   );
@@ -150,14 +141,10 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
       <Card>
         {header}
         <CardBody className="space-y-3 text-sm">
-          {a?.status === 'failed' && <Alert tone="warning" title={t('article.failed')}>{a.error}</Alert>}
+          {a?.status === 'failed' && <Alert tone="warning" title={t('article.failed')}>{t('article.failed_hint')}</Alert>}
           <p className="text-nexora-text-secondary">{t('article.explain')}</p>
-          <ul className="list-disc space-y-1 pl-5 text-nexora-text-secondary">
-            <li>{t('article.how_1')}</li><li>{t('article.how_2')}</li><li>{t('article.how_3')}</li>
-          </ul>
-          <p className="text-xs text-nexora-text-secondary">{t(`level.${level}_how`)}</p>
           <Button icon={<Sparkles className="w-4 h-4" aria-hidden />} loading={build.isPending} onClick={() => start(a?.status === 'failed')}>
-            {t('level.build', { level: t(`level.${level}`) })}{language !== 'en-IN' ? ` · ${LANGS.find((l) => l.value === language)?.label}` : ''}
+            {t('level.build', { level: t(`level.${level}`) })}
           </Button>
         </CardBody>
       </Card>
@@ -185,9 +172,6 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
       <CardBody className="space-y-6">
         {a.status === 'generating' && <Alert tone="primary" title={t('article.updating')}>{t('article.updating_hint')}</Alert>}
         {a.status === 'ready' && a.models?.deepening && <Alert tone="primary" title={t('article.deepening')}>{t('article.deepening_hint')}</Alert>}
-        {a.status === 'ready' && !a.models?.deepening && (level === 'difficult' || level === 'advanced') && a.models?.deep_error && (
-          <p className="no-print text-xs text-nexora-text-secondary">{t('article.deep_unavailable')}</p>
-        )}
         {a.stale && (
           <Alert tone="warning" title={t('article.stale')}>
             <button type="button" className="no-print underline" onClick={() => start(true)}>{t('article.update')}</button>
@@ -197,12 +181,7 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
         <p className="text-xs text-nexora-text-secondary">
           {materialCount > 0 ? t('article.based_on', { materials: materialCount, open: sources.length - materialCount })
             : t('article.no_materials_used')}
-          {' · '}{t('article.written_by', { model: a.models?.model ?? '' })}{a.models?.depth === 'compact' ? ` (${t('level.compact')})` : ''}
           {a.models?.translator ? ` · ${t('article.translated')}` : ''}
-          {a.models?.level_check?.label && (
-            <> · {t('level.check', { level: t(`level.${a.models.level_check.label}`) })}
-              {a.models.level_check.rewritten ? ` (${t('level.rewritten')})` : ''}</>
-          )}
         </p>
 
         <nav aria-label={t('article.contents')} className="no-print text-sm">
@@ -218,7 +197,6 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
         {c.parts.length > 0 && (
           <section id="a-parts" className="space-y-2">
             <h3 className="text-base font-semibold text-nexora-text-main">{t('article.parts')}</h3>
-            <p className="text-xs text-nexora-text-secondary">{t('article.parts_hint')}</p>
             <ul className="space-y-2">{c.parts.map((p, i) => <Part key={p.title} block={p} sources={sources} open={i === 0} />)}</ul>
             {c.missing_subtopics.length > 0 && (
               <p className="text-xs text-nexora-warning">{t('article.missing', { list: c.missing_subtopics.join(', ') })}</p>
@@ -277,7 +255,8 @@ export function TopicArticle({ topicId, level, onLevel }: { topicId: string; lev
           <ul className="mt-1 space-y-0.5">{sources.map((s) => (
             <li key={s.id}><strong>{s.id}</strong> · {s.kind === 'material'
               ? `${whereIn(s, t)} · ${s.linked ? (s.confirmed ? t('article.linked_confirmed') : t('article.linked_review')) : t('article.suggested')}`
-              : <>{s.title} — <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline">Wikipedia</a> ({s.license})</>}</li>))}</ul>
+              : <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline">
+                  {s.title}{s.kind === 'paper' ? '' : ` · Wikipedia${s.license ? ` (${s.license})` : ''}`}</a>}</li>))}</ul>
         </section>
 
         <div className="no-print flex justify-end">

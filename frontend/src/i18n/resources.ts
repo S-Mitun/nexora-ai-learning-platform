@@ -22,9 +22,9 @@ export const resources = {
       },
       palette: { placeholder: 'Type a page or action…', empty: 'No matches.', pages: 'Pages', contexts: 'Switch context', actions: 'Actions' },
       module: {
-        coming: 'This module is built in stage {{stage}}',
-        coming_text: 'It will use your real materials and activity in this academic context — no sample data is shown.',
-        back_home: 'Go to settings',
+        coming: 'Coming soon',
+        coming_text: 'This part of Nexora is not ready yet.',
+        back_home: 'Back to Home',
       },
       settings: { title: 'Settings', account: 'Account', contexts: 'Academic contexts', preferences: 'Learning preferences' },
       common: { loading: 'Loading…', retry: 'Try again', saved: 'Saved', show_password: 'Show password', hide_password: 'Hide password' },

@@ -111,9 +111,9 @@ describe('Subject workspace', () => {
     const put = calls.find((c) => c.method === 'PUT');
     expect(put?.url).toContain('/syllabus/topics/t1/progress');
     expect(put?.body).toEqual({ status: 'in_progress' });
-    // Scoped tabs for unbuilt hubs are honest about their stage.
-    await userEvent.click(screen.getByRole('tab', { name: 'AI Study Assistant' }));
-    expect(await screen.findByText('AI Study Assistant for this subject — available in 13R')).toBeInTheDocument();
+    // Only tabs that work: hubs that are not built yet get no empty tab in the subject workspace.
+    expect(screen.queryByRole('tab', { name: 'AI Study Assistant' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Materials' })).toBeInTheDocument();
   });
 });
 
@@ -198,8 +198,8 @@ describe('Syllabus import review', () => {
     mount('/curriculum');
     await userEvent.type(await screen.findByLabelText('Or paste the syllabus text'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Analyse text' }));
-    expect(await screen.findByText('Page 1: read by OCR (Sarvam Vision) — check')).toBeInTheDocument();
-    expect(screen.getByText('Page 4: text')).toBeInTheDocument();
+    expect(await screen.findByText('Page 1: scanned — please check')).toBeInTheDocument();  // no engine names
+    expect(screen.getByText('Page 4: read')).toBeInTheDocument();
     expect(screen.getByText(/2 lab experiments · 2 books & links · 3 credits/)).toBeInTheDocument();
     expect(screen.getByText('CO1: Understand · CO2: Apply')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Review and correct the structure/ }));

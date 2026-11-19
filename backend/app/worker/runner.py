@@ -24,6 +24,15 @@ from app.worker.handlers import HANDLERS, RetryLater, notify
 logger = logging.getLogger("nexora.worker")
 IDLE_SECONDS = 2.0
 HEARTBEAT_SECONDS = 45.0
+# What the student reads when a job gives up (the technical error stays in the job record for support)
+FAILED_TEXT = {
+    "read_document": "A file could not be read. Open it in Materials and press Read again.",
+    "check_relevance": "Nexora could not check whether a file fits your subjects. Press Read again to retry.",
+    "suggest_links": "Topics for a file could not be found right now. Use Find topics in this file later.",
+    "build_article": "A topic article could not be written right now. Open the topic to try again.",
+    "render_original": "The exact view of a file could not be made. The quick preview is shown instead.",
+    "export_link_labels": "Your link decisions could not be saved for training.",
+}
 
 
 class Worker:
@@ -84,7 +93,7 @@ class Worker:
             if not again:
                 with contextlib.suppress(Exception):
                     await notify(db, "job_failed", "Something could not be finished",
-                                 f"{job['kind'].replace('_', ' ').capitalize()} stopped: {str(exc)[:300]}",
+                                 FAILED_TEXT.get(job["kind"], "A background step stopped after several tries."),
                                  None, {"job_id": job["id"]})
         finally:
             await stop_heart()

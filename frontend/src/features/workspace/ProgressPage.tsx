@@ -1,12 +1,12 @@
 /**
  * Progress — "How much have I actually learned?" (docs/HUB_SPECIFICATIONS.md #14).
  * Available now: the learning-activity record (calendar, totals, filterable timeline).
- * Mastery, coverage and analytics arrive in 21R; nothing is invented meanwhile.
+ * Only recorded activity is shown — nothing is invented.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, CalendarCheck2, History } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { CalendarCheck2, History } from 'lucide-react';
+import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
 import { ActivityHeatmap, ActivityList } from './activity';
 import { useActivity, useHome, useLiveWorkspace } from './hooks';
 
@@ -43,11 +43,6 @@ export function ProgressPage() {
         <Card className="lg:col-span-3 min-w-0">
           <CardHeader icon={<CalendarCheck2 className="w-5 h-5" aria-hidden />} title={t('progress.calendar')} description={t('progress.calendar_hint')} />
           <CardBody><ActivityHeatmap daily={summary.daily} /></CardBody>
-        </Card>
-        <Card>
-          <CardHeader icon={<BarChart3 className="w-5 h-5" aria-hidden />} title={t('progress.coming_title')}
-                      action={<Badge>{t('common_stage.available', { stage: '21R' })}</Badge>} />
-          <CardBody className="pt-2"><p className="text-sm text-nexora-text-secondary">{t('progress.coming_text')}</p></CardBody>
         </Card>
       </div>
 

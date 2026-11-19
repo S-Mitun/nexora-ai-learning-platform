@@ -43,12 +43,24 @@ export function relativeTime(iso: string, locale: string): string {
   return rtf.format(Math.round(value), 'year');
 }
 
-export function ActivityList({ events }: { events: WorkspaceEvent[] }) {
+/** The same action on the same thing, one after another (e.g. opening one file five times), is one line "×5". */
+export function groupRepeats(events: WorkspaceEvent[]): { event: WorkspaceEvent; count: number }[] {
+  const out: { event: WorkspaceEvent; count: number }[] = [];
+  for (const e of events) {
+    const last = out[out.length - 1];
+    if (last && e.entity_id && last.event.entity_id === e.entity_id && last.event.event_type === e.event_type) last.count += 1;
+    else out.push({ event: e, count: 1 });
+  }
+  return out;
+}
+
+export function ActivityList({ events, limit }: { events: WorkspaceEvent[]; limit?: number }) {
   const text = useEventText();
   const { i18n } = useTranslation();
+  const rows = groupRepeats(events).slice(0, limit ?? Infinity);
   return (
     <ol className="divide-y divide-nexora-border">
-      {events.map((e) => {
+      {rows.map(({ event: e, count }) => {
         const Icon = eventIcon(e.event_type);
         return (
           <li key={e.id} className="flex items-start gap-3 py-3">
@@ -56,7 +68,7 @@ export function ActivityList({ events }: { events: WorkspaceEvent[] }) {
               <Icon className="w-4 h-4" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-nexora-text-main">{text(e)}</p>
+              <p className="text-sm text-nexora-text-main">{text(e)}{count > 1 && <span className="ml-1 text-xs text-nexora-text-secondary">×{count}</span>}</p>
               <p className="text-xs text-nexora-text-secondary">
                 <time dateTime={e.occurred_at} title={new Date(e.occurred_at).toLocaleString(i18n.language)}>
                   {relativeTime(e.occurred_at, i18n.language)}

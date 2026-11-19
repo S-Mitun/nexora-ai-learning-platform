@@ -9,10 +9,25 @@ describe('Markdown renderer', () => {
     expect(container.textContent).toContain('O(bd+1)');
     expect(container.textContent).toContain('⌊');
     expect(container.textContent).toContain('ε');
-    expect(container.textContent).toContain('(n)/(2) ≤ xi');
+    expect(container.textContent).toContain('n/2 ≤ xi');  // simple fractions stay simple
     expect(container.querySelectorAll('sup').length).toBeGreaterThanOrEqual(2);
     expect(container.querySelector('sub')?.textContent).toBe('i');
     expect(container.textContent).not.toContain('\\');
+  });
+
+  it('reads bracket-style maths, script letters, accents and Greek capitals - no raw TeX ever shows', () => {
+    const text = String.raw`A model is \((\mathcal{S},\mathcal{A},\mathcal{M},\Pi)\) with \(\hat{s}_{t+1} = g_\theta(s_t, a_t)\) and \[\mathbb{E}[x] \le \frac{a+b}{2}\]`;
+    const { container } = render(<Markdown text={text} />);
+    expect(container.textContent).toContain('(𝒮,𝒜,ℳ,Π)');
+    expect(container.textContent).toContain('ŝ');
+    expect(container.textContent).toContain('𝔼[x] ≤ (a+b)/2');
+    expect(container.textContent).not.toMatch(/\|mathcal|hat|frac/);
+  });
+
+  it('shows citations as small superscripts, not bracketed codes', () => {
+    const { container } = render(<Markdown text={'Agents keep a state [M1, M2] and models [W3].'} />);
+    expect(container.textContent).toBe('Agents keep a state M1,M2 and models W3.');
+    expect([...container.querySelectorAll('sup')].map((s) => s.textContent)).toEqual(['M1,M2', 'W3']);
   });
 
   it('never injects HTML from the text', () => {

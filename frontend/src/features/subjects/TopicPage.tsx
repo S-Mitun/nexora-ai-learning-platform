@@ -17,7 +17,7 @@ import { useTopicKnowledge, useTopicProgress } from './hooks';
 import { levelWord } from './syllabus';
 import { AskTopic, TopicArticle } from '../knowledge/TopicArticle';
 import { useTopicArticle } from '../knowledge/hooks';
-import { type AiLanguage, useSpeak, useTranslate } from '../ai/hooks';
+import { type AiLanguage, useSpeak } from '../ai/hooks';
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
@@ -60,7 +60,6 @@ export function topicMarkdown(k: TopicKnowledge, t: T, article?: TopicArticleDat
   section(t('topic.books'), k.books.map((b) => `- ${b.text}`));
   section(t('details.kind_web'), k.web.map((w) => `- ${w.url ? `[${w.text}](${w.url})` : w.text}`));
   section(t('topic.sequence'), k.sequence.siblings.map((s, i) => `${i + 1}. ${s.id === (k.parent?.id ?? k.topic.id) ? `**${s.title}**` : s.title}`));
-  lines.push(`_${t('topic.generated_note')}_`);
   return lines.join('\n');
 }
 
@@ -77,62 +76,32 @@ const LANGS: { value: AiLanguage; label: string }[] = [
   { value: 'en-IN', label: 'English' }, { value: 'ta-IN', label: 'தமிழ்' }, { value: 'te-IN', label: 'తెలుగు' }, { value: 'hi-IN', label: 'हिन्दी' },
 ];
 
-/** Translate the topic (Sarvam) and read it aloud (Sarvam Bulbul) — for students who learn better in their own language. */
-function LanguageTools({ k, extra }: { k: TopicKnowledge; extra?: string }) {
-  const { t, i18n } = useTranslation();
+/** One language control for the page: the article is shown in it, and "Read aloud" reads its summary in it. */
+function LanguageBar({ lang, onLang, text }: { lang: AiLanguage; onLang: (l: AiLanguage) => void; text?: string }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
-  const translate = useTranslate();
   const speak = useSpeak();
-  const [lang, setLang] = useState<AiLanguage>(i18n.language === 'ta' ? 'ta-IN' : i18n.language === 'te' ? 'te-IN' : 'en-IN');
-  const [translated, setTranslated] = useState<{ lang: AiLanguage; text: string } | null>(null);
   const [audio, setAudio] = useState<string | null>(null);
   useEffect(() => () => { if (audio) URL.revokeObjectURL(audio); }, [audio]);
-  const text = extra ? `${topicPlainText(k, t)}\n${extra}` : topicPlainText(k, t);
-  const fail = (e: unknown) => notify({ kind: 'error', title: t('ai.failed'), description: (e as Error).message });
-
-  const inLanguage = async (target: AiLanguage): Promise<string> => {
-    if (target === 'en-IN') return text;
-    if (translated?.lang === target) return translated.text;
-    const out = await translate.mutateAsync({ text, target });
-    setTranslated({ lang: target, text: out.text });
-    return out.text;
-  };
-  const readAloud = () => inLanguage(lang)
-    .then((spoken) => speak.mutateAsync({ text: spoken.slice(0, 2500), language: lang }))
+  const readAloud = () => speak.mutateAsync({ text: (text ?? '').slice(0, 2500), language: lang })
     .then((url) => setAudio(url))
-    .catch(fail);
-
+    .catch((e: unknown) => notify({ kind: 'error', title: t('ai.failed'), description: (e as Error).message }));
   return (
-    <div className="no-print flex flex-wrap items-center gap-2 rounded-xl border border-nexora-border bg-white p-3 text-sm">
+    <div className="no-print flex flex-wrap items-center gap-2 text-sm">
       <Languages className="w-4 h-4 text-nexora-primary" aria-hidden />
       <label className="flex items-center gap-2">{t('ai.language')}
-        <Select className="w-32" value={lang} onChange={(e) => setLang(e.target.value as AiLanguage)}>
+        <Select className="w-32" value={lang} onChange={(e) => { setAudio(null); onLang(e.target.value as AiLanguage); }}>
           {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
         </Select>
       </label>
-      {lang !== 'en-IN' && (
-        <Button size="sm" variant="secondary" loading={translate.isPending} onClick={() => void inLanguage(lang).catch(fail)}>
-          {t('ai.show_in', { language: LANGS.find((l) => l.value === lang)?.label })}
-        </Button>
-      )}
-      <Button size="sm" variant="secondary" icon={<Volume2 className="w-4 h-4" aria-hidden />}
-              loading={speak.isPending || translate.isPending} onClick={() => void readAloud()}>
+      <Button size="sm" variant="secondary" icon={<Volume2 className="w-4 h-4" aria-hidden />} disabled={!text}
+              loading={speak.isPending} onClick={() => void readAloud()}>
         {t('ai.read_aloud')}
       </Button>
       {audio && <audio className="h-8" src={audio} controls autoPlay aria-label={t('ai.read_aloud')} />}
-      <span className="w-full text-xs text-nexora-text-secondary">{t('ai.powered_by_sarvam')}</span>
-      {translated && translated.lang === lang && (
-        <div className="w-full whitespace-pre-line rounded-lg bg-nexora-surface-secondary p-3 text-nexora-text-main" lang={lang.slice(0, 2)}>
-          {translated.text}
-        </div>
-      )}
+      {lang !== 'en-IN' && <span className="text-xs text-nexora-text-secondary">{t('ai.machine_translation')}</span>}
     </div>
   );
-}
-
-function Because({ terms }: { terms: string[] }) {
-  const { t } = useTranslation();
-  return <span className="block text-xs text-nexora-text-secondary">{t('topic.because', { terms: terms.join(', ') })}</span>;
 }
 
 function Section({ icon, title, hint, children }: { icon: ReactNode; title: string; hint?: string; children: ReactNode }) {
@@ -150,8 +119,10 @@ export function TopicPage() {
   const { subjectId = '', topicId = '' } = useParams();
   const query = useTopicKnowledge(topicId);
   const progress = useTopicProgress(subjectId);
+  const { i18n } = useTranslation();
   const [level, setLevel] = useState<ArticleLevel>('moderate');
-  const article = useTopicArticle(topicId, 'en-IN', level);
+  const [lang, setLang] = useState<AiLanguage>(i18n.language === 'ta' ? 'ta-IN' : i18n.language === 'te' ? 'te-IN' : 'en-IN');
+  const article = useTopicArticle(topicId, lang, level);
 
   if (query.isLoading) return <div className="space-y-4"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>;
   if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
@@ -209,11 +180,10 @@ export function TopicPage() {
         )}
       </header>
 
-      <LanguageTools k={k} extra={article.data?.status === 'ready' ? article.data.content?.summary : undefined} />
+      <LanguageBar lang={lang} onLang={setLang}
+                   text={article.data?.status === 'ready' ? article.data.content?.summary : undefined} />
 
-      <TopicArticle topicId={k.topic.id} level={level} onLevel={setLevel} />
-
-      <AskTopic topicId={k.topic.id} level={level} />
+      <TopicArticle topicId={k.topic.id} level={level} onLevel={setLevel} language={lang} />
 
       {k.gaps.includes('no_confirmed_material') && (
         <Alert tone="warning" title={t('topic.gap_material')}>
@@ -221,40 +191,42 @@ export function TopicPage() {
         </Alert>
       )}
 
+      <WhereToStudy topicId={k.topic.id} materials={k.materials} />
+
+      <AskTopic topicId={k.topic.id} level={level} />
+
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('topic.covers')} hint={t('topic.covers_hint')}>
+        <Section icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('topic.covers')}>
           {k.subtopics.length ? (
             <ul className="list-disc space-y-0.5 pl-5">{k.subtopics.map((s) => (
               <li key={s.id}><Link className="text-nexora-primary hover:underline" to={`/subjects/${k.subject.id}/topics/${s.id}`}>{s.title}</Link></li>))}</ul>
           ) : <p className="text-nexora-text-secondary">{t('topic.no_subtopics')}</p>}
         </Section>
 
-        <div className="lg:col-span-2"><WhereToStudy topicId={k.topic.id} materials={k.materials} /></div>
-
         <Section icon={<Target className="w-5 h-5" aria-hidden />} title={t('topic.outcomes')}
-                 hint={k.outcomes_basis === 'unit' ? t('topic.basis_unit') : t('topic.outcomes_hint')}>
+                 hint={k.outcomes_basis === 'unit' ? t('topic.basis_unit') : undefined}>
           {k.outcomes.length ? (
             <ul className="space-y-2">{k.outcomes.map((o) => (
               <li key={o.code}>
                 <span className="font-medium text-nexora-primary">{o.code}</span> {o.description}
                 {o.level && <> <Badge tone="primary" title={o.level}>{levelWord(o.level, t)}</Badge></>}
-                <Because terms={o.because} />
+                
               </li>))}</ul>
           ) : none}
         </Section>
 
         <Section icon={<FlaskConical className="w-5 h-5" aria-hidden />} title={t('topic.labs')}
-                 hint={k.practicals_basis === 'unit' ? t('topic.basis_unit') : t('topic.labs_hint')}>
+                 hint={k.practicals_basis === 'unit' ? t('topic.basis_unit') : undefined}>
           {k.practicals.length ? (
-            <ul className="space-y-2">{k.practicals.map((p) => <li key={p.text}>{p.text}<Because terms={p.because} /></li>)}</ul>
+            <ul className="space-y-2">{k.practicals.map((p) => <li key={p.text}>{p.text}</li>)}</ul>
           ) : none}
         </Section>
 
-        <Section icon={<Wrench className="w-5 h-5" aria-hidden />} title={t('details.tools')} hint={t('topic.tools_hint')}>
+        <Section icon={<Wrench className="w-5 h-5" aria-hidden />} title={t('details.tools')}>
           {k.tools.length ? <p>{k.tools.join(' · ')}</p> : none}
         </Section>
 
-        <Section icon={<BookOpen className="w-5 h-5" aria-hidden />} title={t('topic.books')} hint={t('topic.books_hint')}>
+        <Section icon={<BookOpen className="w-5 h-5" aria-hidden />} title={t('topic.books')}>
           {k.books.length ? (
             <ul className="space-y-1">{k.books.map((b) => (
               <li key={b.text}><Badge>{t(`topic.kind_${b.kind}`)}</Badge> {b.text}</li>))}</ul>
@@ -273,7 +245,7 @@ export function TopicPage() {
       </div>
 
       <Card className="print-break-avoid">
-        <CardHeader title={t('topic.sequence')} description={t('topic.sequence_hint')} />
+        <CardHeader title={t('topic.sequence')} />
         <CardBody className="pt-2">
           <ol className="list-decimal space-y-0.5 pl-5 text-sm">{k.sequence.siblings.map((s) => {
             const current = s.id === (k.parent?.id ?? k.topic.id);
@@ -293,7 +265,6 @@ export function TopicPage() {
           </div>
         </CardBody>
       </Card>
-      <p className="text-xs text-nexora-text-secondary">{t('topic.generated_note')}</p>
     </article>
   );
 }

@@ -34,7 +34,8 @@ function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
   );
 }
 
-const SCOPED_TABS = ['assistant', 'notes', 'practice', 'labs', 'visual', 'maps'] as const;
+const SCOPED_TABS = (['assistant', 'notes', 'practice', 'labs', 'visual', 'maps'] as const)
+  .filter((key) => NAV_ITEMS.find((n) => n.key === key)?.ready);
 
 function OverviewTab({ detail }: { detail: SubjectDetail }) {
   const { t } = useTranslation();
@@ -270,7 +271,7 @@ export function SubjectWorkspacePage() {
           return (
             <TabsContent key={key} value={key}>
               <Card><EmptyState icon={<hub.icon className="w-6 h-6" aria-hidden />}
-                                title={t('subject.scoped_coming', { module: t(`nav.${key}`), stage: hub.stage })}
+                                title={t(`nav.${key}`)}
                                 description={t('subject.scoped_text', { subject: subject.name })} /></Card>
             </TabsContent>
           );

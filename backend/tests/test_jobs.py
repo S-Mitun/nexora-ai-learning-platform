@@ -179,7 +179,10 @@ def test_a_failing_job_is_retried_later_and_finally_reported(worker_env, monkeyp
     run(worker_env["worker"].run_once())
     assert job["status"] == "failed"
     [note] = fake.tables["notifications"].values()
-    assert note["kind"] == "job_failed" and note["user_id"] == worker_env["user"] and "damaged" in note["body"]
+    assert note["kind"] == "job_failed" and note["user_id"] == worker_env["user"]
+    # the student reads what to do, not the technical error (that stays in the job record)
+    assert "Read again" in note["body"] and "damaged" not in note["body"]
+    assert "damaged" in job["error"]
 
 
 def test_rate_limited_article_builds_wait_and_bulk_builds_are_paced(worker_env, monkeypatch) -> None:

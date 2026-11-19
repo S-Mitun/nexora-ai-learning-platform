@@ -68,10 +68,11 @@ describe('application shell', () => {
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 
-  it('shows an honest stage notice for modules that are not built yet (no sample data)', async () => {
+  it('says "Coming soon" for hubs that are not built yet — no build-stage codes, no sample data', async () => {
     mountAt('/assistant');
     expect(await screen.findByRole('heading', { name: 'AI Study Assistant' })).toBeInTheDocument();
-    expect(screen.getByText('This module is built in stage 13R')).toBeInTheDocument();
+    expect(screen.getByText('Coming soon')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
   });
 
   it('opens the command palette with Ctrl+K and lists pages and other contexts', async () => {

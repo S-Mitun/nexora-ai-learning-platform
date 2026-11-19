@@ -136,7 +136,7 @@ describe('Topic knowledge page', () => {
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
     expect(screen.getByText('slide 4–9')).toBeInTheDocument();
     expect(screen.getByText('Implementation of BFS and DFS algorithms')).toBeInTheDocument();
-    expect(screen.getByText('Linked because both mention: BFS, DFS')).toBeInTheDocument();
+    expect(screen.queryByText(/Linked because/)).toBeNull();
     expect(screen.getByText('Apply')).toBeInTheDocument(); // Bloom level in words, not "AP"
     for (const link of screen.getAllByRole('link', { name: /Game playing/ })) expect(link).toHaveAttribute('href', '/subjects/ai/topics/t3');
     // the article for the level being viewed starts by itself — no click needed
@@ -176,28 +176,26 @@ describe('Focus subject', () => {
 });
 
 describe('Language tools and AI services', () => {
-  it('shows the topic in Tamil and reads it aloud', async () => {
+  it('one language control: the article is asked for in that language and its summary is read aloud', async () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:audio-1'), revokeObjectURL: vi.fn() }));
+    articleState = { status: 'ready', language: 'ta-IN', stale: false, models: {}, sources: [], content: {
+      summary: 'அறியப்படாத தேடல்.', sections: [], parts: [], key_terms: [], worked_example: null, misconceptions: [],
+      applications: [], check_questions: [], from_your_materials: [], missing_subtopics: [] } };
     mount('/subjects/ai/topics/t2');
-    await userEvent.selectOptions((await screen.findAllByLabelText('Language'))[0], 'ta-IN');
-    await userEvent.click(screen.getByRole('button', { name: 'Show in தமிழ்' }));
-    expect(await screen.findByText('அறியப்படாத தேடல்.')).toBeInTheDocument();
-    const sent = calls.find((c) => c.url.endsWith('/ai/translate'))!.body as { text: string; target: string };
-    expect(sent.target).toBe('ta-IN');
-    expect(sent.text).toContain('Uninformed search.');
-    await userEvent.click(screen.getByRole('button', { name: 'Read aloud' }));
+    expect(await screen.findAllByLabelText('Language')).toHaveLength(1);
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'ta-IN');
+    expect(await screen.findByText('Machine translation — check technical terms.')).toBeInTheDocument();
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/article') && c.url.includes('ta-IN'))).toBe(true));
+    await userEvent.click(await screen.findByRole('button', { name: 'Read aloud' }));
     await waitFor(() => expect(document.querySelector('audio')?.getAttribute('src')).toBe('blob:audio-1'));
-    // The Tamil text (already translated) is what gets spoken — no second translation call.
-    expect(calls.filter((c) => c.url.endsWith('/ai/translate'))).toHaveLength(1);
     expect(calls.find((c) => c.url.endsWith('/ai/speak'))!.body).toEqual({ text: 'அறியப்படாத தேடல்.', language: 'ta-IN' });
+    expect(document.body.textContent).not.toMatch(/Sarvam|Groq|Gemini/);
   });
 
-  it('lists AI capabilities with plain status and what still needs setting up', async () => {
-    mount('/settings/ai');
-    expect(await screen.findByText('Translation')).toBeInTheDocument();
-    expect(screen.getAllByText('Ready')).toHaveLength(2);
-    expect(screen.getByText('accept the model terms in the Groq console to enable')).toBeInTheDocument();
-    expect(screen.getByText('Tesseract (offline)')).toBeInTheDocument();
+  it('has no developer page listing AI providers in Settings', async () => {
+    mount('/settings/account');
+    expect(await screen.findByRole('link', { name: 'Account' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'AI services' })).toBeNull();
   });
 });
 
@@ -223,8 +221,7 @@ describe('Topic article (core knowledge)', () => {
 
   it('builds the level being viewed by itself and shows progress while it is written', async () => {
     mount('/subjects/ai/topics/t2');
-    expect(await screen.findByText(/Reading your materials and open sources/)).toBeInTheDocument();
-    expect(screen.getByText(/about 20–30 seconds/)).toBeInTheDocument();
+    expect(await screen.findByText('Writing the article… about 30 seconds.')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body).toEqual({ language: 'en-IN', level: 'moderate', refresh: false });
   });
 
@@ -233,7 +230,8 @@ describe('Topic article (core knowledge)', () => {
     mount('/subjects/ai/topics/t2');
     expect(await screen.findByText('Uninformed search explores without heuristics.')).toBeInTheDocument();
     expect(screen.getByText('systematically').tagName).toBe('STRONG');
-    expect(screen.getByText(/Nexora’s level model reads it as Moderate/)).toBeInTheDocument();
+    expect(screen.getByText('From 1 part(s) of your materials and 1 other source(s)')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/gemini|level model|written by/i);
     const slide = screen.getAllByRole('link', { name: /M1 · Search slides · slide 4/ })[0];
     expect(slide).toHaveAttribute('href', '/materials?open=mat2&page=4');  // opens at the cited slide
     expect(screen.getAllByRole('link', { name: /W1 · Breadth-first search/ })[0]).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Breadth-first_search');
@@ -242,7 +240,6 @@ describe('Topic article (core knowledge)', () => {
     expect(screen.getByText(/Not covered in the parts yet: Uniform Cost Search/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));
     expect(screen.getByText('A queue')).toBeInTheDocument();
-    expect(screen.getByText(/Based on 1 page\(s\) of your materials and 1 open-source passage/)).toBeInTheDocument();
   });
 
   it('answers a question about the topic from the materials, with the pages used', async () => {

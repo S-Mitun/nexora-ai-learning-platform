@@ -94,7 +94,7 @@ describe('Materials hub', () => {
     expect(screen.getByText('1 to review')).toBeInTheDocument();
     expect(screen.getAllByText('Uploaded').length).toBeGreaterThan(0);
     expect(screen.getByText('2 materials · 1 not linked yet')).toBeInTheDocument();
-    expect(screen.getByText('How this works')).toBeInTheDocument();
+    expect(screen.queryByText('How this works')).toBeNull();  // no guide panels — the page speaks for itself
   });
 
   it('uploads into the chosen subject and explains duplicates', async () => {
