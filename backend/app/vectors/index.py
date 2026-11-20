@@ -29,6 +29,30 @@ async def _noop(*_: Any, **__: Any) -> None:
     return None
 
 
+async def request_index(db: Any, material_id: str) -> None:
+    """Queue (re)building the material's passages — after reading, or when a sweep finds a file without them."""
+    from app.worker import queue
+
+    await queue.enqueue(db, "index_material", {"material_id": str(material_id)}, dedupe=f"index:{material_id}")
+
+
+async def request_retag(db: Any, material_id: str) -> None:
+    """Links changed (suggested, confirmed, rejected, removed, moved subject): passages learn their topics again."""
+    from app.worker import queue
+
+    await queue.enqueue(db, "index_material", {"material_id": str(material_id), "retag": True},
+                        dedupe=f"retag:{material_id}")
+
+
+async def flagged_pages(db: Any, version_id: str) -> set[int]:
+    """Pages the 09R safety check found instructions to an AI on — their passages are never returned by search."""
+    from app.documents.analyse import INJECTION_FLAG
+
+    rows = await db.select("material_pages", {"select": "page_no", "material_version_id": f"eq.{version_id}",
+                                              "injection_score": f"gte.{INJECTION_FLAG}", "limit": "5000"})
+    return {r["page_no"] for r in rows}
+
+
 async def units(db: Any, version_id: str) -> list[tuple[int, list[str], str]]:
     """(page, section path, text) in reading order — from the layout, or the plain page text for older readings."""
     elements = await db.select("document_elements", {
@@ -142,6 +166,7 @@ async def index(db: Any, material_id: str, version_id: str, *, on_stage: Any = N
 
     await report("link to topics")
     links = await _links(db, material_id)
+    unsafe = await flagged_pages(db, version_id)
     base = {"material_id": material_id, "material_version_id": version_id}
 
     def row(c: chunking.Chunk, parent_id: str | None = None) -> dict[str, Any]:
@@ -149,7 +174,8 @@ async def index(db: Any, material_id: str, version_id: str, *, on_stage: Any = N
         return {**base, "id": str(uuid.uuid4()), "parent_id": parent_id, "kind": c.kind, "seq": c.seq,
                 "page_from": c.page_from, "page_to": c.page_to, "section_path": c.section_path[:6],
                 "text": c.text, "text_sha": c.text_sha, "tokens": min(c.tokens, 4000),
-                "topic_ids": topics, "verified_topic_ids": verified}
+                "topic_ids": topics, "verified_topic_ids": verified,
+                "flagged": any(n in unsafe for n in range(c.page_from, c.page_to + 1))}
 
     parent_rows = [row(p) for p in parents]
     child_rows = [row(c, pr["id"]) for p, pr in zip(parents, parent_rows, strict=True) for c in p.children]

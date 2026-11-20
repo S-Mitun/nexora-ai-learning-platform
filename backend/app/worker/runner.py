@@ -102,19 +102,35 @@ class Worker:
         return True
 
     async def sweep(self) -> int:
-        """Queue embedding for every material whose passages miss a vector in the active space (11R)."""
+        """Queue work for materials that are not fully searchable: no passages yet, or passages without a vector in
+        the active space (11R)."""
         self._last_sweep = time.monotonic()
-        rows = await self.service._request("POST", "rpc/materials_missing_vectors", json={"p_limit": 50}) or []
+        from app.vectors.index import request_index, request_retag
+
+        rows = await self.service._request("POST", "rpc/materials_needing_work", json={"p_limit": 50}) or []
         for row in rows:
             db = ScopedServiceRest(self.base_url, self.secret, row["user_id"], client=self.client)
-            await queue.enqueue(db, "index_material", {"material_id": row["material_id"], "retag": True},
-                                dedupe=f"retag:{row['material_id']}")
+            if row.get("need") == "index":  # readable, but no passages yet
+                await request_index(db, row["material_id"])
+            else:  # passages without a vector in the active space
+                await request_retag(db, row["material_id"])
         if rows:
             logger.info("sweep: %d material(s) queued for embedding", len(rows))
         return len(rows)
 
+    async def warm_up(self) -> None:
+        """Load the offline embedding model once, in the background, so the first search does not wait for it."""
+        from app.vectors import spaces
+
+        space = await spaces.active_space(self.service)
+        if space and space["provider"] == "local":
+            await asyncio.to_thread(spaces.embedder(space)._load)
+            logger.info("embedding model %s ready", space["model"])
+
     async def run_forever(self) -> None:
         logger.info("worker %s started", self.name)
+        with contextlib.suppress(Exception):
+            await self.warm_up()
         while not self._stop.is_set():
             if time.monotonic() - self._last_sweep >= SWEEP_SECONDS:
                 with contextlib.suppress(Exception):

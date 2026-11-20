@@ -210,19 +210,62 @@ def test_search_without_an_active_space_is_empty_not_an_error(env) -> None:
 
 
 # ------------------------------------------------------------------------------------------------- sweep + open corpus
-def test_sweep_queues_embedding_for_each_material_missing_vectors() -> None:
+def test_sweep_indexes_files_without_passages_and_embeds_passages_without_vectors() -> None:
     from app.worker.runner import Worker
 
     fake = FakePostgrest()
     u1, u2 = str(uuid.uuid4()), str(uuid.uuid4())
-    fake.rpcs["materials_missing_vectors"] = lambda args: [{"user_id": u1, "material_id": "m1"},
-                                                           {"user_id": u2, "material_id": "m2"}]
+    fake.rpcs["materials_needing_work"] = lambda args: [{"user_id": u1, "material_id": "m1", "need": "embed"},
+                                                        {"user_id": u2, "material_id": "m2", "need": "index"}]
     w = Worker(BASE, "sb_secret_x", client=fake_client(fake))
     assert run(w.sweep()) == 2
     jobs = sorted(fake.tables["processing_jobs"].values(), key=lambda j: j["target"]["material_id"])
     assert [(j["user_id"], j["kind"], j["target"]) for j in jobs] == [
-        (u1, "index_material", {"material_id": "m1", "retag": True}),
-        (u2, "index_material", {"material_id": "m2", "retag": True})]
+        (u1, "index_material", {"material_id": "m1", "retag": True}),  # vectors only
+        (u2, "index_material", {"material_id": "m2"})]  # build its passages first
+
+
+def test_passages_from_pages_with_instructions_to_an_ai_are_flagged(env) -> None:
+    """09R promised such pages stay out of AI answers; search skips flagged passages (match_chunks: not c.flagged)."""
+    env["fake"].tables["material_pages"] = {
+        "p5": {"id": "p5", "user_id": env["user"], "material_version_id": env["v"], "page_no": 5, "injection_score": 0.97},
+        "p2": {"id": "p2", "user_id": env["user"], "material_version_id": env["v"], "page_no": 2, "injection_score": 0.1}}
+
+    run(index.index(env["db"], env["m"], env["v"]))
+    children = [c for c in env["fake"].tables["material_chunks"].values() if c["kind"] == "child"]
+    for c in children:
+        assert c["flagged"] == (c["page_from"] <= 5 <= c["page_to"])
+    assert any(c["flagged"] for c in children) and not all(c["flagged"] for c in children)
+
+
+def test_every_link_change_path_refreshes_passage_topics(monkeypatch) -> None:
+    """Find topics in this file, Find pages in my materials and moving a material to another subject all change
+    links — each must queue a re-tag, or search would filter by stale topics."""
+    import app.linking.suggest as suggest_mod
+
+    key, fake = SigningKey(), FakePostgrest()
+    m, ctx, s1, s2 = (str(uuid.uuid4()) for _ in range(4))
+    fake.tables["materials"] = {m: {"id": m, "title": "Deck", "kind": "pptx", "status": "ready", "context_id": ctx,
+                                    "subject_id": s1, "deleted_at": None, "created_at": "x", "updated_at": "x",
+                                    "relevance_status": "accepted", "current_version_id": None}}
+    fake.tables["subjects"] = {s2: {"id": s2, "context_id": ctx, "name": "Other", "archived_at": None}}
+
+    async def fake_suggest(db, material_id, topic_ids=None):
+        return {"status": "done", "suggested": 1}
+
+    monkeypatch.setattr(suggest_mod, "suggest", fake_suggest)
+    reset = install(app, [key], fake)
+    h = {"Authorization": f"Bearer {mint(key)}"}
+    try:
+        api.post(f"/api/v1/materials/{m}/links/suggest", headers=h)
+        retags = [j for j in fake.tables.get("processing_jobs", {}).values() if j["target"].get("retag")]
+        assert [j["target"]["material_id"] for j in retags] == [m]
+        fake.tables["processing_jobs"].clear()
+        api.patch(f"/api/v1/materials/{m}", json={"subject_id": s2}, headers=h)
+        retags = [j for j in fake.tables.get("processing_jobs", {}).values() if j["target"].get("retag")]
+        assert [j["target"]["material_id"] for j in retags] == [m]
+    finally:
+        reset()
 
 
 def test_open_passages_need_a_licence_and_link_and_store_no_student_data(monkeypatch) -> None:

@@ -83,8 +83,9 @@ async def suggest_links(db: Any, storage: Any, job: dict[str, Any], progress: qu
     summary = await suggest(db, material_id, topic_ids=set(job["target"].get("topic_ids") or []) or None)
     for name in ("score pages", "read sections", "check", "save suggestions"):
         await progress.stage(name, "done")
-    await queue.enqueue(db, "index_material", {"material_id": str(material_id), "retag": True},
-                        dedupe=f"retag:{material_id}")
+    from app.vectors.index import request_retag
+
+    await request_retag(db, str(material_id))
     if summary.get("suggested"):
         await notify(db, "links_ready", f"Nexora found {summary['suggested']} topic(s) in “{material['title']}”",
                      "Each suggestion shows the exact pages and why. Confirm the ones that are right.",

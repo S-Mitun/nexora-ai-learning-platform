@@ -13,7 +13,7 @@
 | SEC-09 | Data | `user_profiles` identity columns protected by column-level grants | active | 03R |
 | SEC-10 | Data | internal SECURITY DEFINER functions in non-exposed `private` schema, EXECUTE revoked | active | 03R |
 | SEC-11 | Data | academic_contexts/subjects/preferences owner RLS; subjects WITH CHECK requires an owned context; cross-user read verified = 0 | active (tested live) | 04R |
-| SEC-12 | Auth | Supabase advisor: leaked-password protection disabled (dashboard setting) | open — owner action | 23R |
+| SEC-12 | Auth | Supabase's leaked-password protection is a paid (Pro) feature, so the advisor WARN stays. **Free replacement in the app:** sign-up, password reset and add-password check the password against Have I Been Pwned's Pwned Passwords with k-anonymity (only the first 5 characters of its SHA-1 hash are sent; padded responses); a leaked password is refused. If the service is unreachable the password is not blocked. Server-side enforcement would need the paid setting | mitigated (tested live: "password123" refused, 2.27 M breaches) — advisor WARN accepted | 11R |
 | SEC-13 | Data | learning_events append-only (no UPDATE/DELETE grants), insert requires owned context/subject; Realtime limited by RLS + user filter | active (tested) | 06R |
 | SEC-14 | Data | syllabus versions immutable to users (insert-only, `is_active` the only updatable column); ownership chain checks on units/topics/outcomes/progress; cross-user read verified = 0 | active (tested) | 07R |
 | SEC-15 | Files | syllabus uploads identified by magic bytes, 10 MB cap, PDF page cap, text-only processing (no storage yet) | active (tested) | 07R |
@@ -31,3 +31,4 @@
 | SEC-27 | AI | Topic questions are moderated (gpt-oss-safeguard) before answering; unsafe or off-purpose requests get a polite refusal | active (tested live) | 08R-K |
 | SEC-28 | Privacy | Wikipedia requests carry a generic User-Agent and only topic/subtopic titles — never user data | active | 08R-K |
 | SEC-29 | Web | Generated Markdown is rendered as React elements only (no HTML injection); external links use rel=noopener noreferrer nofollow | active (tested) | 08R-K |
+| SEC-30 | Data | 11R passages and vectors: owner RLS on `material_chunks` / `chunk_embeddings` (insert checks version ownership); search via SECURITY INVOKER `match_chunks` — cross-user search verified = 0 rows; passages from pages with instructions to an AI (09R) are `flagged` and never returned; quarantined materials excluded; shared `open_chunks` read-only for students, written only with the server key | active (tested live) | 11R |

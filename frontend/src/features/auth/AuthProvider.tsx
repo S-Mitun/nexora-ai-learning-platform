@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session, User } from '@supabase/supabase-js';
 import { authRedirect, supabase } from '../../lib/supabase';
 import { setTokenProvider } from '../../lib/api';
+import { assertNotLeaked } from '../../lib/pwned';
 
 interface AuthState {
   session: Session | null;
@@ -60,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string) => {
+    await assertNotLeaked(password);  // free k-anonymity check (Supabase's own is a paid feature)
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -76,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Adds or changes the password on the *existing* identity (same UUID) — never signUp.
   const setPassword = useCallback(async (password: string, nonce?: string) => {
+    await assertNotLeaked(password);
     const { error } = await supabase.auth.updateUser(nonce ? { password, nonce } : { password });
     fail(error);
   }, []);

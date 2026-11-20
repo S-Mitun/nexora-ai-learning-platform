@@ -23,7 +23,10 @@
   "results": {
     "gemini-embedding-001": {
       "en": {
-        "not_measured": "daily free-tier limit; retry in 17.4 h"
+        "recall@1": 0.93,
+        "recall@5": 0.9867,
+        "recall@10": 0.9867,
+        "mrr": 0.9552
       },
       "ta": {
         "not_measured": "free-tier limit reached (refused for 5 minutes in a row)"
@@ -31,7 +34,9 @@
       "te": {
         "not_measured": "free-tier limit reached (refused for 5 minutes in a row)"
       },
-      "complete": false
+      "complete": false,
+      "mean_recall@5": 0.9867,
+      "mean_mrr": 0.9552
     },
     "gemini-embedding-2": {
       "en": {
@@ -41,14 +46,20 @@
         "mrr": 0.957
       },
       "ta": {
-        "not_measured": "daily free-tier limit; retry in 17.4 h"
+        "recall@1": 0.7533,
+        "recall@5": 0.9533,
+        "recall@10": 0.9733,
+        "mrr": 0.8384
       },
       "te": {
-        "not_measured": "daily free-tier limit; retry in 17.4 h"
+        "recall@1": 0.7467,
+        "recall@5": 0.9267,
+        "recall@10": 0.9667,
+        "mrr": 0.8305
       },
-      "complete": false,
-      "mean_recall@5": 0.9867,
-      "mean_mrr": 0.957
+      "complete": true,
+      "mean_recall@5": 0.9556,
+      "mean_mrr": 0.8753
     },
     "multilingual-e5-small": {
       "en": {
@@ -74,6 +85,8 @@
       "mean_mrr": 0.8124
     }
   },
-  "winner": "multilingual-e5-small",
-  "date": "2026-11-19"
+  "most_accurate": "gemini-embedding-2",
+  "chosen": "multilingual-e5-small",
+  "why_chosen": "no daily cap: Gemini's free tier embeds ~1000 texts per model per day, and every uploaded passage and every search needs one",
+  "date": "2026-11-20"
 }

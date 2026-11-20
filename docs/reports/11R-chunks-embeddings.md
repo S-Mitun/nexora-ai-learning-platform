@@ -35,19 +35,40 @@ Each model was run exactly as Nexora runs it in production.
 
 | Model | English recall@5 · MRR | Tamil recall@5 · MRR | Telugu recall@5 · MRR |
 |---|---|---|---|
-| **multilingual-e5-small** (offline, 384 dims) | **0.977 · 0.936** | **0.903 · 0.749** | **0.883 · 0.752** |
-| gemini-embedding-2 (cloud, 768 dims) | 0.987 · 0.957 | not measured — daily limit | not measured — daily limit |
-| gemini-embedding-001 (cloud, 768 dims) | not measured — daily limit | not measured — daily limit | not measured — daily limit |
+| **multilingual-e5-small** (offline, 384 dims) — **active** | 0.977 · 0.936 | 0.903 · 0.749 | 0.883 · 0.752 |
+| gemini-embedding-2 (cloud, 768 dims) — most accurate | **0.987 · 0.957** | **0.953 · 0.838** | **0.927 · 0.831** |
+| gemini-embedding-001 (cloud, 768 dims) | 0.987 · 0.955 | not measured — daily limit | not measured — daily limit |
+
+Gemini 2's Tamil and Telugu numbers were measured on the second day's free quota; the run continued from its cache.
 
 *recall@5* is how often the right passage is among the first five; *MRR* rewards it being first. Full numbers are in
 `ml/embedding_eval/report.json`.
 
-**Decision: the offline `multilingual-e5-small` is the active space.**
-- It is the only model measured on all three languages. In 9 out of 10 Tamil and Telugu questions, the right passage is in the top five.
-- `gemini-embedding-2` was a little better on English: 0.987 against 0.977.
-- **The deciding fact:** Gemini's free tier allows 100 embeddings per minute **and about 1,000 per model per day**. The evaluation hit that cap and could not finish Tamil and Telugu. One 500-page textbook (~1,500 passages) would also exceed a day's allowance, so Gemini cannot index a student's library on this key.
-- The offline model has no quota, works without internet, and keeps your text on this computer while embedding.
-- Gemini stays available as its own space (ids 1 and 3). If a paid key is added, the comparison can be finished. The cached batches mean only the missing ones are sent. Switching spaces re-embeds everything automatically through the worker's sweep.
+**Decision: the offline `multilingual-e5-small` stays the active space — the most accurate model is `gemini-embedding-2`.**
+- **Gemini 2 is better, most of all in Tamil and Telugu.** Its mean recall@5 is 0.956 against 0.921. Tamil MRR is 0.84 against 0.75, so the right passage comes *first* more often.
+- **But the free tier caps Gemini at 100 embeddings a minute and about 1,000 per model per day.** Every uploaded passage *and every search* needs one. One 500-page textbook (~1,500 passages) or a few days of normal searching would exhaust it, and search would stop until the next day. Vectors of different models can't be mixed, so there is no fallback mid-day.
+- **The offline model has no cap**, works without internet, and keeps your text on this computer while embedding. In 9 of 10 Tamil/Telugu questions the right passage is still in its top five.
+- **12R narrows the gap for free.** Keyword search (exact Tamil/Telugu words) fused with this meaning search, plus reranking, targets the cases where e5 ranks the right passage second or third.
+- **Switching later is one line.** With a paid key: `update embedding_spaces set is_active = (id = 3);`. The worker's sweep then re-embeds every passage. The measured scores are stored next to each space in the database.
+
+## Review (2026-11-20): what a second pass found and fixed
+I reviewed every 11R file again after the stage was committed. These were real problems:
+
+| Finding | Risk | Fix |
+|---|---|---|
+| Passages from pages the 09R safety check flagged ("instructions to an AI") were searchable | 13R answers from search results, so injected instructions could reach the AI | Passages store `flagged`; `match_chunks` never returns them |
+| Quarantined (off-topic) materials were searchable | 10R promises they stay out until you decide | `match_chunks` skips `relevance_status = 'quarantined'` |
+| "Find topics in this file", "Find pages in my materials" and moving a material to another subject changed links without re-tagging passages | search by topic would use stale topics | One shared `request_retag()`, called by every link-changing path (tested) |
+| A new version uploaded while an older one was being indexed, or files read on demand, could end up with **no passages**; the sweep only looked for missing vectors | silently unsearchable files | New `materials_needing_work()`: the sweep queues *indexing* for readable files without passages and *embedding* for passages without vectors; direct reads queue indexing too |
+| The first search after a restart waited while the offline model loaded | a slow first search | The worker loads the model in the background at start |
+| HNSW index use was assumed | slow search as libraries grow | Confirmed with `EXPLAIN`: `Index Scan using chunk_embeddings_s2_hnsw` |
+
+## Free replacement for "leaked password protection"
+Supabase's leaked-password check is a paid (Pro) feature, so its advisor warning remains. Nexora now does the same check itself, for free:
+- **When:** at sign-up, password reset and "add a password", before the password goes to Supabase.
+- **How:** the browser hashes the password (SHA-1) and sends **only the first 5 characters** of the hash to Have I Been Pwned's free Pwned Passwords service (k-anonymity, padded replies). The match is done on your device; the password never leaves it.
+- **Result:** a leaked password is refused with a plain message. If the service can't be reached, the password is not blocked.
+- **Tested live:** "password123" was refused (seen in 2,266,677 breaches) and a random password was allowed. The browser's request log showed only `/range/CBFDA`-style prefixes.
 
 ## Rate limits, model changes, open knowledge
 - **Rate limits.** Gemini's free tier embeds 100 texts per minute per model. When the limit is hit, the indexing job keeps what it saved and waits exactly as long as Google says (its `retryDelay`). It then continues with only the missing vectors.
@@ -76,19 +97,22 @@ Each model was run exactly as Nexora runs it in production.
 | Articles | `backend/app/knowledge/service.py` (open passages saved in the background) |
 | Evaluation | `ml/embedding_eval/eval.py` + `report.json` |
 | UI | `frontend/src/features/documents/DocumentView.tsx`, `i18n/{documents,jobs}.ts` (en/ta/te) |
-| Tests | `backend/tests/test_vectors.py` (13), `test_exact_view.py` and `test_providers.py` (updated); `frontend/src/tests/documents.test.tsx` (+1) |
+| Leaked passwords | `frontend/src/lib/pwned.ts` (new), `features/auth/AuthProvider.tsx` |
+| Tests | `backend/tests/test_vectors.py` (15), `test_exact_view.py` and `test_providers.py` (updated); `frontend/src/tests/pwned.test.ts` (3); `frontend/src/tests/documents.test.tsx` (+1) |
 
 ## Database (applied to nexora-dev)
 - `20261119130000_11r_chunks_embeddings` — the `vector` extension (in the `extensions` schema), `embedding_spaces`, `material_chunks`, `chunk_embeddings` (an HNSW cosine index per space), `open_chunks` + `open_chunk_embeddings`, `match_chunks`, `match_open_chunks` and the job kind `index_material`.
-- `20261119140000_11r_reembed_sweep` — `materials_missing_vectors()` for the worker (server role only).
+- `20261119140000_11r_reembed_sweep` — `materials_missing_vectors()` for the worker (server role only; replaced by `materials_needing_work()`, the old one is left unused because dropping is not allowed here).
+- `20261120090000_11r_review_fixes` — `material_chunks.flagged`; `match_chunks` skips flagged passages and quarantined materials; `materials_needing_work()`.
+- `20261120100000_11r_gemini2_scores` — Gemini 2's measured scores stored with its (inactive) space.
 - `20261119150000_11r_active_space` — makes `multilingual-e5-small` (space 2) the active space and stores its measured scores next to it.
 - Advisors:
   - security: only the known leaked-password setting;
   - performance: "unused index" notes on the new, still-empty tables.
 
 ## Checks
-- Backend pytest **244 passed**, ruff clean (including `ml/embedding_eval`).
-- Frontend vitest **62 passed**; typecheck, lint and build pass.
+- Backend pytest **246 passed**, ruff clean (including `ml/embedding_eval`).
+- Frontend vitest **65 passed**; typecheck, lint and build pass.
 - **Live, your *Introduction to AI* deck:**
   - indexed into 4 parent + 13 child passages (slides 1–39), every one tagged with its topics;
   - all 13 embedded offline in a few seconds.

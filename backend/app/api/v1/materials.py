@@ -105,8 +105,9 @@ async def enqueue_processing(db: UserDB, material_id: str, version_id: str, kind
 
 async def retag_later(db: UserDB, material_id: str) -> None:
     """Links changed: the material's search passages learn their (new) topics in the background (11R)."""
-    await queue.enqueue(db, "index_material", {"material_id": material_id, "retag": True},
-                        dedupe=f"retag:{material_id}")
+    from app.vectors.index import request_retag
+
+    await request_retag(db, material_id)
 
 
 async def _material_or_404(db: UserDB, material_id: UUID) -> dict[str, Any]:
@@ -278,6 +279,7 @@ async def suggest_links(material_id: UUID, _: CurrentUser, db: UserDB) -> dict[s
 
     await _material_or_404(db, material_id)
     summary = await suggest(db, material_id)
+    await retag_later(db, str(material_id))
     return {**await material_detail(db, material_id), "suggestion": summary}
 
 
@@ -309,6 +311,7 @@ async def update_material(material_id: UUID, body: MaterialUpdate, _: CurrentUse
                     before={"status": "verified"},
                     after={"status": "needs_review"},
                 )
+        await retag_later(db, str(material_id))  # confirmed links became "needs review": passages follow
     return await material_detail(db, material_id)
 
 

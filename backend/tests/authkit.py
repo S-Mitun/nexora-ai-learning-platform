@@ -93,6 +93,12 @@ class FakePostgrest:
             return str(row.get(key)) in cond[4:-1].split(",")
         if cond.startswith("lt."):
             return row.get(key) is not None and str(row.get(key)) < cond[3:]
+        if cond.startswith("gte."):
+            value = row.get(key)
+            try:
+                return value is not None and float(value) >= float(cond[4:])
+            except (TypeError, ValueError):
+                return value is not None and str(value) >= cond[4:]
         return True
 
     def handler(self, request: httpx.Request) -> httpx.Response:

@@ -117,6 +117,9 @@ async def process(db: Any, material_id: str, version_id: str, kind: str, mime: s
         await _set_material(db, material_id, values)
         await report("save", "done")
         if follow_up:
+            from app.vectors.index import request_index
+
+            await request_index(db, material_id)
             await _suggest_links(db, material_id)
         return len(pages)
     except Exception as exc:  # noqa: BLE001 — the student sees "Could not read" and can try "Read again"

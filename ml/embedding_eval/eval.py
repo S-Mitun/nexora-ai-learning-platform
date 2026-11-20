@@ -12,7 +12,9 @@ Models — run exactly as in production (same task types and "query:/passage:" p
 * gemini-embedding-001 (768 dims), gemini-embedding-2 (768 dims) — cloud
 * intfloat/multilingual-e5-small (384 dims) — offline on this computer
 
-Metrics: recall@1/5/10 and MRR per language; winner = best mean recall@5 (ties → MRR). Only metrics are committed
+Metrics: recall@1/5/10 and MRR per language. `most_accurate` = best mean recall@5 (ties → MRR) among models measured on
+all three languages; `chosen` = the most accurate model that can serve a student without a daily cap (Gemini's free
+tier embeds ~1000 texts per model per day — every upload passage and every search uses one). Only metrics are committed
 (ml/embedding_eval/report.json); vectors are cached in D:/NexoraData/datasets/embedding_eval_cache.
 
 Gemini's free tier embeds 100 texts per minute per model: the run takes ~20 minutes; every batch is cached.
@@ -43,6 +45,7 @@ INDICQA = Path("D:/NexoraData/datasets/indicqa")
 CACHE = Path("D:/NexoraData/datasets/embedding_eval_cache")
 OUT = Path(__file__).with_name("report.json")
 SEED = 20261119
+NO_DAILY_CAP = {"multilingual-e5-small"}  # runs on this computer: no quota
 
 
 # ------------------------------------------------------------------------------------------------------ datasets
@@ -193,17 +196,21 @@ async def main() -> None:
 
     await asyncio.gather(*(run_model(n, m) for n, m in models().items()))
     complete = [n for n in results if results[n].get("complete")] or [n for n in results if "mean_mrr" in results[n]]
-    winner = max(complete, key=lambda n: (results[n]["mean_recall@5"], results[n]["mean_mrr"]))
+    best = max(complete, key=lambda n: (results[n]["mean_recall@5"], results[n]["mean_mrr"]))
+    uncapped = [n for n in complete if n in NO_DAILY_CAP] or complete
+    chosen = max(uncapped, key=lambda n: (results[n]["mean_recall@5"], results[n]["mean_mrr"]))
     report = {
         "task": "passage retrieval: rank all ~300-token passages of a language for each question",
         "data": {lang: {"questions": len(d["questions"]), "passages": len(d["passages"])} for lang, d in sets.items()},
         "sources": {"en": "allenai/sciq test (support paragraphs)", "ta": "ai4bharat/IndicQA ta",
                     "te": "ai4bharat/IndicQA te"},
-        "seed": SEED, "results": results, "winner": winner,
+        "seed": SEED, "results": results, "most_accurate": best, "chosen": chosen,
+        "why_chosen": ("no daily cap: Gemini's free tier embeds ~1000 texts per model per day, and every uploaded "
+                       "passage and every search needs one") if chosen != best else "most accurate",
         "date": time.strftime("%Y-%m-%d"),
     }
     OUT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    print("winner:", winner)
+    print("most accurate:", best, "| chosen:", chosen)
 
 
 if __name__ == "__main__":

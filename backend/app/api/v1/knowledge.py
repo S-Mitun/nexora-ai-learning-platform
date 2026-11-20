@@ -180,5 +180,9 @@ async def find_pages(topic_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, An
     for m in materials:  # one at a time: each check asks the language model a few short questions
         summary = await suggest(db, UUID(m["id"]), topic_ids={str(topic_id)})
         results.append({"material_id": m["id"], "title": m["title"], **summary})
+    from app.vectors.index import request_retag
+
+    for r in results:
+        await request_retag(db, r["material_id"])
     found = sum(r.get("suggested", 0) + r.get("updated", 0) for r in results)
     return {"materials_checked": len(materials), "links_found": found, "results": results}
