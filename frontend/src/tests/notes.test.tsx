@@ -1,0 +1,110 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const auth = vi.hoisted(() => ({ getSession: vi.fn(), onAuthStateChange: vi.fn(), signOut: vi.fn() }));
+const channel = vi.hoisted(() => ({ on: vi.fn(), subscribe: vi.fn() }));
+vi.mock('../lib/supabase', () => ({
+  supabaseConfigured: true, authRedirect: (p: string) => p,
+  supabase: { auth, channel: () => channel, removeChannel: vi.fn() },
+}));
+
+import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
+import i18n from '../i18n';
+
+const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
+const me = {
+  identity: { id: UID, email: 'a@example.com', provider: 'google', providers: ['google'], aal: 'aal1' },
+  profile: { id: UID, email: 'a@example.com', full_name: 'Mitun S', avatar_url: null, ui_language: 'en', ai_language: 'en',
+    onboarding_completed: true, created_at: '', updated_at: '' },
+  active_context: { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5 },
+};
+const subjects = { context_id: 'ctx', regulation: 'R2021', subjects: [{ id: 's1', context_id: 'ctx', name: 'Artificial Intelligence',
+  code: 'CS3491', description: null, credits: null, color: null, position: 0, archived_at: null, created_at: '', syllabus: null }] };
+const base = { context_id: 'ctx', subject_id: 's1', topic_id: null, format: null, language: 'en', pinned: false,
+  created_at: '2026-11-28T08:00:00Z', updated_at: '2026-11-28T08:00:00Z' };
+const aiNote = { ...base, id: 'n1', title: 'Agents — Revision notes', kind: 'ai', format: 'revision',
+  body: '- An agent perceives and acts [S1].',
+  sources: [{ ref: 'S1', material_id: 'm1', title: 'Introduction to AI', kind: 'pptx', page_from: 4, page_to: 4,
+    snippet: 'An agent…', cited: true }] };
+let calls: { url: string; method: string; body: unknown }[] = [];
+
+function mount(path: string) {
+  calls = [];
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ url, method, body });
+    const p = url.split('?')[0];
+    let out: unknown = [];
+    if (p.endsWith('/users/me')) out = me;
+    else if (p.endsWith('/subjects')) out = subjects;
+    else if (p.endsWith('/notes') && method === 'GET') out = { notes: [{ ...aiNote, snippet: 'An agent perceives…', body: undefined, sources: undefined }] };
+    else if (p.endsWith('/notes') && method === 'POST') out = { note: { ...base, id: 'n2', kind: body.kind, title: body.title, body: '', sources: [] } };
+    else if (p.endsWith('/notes/n1') && method === 'GET') out = { note: aiNote };
+    else if (p.endsWith('/notes/n2') && method === 'GET') out = { note: { ...base, id: 'n2', kind: 'quick', title: 'Quick note', body: '', sources: [] } };
+    else if (p.endsWith('/notes/n1') && method === 'PATCH') out = { note: { ...aiNote, ...body } };
+    else if (p.endsWith('/notes/n1/versions')) out = { versions: [{ id: 'v1', note_id: 'n1', title: 'Agents', body: 'old text', created_at: '2026-11-27T08:00:00Z' }] };
+    else if (p.endsWith('/restore')) out = { note: { ...aiNote, body: 'old text' } };
+    else if (p.endsWith('/notes/generate')) out = { note: { ...aiNote, id: 'n1' }, grounding: 'materials' };
+    else if (p.includes('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, subjects: [] } };
+    return new Response(JSON.stringify(out), { status: method === 'POST' ? 201 : 200 });
+  }));
+  return render(
+    <AppProviders client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><AppRoutes /></MemoryRouter>
+    </AppProviders>,
+  );
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await i18n.changeLanguage('en');
+  channel.on.mockReturnValue(channel);
+  channel.subscribe.mockReturnValue(channel);
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 'jwt', user: { id: UID, email: 'a@example.com', app_metadata: {} } } } });
+  auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+});
+
+describe('Notes studio', () => {
+  it('lists notes, opens one with clickable citations and its sources', async () => {
+    mount('/notes?note=n1');
+    expect(await screen.findByRole('button', { name: /Agents — Revision notes/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Introduction to AI · slide 4' })).toHaveTextContent('1');
+    expect(screen.getByText('Sources')).toBeInTheDocument();
+    expect(screen.getAllByText('AI note').length).toBeGreaterThan(0);
+  });
+
+  it('makes a quick note in one click and opens it', async () => {
+    mount('/notes');
+    await userEvent.click(await screen.findByRole('button', { name: 'Quick note' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/notes'))?.body).toMatchObject({ kind: 'quick' }));
+    expect(await screen.findByLabelText('Title')).toHaveValue('Quick note');
+  });
+
+  it('saves edits (Ctrl+S too) and brings back an earlier version', async () => {
+    mount('/notes?note=n1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Write' }));
+    const box = screen.getByLabelText('Write');
+    await userEvent.type(box, ' More.');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    await userEvent.keyboard('{Control>}s{/Control}');
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ body: '- An agent perceives and acts [S1]. More.' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Versions' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/notes/n1/versions/v1/restore'))).toBe(true));
+  });
+
+  it('makes AI notes in the chosen format and language from a subject', async () => {
+    mount('/notes?subject=s1');
+    await userEvent.click(await screen.findByRole('button', { name: 'AI notes' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Format'), 'glossary');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Language'), 'ta');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Make notes' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/notes/generate'))?.body).toEqual(
+      { subject_id: 's1', topic_id: null, format: 'glossary', language: 'ta' }));
+  });
+});

@@ -12,6 +12,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.knowledge import router as knowledge_router
 from app.api.v1.materials import router as materials_router
+from app.api.v1.notes import router as notes_router
 from app.api.v1.search import router as search_router
 from app.api.v1.subjects import router as subjects_router
 from app.api.v1.system import router as system_router
@@ -34,3 +35,4 @@ api_v1_router.include_router(knowledge_router, tags=["Topic knowledge"])
 api_v1_router.include_router(jobs_router, tags=["Background work & notifications"])
 api_v1_router.include_router(search_router, tags=["Search"])
 api_v1_router.include_router(assistant_router, tags=["AI Study Assistant"])
+api_v1_router.include_router(notes_router, tags=["Notes"])

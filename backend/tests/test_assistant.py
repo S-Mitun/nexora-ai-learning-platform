@@ -51,7 +51,7 @@ def test_learning_mode_marks_general_knowledge_and_never_cites_it() -> None:
 
 def test_translation_keeps_each_paragraphs_citations() -> None:
     parts = citations.split_for_translation("Intro [S1] more [S2].\n\n- point [S3]")
-    assert parts == [("Intro  more .", ["S1", "S2"]), ("- point", ["S3"])]
+    assert parts == [("Intro  more.", ["S1", "S2"]), ("- point", ["S3"])]
     assert citations.join_translated([("அறிமுகம்", ["S1", "S2"]), ("- புள்ளி", ["S3"])]) == \
         "அறிமுகம் [S1][S2]\n\n- புள்ளி [S3]"
 
@@ -209,7 +209,7 @@ def test_tamil_answers_are_translated_with_their_citations_kept(env) -> None:
     events = ask(env, llm=FakeLLM("Agents perceive [S1].\n\nThey act."), sarvam=sarvam, language="ta")
     assert "delta" not in kinds(events)
     assert {"event": "status", "data": {"step": "translating"}} in events
-    assert events[-1]["data"]["message"]["content"] == "[ta-IN] Agents perceive . [S1]\n\n[ta-IN] They act."
+    assert events[-1]["data"]["message"]["content"] == "[ta-IN] Agents perceive. [S1]\n\n[ta-IN] They act."
     assert all(target == "ta-IN" and "[S" not in text for text, target in sarvam.calls)
 
 

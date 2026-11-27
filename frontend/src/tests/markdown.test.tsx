@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Markdown } from '../components/ui/Markdown';
 
@@ -55,5 +55,16 @@ describe('Markdown renderer', () => {
     expect([...items[1].querySelectorAll('ul li')].map((l) => l.textContent)).toEqual(['detail a', 'detail b']);
     expect(items[2].textContent).toBe('Third continues here');
     expect(container.querySelector('p:last-child')?.textContent).toBe('After the list.');
+  });
+});
+
+describe('Markdown tables (14R comparison notes)', () => {
+  it('renders a header row, rows and inline formatting inside cells', () => {
+    render(<Markdown text={'Compare:\n\n| Search | Frontier |\n|---|:---:|\n| **BFS** | queue [S1] |\n| DFS | stack |\n\nAfter.'} />);
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Search', 'Frontier']);
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByText('BFS').tagName).toBe('STRONG');
+    expect(screen.getByText('After.')).toBeInTheDocument();
   });
 });

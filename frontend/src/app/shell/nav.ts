@@ -43,7 +43,7 @@ export const NAV: NavGroup[] = [
     items: [
       { key: 'assistant', path: '/assistant', icon: Bot, stage: '13R', ready: true,
         description: 'Ask questions across your materials and get answers cited to the exact page or slide.' },
-      { key: 'notes', path: '/notes', icon: BookOpenText, stage: '14R', ready: false,
+      { key: 'notes', path: '/notes', icon: BookOpenText, stage: '14R', ready: true,
         description: 'Knowledge you created: AI and personal notes organised by subject, unit and topic.' },
       { key: 'practice', path: '/practice', icon: ListChecks, stage: '15R', ready: false,
         description: 'Assessments generated from your materials, graded with explanations and mistake analysis.' },

@@ -12,7 +12,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
 | 5 | Materials | 🟡 | 08R, 09R, 10R, 11R | ✅ processing view, relevance guard, notifications (10R) · passages ready for search by meaning (11R) · search inside your files: words + meaning, pages shown, opens at the page (12R) |
 | 6 | AI Study Assistant | 🟡 | 13R | ✅ chats, focus (subject/topic/files), grounded vs learning mode, levels, en/ta/te, streamed cited answers opening the page, sources panel · Save to notes 14R · practice 15R · voice 20R · open sources (Wikipedia/arXiv) cited in Learning mode ✅ 13R-K |
-| 7 | Notes | ⬜ | — | 14R |
+| 7 | Notes | 🟡 | 14R | ✅ my notes, quick note, AI notes (7 formats, cited, en/ta/te), saved answers, versions, export .md/PDF, subject tab, tables · semantic search, diagrams, My Learning card ⬜ 14R part 2 · revision cards 16R |
 | 8 | Practice | ⬜ | — | 15R |
 | 9 | Revision | ⬜ | — | 16R |
 | 10 | Virtual Labs | ⬜ | — | 17R |

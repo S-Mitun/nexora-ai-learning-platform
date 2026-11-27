@@ -50,6 +50,7 @@ function mount(path: string) {
     else if (p.endsWith('/assistant/chats/c1') && method === 'GET') out = { chat, messages };
     else if (p.endsWith('/assistant/chats/c1') && method === 'PATCH') out = { chat: { ...chat, ...body } };
     else if (p.endsWith('/assistant/chats/c1') && method === 'DELETE') { chats = []; return new Response(null, { status: 204 }); }
+    else if (p.endsWith('/notes/from-answer')) out = { note: { id: 'n9' } };
     else if (p.includes('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, subjects: [] } };
     return new Response(JSON.stringify(out), { status: 200 });
   }));
@@ -229,5 +230,17 @@ describe('AI Study Assistant — every answer says what it was asked with', () =
     expect(await screen.findByText('Searched all your materials · From my materials only · தமிழ் · Exam-oriented')).toBeInTheDocument();
     expect(screen.getByText(/^Searched Artificial Intelligence \(nothing clear in the narrower focus, so the search widened\)/)).toBeInTheDocument();
     expect(screen.getByText('Next answer:')).toBeInTheDocument();
+  });
+});
+
+describe('AI Study Assistant — save to notes (14R)', () => {
+  it('saves an answer with its sources and offers to open the note', async () => {
+    chats = [chat];
+    messages = [{ id: 'a1', role: 'assistant', content: 'The Turing test [S1].', grounding: 'materials', evidence: 'strong',
+      scope: 'library', question: 'x', sources: [source], created_at: '' }];
+    mount('/assistant?chat=c1');
+    await userEvent.click(await screen.findByRole('button', { name: /Save to notes/ }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/notes/from-answer'))?.body).toEqual({ message_id: 'a1' }));
+    expect(await screen.findByRole('link', { name: 'Open note' })).toHaveAttribute('href', '/notes?note=n9');
   });
 });

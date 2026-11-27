@@ -102,7 +102,8 @@ def split_for_translation(text: str) -> list[tuple[str, list[str]]]:
     out: list[tuple[str, list[str]]] = []
     for block in re.split(r"\n{2,}", text):
         refs = [m.group(1) for m in _CITE.finditer(block)]
-        out.append((_CITE.sub("", block).rstrip(), list(dict.fromkeys(refs))))
+        text = re.sub(r"[ \t]+([.,;:])", r"\1", _CITE.sub("", block)).rstrip()  # "acts [S1]." → "acts."
+        out.append((text, list(dict.fromkeys(refs))))
     return out
 
 

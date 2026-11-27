@@ -447,3 +447,13 @@ export interface ChatMessageRow {
     material_ids: string[]; scope: string | null; tried: string[]; widened: boolean;
   } | null;
 }
+
+// ---------------------------------------------------------------------------------------------- 14R notes
+export type NoteKind = 'mine' | 'quick' | 'ai' | 'answer';
+export type NoteFormat = 'detailed' | 'revision' | 'summary' | 'glossary' | 'formulas' | 'comparison' | 'examples';
+export interface NoteListItem {
+  id: string; context_id: string; subject_id: string | null; topic_id: string | null; title: string; kind: NoteKind;
+  format: NoteFormat | null; language: Language; pinned: boolean; created_at: string; updated_at: string; snippet: string;
+}
+export interface Note extends Omit<NoteListItem, 'snippet'> { body: string; sources: ChatSource[] }
+export interface NoteVersion { id: string; note_id: string; title: string; body: string; created_at: string }

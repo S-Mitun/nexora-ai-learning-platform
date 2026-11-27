@@ -1,8 +1,8 @@
 /** AI Study Assistant — "Ask my own materials" (HUB_SPECIFICATIONS #6, 13R). */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bot, Check, Copy, FileText, MessageSquarePlus, Pencil, Search, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
+import { Bot, Check, Copy, FileText, MessageSquarePlus, NotebookPen, Pencil, Search, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
 import { Badge, Button, Card, CardBody, EmptyState, IconButton, Input, PageHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
@@ -15,6 +15,7 @@ import { relativeTime } from '../workspace/activity';
 import { useMeContext } from '../academics/hooks';
 import type { AiLevel, AiMode, Chat, ChatMessageRow, ChatSource, Grounding, Language } from '../../types';
 import { useAsk, useChat, useChatActions, useChats, type ChatFocus, type Live } from './hooks';
+import { useNoteActions } from '../notes/hooks';
 
 const LEVELS: AiLevel[] = ['simple', 'detailed', 'technical', 'exam'];
 const MODES: AiMode[] = ['grounded', 'learning'];
@@ -248,6 +249,10 @@ function Answer({ m, onOpen, selected, onSelect, describe }: {
   const { t } = useTranslation();
   const where = useWhere();
   const [copied, setCopied] = useState(false);
+  const { fromAnswer } = useNoteActions();
+  const { notify } = useToast();
+  const [noteId, setNoteId] = useState<string | null>(null);
+  const savable = ['materials', 'mixed', 'general'].includes(m.grounding ?? 'materials');
   const byRef = Object.fromEntries(m.sources.map((s) => [s.ref, s]));
   const cite = {
     onCite: (ref: string) => { const s = byRef[ref]; if (s) openSource(s, onOpen); },
@@ -267,6 +272,21 @@ function Answer({ m, onOpen, selected, onSelect, describe }: {
         }}>
           <Copy className="mr-1 inline h-3 w-3" aria-hidden />{copied ? t('assistant.copied') : t('assistant.copy')}
         </button>
+        {savable && (noteId ? (
+          <Link to={`/notes?note=${noteId}`} onClick={(e) => e.stopPropagation()}
+                className="text-xs text-nexora-primary hover:underline">{t('notes.open_note')}</Link>
+        ) : (
+          <button type="button" disabled={fromAnswer.isPending} className="text-xs text-nexora-text-secondary hover:text-nexora-text-main"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fromAnswer.mutate(m.id, {
+                      onSuccess: (data) => { setNoteId(data.note.id); notify({ kind: 'success', title: t('notes.saved_answer') }); },
+                      onError: (err) => notify({ kind: 'error', title: t('notes.save_answer'), description: (err as Error).message }),
+                    });
+                  }}>
+            <NotebookPen className="mr-1 inline h-3 w-3" aria-hidden />{t('notes.save_answer')}
+          </button>
+        ))}
       </div>
       {m.asked_with && (
         <p className="mb-2 flex items-start gap-1.5 text-xs text-nexora-text-secondary">

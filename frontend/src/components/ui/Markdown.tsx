@@ -57,6 +57,7 @@ function inline(text: string, key: string): ReactNode[] {
   return out;
 }
 
+const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const BULLET = /^\s*[-*•]\s+/;
 const NUMBER = /^\s*\d+[.)]\s+/;
 
@@ -73,6 +74,29 @@ export function Markdown({ text, className }: { text: string; className?: string
       while (i < lines.length && !lines[i].trim().startsWith('```')) { code.push(lines[i]); i += 1; }
       i += 1;
       blocks.push(<pre key={key} className="overflow-x-auto rounded-lg bg-nexora-surface-secondary p-3 text-xs"><code>{code.join('\n')}</code></pre>);
+      continue;
+    }
+    // tables: a | header | row, a |---|---| separator, then | cell | rows (comparison notes, articles, answers)
+    if (line.trim().startsWith('|') && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1])) {
+      const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const head = cells(line);
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim().startsWith('|')) { rows.push(cells(lines[i])); i += 1; }
+      blocks.push(
+        <div key={key} className="overflow-x-auto">
+          <table className="min-w-full border-collapse text-left text-sm">
+            <thead><tr>{head.map((h, j) => (
+              <th key={j} className="border border-nexora-border bg-nexora-surface-secondary px-2 py-1 font-semibold">{inline(h, `${key}-h${j}`)}</th>
+            ))}</tr></thead>
+            <tbody>{rows.map((r, ri) => (
+              <tr key={ri}>{head.map((_, j) => (
+                <td key={j} className="border border-nexora-border px-2 py-1 align-top">{inline(r[j] ?? '', `${key}-${ri}-${j}`)}</td>
+              ))}</tr>
+            ))}</tbody>
+          </table>
+        </div>,
+      );
       continue;
     }
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
@@ -123,7 +147,7 @@ export function Markdown({ text, className }: { text: string; className?: string
     }
     if (!line.trim()) { i += 1; continue; }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,4})\s|^\s*([-*•]|\d+[.)])\s+|^\s*```/.test(lines[i])) {
+    while (i < lines.length && lines[i].trim() && !/^\s*\|.*\||^(#{1,4})\s|^\s*([-*•]|\d+[.)])\s+|^\s*```/.test(lines[i])) {
       para.push(lines[i].trim());
       i += 1;
     }

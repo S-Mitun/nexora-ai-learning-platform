@@ -23,7 +23,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 12R | Advanced RAG & retrieval evaluation (pgroonga keywords + meaning, RRF fusion, MMR, syllabus scope ladder, calibrated evidence gate, source packing, Materials search inside files; en/ta/te benchmark + live deck citation check) | 11R | ✅ | see report | [12R](docs/reports/12R-hybrid-retrieval.md) |
 | 13R | AI Study Assistant (chats with focus, grounded/learning modes, levels, en/ta/te, streamed answers cited to the page, safety + injection screening, citation check, AI preferences) | 12R | ✅ | see report | [13R](docs/reports/13R-study-assistant.md) |
 | 13R-K | Topic knowledge with checked citations (inline [M#]/[W#]/[R#], claim check, clickable citations, open sources in the assistant) | 13R | ✅ 2026-11-28 — 49/49 kept citations independently confirmed (bar ≥90%); citations kept depend on the free AI allowance; 2 articles to rebuild | see report | [13R-K](docs/reports/13R-K-claim-checked-knowledge.md) |
-| 14R | Notes & knowledge generation studio | 12R | ⬜ | | |
+| 14R | Notes & knowledge generation studio (my notes, quick notes, AI notes in 7 formats cited to the page, saved answers, versions, export, Markdown tables) | 12R | 🟡 part 1 — semantic search, diagrams, My Learning card next | see report | [14R](docs/reports/14R-notes-studio.md) |
 | 15R | Practice & assessment engine | 12R | ⬜ | | |
 | 16R | Revision, flashcards & spaced repetition (FSRS) | 14R, 15R | ⬜ | | |
 | 17R | Virtual laboratory & simulation framework | 05R, 07R | ⬜ | | |

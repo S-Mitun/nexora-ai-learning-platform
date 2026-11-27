@@ -32,7 +32,8 @@ _Last updated: 2026-11-27 · Stage 13R (AI Study Assistant: cited answers from y
 | Hybrid retrieval (12R) | ✅ 2026-11-27 | pgroonga keyword search + meaning search, fused (RRF) with no repeats (MMR); scope ladder confirmed pages → topic → subject → library (active workspace only); calibrated evidence gate; source packing for 13R; Materials search inside files; evaluation committed (`ml/retrieval_eval/report.json`) |
 | AI Study Assistant (13R) | ✅ 2026-11-27 | chats with focus (subject/topic/files); from-my-materials vs learning mode; Simple/Detailed/Technical/Exam; en/ta/te (cross-language search); streamed Groq answers with checked citations opening the exact page; safety check with free-tier fallback; daily allowance; AI preferences in Settings |
 | Checked topic knowledge (13R-K) | ✅ 2026-11-28 | inline citations on every sentence, claim check (strict), clickable citations, open sources (Wikipedia/arXiv) cited in the assistant's Learning mode; old topic tutor removed. Evidence-first writing built (writers copy a verbatim quote per cited sentence; quotes checked exactly; sentence checked against its quote). Evaluated: 49/49 kept citations independently confirmed (Gemini). Limits: the share of citations kept depends on Groq's free daily allowance; 2 Moderate articles (Characteristics of intelligent agents, simple reflex) need a Rebuild |
-| Notes, practice, revision | ⬜ missing | 14R–16R |
+| Notes studio (14R) | 🟡 part 1 2026-11-28 | my notes, quick notes, AI notes from your materials in 7 formats (cited, en/ta/te, honest when not covered), saved assistant answers with sources, versions + restore, export .md / print PDF, subject Notes tab, Markdown tables |
+| Practice, revision | ⬜ missing | 15R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
 | Supabase migrations in repo | ✅ 7 applied | see `docs/DATABASE_MIGRATION_HISTORY.md` |
