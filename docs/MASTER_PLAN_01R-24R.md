@@ -512,6 +512,8 @@ Commit: `feat(vectors): 11R parent-child chunking and versioned embeddings`
 - The evaluation adds tests for cross-subject contamination and wrong-curriculum leakage.
 - Powers searching inside documents from the Materials hub search box.
 
+**✔ As built (2026-11-27, report `docs/reports/12R-hybrid-retrieval.md`):** pgroonga keyword search + meaning search (`keyword_chunks`, `match_chunks_scoped`, SECURITY INVOKER, students only), RRF fusion, MMR (duplicates never shown), scope ladder confirmed pages → topic → subject → library within the active workspace, calibrated evidence gate (meaning score + 0.15 × keyword coverage; some ≥ 0.93, strong ≥ 0.975), source packing for 13R, Materials "Found inside your materials". Measured: hybrid beats meaning-only in en/ta/te (MRR 0.956/0.789/0.845 vs 0.936/0.749/0.752); deck citation page accuracy @3 0.96; absent questions flagged 5/5. Keyword ranking by distinct words matched (raw counts made English worse). Not done: reranker (1.1 GB download needs approval); SQuAD v2 replaced by IndicQA's unanswerable questions; cross-lingual translation in 20R; open corpus joins in 13R.
+
 Commit: `feat(rag): 12R hybrid multilingual retrieval with evaluation`
 
 **➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):

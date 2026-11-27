@@ -1,0 +1,223 @@
+{
+  "stage": "12R",
+  "space": "local:intfloat/multilingual-e5-small:384",
+  "data": {
+    "en": {
+      "questions": 300,
+      "passages": 494
+    },
+    "ta": {
+      "questions": 300,
+      "passages": 191
+    },
+    "te": {
+      "questions": 300,
+      "passages": 238
+    }
+  },
+  "benchmark": {
+    "methods": {
+      "en": {
+        "meaning": {
+          "recall@1": 0.9033,
+          "recall@5": 0.9767,
+          "recall@10": 0.9833,
+          "mrr": 0.9361,
+          "ndcg@10": 0.9479
+        },
+        "words": {
+          "recall@1": 0.8933,
+          "recall@5": 0.97,
+          "recall@10": 0.9767,
+          "mrr": 0.9305,
+          "ndcg@10": 0.9416
+        },
+        "hybrid": {
+          "recall@1": 0.9333,
+          "recall@5": 0.9833,
+          "recall@10": 0.9833,
+          "mrr": 0.956,
+          "ndcg@10": 0.9627
+        },
+        "hybrid+mmr": {
+          "recall@1": 0.9333,
+          "recall@5": 0.9833,
+          "recall@10": 0.9833,
+          "mrr": 0.9542,
+          "ndcg@10": 0.9616
+        }
+      },
+      "ta": {
+        "meaning": {
+          "recall@1": 0.6333,
+          "recall@5": 0.9033,
+          "recall@10": 0.93,
+          "mrr": 0.7487,
+          "ndcg@10": 0.7908
+        },
+        "words": {
+          "recall@1": 0.5367,
+          "recall@5": 0.8167,
+          "recall@10": 0.8767,
+          "mrr": 0.6548,
+          "ndcg@10": 0.7056
+        },
+        "hybrid": {
+          "recall@1": 0.6833,
+          "recall@5": 0.9233,
+          "recall@10": 0.9567,
+          "mrr": 0.7885,
+          "ndcg@10": 0.8286
+        },
+        "hybrid+mmr": {
+          "recall@1": 0.6833,
+          "recall@5": 0.9267,
+          "recall@10": 0.9567,
+          "mrr": 0.785,
+          "ndcg@10": 0.8273
+        }
+      },
+      "te": {
+        "meaning": {
+          "recall@1": 0.64,
+          "recall@5": 0.8833,
+          "recall@10": 0.93,
+          "mrr": 0.7516,
+          "ndcg@10": 0.7933
+        },
+        "words": {
+          "recall@1": 0.8033,
+          "recall@5": 0.9033,
+          "recall@10": 0.9267,
+          "mrr": 0.8479,
+          "ndcg@10": 0.8658
+        },
+        "hybrid": {
+          "recall@1": 0.78,
+          "recall@5": 0.9333,
+          "recall@10": 0.95,
+          "mrr": 0.8454,
+          "ndcg@10": 0.8697
+        },
+        "hybrid+mmr": {
+          "recall@1": 0.78,
+          "recall@5": 0.93,
+          "recall@10": 0.95,
+          "mrr": 0.8415,
+          "ndcg@10": 0.8682
+        }
+      }
+    },
+    "evidence": {
+      "en": {
+        "some": 0.955,
+        "strong": 0.9875,
+        "balanced_accuracy": 0.88,
+        "present_kept": 0.87,
+        "absent_caught": 0.89
+      },
+      "ta": {
+        "some": 0.8925,
+        "strong": 0.9575,
+        "balanced_accuracy": 0.7567,
+        "present_kept": 0.7433,
+        "absent_caught": 0.77
+      },
+      "te": {
+        "some": 0.9275,
+        "strong": 0.95,
+        "balanced_accuracy": 0.8517,
+        "present_kept": 0.8167,
+        "absent_caught": 0.8867
+      },
+      "pooled": {
+        "some": 0.93,
+        "strong": 0.975,
+        "balanced_accuracy": 0.795,
+        "present_kept": 0.7178,
+        "absent_caught": 0.8722,
+        "coverage_weight": 0.15
+      },
+      "weight_search": {
+        "0.0": 0.7289,
+        "0.05": 0.7683,
+        "0.1": 0.7856,
+        "0.15": 0.795,
+        "0.2": 0.7972,
+        "0.25": 0.7983,
+        "0.3": 0.7994,
+        "0.4": 0.7989
+      }
+    },
+    "scores": {
+      "en": {
+        "present_median": 0.8876,
+        "absent_median": 0.841
+      },
+      "ta": {
+        "present_median": 0.8402,
+        "absent_median": 0.8167
+      },
+      "te": {
+        "present_median": 0.8612,
+        "absent_median": 0.8333
+      }
+    },
+    "unanswerable": {
+      "ta": {
+        "questions": 148,
+        "flagged_no_evidence": 0.9122
+      },
+      "te": {
+        "questions": 96,
+        "flagged_no_evidence": 0.6875
+      }
+    }
+  },
+  "deck": {
+    "passages": 13,
+    "questions": 26,
+    "absent_questions": 5,
+    "citation_page_accuracy": {
+      "meaning": {
+        "@1": 0.8462,
+        "@3": 0.9615,
+        "mrr": 0.9093
+      },
+      "words": {
+        "@1": 0.7692,
+        "@3": 0.8462,
+        "mrr": 0.8013
+      },
+      "hybrid": {
+        "@1": 0.8077,
+        "@3": 0.9615,
+        "mrr": 0.8901
+      },
+      "hybrid+mmr": {
+        "@1": 0.8077,
+        "@3": 0.9615,
+        "mrr": 0.8901
+      }
+    },
+    "hybrid+mmr_@3_by_language": {
+      "en": 1.0,
+      "ta": 0.5,
+      "te": 1.0
+    },
+    "evidence": {
+      "answerable_with_evidence": 0.8077,
+      "absent_flagged_none": 1.0
+    }
+  },
+  "evidence_threshold": {
+    "some": 0.93,
+    "strong": 0.975,
+    "coverage_weight": 0.15,
+    "how": "gate = best meaning score + coverage_weight x keyword coverage of the returned passages; pooled en/ta/te, present vs. answer-paragraph-removed (best balanced accuracy); strong = lowest gate with >=95% of questions above it answerable"
+  },
+  "reranker": {
+    "tried": false,
+    "why": "bge-reranker-v2-m3 is a 1.1 GB download that needs your approval"
+  }
+}

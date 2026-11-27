@@ -11,6 +11,7 @@ import { CoverageTree } from './CoverageTree';
 import { ProcessingView } from '../jobs/ProcessingView';
 import { useJobs } from '../jobs/hooks';
 import { MaterialPanel } from './MaterialPanel';
+import { InsideSearch } from './InsideSearch';
 import { formatSize, KindIcon, MappingBadge, StatusBadge, UploadPanel } from './parts';
 import { useLibrary, useMappingActions, useReviewQueue, type LibraryView } from './hooks';
 import type { Material } from '../../types';
@@ -58,7 +59,7 @@ function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: Ope
   );
 }
 
-function Library({ view, onOpen }: { view: LibraryView; onOpen: (id: string) => void }) {
+function Library({ view, onOpen }: { view: LibraryView; onOpen: OpenMaterial }) {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -86,6 +87,7 @@ function Library({ view, onOpen }: { view: LibraryView; onOpen: (id: string) => 
         {lib.isLoading && <Skeleton className="h-40" />}
         {lib.isError && <ErrorState error={lib.error} onRetry={() => void lib.refetch()} />}
         {lib.data && <MaterialList items={lib.data.items} onOpen={onOpen} empty={t(`materials.empty_${view}`)} />}
+        {view === 'all' && <InsideSearch q={debounced} subjectId={subject || undefined} onOpen={onOpen} />}
       </CardBody>
     </Card>
   );

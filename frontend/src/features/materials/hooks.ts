@@ -23,6 +23,27 @@ export function useLibrary(view: LibraryView, subjectId?: string, q?: string) {
   });
 }
 
+export interface InsideHit {
+  material_id: string; title: string | null; kind: string | null; page_from: number; page_to: number; text: string;
+  topic_ids: string[]; confirmed_topic_ids: string[]; match: 'both' | 'meaning' | 'words'; score: number | null;
+}
+export interface InsideSearch {
+  results: InsideHit[]; scope: string; widened: boolean; evidence: 'strong' | 'some' | 'none'; notes: string[]; terms: string[];
+}
+
+/** 12R: passages inside the student's files (words + meaning), optionally within one subject. */
+export function useInsideSearch(q: string, subjectId?: string) {
+  const query = q.trim();
+  const params = new URLSearchParams({ q: query, k: '8' });
+  if (subjectId) { params.set('subject_id', subjectId); params.set('scope', 'subject'); }
+  return useQuery({
+    queryKey: ['materials', 'inside', query, subjectId ?? ''],
+    queryFn: () => api.get<InsideSearch>(`/search?${params.toString()}`),
+    enabled: query.length >= 3,
+    staleTime: 60_000,
+  });
+}
+
 export const useMaterialsOverview = () =>
   useQuery({ queryKey: materialKeys.overview, queryFn: () => api.get<MaterialsOverview>('/materials/overview') });
 

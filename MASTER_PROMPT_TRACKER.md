@@ -20,7 +20,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 10R-B | **Exact slide/Word view (PDF by PowerPoint/Word or LibreOffice), text inside pictures, fuller articles from linked pages, fixes across 01R–10R** | 10R | ✅ | see report | [10R-B](docs/reports/10R-B-exact-view-picture-text-fixes.md) |
 | 10R-C | **Simple student-facing UI across all hubs: readable maths, no stage codes / provider names / guide panels, Tamil & Telugu for the touched screens** | 10R-B | ✅ | see report | [10R-C](docs/reports/10R-C-simple-student-ui.md) |
 | 11R | Chunking, embeddings & vector infrastructure (parent/child passages, topic tags, offline multilingual-e5-small chosen by en/ta/te evaluation, search by meaning, shared open corpus) | 10R | ✅ | see report | [11R](docs/reports/11R-chunks-embeddings.md) |
-| 12R | Advanced RAG & retrieval evaluation | 11R | ⬜ | | |
+| 12R | Advanced RAG & retrieval evaluation (pgroonga keywords + meaning, RRF fusion, MMR, syllabus scope ladder, calibrated evidence gate, source packing, Materials search inside files; en/ta/te benchmark + live deck citation check) | 11R | ✅ | see report | [12R](docs/reports/12R-hybrid-retrieval.md) |
 | 13R | AI Study Assistant (multi-document, cited, streaming) | 12R | ⬜ | | |
 | 14R | Notes & knowledge generation studio | 12R | ⬜ | | |
 | 15R | Practice & assessment engine | 12R | ⬜ | | |

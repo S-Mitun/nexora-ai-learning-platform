@@ -11,7 +11,6 @@ from fastapi.testclient import TestClient
 from app.documents import chunking
 from app.main import app
 from app.vectors import index, open_corpus, spaces
-from app.vectors import search as vector_search
 from tests.authkit import FakePostgrest, SigningKey, install, mint
 from tests.test_jobs import BASE, fake_client, scoped
 
@@ -169,44 +168,6 @@ def test_index_job_turns_a_rate_limit_into_a_later_retry(env, monkeypatch) -> No
         run(handlers.index_material(env["db"], None, {"target": {"material_id": env["m"]}}, progress))
     assert raised.value.seconds == 42
     assert env["fake"].tables["material_chunks"]  # the passages are saved; only the vectors come later
-
-
-# ------------------------------------------------------------------------------------------------- search API
-def test_search_endpoint_embeds_the_question_and_returns_passages_with_pages(monkeypatch) -> None:
-    key, fake = SigningKey(), FakePostgrest()
-    m = str(uuid.uuid4())
-    fake.tables["embedding_spaces"] = {"1": {"id": 1, "key": "gemini:x:768", "provider": "gemini", "model": "x",
-                                             "dim": 768, "is_active": True}}
-    fake.tables["materials"] = {m: {"id": m, "title": "Introduction to AI", "kind": "pptx"}}
-    sent = {}
-
-    def match(args):
-        sent.update(args)
-        return [{"chunk_id": "c", "parent_id": "p", "material_id": m, "material_version_id": "v", "page_from": 12,
-                 "page_to": 13, "text": "In a Turing test the interrogator …", "topic_ids": ["t"],
-                 "verified_topic_ids": [], "similarity": 0.8123}]
-
-    fake.rpcs["match_chunks"] = match
-    model = FakeEmbedder()
-    monkeypatch.setattr(spaces, "embedder", lambda space: model)
-    spaces.forget()
-    reset = install(app, [key], fake)
-    try:
-        body = api.get("/api/v1/search", params={"q": "what is the turing test", "k": 5},
-                       headers={"Authorization": f"Bearer {mint(key)}"}).json()
-    finally:
-        reset()
-        spaces.forget()
-    assert body["results"] == [{"material_id": m, "title": "Introduction to AI", "kind": "pptx", "page_from": 12,
-                                "page_to": 13, "text": "In a Turing test the interrogator …", "topic_ids": ["t"],
-                                "confirmed_topic_ids": [], "score": 0.812}]
-    assert sent["p_space"] == 1 and sent["p_k"] == 5 and sent["p_query"] == "[0.300000,0.200000,0.100000]"
-
-
-def test_search_without_an_active_space_is_empty_not_an_error(env) -> None:
-    env["fake"].tables["embedding_spaces"]["1"]["is_active"] = False
-    spaces.forget()
-    assert run(vector_search.search(env["db"], "agents")) == {"space": None, "results": []}
 
 
 # ------------------------------------------------------------------------------------------------- sweep + open corpus
