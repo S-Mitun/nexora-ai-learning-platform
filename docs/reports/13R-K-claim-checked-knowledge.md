@@ -148,6 +148,16 @@ A rebuild that failed after waiting (124 s) even **hid the article the student a
 
 The background test that builds all 44 topics records each time in `ml/knowledge_eval/build_times.json`. On the free tier, a cold build during a rate-limit window cannot be guaranteed to take 15 s; pre-building is what makes topics open instantly.
 
+### Build-all test (2026-11-28): every topic's article
+`ml/knowledge_eval/build_all.py` built the **Moderate** article of **all 44 topics**, the 8 with your materials first, and recorded each in `ml/knowledge_eval/build_times.json`.
+
+**Results:**
+- **44 of 44 built, none failed.** Before these changes, rebuilds under Groq's limits failed after ~2 minutes and hid the old article.
+- **Readable after:** median **14.8 s**; 23 of 44 within 15 s; slowest 59.7 s.
+- **Writer:** Gemini wrote all 44, because Groq's free daily allowance was used up all day. With Groq available, about 10 s is expected (writing 5.9 s measured).
+- **Citations:** **203** were confirmed at once by the exact-quote check. **847** wait for Groq's judge, and the worker's citation sweep (every 5 minutes) confirms them as Groq's rolling daily allowance frees up. None is shown before it is confirmed.
+- **Practical conclusion:** every topic now has a ready Moderate article, so it opens **instantly**. New builds are readable in about 10–15 s when Groq is available, and in 15–60 s when only Gemini is free.
+
 ## Files
 - **Backend:**
   - `app/knowledge/claims.py` (new: citation normalising, sentence check, judge with retries, translation that keeps citations);
