@@ -4,40 +4,41 @@
     {
       "topic": "Introduction to Artificial Intelligence",
       "built": true,
-      "cited_sentences_written": 16,
-      "cited_sentences_kept": 6,
+      "cited_sentences_written": 192,
+      "cited_sentences_kept": 31,
       "checker": {
-        "claims": 10,
-        "supported": 6,
-        "removed": 4,
-        "quoted": 6,
-        "quotes_not_in_source": 0,
-        "judged": 10,
-        "judge": "used"
+        "claims": 132,
+        "supported": 31,
+        "removed": 101,
+        "quoted": 98,
+        "quotes_not_in_source": 32,
+        "judged": 36,
+        "judge": "used",
+        "judge_error": "groq: HTTP 429: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199683, Requested 1223. Please try again "
       },
       "citations_to_missing_sources": 0,
-      "independent_judged": 6,
-      "independent_supported": 6,
+      "independent_judged": 31,
+      "independent_supported": 31,
       "independent_rejected": []
     },
     {
       "topic": "History and evolution",
       "built": true,
-      "cited_sentences_written": 40,
-      "cited_sentences_kept": 1,
+      "cited_sentences_written": 77,
+      "cited_sentences_kept": 6,
       "checker": {
-        "claims": 40,
-        "supported": 1,
+        "claims": 45,
+        "supported": 6,
         "removed": 39,
-        "quoted": 40,
+        "quoted": 44,
         "quotes_not_in_source": 0,
         "judged": 36,
-        "judge": "used",
-        "judge_error": "groq: HTTP 429: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199324, Requeste"
+        "judge": "unavailable",
+        "judge_error": "groq: HTTP 429: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198950, Requested 1438. Please try again "
       },
       "citations_to_missing_sources": 0,
-      "independent_judged": 1,
-      "independent_supported": 1,
+      "independent_judged": 6,
+      "independent_supported": 6,
       "independent_rejected": []
     },
     {
@@ -49,11 +50,11 @@
       "built": false
     }
   ],
-  "kept_citations": 7,
-  "independent_judged": 7,
-  "independent_supported": 7,
+  "kept_citations": 37,
+  "independent_judged": 37,
+  "independent_supported": 37,
   "kept_citation_support_rate": 1.0,
   "citations_to_missing_sources": 0,
   "target": ">= 0.90 of kept citations supported; 0 citations to missing sources",
-  "how": "rebuilt MODERATE articles via the real pipeline; checker = word check + Groq gpt-oss-120b judge; independent check = Gemini on every kept citation with its full source passage"
+  "how": "rebuilt MODERATE articles via the real pipeline; checker = evidence quotes (exact) + word check + Groq judge (gpt-oss-120b, gpt-oss-20b when out for the day); independent check = Gemini on every kept citation with its full source passage"
 }

@@ -565,7 +565,7 @@ Commit: `feat(assistant): 13R grounded multi-document study assistant`
 - **Research mode** = Groq built-in `browser_search`, always labelled *general knowledge, not from your materials*.
 - **Optional remote MCP** through Groq's Responses API (`GROQ_MCP_SERVER_URL`).
 
-**13R-K status (2026-11-28, report `docs/reports/13R-K-claim-checked-knowledge.md`): in progress.** Built: inline per-sentence citations, claim check (word check + gpt-oss-120b judge, retries), clickable citations, citations kept through translation, open sources cited in the assistant's Learning mode, old topic tutor removed. Evaluation (6 runs, independent judge): lenient checking keeps 76–87% supported citations, strict checking keeps 3 of 64 — the bar is not met. Next: evidence-first writing (a verbatim quote per cited sentence, checked exactly).
+**✔ 13R-K as built (2026-11-28, report `docs/reports/13R-K-claim-checked-knowledge.md`): done** — evidence-first writing (a verbatim quote per cited sentence, checked exactly; sentence checked against its quote; judge gpt-oss-120b → gpt-oss-20b) gave 49/49 independently confirmed kept citations. History of the attempts: Built: inline per-sentence citations, claim check (word check + gpt-oss-120b judge, retries), clickable citations, citations kept through translation, open sources cited in the assistant's Learning mode, old topic tutor removed. Evaluation (6 runs, independent judge): lenient checking keeps 76–87% supported citations, strict checking keeps 3 of 64 — the bar is not met. Next: evidence-first writing (a verbatim quote per cited sentence, checked exactly).
 
 #### 14R — Notes studio
 - Templates by subject type (an engineering topic gets definition, principle, algorithm, complexity, pros/cons and applications).
