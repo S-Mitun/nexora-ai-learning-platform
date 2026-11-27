@@ -190,6 +190,9 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
       <CardBody className="space-y-6">
         {a.status === 'generating' && <Alert tone="primary" title={t('article.updating')}>{t('article.updating_hint')}</Alert>}
         {a.status === 'ready' && a.models?.deepening && <Alert tone="primary" title={t('article.deepening')}>{t('article.deepening_hint')}</Alert>}
+        {a.status === 'ready' && a.models?.update_error && (
+          <Alert tone="warning" title={t('article.previous_version')}>{t('article.previous_version_hint')}</Alert>
+        )}
         {a.stale && (
           <Alert tone="warning" title={t('article.stale')}>
             <button type="button" className="no-print underline" onClick={() => start(true)}>{t('article.update')}</button>
@@ -200,6 +203,7 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
           {materialCount > 0 ? t('article.based_on', { materials: materialCount, open: sources.length - materialCount })
             : t('article.no_materials_used')}
           {a.models?.translator ? ` · ${t('article.translated')}` : ''}
+          {a.models?.checking && <span>{` · ${t('article.checking')}`}</span>}
           {checked && checked.claims > 0 && (
             <span title={t('article.checked_hint', { supported: checked.supported, claims: checked.claims })}>
               {` · ${t('article.checked')}`}

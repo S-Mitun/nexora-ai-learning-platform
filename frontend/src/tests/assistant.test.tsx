@@ -213,3 +213,21 @@ describe('AI Study Assistant — open references (13R-K)', () => {
     expect(open).toHaveBeenCalledWith('https://en.wikipedia.org/wiki/Photosynthesis', '_blank', 'noopener,noreferrer');
   });
 });
+
+describe('AI Study Assistant — every answer says what it was asked with', () => {
+  it('names what was searched, whether it widened, the mode, language and level', async () => {
+    chats = [{ ...chat, subject_id: 's1' }];
+    const asked = (scope: string, extra = {}) => ({ mode: 'grounded', level: 'exam', language: 'ta', subject_id: 's1',
+      topic_id: null, material_ids: [], scope, tried: [scope], widened: false, ...extra });
+    messages = [
+      { id: 'a1', role: 'assistant', content: 'One [S1].', grounding: 'materials', evidence: 'strong', scope: 'library',
+        question: 'x', sources: [source], created_at: '', asked_with: asked('library') },
+      { id: 'a2', role: 'assistant', content: 'Two [S1].', grounding: 'materials', evidence: 'strong', scope: 'subject',
+        question: 'y', sources: [source], created_at: '', asked_with: asked('subject', { widened: true, tried: ['topic', 'subject'] }) },
+    ];
+    mount('/assistant?chat=c1');
+    expect(await screen.findByText('Searched all your materials · From my materials only · தமிழ் · Exam-oriented')).toBeInTheDocument();
+    expect(screen.getByText(/^Searched Artificial Intelligence \(nothing clear in the narrower focus, so the search widened\)/)).toBeInTheDocument();
+    expect(screen.getByText('Next answer:')).toBeInTheDocument();
+  });
+});

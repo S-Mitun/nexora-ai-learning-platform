@@ -14,7 +14,8 @@ export const useTopicArticle = (topicId: string, language: ArticleLanguage, leve
     refetchInterval: (query) => {
       const d = query.state.data;
       if (d?.status === 'generating') return 3000;
-      return d?.models?.deepening ? 8000 : false;
+      if (d?.models?.deepening) return 8000;
+      return d?.models?.checking ? 15000 : false;  // citations still being checked (13R-K)
     },
   });
 

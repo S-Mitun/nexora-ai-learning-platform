@@ -31,6 +31,7 @@ def test_sentences_backed_by_their_passage_keep_their_citation_without_a_judge()
     out = run(claims.verify(content, SOURCES, judge=None))
     assert out["sections"][0]["markdown"].endswith("[M1].")
     assert out["faithfulness"] == {"claims": 1, "supported": 1, "removed": 0, "quoted": 0, "quotes_not_in_source": 0,
+                                   "pending": 0,
                                    "judged": 0, "judge": "not needed"}
 
 
@@ -58,7 +59,7 @@ def test_the_judge_decides_doubtful_claims_and_rejected_citations_are_removed() 
 def test_without_a_judge_unconfirmed_citations_are_removed_safely() -> None:
     content = article(summary="Graph search was first described in ancient Greece [M1].")
     out = run(claims.verify(content, SOURCES, judge=None))
-    assert "[M1]" not in out["summary"] and out["faithfulness"]["removed"] == 1
+    assert "[M1]" not in out["summary"] and out["faithfulness"]["pending"] == 1  # waits for the judge, not lost
 
 
 def test_invented_ids_disappear_and_blocks_list_only_what_they_still_cite() -> None:

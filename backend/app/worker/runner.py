@@ -23,6 +23,7 @@ from app.worker.handlers import HANDLERS, RetryLater, notify
 
 logger = logging.getLogger("nexora.worker")
 IDLE_SECONDS = 2.0
+CHECK_SECONDS = 300.0  # finish topic-article citations that waited for Groq's free tier (13R-K)
 SWEEP_SECONDS = 1800.0  # look for passages without a vector in the active space (model change, rate limits)
 HEARTBEAT_SECONDS = 45.0
 # What the student reads when a job gives up (the technical error stays in the job record for support)
@@ -46,6 +47,8 @@ class Worker:
         self._last_build = 0.0
         self._stop = asyncio.Event()
         self._last_sweep = time.monotonic() - SWEEP_SECONDS + 60  # first sweep a minute after start
+        self._last_check = time.monotonic() - CHECK_SECONDS + 90  # first citation check 1.5 minutes after start
+        self._check_task: asyncio.Task | None = None
 
     def stop(self) -> None:
         self._stop.set()
@@ -101,6 +104,34 @@ class Worker:
             await stop_heart()
         return True
 
+    async def _check_quietly(self) -> None:
+        try:
+            await self.check_citations()
+        except Exception as exc:  # noqa: BLE001 — retried next round
+            logger.info("citation check: %s", exc)
+
+    async def check_citations(self, limit: int = 5) -> int:
+        """Topic articles whose citations still wait for the AI judge (Groq was busy): judge them now. Stops at the
+        first article the judge could not finish — the free tier is busy, the next round tries again."""
+        import uuid as _uuid
+
+        from app.knowledge import service as knowledge
+
+        self._last_check = time.monotonic()
+        rows = await self.service.select("topic_articles", {
+            "select": "user_id,topic_id,level", "pending": "not.is.null", "language": "eq.en-IN",
+            "status": "eq.ready", "order": "generated_at.asc", "limit": str(limit)})
+        done = 0
+        for row in rows:
+            db = ScopedServiceRest(self.base_url, self.secret, row["user_id"], client=self.client)
+            stats = await knowledge.finish_checks(db, _uuid.UUID(row["topic_id"]), row["level"])
+            done += 1
+            if stats and stats.get("pending"):
+                break  # Groq's free tier is busy: try again next round
+        if done:
+            logger.info("citation check: %d article(s)", done)
+        return done
+
     async def sweep(self) -> int:
         """Queue work for materials that are not fully searchable: no passages yet, or passages without a vector in
         the active space (11R)."""
@@ -135,6 +166,11 @@ class Worker:
             if time.monotonic() - self._last_sweep >= SWEEP_SECONDS:
                 with contextlib.suppress(Exception):
                     await self.sweep()
+            if time.monotonic() - self._last_check >= CHECK_SECONDS and (
+                    self._check_task is None or self._check_task.done()):
+                # alongside the job loop: the AI judge may wait on Groq's limits, reading jobs must not wait for it
+                self._last_check = time.monotonic()
+                self._check_task = asyncio.create_task(self._check_quietly())
             try:
                 busy = await self.run_once()
             except Exception as exc:  # noqa: BLE001 — e.g. the database is briefly unreachable

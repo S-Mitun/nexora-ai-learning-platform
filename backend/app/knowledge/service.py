@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import logging
 import re
@@ -70,12 +71,14 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
             if extra and not extra.get("deleted_at"):
                 materials.append({**extra, "current": extra.get("current")})
                 known.add(m["material_id"])
-    for material in materials[:15]:
+    async def ready(material: dict[str, Any]) -> None:
         if (material.get("current") or {}).get("id") and "storage_path" not in material["current"]:
             versions = await materials_repo.versions(db, uuid.UUID(material["id"]))
             current = next((v for v in versions if v["id"] == material["current"]["id"]), None)
             material["current"] = current or material["current"]
         await engine.ensure_material_pages(db, storage, material)
+
+    await asyncio.gather(*(ready(m) for m in materials[:15]))  # all at once: an article should be readable in ~15 s
     version_ids = [m["current"]["id"] for m in materials if (m.get("current") or {}).get("id")]
     pages = await repo.pages_for_versions(db, version_ids)
     main = view["parent"]["title"] if view["parent"] else view["topic"]["title"]
@@ -164,16 +167,27 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
         materials, wiki, papers = await gather_sources(db, topic_id, ctx, data, level)
         keep_open_passages([*wiki, *(papers or [])])
         deep = level in ("difficult", "advanced") and get_gemini_text().configured
-        # 1) a complete article in ~15-30 s (three Groq writers at once) — readable straight away
-        raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
-        if not deep:
-            raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
+        # 1) readable in ~15 s: three Groq writers at once, saved straight away with the citations that pass the
+        #    instant checks. Everything slower happens after the student can already read it.
+        raw, models, sources = await engine.write_fast(ctx, materials, wiki, papers)
         english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": deep, "deep_worker": BOOT_ID},
                                        sources, digest, links,
                                        level)
         if language != "en-IN":
             await _store_translation(db, topic_id, language, english, digest, level)
         if not deep:
+            # 2) the level check (rewrites only when the article reads two levels away), then the AI-judged citations
+            checked, models2, sources2 = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
+            if models2.get("level_check", {}).get("rewritten"):
+                english = await _store_english(db, topic_id, ctx, checked, {**models2, "deepening": False},
+                                               sources2, digest, links, level)
+                if language != "en-IN":
+                    await _store_translation(db, topic_id, language, english, digest, level)
+            elif models2.get("level_check"):
+                current = await repo.get_article(db, topic_id, "en-IN", level)
+                await repo.finish_article(db, topic_id, "en-IN", {"models": {
+                    **((current or {}).get("models") or {}), "level_check": models2["level_check"]}}, level)
+            await finish_checks(db, topic_id, level)
             return
         # 2) DIFFICULT / ADVANCED: Gemini writes the full-depth article in the background and replaces the quick one
         try:
@@ -190,10 +204,20 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
                                        level)
         if language != "en-IN":
             await _store_translation(db, topic_id, language, english, digest, level)
+        await finish_checks(db, topic_id, level)
     except Exception as exc:  # noqa: BLE001 — the page shows the reason and offers a retry
         logger.warning("topic article failed: %s", exc)
+        message = re.sub(r"org_[A-Za-z0-9]+", "org_…", str(exc))[:480]  # no account ids stored
         try:
-            await repo.finish_article(db, topic_id, language, {"status": "failed", "error": str(exc)[:480]}, level)
+            current = await repo.get_article(db, topic_id, language, level)
+            if current and current.get("content"):
+                # a rebuild that failed never hides the article the student already had: it stays readable, and the
+                # page can say the update did not go through (the reason is kept for "Rebuild")
+                await repo.finish_article(db, topic_id, language, {
+                    "status": "ready", "error": None,
+                    "models": {**(current.get("models") or {}), "update_error": message}}, level)
+            else:
+                await repo.finish_article(db, topic_id, language, {"status": "failed", "error": message}, level)
         except Exception:  # noqa: BLE001
             logger.exception("could not record the article failure")
 
@@ -260,11 +284,11 @@ async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: lis
     """One-shot writer (no quick first version): Groq for EASY/MODERATE; Gemini for DIFFICULT/ADVANCED with a compact
     Groq version, clearly labelled, when Gemini cannot help."""
     if ctx["difficulty"] in ("easy", "moderate") or not get_gemini_text().configured:
-        return await engine.write_groq(ctx, materials, wiki, papers)
+        return await engine.write_fast(ctx, materials, wiki, papers)
     try:
         return await _write_deep(ctx, materials, wiki, papers)
     except (ProviderError, json.JSONDecodeError, ValueError) as last:
-        raw, models, sources = await engine.write_groq(ctx, materials, wiki, papers)
+        raw, models, sources = await engine.write_fast(ctx, materials, wiki, papers)
         return raw, {**models, "deep_error": str(last)[:200]}, sources
 
 
@@ -306,16 +330,49 @@ async def _check_level(ctx: dict[str, Any], raw: dict[str, Any], models: dict[st
 async def _store_english(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], raw: dict[str, Any], models: dict[str, Any],
                          sources: list[dict[str, Any]], digest: str, links: str, level: str) -> dict[str, Any]:
     content = engine.validate(raw, {s["id"] for s in sources}, ctx["subtopics"])
-    # 13R-K: every cited sentence is checked against the passage it cites; unsupported citations are removed
-    content = await claims.verify(content, {s["id"]: s["text"] for s in sources},
-                                  claims.groq_judge(get_groq_services()))
+    # 13R-K: the article is shown at once with the citations that pass the instant checks (verbatim quote, sentence
+    # within its quote). Citations that need the AI judge wait in `pending` — judged right after (finish_checks) or
+    # later by the worker when Groq's free tier has room — and are never shown before they are confirmed.
+    written = copy.deepcopy(content)
+    texts = {s["id"]: s["text"] for s in sources}
+    content = await claims.verify(content, texts, judge=None, known={})
+    waiting = content["faithfulness"].get("pending", 0) > 0
     english = {"content": content, "sources": engine.public_sources(sources),
-               "models": {**models, "mappings_hash": links, "level": level}}
+               "models": {**models, "mappings_hash": links, "level": level, "checking": waiting}}
     if await repo.get_article(db, topic_id, "en-IN", level) is None:
         await repo.start_article(db, topic_id, "en-IN", level)
-    await repo.finish_article(db, topic_id, "en-IN", {**english, "status": "ready", "inputs_hash": digest,
-                                                      "generated_at": engine.now(), "error": None}, level)
+    await repo.finish_article(db, topic_id, "en-IN", {
+        **english, "status": "ready", "inputs_hash": digest, "generated_at": engine.now(), "error": None,
+        "pending": {"written": written, "sources": texts, "known": {}} if waiting else None}, level)
     return english
+
+
+async def finish_checks(db: Any, topic_id: uuid.UUID, level: str, judge: Any = None) -> dict[str, Any] | None:
+    """Judge the citations an article still waits for (13R-K). Runs right after an article is shown, and again from
+    the worker's sweep while Groq's free tier was busy. Verdicts already given are remembered, never asked twice.
+    Returns the article's citation stats, or None when nothing was waiting."""
+    row = await repo.get_pending(db, topic_id, level)
+    if not row or not row.get("pending") or row.get("status") != "ready":
+        return None
+    pending = row["pending"]
+    known = dict(pending.get("known") or {})
+    content = await claims.verify(copy.deepcopy(pending["written"]), pending["sources"],
+                                  judge or claims.groq_judge(get_groq_services()), known=known)
+    still =content["faithfulness"].get("pending", 0) > 0
+    await repo.finish_article(db, topic_id, "en-IN", {
+        "content": content, "models": {**(row.get("models") or {}), "checking": still},
+        "pending": {**pending, "known": known} if still else None}, level)
+    if not still:  # every citation decided: translated versions get the final citations too
+        english = {"content": content, "sources": None, "models": row.get("models") or {}}
+        for t in await repo.translations(db, topic_id, level):
+            if t["status"] == "ready" and t.get("inputs_hash") == row.get("inputs_hash"):
+                try:
+                    current = await repo.get_article(db, topic_id, t["language"], level)
+                    english["sources"] = (current or {}).get("sources") or []
+                    await _store_translation(db, topic_id, t["language"], english, row["inputs_hash"], level)
+                except Exception as exc:  # noqa: BLE001 — the English article is updated; translation next time
+                    logger.info("translation refresh skipped: %s", exc)
+    return content["faithfulness"]
 
 
 async def _store_translation(db: Any, topic_id: uuid.UUID, language: str, english: dict[str, Any], digest: str,

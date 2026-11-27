@@ -31,6 +31,11 @@ export const assistantStrings = {
       ask_topic_text: 'Answers come from your confirmed pages for this topic first, then the rest of the subject.',
       ask_subject_text: 'Ask questions answered from this subject’s materials, with the page for every answer.',
       recent: 'Recent chats about this subject',
+      searched_library: 'Searched all your materials', searched_subject: 'Searched {{subject}}',
+      searched_topic_confirmed: 'Searched the pages you confirmed for {{topic}}', searched_topic: 'Searched every page linked to {{topic}}',
+      searched_materials: 'Searched only {{files}}', widened: 'nothing clear in the narrower focus, so the search widened',
+      this_subject: 'this subject', this_topic: 'this topic', chosen_files: 'the chosen files', and_more: '{{first}} and {{count}} more',
+      next_answer: 'Next answer'
     },
     settings_ai: {
       title: 'AI preferences', hint: 'Defaults for new chats. You can change them in any chat.',
@@ -68,6 +73,11 @@ export const assistantStrings = {
       ask_topic_text: 'பதில்கள் முதலில் இந்தத் தலைப்புக்கு நீங்கள் உறுதிப்படுத்திய பக்கங்களிலிருந்து, பிறகு பாடத்தின் மற்றப் பகுதிகளிலிருந்து வரும்.',
       ask_subject_text: 'இந்தப் பாடத்தின் பொருட்களிலிருந்து பதில் பெறும் கேள்விகளைக் கேளுங்கள், ஒவ்வொரு பதிலுக்கும் பக்கத்துடன்.',
       recent: 'இந்தப் பாடம் பற்றிய சமீபத்திய உரையாடல்கள்',
+      searched_library: 'உங்கள் அனைத்துப் பொருட்களிலும் தேடப்பட்டது', searched_subject: '{{subject}} இல் தேடப்பட்டது',
+      searched_topic_confirmed: '{{topic}} க்கு நீங்கள் உறுதிப்படுத்திய பக்கங்களில் தேடப்பட்டது', searched_topic: '{{topic}} உடன் இணைந்த அனைத்துப் பக்கங்களிலும் தேடப்பட்டது',
+      searched_materials: '{{files}} இல் மட்டும் தேடப்பட்டது', widened: 'குறுகிய கவனத்தில் தெளிவான பதில் இல்லாததால் தேடல் விரிவாக்கப்பட்டது',
+      this_subject: 'இந்தப் பாடம்', this_topic: 'இந்தத் தலைப்பு', chosen_files: 'தேர்ந்தெடுத்த கோப்புகள்', and_more: '{{first}} மற்றும் இன்னும் {{count}}',
+      next_answer: 'அடுத்த பதில்'
     },
     settings_ai: {
       title: 'AI விருப்பங்கள்', hint: 'புதிய உரையாடல்களுக்கான இயல்புநிலைகள். எந்த உரையாடலிலும் மாற்றலாம்.',
@@ -105,6 +115,11 @@ export const assistantStrings = {
       ask_topic_text: 'సమాధానాలు ముందు ఈ అంశానికి మీరు నిర్ధారించిన పేజీల నుండి, తర్వాత సబ్జెక్టులోని మిగతా వాటి నుండి వస్తాయి.',
       ask_subject_text: 'ఈ సబ్జెక్టు సామగ్రి నుండి సమాధానం వచ్చే ప్రశ్నలు అడగండి, ప్రతి సమాధానానికి పేజీతో.',
       recent: 'ఈ సబ్జెక్టు గురించి ఇటీవలి చాట్‌లు',
+      searched_library: 'మీ మొత్తం సామగ్రిలో వెతికాం', searched_subject: '{{subject}}లో వెతికాం',
+      searched_topic_confirmed: '{{topic}} కోసం మీరు నిర్ధారించిన పేజీల్లో వెతికాం', searched_topic: '{{topic}}కి అనుసంధానించిన అన్ని పేజీల్లో వెతికాం',
+      searched_materials: '{{files}}లో మాత్రమే వెతికాం', widened: 'చిన్న దృష్టిలో స్పష్టమైన సమాధానం లేనందున వెతుకులాట విస్తరించింది',
+      this_subject: 'ఈ సబ్జెక్టు', this_topic: 'ఈ అంశం', chosen_files: 'ఎంచుకున్న ఫైళ్లు', and_more: '{{first}} మరియు మరో {{count}}',
+      next_answer: 'తదుపరి సమాధానం'
     },
     settings_ai: {
       title: 'AI ప్రాధాన్యతలు', hint: 'కొత్త చాట్‌లకు డిఫాల్ట్‌లు. ఏ చాట్‌లోనైనా మార్చవచ్చు.',

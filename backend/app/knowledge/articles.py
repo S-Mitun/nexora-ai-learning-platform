@@ -540,10 +540,13 @@ async def write_groq(
     sources = _number(materials[: 6 if linked else 4], wiki[: 3 if linked else 5], (papers or [])[:2], limit_chars=800,
                       material_chars=PASSAGE_CHARS if linked else 800)
     sec, part = GROQ_DEPTH[level]
+    # the extras writer (key terms, examples, questions) reads shorter excerpts: its model (qwen) has the smallest
+    # per-minute budget, and a full prompt was refused as "request too large"
+    short = [{**s, "text": s["text"][:600]} for s in sources]
     prompts = [
         _prompt(ctx, sources, QUICK_A % (", ".join(SECTION_KEYS), sec)),
         _prompt(ctx, sources, QUICK_PARTS % part),
-        _prompt(ctx, sources, QUICK_EXTRAS),
+        _prompt(ctx, short, QUICK_EXTRAS),
     ]
     models = [groq.reasoning_model, groq.tools_model, groq.vision_model]
     budgets = [4500, 4500, 3500]
@@ -560,8 +563,9 @@ async def write_groq(
                     attempts.append(f"{model}: {str(exc)[:120]}")
                     if getattr(exc, "retry_after", None) is not None:
                         waits.append(exc.retry_after)
-            # every model is at its tokens-per-minute limit: wait as long as Groq asks, then try again (twice)
-            if len(waits) < len(order) or round_ == 2:
+            # every model is at its limit. Speed first (an article should be readable in ~15 s): when Gemini can
+            # write instead, stop here at once (write_fast hands over); otherwise wait as Groq asks (twice)
+            if len(waits) < len(order) or round_ == 2 or get_gemini_text().configured:
                 break
             await asyncio.sleep(min(max(waits) + 1.0, 60.0))
         raise ProviderError("knowledge", "the fast writers are busy (rate limit) — " + " | ".join(attempts[-3:]),
@@ -753,3 +757,44 @@ async def paper_passages(topic: str, subject: str, *, limit: int = 8) -> list[di
 
 def now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+QUICK_GEMINI_TIMEOUT = 45.0
+QUICK_FALLBACK_DEPTH = ("150-250 words", "130-220 words")  # (each section, each part) — readable in ~15 s
+
+
+async def write_gemini_quick(
+    ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers=None
+) -> tuple[dict, dict, list]:
+    """The quick article when every Groq writer is at its free-tier limit: Gemini writes the same compact article in
+    two halves at once (its own free allowance), instead of the student waiting for Groq's limits to refill."""
+    gemini = get_gemini_text()
+    if not gemini.configured:
+        raise ProviderError("knowledge", "Gemini is not configured", retryable=False)
+    level = ctx.get("difficulty", "moderate")
+    linked = sum(1 for m in materials if m.get("linked"))
+    sources = _number(materials[: 6 if linked else 4], wiki[: 3 if linked else 5], (papers or [])[:2], limit_chars=800,
+                      material_chars=PASSAGE_CHARS if linked else 800)
+    sec, part = QUICK_FALLBACK_DEPTH  # a little shorter than Groq's: Gemini's time grows with what it writes
+    keys = ", ".join(SECTION_KEYS)
+    quick = {"max_tokens": 7000, "thinking": "low", "timeout": QUICK_GEMINI_TIMEOUT}
+    a, b = await asyncio.gather(
+        _gemini_json(gemini, _prompt(ctx, sources, QUICK_A % (keys, sec)), SCHEMA_A, **quick),
+        _gemini_json(gemini, _prompt(ctx, sources, QUICK_B % part), SCHEMA_B, **quick),
+    )
+    depth = "quick" if level in ("easy", "moderate") else "compact"
+    return {**b, **a}, {"writer": "gemini", "model": gemini.model, "depth": depth, "halves": 2}, sources
+
+
+async def write_fast(
+    ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers=None
+) -> tuple[dict, dict, list]:
+    """Groq's three writers; when all of them are at their free-tier limits, Gemini's quick writer at once."""
+    try:
+        return await write_groq(ctx, materials, wiki, papers)
+    except ProviderError as exc:
+        if "busy" not in str(exc) or not get_gemini_text().configured:
+            raise
+        logger.info("Groq writers busy; Gemini writes the quick article")
+        raw, models, sources = await write_gemini_quick(ctx, materials, wiki, papers)
+        return raw, {**models, "groq_busy": True}, sources

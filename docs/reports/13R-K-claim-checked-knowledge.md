@@ -112,6 +112,42 @@ article written (Groq / Gemini) with [M#]/[W#]/[R#] after each sentence
 
 This is the standard way to get precise *and* plentiful citations, and it removes most of the dependence on judges that disagree. After that, the evaluation runs again on more topics. The stage is marked done only when both conditions hold: at least 90% of citations confirmed, *and* articles keep most of their citations.
 
+## Speed and reliability (2026-11-28, second pass)
+**Measured** on a real build ("Game playing", Moderate) with Groq free:
+
+| Step | Time |
+|---|---|
+| Load | 2.3 s |
+| Gather sources | 2.1 s |
+| Write | 5.9 s |
+| Level check | 3.6 s |
+| Citations | 0.6 s |
+| **Total** | **17 s** |
+
+The one to two minutes students saw came from **waiting**:
+- writers waited 60 s twice when Groq's per-minute limit was hit;
+- the citation judge waited 60 s, three times per model;
+- the level check could rewrite the whole article.
+
+A rebuild that failed after waiting (124 s) even **hid the article the student already had**.
+
+**Changes:**
+1. **Readable first.** The article is saved as soon as it is written, with the citations that pass the instant checks (verbatim quote, sentence within its quote). The level check and AI-judged citations follow in the same background task and update the page; it shows "more citations are being checked".
+2. **Citations wait instead of being dropped.** Citations the judge has not decided (Groq busy) are kept in `topic_articles.pending`: the article as written, the full source texts and the verdicts already given. The worker re-checks every 5 minutes, alongside its jobs, whenever Groq's free tier has room. Verdicts are remembered, so nothing is judged twice. Nothing is shown before it is confirmed.
+3. **No waiting on rate limits.** When every Groq writer is at its limit, Gemini writes a slightly shorter quick article at once (two halves in parallel). The qwen writer gets shorter excerpts, so its per-minute budget is not exceeded ("request too large").
+4. **A failed rebuild never hides the previous article.** It stays readable, with "Showing the previous version — try Rebuild later". Two articles hidden by earlier failed rebuilds ("Game playing", "simple reflex") were restored.
+5. **Materials are prepared in parallel**, not one after another.
+
+**Result:**
+
+| Situation | Readable after |
+|---|---|
+| Groq free available | ~10 s |
+| Groq at its limits (Gemini writes) | 17–22 s |
+| Already built in the background | instant |
+
+The background test that builds all 44 topics records each time in `ml/knowledge_eval/build_times.json`. On the free tier, a cold build during a rate-limit window cannot be guaranteed to take 15 s; pre-building is what makes topics open instantly.
+
 ## Files
 - **Backend:**
   - `app/knowledge/claims.py` (new: citation normalising, sentence check, judge with retries, translation that keeps citations);

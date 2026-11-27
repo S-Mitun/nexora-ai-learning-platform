@@ -75,6 +75,15 @@ question ─► safety check (gpt-oss-safeguard; if busy, the same written polic
 Seven regression tests added (backend 4, frontend 3). Backend **303 passed**, frontend **77 passed**; typecheck,
 lint and build pass. Checked live afterwards: a question in your chat was answered from slides 16–18.
 
+## Clarity (2026-11-28): every answer says what it was asked with
+- **What was searched.** Each answer stores and shows it on its first line, for example:
+  > Searched the pages you confirmed for Turing test · From my materials only · தமிழ் · Exam-oriented
+
+  The first part names the scope: all your materials, a subject, the pages you confirmed for a topic, every page linked to a topic, or only the chosen files. If the search had to widen, the line adds "(nothing clear in the narrower focus, so the search widened)".
+- **Settings stay accurate.** They are stored with the answer (`chat_messages.asked_with`), so old answers stay correct after the chat's settings change.
+- **The next answer.** The focus bar shows "Next answer:" with the mode, language and explanation level that will be used.
+- **The chosen language always wins.** The model always writes in English and Tamil/Telugu come from translation, so a question typed in Tamil with English chosen gets an English answer.
+
 ## Isolation and safety
 - **Owner-only data.** `chat_sessions` and `chat_messages` have owner-only Row Level Security. A message can only be added to your own chat, and a chat only to your own workspace.
 - **Focus checks.** A chosen subject must be in your current course, a topic must belong to that subject, and chosen files must be yours and not in Trash.

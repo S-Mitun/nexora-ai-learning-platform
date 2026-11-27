@@ -470,3 +470,12 @@ def test_materials_only_mode_never_looks_at_open_references(env, monkeypatch) ->
     monkeypatch.setattr(service.retrieve, "open_passages", opens)
     ask(env)
     assert called == []
+
+
+def test_every_answer_records_what_it_was_asked_with_and_the_ai_writes_english_first(env) -> None:
+    llm = FakeLLM("An agent perceives and acts [S1].")
+    done = ask(env, llm=llm, language="ta", level="exam", subject_id="s1")[-1]["data"]["message"]
+    assert done["asked_with"] == {"mode": "grounded", "level": "exam", "language": "ta", "subject_id": "s1",
+                                  "topic_id": None, "material_ids": [], "scope": "library", "tried": ["library"],
+                                  "widened": False}
+    assert "Write the answer in English" in llm.streamed[0][0].content  # Tamil comes from the translation step

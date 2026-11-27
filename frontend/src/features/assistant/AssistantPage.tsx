@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bot, Check, Copy, FileText, MessageSquarePlus, Pencil, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
+import { Bot, Check, Copy, FileText, MessageSquarePlus, Pencil, Search, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
 import { Badge, Button, Card, CardBody, EmptyState, IconButton, Input, PageHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
@@ -33,6 +33,34 @@ function useWhere() {
     const one = s.page_from === s.page_to;
     const unit = t(`assistant.${slides ? (one ? 'slide' : 'slides') : (one ? 'page' : 'pages')}`);
     return `${s.title ?? ''} · ${unit} ${one ? s.page_from : `${s.page_from}–${s.page_to}`}`;
+  };
+}
+
+/** "Searched … · mode · language · level" — what an answer was asked with, in plain words (13R clarity). */
+type Describe = (a: NonNullable<ChatMessageRow['asked_with']>) => string;
+
+function useDescribe(focusSubject: string | null | undefined): Describe {
+  const { t } = useTranslation();
+  const subjects = useSubjects();
+  const subject = useSubject(focusSubject ?? '');
+  const files = useLibrary('all');
+  const topics = Object.fromEntries((subject.data?.syllabus?.units ?? []).flatMap((u) => u.topics).map((tp) => [tp.id, tp.title]));
+  const subjectName = (id: string | null) => subjects.data?.subjects.find((x) => x.id === id)?.name ?? t('assistant.this_subject');
+  const fileNames = (ids: string[]) => {
+    const names = ids.map((id) => files.data?.items.find((m) => m.id === id)?.title).filter(Boolean) as string[];
+    if (!names.length) return t('assistant.chosen_files');
+    return names.length <= 2 ? names.join(', ') : t('assistant.and_more', { first: names.slice(0, 2).join(', '), count: names.length - 2 });
+  };
+  return (a) => {
+    const topic = (a.topic_id && topics[a.topic_id]) || t('assistant.this_topic');
+    const where = !a.scope ? '' : a.scope === 'materials' ? t('assistant.searched_materials', { files: fileNames(a.material_ids) })
+      : a.scope === 'subject' ? t('assistant.searched_subject', { subject: subjectName(a.subject_id) })
+      : a.scope === 'topic_confirmed' ? t('assistant.searched_topic_confirmed', { topic })
+      : a.scope === 'topic' ? t('assistant.searched_topic', { topic })
+      : t('assistant.searched_library');
+    const language = LANGUAGES.find((l) => l.value === a.language)?.native ?? a.language;
+    return [where && (a.widened ? `${where} (${t('assistant.widened')})` : where), t(`assistant.mode_${a.mode}`), language,
+      t(`assistant.level_${a.level}`)].filter(Boolean).join(' · ');
   };
 }
 
@@ -126,7 +154,10 @@ function FocusBar({ focus, onChange }: { focus: ChatFocus; onChange: (f: ChatFoc
                     className="text-nexora-text-secondary hover:text-nexora-text-main"><X className="h-3 w-3" /></button>
           </span>
         ))}
+        <span className="text-xs font-medium text-nexora-text-secondary">{t('assistant.next_answer')}:</span>
         <Badge tone={focus.mode === 'learning' ? 'primary' : 'success'}>{t(`assistant.mode_${focus.mode ?? 'grounded'}`)}</Badge>
+        <Badge>{LANGUAGES.find((l) => l.value === (focus.language ?? 'en'))?.native}</Badge>
+        <Badge>{t(`assistant.level_${focus.level ?? 'detailed'}`)}</Badge>
         <Button size="sm" variant="ghost" className="ml-auto" icon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />}
                 aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? t('assistant.done') : t('assistant.change_focus')}
@@ -211,7 +242,9 @@ function SourceChips({ sources, onOpen }: { sources: ChatSource[]; onOpen: Open 
   );
 }
 
-function Answer({ m, onOpen, selected, onSelect }: { m: ChatMessageRow; onOpen: Open; selected: boolean; onSelect: () => void }) {
+function Answer({ m, onOpen, selected, onSelect, describe }: {
+  m: ChatMessageRow; onOpen: Open; selected: boolean; onSelect: () => void; describe: Describe;
+}) {
   const { t } = useTranslation();
   const where = useWhere();
   const [copied, setCopied] = useState(false);
@@ -235,6 +268,11 @@ function Answer({ m, onOpen, selected, onSelect }: { m: ChatMessageRow; onOpen: 
           <Copy className="mr-1 inline h-3 w-3" aria-hidden />{copied ? t('assistant.copied') : t('assistant.copy')}
         </button>
       </div>
+      {m.asked_with && (
+        <p className="mb-2 flex items-start gap-1.5 text-xs text-nexora-text-secondary">
+          <Search className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />{describe(m.asked_with)}
+        </p>
+      )}
       <CiteContext.Provider value={cite}>
         <Markdown text={m.content} className="text-sm text-nexora-text-main" />
       </CiteContext.Provider>
@@ -339,6 +377,7 @@ export function AssistantPage() {
   useEffect(() => { if (chatId) started.current = null; }, [chatId]);
 
   const focus: ChatFocus = chat.data ? chat.data.chat : draft;
+  const describe = useDescribe(focus.subject_id);
   const messages = chat.data?.messages ?? [];
   const answers = messages.filter((m) => m.role === 'assistant');
   const shownSources = live?.sources.length ? live.sources
@@ -390,7 +429,7 @@ export function AssistantPage() {
                           description={t('assistant.empty_text')} />
             )}
             {messages.map((m) => m.role === 'user' ? <Question key={m.id} text={m.content} /> : (
-              <Answer key={m.id} m={m} onOpen={openSource} selected={m.id === selected} onSelect={() => setSelected(m.id)} />
+              <Answer key={m.id} m={m} onOpen={openSource} selected={m.id === selected} onSelect={() => setSelected(m.id)} describe={describe} />
             ))}
             {live && <LiveAnswer live={live} />}
             <div ref={bottom} />

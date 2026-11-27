@@ -97,3 +97,16 @@ async def get_sources(db: SupabaseRest, topic_id: uuid.UUID) -> dict[str, Any] |
 
 async def save_sources(db: SupabaseRest, topic_id: uuid.UUID, values: dict[str, Any]) -> None:
     await db.insert("topic_sources", {"topic_id": str(topic_id), **values}, upsert=True, on_conflict="topic_id")
+
+
+# ------------------------------------------------------------------------------------------- pending citation checks
+async def get_pending(db: SupabaseRest, topic_id: uuid.UUID, level: str) -> dict[str, Any] | None:
+    """The English article with its citations still to be judged (13R-K) — never part of what the page reads."""
+    return await db.select_one("topic_articles", {
+        "select": "id,status,content,models,inputs_hash,pending", "topic_id": f"eq.{topic_id}",
+        "language": "eq.en-IN", "level": f"eq.{level}"})
+
+
+async def translations(db: SupabaseRest, topic_id: uuid.UUID, level: str) -> list[dict[str, Any]]:
+    return await db.select("topic_articles", {"select": "language,status,inputs_hash", "topic_id": f"eq.{topic_id}",
+                                              "level": f"eq.{level}", "language": "neq.en-IN"})

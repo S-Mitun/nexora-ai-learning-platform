@@ -45,8 +45,11 @@ BEYOND = "### Beyond your materials"
 
 
 def system_prompt(mode: str, level: str) -> str:
+    # always English here: a Tamil/Telugu answer is translated afterwards with its citations kept (13R), so a
+    # question typed in another language never changes the language the student chose
     return "\n\n".join([RULES, GROUNDED if mode == "grounded" else LEARNING,
-                        "How to explain: " + LEVELS.get(level, LEVELS["detailed"])])
+                        "How to explain: " + LEVELS.get(level, LEVELS["detailed"]),
+                        "Write the answer in English, whatever language the question is in."])
 
 
 def user_prompt(question: str, sources_block: str, *, focus: str | None) -> str:

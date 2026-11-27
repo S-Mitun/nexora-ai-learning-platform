@@ -80,6 +80,18 @@ def _say(key: str, lang: str) -> str:
     return TEXT[key].get(lang) or TEXT[key]["en"]
 
 
+def asked_with(session: dict[str, Any], found: dict[str, Any] | None) -> dict[str, Any]:
+    """What this answer was asked with — shown next to it, so the student always sees what was searched, in which
+    mode and language (the chat's settings may change later)."""
+    return {
+        "mode": session.get("mode") or "grounded", "level": session.get("level") or "detailed",
+        "language": session.get("language") or "en", "subject_id": session.get("subject_id"),
+        "topic_id": session.get("topic_id"), "material_ids": list(session.get("material_ids") or []),
+        "scope": (found or {}).get("scope"), "tried": (found or {}).get("tried") or [],
+        "widened": bool((found or {}).get("widened")),
+    }
+
+
 def title_from(question: str) -> str:
     q = " ".join(question.split())
     return q if len(q) <= 60 else q[:57].rstrip() + "…"
@@ -225,6 +237,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         if verdict is not None and verdict.violation:
             await chat_repo.add_message(db, {"session_id": sid, "role": "user", "content": question})
             saved = await chat_repo.add_message(db, {"session_id": sid, "role": "assistant", "grounding": "blocked",
+                                                     "asked_with": asked_with(session, None),
                                                      "content": _say("blocked", lang)})
             await _touch(db, session, question)
             yield {"event": "done", "data": {"message": saved}}
@@ -253,7 +266,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
             if again["evidence"] != "none":
                 found, standalone = again, english
     base = {"session_id": sid, "role": "assistant", "evidence": found["evidence"], "scope": found["scope"],
-            "question": standalone[:1000]}
+            "question": standalone[:1000], "asked_with": asked_with(session, found)}
 
     if mode == "grounded" and found["evidence"] == "none":
         saved = await chat_repo.add_message(db, {**base, "grounding": "none", "content": _say("none", lang)})

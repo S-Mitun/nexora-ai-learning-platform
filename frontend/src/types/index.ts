@@ -381,7 +381,7 @@ export interface TopicArticle {
   level?: ArticleLevel;
   content?: ArticleContent | null;
   sources?: ArticleSource[];
-  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep' | 'compact'; deepening?: boolean; deep_error?: string; thinking?: string;
+  models?: { writer?: string; model?: string; note?: string; translator?: string; depth?: 'quick' | 'deep' | 'compact'; deepening?: boolean; deep_error?: string; checking?: boolean; update_error?: string; thinking?: string;
     level_check?: { label?: ArticleLevel; confidence?: number; wanted?: ArticleLevel; rewritten?: boolean; status?: string } };
   generated_at?: string | null;
   error?: string | null;
@@ -441,4 +441,9 @@ export interface ChatMessageRow {
   id: string; session_id?: string; role: 'user' | 'assistant'; content: string; grounding: Grounding | null;
   evidence: 'strong' | 'some' | 'none' | null; scope: string | null; question: string | null; sources: ChatSource[];
   created_at: string;
+  /** what this answer was asked with (13R clarity): searched scope, mode, language, level */
+  asked_with?: {
+    mode: AiMode; level: AiLevel; language: Language; subject_id: string | null; topic_id: string | null;
+    material_ids: string[]; scope: string | null; tried: string[]; widened: boolean;
+  } | null;
 }

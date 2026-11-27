@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 SESSION_COLUMNS = "id,context_id,title,mode,level,language,subject_id,topic_id,material_ids,created_at,updated_at"
-MESSAGE_COLUMNS = "id,session_id,role,content,grounding,evidence,scope,question,sources,created_at"
+MESSAGE_COLUMNS = "id,session_id,role,content,grounding,evidence,scope,question,sources,asked_with,created_at"
 IST = timedelta(hours=5, minutes=30)
 
 

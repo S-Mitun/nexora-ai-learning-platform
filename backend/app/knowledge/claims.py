@@ -134,6 +134,13 @@ def stash_evidence(text: str, store: list[tuple[str, str]]) -> str:
     return EVIDENCE.sub(put, text)
 
 
+def memo_key(claim: str, passage: str) -> str:
+    """Stable key of one judge question (claim + its evidence): a verdict is reused, never asked twice."""
+    import hashlib
+
+    return hashlib.sha1(f"{claim}\x00{passage}".encode()).hexdigest()[:20]  # noqa: S324 — a fingerprint
+
+
 def plain(sentence: str) -> str:
     return _TOKEN.sub("", CITE.sub("", sentence)).strip()
 
@@ -151,7 +158,8 @@ def cited_units(text: str) -> list[dict[str, Any]]:
     return out
 
 
-async def verify(content: dict[str, Any], sources: dict[str, str], judge: Judge | None) -> dict[str, Any]:
+async def verify(content: dict[str, Any], sources: dict[str, str], judge: Judge | None,
+                 known: dict[str, bool] | None = None) -> dict[str, Any]:
     """Check every cited sentence of a validated article; returns the article with only supported citations kept.
 
     Evidence citations [M2 «quote»]: the quote must be in source M2 (exact), and the sentence must say nothing beyond
@@ -197,7 +205,12 @@ async def verify(content: dict[str, Any], sources: dict[str, str], judge: Judge 
                                 "passage": judge_passage(refs, sources)})
     verdicts: dict[str, bool] = {}
     judge_error = ""
-    judged = pending[:MAX_JUDGED]
+    if known is not None:  # verdicts given in an earlier pass are never asked again
+        for c in pending:
+            c["memo"] = memo_key(c["claim"], c["passage"])
+            if c["memo"] in known:
+                verdicts[c["key"]] = bool(known[c["memo"]])
+    judged = [c for c in pending if c["key"] not in verdicts][:MAX_JUDGED]
     if judge is not None and judged:
         for start in range(0, len(judged), JUDGE_BATCH):
             batch = judged[start : start + JUDGE_BATCH]
@@ -213,6 +226,9 @@ async def verify(content: dict[str, Any], sources: dict[str, str], judge: Judge 
                 verdict = answer.get(str(n))
                 if verdict is not None:
                     verdicts[c["key"]] = verdict
+                    if known is not None:
+                        known[c["memo"]] = bool(verdict)
+    undecided = sum(1 for c in pending if c["key"] not in verdicts)  # shown without citation until decided
     supported += sum(1 for c in pending if verdicts.get(c["key"]))
     rejected = {c["key"] for c in pending if not verdicts.get(c["key"])} | fragments
 
@@ -246,7 +262,8 @@ async def verify(content: dict[str, Any], sources: dict[str, str], judge: Judge 
             else:  # the writer listed sources but cited nothing inline: keep only those the text comes from
                 holder["sources"] = [r for r in holder.get("sources") or []
                                      if r in sources and support(text, sources[r]) >= BLOCK_SUPPORT]
-    content["faithfulness"] = {"claims": claims, "supported": supported, "removed": claims - supported,
+    content["faithfulness"] = {"claims": claims, "supported": supported, "removed": claims - supported - undecided,
+                               "pending": undecided,
                                "quoted": quoted, "quotes_not_in_source": bad_quotes, "judged": len(judged),
                                "judge": "used" if verdicts else "not needed" if not pending else "unavailable",
                                **({"judge_error": judge_error} if judge_error else {})}
