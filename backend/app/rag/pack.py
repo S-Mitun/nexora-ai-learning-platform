@@ -8,11 +8,13 @@ Source text is *data*: it is wrapped in delimiters and never treated as instruct
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.documents.chunking import estimate_tokens
 
 BUDGET_TOKENS = 3000
+_TAG = re.compile(r"<\s*(/?)\s*source", re.IGNORECASE)
 
 
 async def parents(db: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
@@ -31,25 +33,23 @@ async def pack(db: Any, hits: list[dict[str, Any]], budget: int = BUDGET_TOKENS)
     used = 0
     for h in hits:
         parent = wide.get(h.get("parent_id") or "")
-        if parent and parent["id"] in by_parent:
+        if parent and parent["id"] in by_parent:  # the whole parent is already a source: this hit is inside it
             by_parent[parent["id"]]["chunk_ids"].append(h["chunk_id"])
             continue
-        text, pages = h["text"], (h["page_from"], h["page_to"])
-        if parent:
-            cost = parent.get("tokens") or estimate_tokens(parent["text"])
-            if used + cost <= budget:
-                text, pages = parent["text"], (parent["page_from"], parent["page_to"])
+        text, pages, whole_parent = h["text"], (h["page_from"], h["page_to"]), False
+        if parent and used + estimate_tokens(parent["text"]) <= budget:
+            text, pages, whole_parent = parent["text"], (parent["page_from"], parent["page_to"]), True
         cost = estimate_tokens(text)
         if used + cost > budget:
             if sources:
-                break
+                continue  # too big for what is left; a smaller later passage may still fit
             text = text[: max(200, budget * 4)]  # the first source always fits, shortened if it must
             cost = estimate_tokens(text)
         used += cost
         source = {"ref": f"S{len(sources) + 1}", "material_id": h["material_id"], "title": h.get("title"),
                   "page_from": pages[0], "page_to": pages[1], "text": text, "chunk_ids": [h["chunk_id"]]}
         sources.append(source)
-        if parent:
+        if whole_parent:  # only then is a sibling hit's text already inside this source
             by_parent[parent["id"]] = source
     return sources
 
@@ -59,7 +59,8 @@ def as_prompt(sources: list[dict[str, Any]]) -> str:
     blocks = []
     for s in sources:
         pages = f"{s['page_from']}" if s["page_from"] == s["page_to"] else f"{s['page_from']}-{s['page_to']}"
-        body = s["text"].replace("</source>", "</ source>")  # a passage cannot close its own block
-        blocks.append(f'<source id="{s["ref"]}" title="{(s.get("title") or "").replace(chr(34), "")}" '
-                      f'pages="{pages}">\n{body}\n</source>')
+        # a passage can neither close its own block nor open a fake one ("<source id=S9 ...>")
+        body = _TAG.sub(r"< \1source", s["text"])
+        title = re.sub(r'["<>\r\n]', "", s.get("title") or "")
+        blocks.append(f'<source id="{s["ref"]}" title="{title}" pages="{pages}">\n{body}\n</source>')
     return "\n\n".join(blocks)

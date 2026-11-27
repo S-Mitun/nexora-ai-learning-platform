@@ -116,6 +116,24 @@ Advisors: security shows only the known leaked-password warning, which is replac
 - **Cross-language search** (a Tamil question against an English textbook) works only partly through the multilingual model (Tamil deck question: top 3 in 1 of 2). Translation comes in 20R.
 - **The open corpus** (Wikipedia/arXiv, labelled as general knowledge) joins retrieval in 13R, where answers are labelled *from your materials* or *general knowledge*.
 
+## Review (2026-11-27): what a second pass over 12R found and fixed
+| Problem (in plain words) | What could go wrong | Fix |
+|---|---|---|
+| A parent passage too big for the budget, with two of its children found | the second child was merged into the first child's source, so **its text was dropped while its id was listed** — 13R would cite text it never saw | Only a source holding the whole parent absorbs sibling hits; otherwise each child is its own source |
+| A passage containing `<source id="S9" …>` | could pose as an extra source inside the 13R prompt (only closing tags were neutralised) | Opening and closing tags (any spacing/case) are neutralised; quotes and brackets are removed from titles |
+| One big passage after the first source | stopped packing, so smaller relevant passages behind it were lost | Skips it and keeps filling the budget |
+| `scope=topic` with an unknown topic, `scope=subject` without a subject | silently searched the whole library | Returns nothing with the note `scope_unavailable` |
+| Files chosen by id from an older workspace | returned nothing, with no reason given | Files the student picks are searched as chosen (Row Level Security still keeps them to the owner); workspace filtering applies to everything else |
+| "Search titles and inside your files…" on the Trash / Not-linked tabs | promised a search those tabs don't do | Those tabs say "Search by title…" (en/ta/te); unused string removed |
+| Topic lookup ran before the other lookups | slower search with a topic | Runs in parallel with them |
+
+Five regression tests added (`backend/tests/test_rag.py`: 20 tests). Backend **275 passed**, frontend 69 passed;
+typecheck, lint and build pass. The evaluation numbers are unchanged: none of these paths are part of what it
+measures.
+
+Commits: `c4c9857` (only the removal of the old meaning-only search: a failed `git add` left the rest out) and
+`bc2db82` (the stage), both pushed; this review is a separate `fix(rag)` commit.
+
 ## Review of 11R (done first in this session)
 Ten problems found by a second review were fixed and pushed as `86bdd6d` (see the 11R report, "Review 2"):
 - lost re-tags while a job ran;

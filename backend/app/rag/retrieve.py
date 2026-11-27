@@ -134,8 +134,8 @@ async def _active_context_id(db: Any) -> str | None:
 def ladder(*, topic: dict[str, Any] | None, subject_id: str | None, material_ids: list[str] | None,
            scope: str) -> list[Level]:
     """The scopes to try, narrowest first. `auto` may widen; an explicit scope stays where it is."""
-    if material_ids:
-        return [Level("materials", {"p_material_ids": material_ids})]
+    if material_ids:  # files the student chose: exactly those (Row Level Security keeps them to their own)
+        return [Level("materials", {"p_material_ids": material_ids, "p_context_id": None})]
     levels: list[Level] = []
     if topic:
         t = [topic["id"]]
@@ -151,7 +151,7 @@ def ladder(*, topic: dict[str, Any] | None, subject_id: str | None, material_ids
     picked = [lv for lv in levels if lv.name in wanted]
     if scope == "topic" and picked:
         picked = [picked[-1]]  # an explicit topic scope means every page linked to the topic
-    return picked or [levels[-1]]
+    return picked  # empty: the scope asked for has no topic/subject — never silently search everything instead
 
 
 async def _search_level(db: Any, level: Level, query_vec: str | None, space: dict[str, Any] | None,
@@ -181,8 +181,8 @@ async def retrieve(db: Any, question: str, *, k: int = 8, topic_id: str | None =
     question = " ".join(question.split())
     terms = keyword_terms(question)
     space = await spaces.active_space(db)
-    topic = await _topic(db, topic_id) if topic_id else None
-    context_id, vector = await asyncio.gather(
+    topic, context_id, vector = await asyncio.gather(
+        _topic(db, topic_id) if topic_id else asyncio.sleep(0, result=None),
         _active_context_id(db),
         spaces.embedder(space).embed_query(question) if space else asyncio.sleep(0, result=None))
     query_vec = spaces.to_pg(vector) if vector is not None else None
@@ -192,6 +192,8 @@ async def retrieve(db: Any, question: str, *, k: int = 8, topic_id: str | None =
         notes.append("topic_not_found")
     if topic and not topic["current_syllabus"]:
         notes.append("old_syllabus")  # the topic belongs to a syllabus version that is no longer the active one
+    if not levels:
+        notes.append("scope_unavailable")
     tried: list[str] = []
     picked: list[dict[str, Any]] = []
     strength = "none"
@@ -204,7 +206,7 @@ async def retrieve(db: Any, question: str, *, k: int = 8, topic_id: str | None =
             break
     return {
         "results": [_public(h, i) for i, h in enumerate(picked, start=1)],
-        "scope": tried[-1], "tried": tried, "widened": len(tried) > 1, "evidence": strength,
+        "scope": tried[-1] if tried else scope, "tried": tried, "widened": len(tried) > 1, "evidence": strength,
         "space": space["key"] if space else None, "terms": terms, "notes": notes,
     }
 

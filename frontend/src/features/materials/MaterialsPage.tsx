@@ -76,7 +76,7 @@ function Library({ view, onOpen }: { view: LibraryView; onOpen: OpenMaterial }) 
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-[14rem] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-nexora-text-secondary" aria-hidden />
-            <Input aria-label={t('materials.search')} placeholder={t('materials.search_placeholder')} className="pl-9"
+            <Input aria-label={t('materials.search')} placeholder={t(view === 'all' ? 'materials.search_placeholder' : 'materials.search_title_placeholder')} className="pl-9"
                    value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <Select aria-label={t('materials.filter_subject')} className="w-56" value={subject} onChange={(e) => setSubject(e.target.value)}>
