@@ -219,6 +219,17 @@ describe('Topic article (core knowledge)', () => {
     },
   };
 
+  it('makes inline citations clickable and says every cited sentence was checked', async () => {
+    articleState = { ...ready, content: { ...ready.content,
+      summary: 'BFS uses a queue [M1] and is complete [W1].',
+      faithfulness: { claims: 2, supported: 2, removed: 0, judged: 0, judge: 'not needed' } } };
+    mount('/subjects/ai/topics/t2');
+    const m1 = await screen.findByRole('button', { name: 'Search slides · slide 4' });
+    expect(m1).toHaveTextContent('M1');
+    expect(screen.getByRole('button', { name: 'Breadth-first search' })).toHaveTextContent('W1');
+    expect(screen.getByText(/every cited sentence checked against its source/)).toBeInTheDocument();
+  });
+
   it('builds the level being viewed by itself and shows progress while it is written', async () => {
     mount('/subjects/ai/topics/t2');
     expect(await screen.findByText('Writing the article… about 30 seconds.')).toBeInTheDocument();

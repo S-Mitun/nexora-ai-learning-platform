@@ -428,3 +428,45 @@ def test_screening_is_remembered_by_the_text_screened(env) -> None:
     run(service.screen(groq, [b]))
     run(service.screen(groq, [dict(a)]))
     assert groq.screened == ["short child text", "the whole parent passage, much longer"]
+
+
+# ------------------------------------------------------------------------------------------------- 13R-K open sources
+OPEN = {"chunk_id": "o1", "source": "wikipedia", "title": "Photosynthesis", "url": "https://en.wikipedia.org/wiki/Photosynthesis",
+        "license": "CC BY-SA 4.0", "text": "Photosynthesis converts light energy into chemical energy in chloroplasts.",
+        "similarity": 0.91}
+
+
+def test_learning_mode_cites_open_references_but_never_calls_them_your_materials(env, monkeypatch) -> None:
+    async def opens(db, found, **kw):
+        return [OPEN]
+
+    monkeypatch.setattr(service.retrieve, "open_passages", opens)
+    env["found"].update(evidence="none")
+    llm = FakeLLM("Plants turn light into chemical energy in chloroplasts [S1].")
+    done = ask(env, "How does photosynthesis work?", llm=llm, mode="learning")[-1]["data"]["message"]
+    assert done["grounding"] == "general"
+    assert done["sources"] == [{"ref": "S1", "kind": "open", "material_id": None, "title": "Photosynthesis",
+                                "url": OPEN["url"], "license": "CC BY-SA 4.0", "source": "wikipedia",
+                                "page_from": None, "page_to": None, "snippet": OPEN["text"], "cited": True}]
+    assert '<source id="S1" kind="open" title="Photosynthesis">' in llm.streamed[0][-1].content
+
+
+def test_materials_and_open_references_together_are_labelled_mixed(env, monkeypatch) -> None:
+    async def opens(db, found, **kw):
+        return [OPEN]
+
+    monkeypatch.setattr(service.retrieve, "open_passages", opens)
+    done = ask(env, llm=FakeLLM("An agent perceives [S1]. Plants use light [S2]."), mode="learning")[-1]["data"]["message"]
+    assert done["grounding"] == "mixed" and [s["cited"] for s in done["sources"]] == [True, True]
+
+
+def test_materials_only_mode_never_looks_at_open_references(env, monkeypatch) -> None:
+    called = []
+
+    async def opens(db, found, **kw):
+        called.append(1)
+        return [OPEN]
+
+    monkeypatch.setattr(service.retrieve, "open_passages", opens)
+    ask(env)
+    assert called == []

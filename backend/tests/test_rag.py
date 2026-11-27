@@ -292,3 +292,15 @@ def test_files_the_student_chose_are_searched_even_outside_the_active_workspace(
     env["answers"]["library"] = [_row("x", 0.99)]
     run(retrieve.retrieve(env["db"], "turing test", material_ids=["m-old"]))
     assert env["calls"] and all(c["p_context_id"] is None and c["p_material_ids"] == ["m-old"] for c in env["calls"])
+
+
+def test_open_passages_pass_the_same_evidence_gate(env) -> None:
+    hi = retrieve.EVIDENCE[E5]["strong"]
+    env["fake"].rpcs["match_open_chunks"] = lambda a: [
+        {"chunk_id": "o1", "source": "wikipedia", "title": "Turing test", "url": "u1", "license": "CC BY-SA 4.0",
+         "text": "The Turing test asks whether a machine can pass as human.", "similarity": hi},
+        {"chunk_id": "o2", "source": "wikipedia", "title": "Tea", "url": "u2", "license": "CC BY-SA 4.0",
+         "text": "Tea is a drink.", "similarity": 0.70}]
+    found = {"query_vector": "[0.1]", "space_id": 2, "space": E5, "terms": ["turing", "test"]}
+    assert [o["chunk_id"] for o in run(retrieve.open_passages(env["db"], found))] == ["o1"]
+    assert run(retrieve.open_passages(env["db"], {"query_vector": None})) == []

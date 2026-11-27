@@ -178,7 +178,9 @@ def test_build_starts_a_background_job_and_get_reports_its_status(env, monkeypat
     assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/article", headers=env["h"], json={"level": "expert"}).status_code == 422
     assert [j[2] for j in jobs] == ["advanced", "easy"]
     assert api.post(f"/api/v1/syllabus/topics/{uuid.uuid4()}/article", headers=env["h"], json={}).status_code == 404
-    assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/ask", json={"question": "What is BFS?"}).status_code == 401
+    # questions about a topic go to the AI Study Assistant (13R); the old one-off topic tutor is gone (13R-K)
+    assert api.post(f"/api/v1/syllabus/topics/{env['topic']}/ask", headers=env["h"],
+                    json={"question": "What is BFS?"}).status_code in (404, 405)
 
 
 def test_level_guides_and_depths_cover_all_four_levels() -> None:

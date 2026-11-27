@@ -202,6 +202,10 @@ async def _focus(db: Any, session: dict[str, Any]) -> str | None:
 
 
 def public_source(s: dict[str, Any], hit: dict[str, Any] | None, cited: bool) -> dict[str, Any]:
+    if s.get("kind") == "open":
+        return {"ref": s["ref"], "kind": "open", "material_id": None, "title": s.get("title"), "url": s.get("url"),
+                "license": s.get("license"), "source": s.get("source"), "page_from": None, "page_to": None,
+                "snippet": " ".join(s["text"].split())[:280], "cited": cited}
     return {"ref": s["ref"], "material_id": s["material_id"], "title": s.get("title"),
             "kind": (hit or {}).get("kind"), "page_from": s["page_from"], "page_to": s["page_to"],
             "snippet": " ".join(s["text"].split())[:280], "cited": cited}
@@ -258,7 +262,18 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         return
 
     hits = found["results"] if found["evidence"] != "none" else []
-    sources = await screen(groq, await pack.pack(db, hits)) if hits else []
+    sources = await pack.pack(db, hits) if hits else []
+    if mode == "learning":  # 13R-K: open references (Wikipedia, arXiv) cited as open sources, never as your materials
+        try:
+            opens = await retrieve.open_passages(db, found)
+        except Exception as exc:  # noqa: BLE001 — the answer can still use the materials and general knowledge
+            logger.info("open passages skipped: %s", exc)
+            opens = []
+        for o in opens:
+            sources.append({"ref": f"S{len(sources) + 1}", "kind": "open", "material_id": None, "title": o["title"],
+                            "url": o["url"], "license": o["license"], "source": o["source"], "page_from": None,
+                            "page_to": None, "text": o["text"][:1600], "chunk_ids": [o["chunk_id"]]})
+    sources = await screen(groq, sources) if sources else []
     by_chunk = {h["chunk_id"]: h for h in hits}
     shown = [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in sources]
     yield {"event": "sources", "data": {"sources": shown, "evidence": found["evidence"], "scope": found["scope"],
@@ -305,6 +320,13 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         cited: list[str] = []
     else:
         content, grounding, cited = checked.text, checked.grounding, checked.cited
+        if mode == "learning":  # open references are not the student's materials: they never earn that label
+            opened = {s["ref"] for s in sources if s.get("kind") == "open"}
+            from_materials = [r for r in cited if r not in opened]
+            if not from_materials:
+                grounding = "general"
+            elif len(from_materials) < len(cited) or grounding == "mixed":
+                grounding = "mixed"
         if lang != "en":
             yield {"event": "status", "data": {"step": "translating"}}
             try:

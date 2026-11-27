@@ -28,7 +28,9 @@ GROUNDED = (
 )
 
 LEARNING = (
-    "Use the sources first and cite them. You may add what a good teacher knows beyond them when it helps the "
+    "Use the sources first and cite them. Sources marked kind=\"open\" are open references (Wikipedia, research "
+    "papers), not the student's materials: cite them the same way. You may add what a good teacher knows beyond them "
+    "when it helps the "
     "student understand. Put every such addition under the heading '### Beyond your materials' at the end, and never "
     "cite a source in that part. If the sources do not cover the question at all, answer only under that heading."
 )

@@ -7,13 +7,12 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.api.deps import CurrentUser, UserDB, UserStorage
 from app.core.errors import AppError
 from app.knowledge import articles as engine
 from app.knowledge import service
-from app.providers.base import ProviderError
 from app.repositories import curriculum as curriculum_repo
 from app.repositories import knowledge as repo
 from app.repositories import materials as materials_repo
@@ -122,26 +121,6 @@ async def build_article(
         **((current or {}).get("models") or {}), "build_worker": service.BOOT_ID}}, body.level)
     background.add_task(service.generate, db, storage, topic_id, body.language, body.level)
     return {"status": "generating", "language": body.language, "level": body.level}
-
-
-class AskIn(BaseModel):
-    question: str = Field(min_length=3, max_length=1000)
-    language: Language = "en-IN"
-    level: Level = "moderate"
-
-
-@router.post(
-    "/syllabus/topics/{topic_id}/ask", summary="Ask about this topic — answered from your materials and the article"
-)
-async def ask(topic_id: UUID, body: AskIn, _: CurrentUser, db: UserDB, storage: UserStorage) -> dict[str, Any]:
-    await _topic_or_404(db, topic_id)
-    try:
-        result = await service.ask(db, storage, topic_id, body.question, body.language, body.level)
-    except ProviderError as exc:
-        raise AppError("AI_SERVICE_UNAVAILABLE", str(exc), status.HTTP_503_SERVICE_UNAVAILABLE) from exc
-    if result is None:
-        raise AppError("NOT_FOUND", "Topic not found.", status.HTTP_404_NOT_FOUND)
-    return result
 
 
 @router.get("/materials/{material_id}/pages", summary="Text of each page/slide of a material (read on first request)")

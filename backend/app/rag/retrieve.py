@@ -210,6 +210,7 @@ async def retrieve(db: Any, question: str, *, k: int = 8, topic_id: str | None =
         "results": [_public(h, i) for i, h in enumerate(picked, start=1)],
         "scope": tried[-1] if tried else scope, "tried": tried, "widened": len(tried) > 1, "evidence": strength,
         "space": space["key"] if space else None, "terms": terms, "notes": notes,
+        "space_id": space["id"] if space else None, "query_vector": query_vec,  # reused for open passages (13R-K)
     }
 
 
@@ -221,3 +222,23 @@ def _public(h: dict[str, Any], rank: int) -> dict[str, Any]:
         "topic_ids": h.get("topic_ids") or [], "confirmed_topic_ids": h.get("verified_topic_ids") or [],
         "match": h["match"], "meaning_score": None if h["meaning_score"] is None else round(h["meaning_score"], 3),
     }
+
+
+async def open_passages(db: Any, found: dict[str, Any], *, k: int = 3) -> list[dict[str, Any]]:
+    """Open-licence passages (Wikipedia, arXiv — 11R's shared corpus) that answer the same question, for Learning
+    mode: cited as *open sources*, never as the student's materials. Only passages that pass the same calibrated
+    evidence gate as the student's own passages are used."""
+    if not found.get("query_vector") or not found.get("space_id"):
+        return []
+    rows = await db.rpc("match_open_chunks", {"p_query": found["query_vector"], "p_space": found["space_id"],
+                                              "p_k": 8, "p_language": None}) or []
+    out = []
+    for r in rows:
+        hit = {"meaning_score": float(r.get("similarity") or 0.0), "text": r.get("text") or ""}
+        if evidence([hit], found.get("terms") or [], found.get("space")) != "none":
+            out.append({"chunk_id": r["chunk_id"], "source": r.get("source"), "title": r.get("title"),
+                        "url": r.get("url"), "license": r.get("license"), "text": r.get("text") or "",
+                        "similarity": hit["meaning_score"]})
+        if len(out) == k:
+            break
+    return out

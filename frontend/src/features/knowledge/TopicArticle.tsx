@@ -4,13 +4,13 @@
  * Built in the background (the page polls); cached per language; offers an update when material links change.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpenText, ChevronDown, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
 import { ARTICLE_LEVELS, type ArticleBlock, type ArticleLanguage, type ArticleLevel, type ArticleSource } from '../../types';
 import { cn } from '../../lib/cn';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Skeleton } from '../../components/ui/primitives';
-import { Markdown } from '../../components/ui/Markdown';
+import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
 import { useBuildArticle, useTopicArticle } from './hooks';
 
@@ -111,6 +111,7 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
 }) {
   const { t } = useTranslation();
   const { notify } = useToast();
+  const navigate = useNavigate();
   const article = useTopicArticle(topicId, language, level);
   const build = useBuildArticle(topicId);
   const start = (refresh = false) => build.mutate({ language, level, refresh }, {
@@ -166,7 +167,24 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
   const c = a.content!;
   const sources = a.sources ?? [];
   const materialCount = sources.filter((s) => s.kind === 'material').length;
+  const byId = Object.fromEntries(sources.map((s) => [s.id, s]));
+  // [M1] opens the student's file at that page; [W1]/[R1] open the open-licence page (13R-K inline citations)
+  const cite = {
+    known: (ref: string) => ref in byId,
+    label: (ref: string) => {
+      const s = byId[ref];
+      return !s ? ref : s.kind === 'material' ? whereIn(s, t) : s.title;
+    },
+    onCite: (ref: string) => {
+      const s = byId[ref];
+      if (!s) return;
+      if (s.kind === 'material') navigate(`/materials?open=${s.material_id}${s.page ? `&page=${s.page}` : ''}`);
+      else if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer');
+    },
+  };
+  const checked = c.faithfulness;
   return (
+    <CiteContext.Provider value={cite}>
     <Card>
       {header}
       <CardBody className="space-y-6">
@@ -182,6 +200,11 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
           {materialCount > 0 ? t('article.based_on', { materials: materialCount, open: sources.length - materialCount })
             : t('article.no_materials_used')}
           {a.models?.translator ? ` · ${t('article.translated')}` : ''}
+          {checked && checked.claims > 0 && (
+            <span title={t('article.checked_hint', { supported: checked.supported, claims: checked.claims })}>
+              {` · ${t('article.checked')}`}
+            </span>
+          )}
         </p>
 
         <nav aria-label={t('article.contents')} className="no-print text-sm">
@@ -266,5 +289,6 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
         </div>
       </CardBody>
     </Card>
+    </CiteContext.Provider>
   );
 }

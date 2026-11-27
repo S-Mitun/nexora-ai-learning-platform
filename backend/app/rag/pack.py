@@ -62,10 +62,13 @@ def as_prompt(sources: list[dict[str, Any]]) -> str:
     """Sources as delimited data blocks for a model prompt."""
     blocks = []
     for s in sources:
-        lo, hi = s.get("context_from", s["page_from"]), s.get("context_to", s["page_to"])
-        pages = f"{lo}" if lo == hi else f"{lo}-{hi}"
         # a passage can neither close its own block nor open a fake one ("<source id=S9 ...>")
         body = _TAG.sub(r"< \1source", s["text"])
         title = re.sub(r'["<>\r\n]', "", s.get("title") or "")
+        if s.get("kind") == "open":  # an open-licence reference (Wikipedia, arXiv), not the student's material
+            blocks.append(f'<source id="{s["ref"]}" kind="open" title="{title}">\n{body}\n</source>')
+            continue
+        lo, hi = s.get("context_from", s["page_from"]), s.get("context_to", s["page_to"])
+        pages = f"{lo}" if lo == hi else f"{lo}-{hi}"
         blocks.append(f'<source id="{s["ref"]}" title="{title}" pages="{pages}">\n{body}\n</source>')
     return "\n\n".join(blocks)

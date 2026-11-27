@@ -7,13 +7,16 @@ import { createContext, Fragment, useContext, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { renderMath } from './mathLite';
 
-/** Lets a page make [S1]-style citations clickable (the assistant opens that source at its page). */
-export const CiteContext = createContext<{ onCite: (ref: string) => void; label: (ref: string) => string } | null>(null);
+/** Lets a page make citations clickable: the assistant's [S1] and the topic article's [M1]/[W1]/[R1] open their
+ *  source (the file at its page, or the open-licence page). `known` says which ids the page can open. */
+export const CiteContext = createContext<{
+  onCite: (ref: string) => void; label: (ref: string) => string; known?: (ref: string) => boolean;
+} | null>(null);
 
 function Cite({ token }: { token: string }) {
   const ctx = useContext(CiteContext);
   const refs = token.slice(1, -1).split(/\s*[,;]\s*/);
-  if (!ctx || !refs.every((r) => r.startsWith('S'))) {
+  if (!ctx || !refs.every((r) => (ctx.known ? ctx.known(r) : r.startsWith('S')))) {
     return <sup className="ml-0.5 text-[10px] font-medium text-nexora-text-secondary">{token.slice(1, -1).replace(/\s+/g, '')}</sup>;
   }
   return (
@@ -21,7 +24,7 @@ function Cite({ token }: { token: string }) {
       {refs.map((r) => (
         <button key={r} type="button" onClick={() => ctx.onCite(r)} title={ctx.label(r)} aria-label={ctx.label(r)}
                 className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-nexora-primary/10 px-1 align-super text-[10px] font-semibold text-nexora-primary hover:bg-nexora-primary/20">
-          {r.slice(1)}
+          {r.startsWith('S') ? r.slice(1) : r}
         </button>
       ))}
     </>

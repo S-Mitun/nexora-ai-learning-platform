@@ -367,6 +367,8 @@ export interface ArticleContent {
   check_questions: { question: string; answer: string }[];
   from_your_materials: { source: string; takeaway: string }[];
   missing_subtopics: string[];
+  /** 13R-K: cited sentences checked against their sources */
+  faithfulness?: { claims: number; supported: number; removed: number; judged: number; judge: string };
 }
 export interface ArticleSource {
   id: string; kind: 'material' | 'wikipedia' | 'paper'; title: string; excerpt: string; published?: string; authors?: string[];
@@ -426,8 +428,10 @@ export type AiMode = 'grounded' | 'learning';
 export type Grounding = 'materials' | 'mixed' | 'general' | 'none' | 'blocked' | 'error';
 
 export interface ChatSource {
-  ref: string; material_id: string; title: string | null; kind: string | null; page_from: number; page_to: number;
-  snippet: string; cited: boolean;
+  ref: string; material_id: string | null; title: string | null; kind: string | null; page_from: number | null;
+  page_to: number | null; snippet: string; cited: boolean;
+  /** 13R-K open references (kind "open"): Wikipedia / arXiv page and licence */
+  url?: string; license?: string; source?: string;
 }
 export interface Chat {
   id: string; context_id: string; title: string; mode: AiMode; level: AiLevel; language: Language;

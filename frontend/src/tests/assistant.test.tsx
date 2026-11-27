@@ -197,3 +197,19 @@ describe('AI Study Assistant — review fixes', () => {
     expect(screen.getByText('Not answered')).toBeInTheDocument();
   });
 });
+
+describe('AI Study Assistant — open references (13R-K)', () => {
+  it('shows an open reference as Wikipedia, opens it in a new tab, and keeps the general-knowledge label', async () => {
+    chats = [chat];
+    const wiki = { ref: 'S1', kind: 'open', material_id: null, title: 'Photosynthesis', url: 'https://en.wikipedia.org/wiki/Photosynthesis',
+      license: 'CC BY-SA 4.0', source: 'wikipedia', page_from: null, page_to: null, snippet: 'Light into chemical energy.', cited: true };
+    messages = [{ id: 'a1', role: 'assistant', content: 'Plants turn light into chemical energy [S1].', grounding: 'general',
+      evidence: 'none', scope: 'library', question: 'x', sources: [wiki], created_at: '' }];
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    mount('/assistant?chat=c1');
+    expect(await screen.findByText('General knowledge (not from your materials)')).toBeInTheDocument();
+    const chip = screen.getAllByRole('button', { name: /Photosynthesis · Wikipedia/ })[0];
+    await userEvent.click(chip);
+    expect(open).toHaveBeenCalledWith('https://en.wikipedia.org/wiki/Photosynthesis', '_blank', 'noopener,noreferrer');
+  });
+});

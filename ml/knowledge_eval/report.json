@@ -1,0 +1,80 @@
+{
+  "stage": "13R-K",
+  "articles": [
+    {
+      "topic": "Introduction to Artificial Intelligence",
+      "built": true,
+      "cited_sentences_written": 23,
+      "cited_sentences_kept": 1,
+      "checker": {
+        "claims": 10,
+        "supported": 1,
+        "removed": 9,
+        "judged": 9,
+        "judge": "unavailable"
+      },
+      "citations_to_missing_sources": 0,
+      "independent_judged": 1,
+      "independent_supported": 1,
+      "independent_rejected": []
+    },
+    {
+      "topic": "History and evolution",
+      "built": true,
+      "cited_sentences_written": 5,
+      "cited_sentences_kept": 0,
+      "checker": {
+        "claims": 5,
+        "supported": 0,
+        "removed": 5,
+        "judged": 5,
+        "judge": "used"
+      },
+      "citations_to_missing_sources": 0,
+      "independent_judged": 0,
+      "independent_supported": 0,
+      "independent_rejected": []
+    },
+    {
+      "topic": "Characteristics of intelligent agents",
+      "built": true,
+      "cited_sentences_written": 31,
+      "cited_sentences_kept": 2,
+      "checker": {
+        "claims": 31,
+        "supported": 2,
+        "removed": 29,
+        "judged": 29,
+        "judge": "used"
+      },
+      "citations_to_missing_sources": 0,
+      "independent_judged": 2,
+      "independent_supported": 2,
+      "independent_rejected": []
+    },
+    {
+      "topic": "simple reflex",
+      "built": true,
+      "cited_sentences_written": 5,
+      "cited_sentences_kept": 0,
+      "checker": {
+        "claims": 5,
+        "supported": 0,
+        "removed": 5,
+        "judged": 5,
+        "judge": "used"
+      },
+      "citations_to_missing_sources": 0,
+      "independent_judged": 0,
+      "independent_supported": 0,
+      "independent_rejected": []
+    }
+  ],
+  "kept_citations": 3,
+  "independent_judged": 3,
+  "independent_supported": 3,
+  "kept_citation_support_rate": 1.0,
+  "citations_to_missing_sources": 0,
+  "target": ">= 0.90 of kept citations supported; 0 citations to missing sources",
+  "how": "rebuilt MODERATE articles via the real pipeline; checker = word check + Groq gpt-oss-120b judge; independent check = Gemini on every kept citation with its full source passage"
+}

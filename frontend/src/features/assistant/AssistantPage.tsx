@@ -20,9 +20,15 @@ const LEVELS: AiLevel[] = ['simple', 'detailed', 'technical', 'exam'];
 const MODES: AiMode[] = ['grounded', 'learning'];
 type Open = (id: string, page?: number) => void;
 
+function openSource(s: ChatSource, onOpen: Open) {
+  if (s.kind === 'open') { if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer'); return; }
+  if (s.material_id) onOpen(s.material_id, s.page_from ?? undefined);
+}
+
 function useWhere() {
   const { t } = useTranslation();
-  return (s: Pick<ChatSource, 'kind' | 'page_from' | 'page_to' | 'title'>) => {
+  return (s: Pick<ChatSource, 'kind' | 'page_from' | 'page_to' | 'title' | 'source'>) => {
+    if (s.kind === 'open') return `${s.title ?? ''} · ${s.source === 'arxiv' ? 'arXiv' : 'Wikipedia'}`;
     const slides = s.kind === 'pptx' || s.kind === 'ppt';
     const one = s.page_from === s.page_to;
     const unit = t(`assistant.${slides ? (one ? 'slide' : 'slides') : (one ? 'page' : 'pages')}`);
@@ -195,7 +201,7 @@ function SourceChips({ sources, onOpen }: { sources: ChatSource[]; onOpen: Open 
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {cited.map((s) => (
-        <button key={s.ref} type="button" onClick={() => onOpen(s.material_id, s.page_from)}
+        <button key={s.ref} type="button" onClick={() => openSource(s, onOpen)}
                 className="inline-flex items-center gap-1 rounded-full border border-nexora-border bg-white px-2.5 py-1 text-xs text-nexora-primary hover:bg-nexora-surface-subtle">
           <FileText className="h-3 w-3" aria-hidden />
           <span className="font-semibold">{s.ref.slice(1)}</span> {where(s)}
@@ -211,7 +217,7 @@ function Answer({ m, onOpen, selected, onSelect }: { m: ChatMessageRow; onOpen: 
   const [copied, setCopied] = useState(false);
   const byRef = Object.fromEntries(m.sources.map((s) => [s.ref, s]));
   const cite = {
-    onCite: (ref: string) => { const s = byRef[ref]; if (s) onOpen(s.material_id, s.page_from); },
+    onCite: (ref: string) => { const s = byRef[ref]; if (s) openSource(s, onOpen); },
     label: (ref: string) => (byRef[ref] ? `${t('assistant.open_source')}: ${where(byRef[ref])}` : ref),
   };
   const g = m.grounding ?? 'materials';
@@ -278,7 +284,7 @@ function SourcesPanel({ sources, onOpen }: { sources: ChatSource[]; onOpen: Open
     <div className="space-y-2">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-nexora-text-secondary">{title}</h3>
       {list.map((s) => (
-        <button key={s.ref} type="button" onClick={() => onOpen(s.material_id, s.page_from)}
+        <button key={s.ref} type="button" onClick={() => openSource(s, onOpen)}
                 className="block w-full rounded-lg border border-nexora-border p-2.5 text-left hover:bg-nexora-surface-subtle">
           <span className="block text-xs font-medium text-nexora-primary">{s.ref.slice(1)} · {where(s)}</span>
           <span className="mt-1 line-clamp-4 block text-xs text-nexora-text-secondary">{s.snippet}</span>
