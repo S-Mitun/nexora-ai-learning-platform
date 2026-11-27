@@ -122,9 +122,9 @@ async def export_link_labels(db: Any, storage: Any, job: dict[str, Any], progres
     from app.repositories import knowledge as knowledge_repo
 
     await progress.stage("collect decisions")
-    rows = await db.select("material_topic_mappings", {
+    rows = await db.select_all("material_topic_mappings", {
         "select": "material_id,material_version_id,topic_id,status,method,location_from,location_to,evidence,"
-                  "syllabus_topics(title)", "status": "in.(verified,rejected)", "limit": "5000"})
+                  "syllabus_topics(title)", "status": "in.(verified,rejected)"})
     versions = sorted({r["material_version_id"] for r in rows if r.get("material_version_id")})
     pages = await knowledge_repo.pages_for_versions(db, versions)
     text = {(p["material_version_id"], p["page_no"]): p["text"] for p in pages}
@@ -211,31 +211,49 @@ async def index_material(
     db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress
 ) -> dict[str, Any]:
     """Make a material searchable (11R): parent/child passages, their syllabus topics, their meaning vectors.
-    `retag: true` only refreshes topics after link changes (and embeds anything still missing)."""
+    `retag: true` only refreshes topics after link changes (and embeds anything still missing).
+
+    Index and re-tag share one job key per material, so they never run at the same time. A request made while this job
+    runs is not queued twice, so before finishing the job checks whether a new version or a link change arrived in the
+    meantime, and if so runs again (a new version → full index, link changes → re-tag)."""
     from app.providers.base import ProviderError
     from app.repositories import materials as materials_repo
     from app.vectors import index
 
-    t = job["target"]
-    material = await materials_repo.get_material(db, uuid.UUID(t["material_id"]))
-    if material is None or material.get("deleted_at") or not material.get("current_version_id"):
-        return {"skipped": "material removed"}
-    version_id = material["current_version_id"]
+    retag = bool(job["target"].get("retag"))
+    result: dict[str, Any] = {}
     try:
-        if t.get("retag"):
-            await progress.stage("link to topics")
-            changed = await index.retag(db, material["id"], version_id)
-            await progress.stage("link to topics", "done", note=f"{changed} passages updated")
-            await progress.stage("find meaning")
-            embedded = await index.embed_missing(db, version_id)
-            await progress.stage("find meaning", "done")
-            return {"retagged": changed, **embedded}
-        return await index.index(db, material["id"], version_id, on_stage=progress.stage)
+        for _ in range(4):
+            material = await materials_repo.get_material(db, uuid.UUID(job["target"]["material_id"]))
+            if material is None or material.get("deleted_at") or not material.get("current_version_id"):
+                return {"skipped": "material removed"}
+            version_id = material["current_version_id"]
+            links_before = await index.links_fingerprint(db, material["id"])
+            if retag and await index.has_passages(db, version_id):
+                await progress.stage("link to topics")
+                changed = await index.retag(db, material["id"], version_id)
+                await progress.stage("link to topics", "done", note=f"{changed} passages updated")
+                await progress.stage("find meaning")
+                embedded = await index.embed_missing(db, version_id)
+                await progress.stage("find meaning", "done")
+                result = {"retagged": changed, **embedded}
+            else:  # first indexing, a new version, or a re-tag request for a version without passages yet
+                result = await index.index(db, material["id"], version_id, on_stage=progress.stage)
+            now = await materials_repo.get_material(db, uuid.UUID(job["target"]["material_id"]))
+            if now is None or now.get("deleted_at"):
+                return result
+            if now.get("current_version_id") != version_id:
+                retag = False  # a new version arrived while indexing: index it
+                continue
+            if await index.links_fingerprint(db, material["id"]) != links_before:
+                retag = True  # links changed while running: refresh the topics again
+                continue
+            return result
+        return result
     except ProviderError as exc:
         if exc.retryable:  # the embedding service's per-minute limit: what is saved stays, the rest comes later
             raise RetryLater(str(exc), getattr(exc, "retry_after", None) or 60) from exc
         raise
-
 
 HANDLERS = {
     "read_document": read_document,

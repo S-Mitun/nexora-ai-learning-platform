@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import threading
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -118,12 +119,19 @@ class LocalEmbeddings:
         self.dim = dim
         self._encoder_factory = encoder_factory
         self._encoder: Any = None
+        self._lock = threading.Lock()
 
     @property
     def space_key(self) -> str:
         return f"{self.name}:{self.model}:{self.dim}"
 
     def _load(self) -> Any:
+        if self._encoder is not None:
+            return self._encoder
+        with self._lock:  # the worker's warm-up and a first search may ask at the same moment: load once
+            return self._load_locked()
+
+    def _load_locked(self) -> Any:
         if self._encoder is None:
             if self._encoder_factory is not None:
                 self._encoder = self._encoder_factory(self.model)

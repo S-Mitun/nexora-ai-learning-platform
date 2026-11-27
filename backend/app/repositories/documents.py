@@ -48,9 +48,8 @@ async def replace(
 
 
 async def pages_overview(db: SupabaseRest, version_id: str) -> list[dict[str, Any]]:
-    return await db.select(
-        "material_pages",
-        {"select": PAGE_OVERVIEW, "material_version_id": f"eq.{version_id}", "order": "page_no", "limit": "5000"},
+    return await db.select_all(
+        "material_pages", {"select": PAGE_OVERVIEW, "material_version_id": f"eq.{version_id}", "order": "page_no"},
     )
 
 

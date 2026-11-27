@@ -310,3 +310,121 @@ def test_the_same_open_passage_under_several_topics_is_stored_once(monkeypatch) 
     import json
 
     assert made == 1 and len(json.loads(posted[0].content)) == 1 and model.calls == [[same["text"]]]
+
+
+# ------------------------------------------------------------------------------------------------- second review
+def test_reads_page_past_the_databases_1000_row_limit(env) -> None:
+    """Supabase returns at most 1000 rows per request; a long textbook has more elements than that."""
+    fake, v, user = env["fake"], env["v"], env["user"]
+    fake.tables["document_elements"] = {
+        f"e{i:05d}": {"id": f"e{i:05d}", "user_id": user, "material_version_id": v, "page_no": i, "seq": 1,
+                      "kind": "paragraph", "text": f"Page {i} explains topic number {i}.", "section_path": []}
+        for i in range(1, 2501)}
+    rows = run(env["db"].select_all("document_elements", {"select": "id", "material_version_id": f"eq.{v}"}))
+    assert len(rows) == 2500
+    out = run(index.index(env["db"], env["m"], env["v"]))
+    children = [c for c in fake.tables["material_chunks"].values() if c["kind"] == "child"]
+    assert max(c["page_to"] for c in children) == 2500 and out["embedded"] == len(children)
+
+
+def test_a_whole_file_link_tags_every_passage_even_with_an_old_range() -> None:
+    links = [{"topic_id": "t-all", "status": "verified", "location_kind": "whole", "location_from": 1, "location_to": 2}]
+    assert index.topic_tags(30, 31, links) == (["t-all"], ["t-all"])
+
+
+def test_text_without_spaces_is_measured_split_and_never_cut_short() -> None:
+    blob = "x" * 60000  # OCR run / formula / URL soup: one "word"
+    assert chunking.estimate_tokens(blob) >= 15000
+    assert chunking.estimate_tokens("机器学习" * 100) >= 400  # Chinese: about one token per character
+    parents = chunking.build([(1, [], blob)])
+    kids = [c for p in parents for c in p.children]
+    assert all(len(c.text) <= chunking.MAX_CHUNK_CHARS for c in parents + kids)
+    assert sum(len(c.text) for c in kids) == len(blob)  # nothing lost
+
+
+def test_vector_reuse_is_keyed_on_what_was_embedded() -> None:
+    a = chunking.Chunk("child", 1, 1, 1, ["Unit 1", "Search"], "Same words.", 3)
+    b = chunking.Chunk("child", 1, 1, 1, ["Unit 2", "Graphs"], "Same words.", 3)
+    assert a.text_sha != b.text_sha and a.text_sha == chunking.sha(a.embed_text())
+
+
+def _job_env(env):
+    from app.db.service_client import ServiceRest
+    from app.worker import queue
+
+    env["fake"].tables["materials"] = {env["m"]: {"id": env["m"], "user_id": env["user"],
+                                                  "current_version_id": env["v"], "deleted_at": None}}
+    env["fake"].tables["processing_jobs"] = {"j": {"id": "j", "stages": []}}
+    return queue.Progress(ServiceRest(BASE, "k", client=fake_client(env["fake"])), {"id": "j", "stages": []})
+
+
+def test_a_link_change_while_the_job_runs_is_not_lost(env, monkeypatch) -> None:
+    """Requests made while the job runs are merged into it (one job key per material): the job re-checks at the end."""
+    from app.worker import handlers
+
+    progress = _job_env(env)
+    real_index, retags = index.index, []
+
+    async def index_then_link_changes(db, material_id, version_id, on_stage=None):
+        out = await real_index(db, material_id, version_id, on_stage=on_stage)
+        env["fake"].tables["material_topic_mappings"]["k"]["status"] = "rejected"  # the student acts meanwhile
+        return out
+
+    real_retag = index.retag
+
+    async def counting_retag(db, material_id, version_id):
+        retags.append(version_id)
+        return await real_retag(db, material_id, version_id)
+
+    monkeypatch.setattr(index, "index", index_then_link_changes)
+    monkeypatch.setattr(index, "retag", counting_retag)
+    run(handlers.index_material(env["db"], None, {"target": {"material_id": env["m"]}}, progress))
+    assert retags == [env["v"]]
+    assert all(c["topic_ids"] == [] for c in env["fake"].tables["material_chunks"].values())
+
+
+def test_a_retag_request_before_any_passages_builds_them(env) -> None:
+    from app.worker import handlers
+
+    progress = _job_env(env)
+    out = run(handlers.index_material(env["db"], None, {"target": {"material_id": env["m"], "retag": True}}, progress))
+    assert out["passages"] >= 2 and env["fake"].tables["material_chunks"]
+
+
+def test_index_and_retag_share_one_job_key(env) -> None:
+    run(index.request_index(env["db"], env["m"]))
+    run(index.request_retag(env["db"], env["m"]))
+    keys = {j["dedupe_key"] for j in env["fake"].tables["processing_jobs"].values()}
+    assert keys == {f"index:{env['m']}"}
+
+
+def test_blank_search_is_refused(monkeypatch) -> None:
+    key, fake = SigningKey(), FakePostgrest()
+    reset = install(app, [key], fake)
+    try:
+        r = api.get("/api/v1/search", params={"q": "     "}, headers={"Authorization": f"Bearer {mint(key)}"})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "QUERY_TOO_SHORT"
+    finally:
+        reset()
+
+
+def test_the_local_model_loads_once_when_asked_twice_at_once() -> None:
+    import threading
+    import time
+
+    from app.providers.embeddings import LocalEmbeddings
+
+    made = []
+
+    def factory(name):
+        made.append(name)
+        time.sleep(0.05)
+        return object()
+
+    emb = LocalEmbeddings(model="intfloat/multilingual-e5-small", dim=384, encoder_factory=factory)
+    threads = [threading.Thread(target=emb._load) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(made) == 1

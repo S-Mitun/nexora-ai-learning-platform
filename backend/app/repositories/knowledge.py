@@ -27,13 +27,12 @@ async def insert_pages(db: SupabaseRest, rows: list[dict[str, Any]]) -> None:
 async def pages_for_versions(db: SupabaseRest, version_ids: list[str]) -> list[dict[str, Any]]:
     if not version_ids:
         return []
-    return await db.select(
+    return await db.select_all(
         "material_pages",
         {
             "select": PAGE_COLUMNS,
             "material_version_id": f"in.({','.join(version_ids)})",
             "order": "material_id,page_no",
-            "limit": "5000",
         },
     )
 

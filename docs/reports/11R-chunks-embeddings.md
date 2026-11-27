@@ -63,6 +63,22 @@ I reviewed every 11R file again after the stage was committed. These were real p
 | The first search after a restart waited while the offline model loaded | a slow first search | The worker loads the model in the background at start |
 | HNSW index use was assumed | slow search as libraries grow | Confirmed with `EXPLAIN`: `Index Scan using chunk_embeddings_s2_hnsw` |
 
+## Review 2 (2026-11-27): ten more problems, all fixed
+A second full code review of 11R (commits d51fb71..1e6ebe4) found these. Each fix has a test that fails without it.
+
+| # | Problem (in plain words) | What could go wrong | Fix |
+|---|---|---|---|
+| 1 | You change a topic link while the file is being indexed | the change was ignored (the second request looked like a duplicate of the running job), so search used old topics | Index and re-tag now share **one job per file**. Before finishing, the job checks: *did a new version arrive or did the links change while I ran?* If so it runs again |
+| 2 | A link set to "whole file" still had an old page range | only those pages' passages got the topic | "Whole file" counts as every page, and switching to it clears the range |
+| 3 | Supabase returns at most **1000 rows** per request | a long textbook (more than 1000 pages or paragraphs) was only partly indexed, tagged or counted | New `select_all()` reads page by page. It is also used by older reads with the same hidden limit (page lists, link exports, article lists). Checked live: 241 of 241 rows paging by 5 |
+| 4 | Scanned files with no text, or a passage that can never be embedded | the half-hourly sweep re-queued them **for ever** | The sweep needs real page text, and it skips a file whose index job failed in the last day |
+| 5 | Text without spaces (OCR runs, formulas, Chinese/Thai) was measured as "1 word" | passages never split and were **cut off at 11,000 characters** | Better size estimate (never less than 1 token per 4 characters; CJK/Thai about 1 per character), plus a character cap when grouping. Nothing is cut any more (tested: 60,000 characters in, 60,000 out) |
+| 6 | An index job and a re-tag job on the same file ran at the same time | they deleted and inserted the same passages, so one of them crashed | Fixed by the single job per file; vector saves also ignore duplicates |
+| 7 | Vectors were reused by the passage text alone, but section titles are embedded too | a passage moved to another section kept the old section's vector | The fingerprint now covers exactly what is embedded |
+| 8 | Queueing the search index failed after a file was read | the **read** was reported as failed | Queueing has its own error handling; the sweep catches up |
+| 9 | A search of only spaces | passed the length check and searched for nothing | Spaces are trimmed first; under two characters gives a clear message |
+| 10 | The worker's warm-up and a first search could load the offline model at the same moment | the model (about 470 MB of memory) was loaded twice | A lock: loaded once |
+
 ## Free replacement for "leaked password protection"
 Supabase's leaked-password check is a paid (Pro) feature, so its advisor warning remains. Nexora now does the same check itself, for free:
 - **When:** at sign-up, password reset and "add a password", before the password goes to Supabase.
@@ -111,7 +127,7 @@ Supabase's leaked-password check is a paid (Pro) feature, so its advisor warning
   - performance: "unused index" notes on the new, still-empty tables.
 
 ## Checks
-- Backend pytest **246 passed**, ruff clean (including `ml/embedding_eval`).
+- Backend pytest **246 passed**, ruff clean (including `ml/embedding_eval`). After review 2: **257 passed**.
 - Frontend vitest **65 passed**; typecheck, lint and build pass.
 - **Live, your *Introduction to AI* deck:**
   - indexed into 4 parent + 13 child passages (slides 1–39), every one tagged with its topics;

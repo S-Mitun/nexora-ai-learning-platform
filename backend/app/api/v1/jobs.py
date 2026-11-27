@@ -74,8 +74,8 @@ async def prepare_all(body: PrepareIn, _: CurrentUser, db: UserDB) -> dict[str, 
         if active:
             _, topics, _ = await curriculum_repo.version_parts(db, UUID(active["id"]))
             topic_ids += [t["id"] for t in topics]
-    existing = await db.select("topic_articles", {"select": "topic_id,level,status",
-                                                  "language": f"eq.{body.language}", "limit": "10000"})
+    existing = await db.select_all("topic_articles", {"select": "topic_id,level,status",
+                                                      "language": f"eq.{body.language}", "order": "topic_id,level"})
     ready = {(a["topic_id"], a["level"]) for a in existing if a["status"] == "ready"}
     wanted = [(t, lv) for t in topic_ids for lv in body.levels if (t, lv) not in ready]
     queued = 0

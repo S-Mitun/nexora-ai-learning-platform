@@ -105,6 +105,21 @@ class SupabaseRest:
     async def select(self, table: str, params: Mapping[str, str] | None = None) -> list[dict[str, Any]]:
         return await self._request("GET", table, params=params) or []
 
+    async def select_all(self, table: str, params: Mapping[str, str] | None = None, *, page: int = 1000,
+                         cap: int = 100_000) -> list[dict[str, Any]]:
+        """Every matching row, page by page. Supabase returns at most `max_rows` (1000 by default) per request, so a
+        single `limit=20000` silently stops at 1000 — large textbooks have more pages, elements and passages."""
+        base = dict(params or {})
+        base.setdefault("order", "id")  # paging needs a stable order
+        base.pop("limit", None)
+        out: list[dict[str, Any]] = []
+        while len(out) < cap:
+            rows = await self.select(table, {**base, "limit": str(page), "offset": str(len(out))})
+            out.extend(rows)
+            if len(rows) < page:
+                break
+        return out[:cap]
+
     async def select_one(self, table: str, params: Mapping[str, str]) -> dict[str, Any] | None:
         rows = await self.select(table, {**params, "limit": "1"})
         return rows[0] if rows else None

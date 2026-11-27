@@ -119,7 +119,10 @@ async def process(db: Any, material_id: str, version_id: str, kind: str, mime: s
         if follow_up:
             from app.vectors.index import request_index
 
-            await request_index(db, material_id)
+            try:
+                await request_index(db, material_id)
+            except Exception as exc:  # noqa: BLE001 — the read succeeded; the worker's sweep indexes it later
+                logger.warning("could not queue indexing for %s: %s", material_id, exc)
             await _suggest_links(db, material_id)
         return len(pages)
     except Exception as exc:  # noqa: BLE001 — the student sees "Could not read" and can try "Read again"

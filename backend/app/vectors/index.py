@@ -40,28 +40,30 @@ async def request_retag(db: Any, material_id: str) -> None:
     """Links changed (suggested, confirmed, rejected, removed, moved subject): passages learn their topics again."""
     from app.worker import queue
 
+    # one job key per material: index and re-tag never run at the same time (they would delete / insert the same
+    # passages); a request made while a job runs is caught by that job's own "did anything change?" check
     await queue.enqueue(db, "index_material", {"material_id": str(material_id), "retag": True},
-                        dedupe=f"retag:{material_id}")
+                        dedupe=f"index:{material_id}")
 
 
 async def flagged_pages(db: Any, version_id: str) -> set[int]:
     """Pages the 09R safety check found instructions to an AI on — their passages are never returned by search."""
     from app.documents.analyse import INJECTION_FLAG
 
-    rows = await db.select("material_pages", {"select": "page_no", "material_version_id": f"eq.{version_id}",
-                                              "injection_score": f"gte.{INJECTION_FLAG}", "limit": "5000"})
+    rows = await db.select_all("material_pages", {"select": "page_no", "material_version_id": f"eq.{version_id}",
+                                                  "injection_score": f"gte.{INJECTION_FLAG}", "order": "page_no"})
     return {r["page_no"] for r in rows}
 
 
 async def units(db: Any, version_id: str) -> list[tuple[int, list[str], str]]:
     """(page, section path, text) in reading order — from the layout, or the plain page text for older readings."""
-    elements = await db.select("document_elements", {
+    elements = await db.select_all("document_elements", {
         "select": "page_no,seq,kind,text,section_path", "material_version_id": f"eq.{version_id}",
-        "order": "page_no,seq", "limit": "20000"})
+        "order": "page_no,seq"})
     if elements:
         return [(e["page_no"], list(e.get("section_path") or []), e["text"]) for e in elements if e.get("text")]
-    pages = await db.select("material_pages", {
-        "select": "page_no,text", "material_version_id": f"eq.{version_id}", "order": "page_no", "limit": "5000"})
+    pages = await db.select_all("material_pages", {
+        "select": "page_no,text", "material_version_id": f"eq.{version_id}", "order": "page_no"})
     return [(p["page_no"], [], p["text"]) for p in pages if (p.get("text") or "").strip()]
 
 
@@ -74,7 +76,8 @@ def topic_tags(page_from: int, page_to: int, links: list[dict[str, Any]]) -> tup
             continue
         lo = link.get("location_from")
         hi = link.get("location_to") or lo
-        if lo is None or (lo <= page_to and hi >= page_from):
+        whole = link.get("location_kind") == "whole" or lo is None
+        if whole or (lo <= page_to and hi >= page_from):
             topics.add(link["topic_id"])
             if link.get("status") == "verified":
                 verified.add(link["topic_id"])
@@ -82,9 +85,21 @@ def topic_tags(page_from: int, page_to: int, links: list[dict[str, Any]]) -> tup
 
 
 async def _links(db: Any, material_id: str) -> list[dict[str, Any]]:
-    return await db.select("material_topic_mappings", {
-        "select": "topic_id,status,location_from,location_to", "material_id": f"eq.{material_id}",
-        "status": "neq.rejected", "limit": "2000"})
+    return await db.select_all("material_topic_mappings", {
+        "select": "id,topic_id,status,location_kind,location_from,location_to", "material_id": f"eq.{material_id}",
+        "status": "neq.rejected", "order": "id"})
+
+
+async def links_fingerprint(db: Any, material_id: str) -> str:
+    """Changes whenever a link of this material is added, removed, confirmed, rejected or moved."""
+    links = await _links(db, material_id)
+    return "|".join(sorted(f"{x['topic_id']}:{x['status']}:{x.get('location_kind')}:{x.get('location_from')}:"
+                           f"{x.get('location_to')}" for x in links))
+
+
+async def has_passages(db: Any, version_id: str) -> bool:
+    return bool(await db.select("material_chunks", {"select": "id", "material_version_id": f"eq.{version_id}",
+                                                    "limit": "1"}))
 
 
 async def _reusable(db: Any, shas: list[str], space_id: int) -> dict[str, str]:
@@ -107,9 +122,9 @@ async def embed_missing(db: Any, version_id: str, *, reuse: dict[str, str] | Non
     space = await spaces.active_space(db)
     if space is None:
         return {"embedded": 0, "reused": 0, "waiting": 1}
-    rows = await db.select("material_chunks", {
+    rows = await db.select_all("material_chunks", {
         "select": "id,text,text_sha,section_path,chunk_embeddings(space_id)", "material_version_id": f"eq.{version_id}",
-        "kind": "eq.child", "order": "seq", "limit": "20000"})
+        "kind": "eq.child", "order": "seq"})
     todo = [r for r in rows if not any(e.get("space_id") == space["id"] for e in r.get("chunk_embeddings") or [])]
     if not todo:
         return {"embedded": 0, "reused": 0}
@@ -117,8 +132,9 @@ async def embed_missing(db: Any, version_id: str, *, reuse: dict[str, str] | Non
     reused = [{"chunk_id": r["id"], "space_id": space["id"], "embedding": reuse[r["text_sha"]]}
               for r in todo if r["text_sha"] in reuse]
     fresh = [r for r in todo if r["text_sha"] not in reuse]
-    for start in range(0, len(reused), EMBED_BATCH):
-        await db.insert("chunk_embeddings", reused[start : start + EMBED_BATCH])
+    for start in range(0, len(reused), EMBED_BATCH):  # upsert: a retried job never trips over its own rows
+        await db.insert("chunk_embeddings", reused[start : start + EMBED_BATCH], upsert=True,
+                        on_conflict="chunk_id,space_id")
     model = spaces.embedder(space)
     for start in range(0, len(fresh), EMBED_BATCH):
         part = fresh[start : start + EMBED_BATCH]
@@ -127,16 +143,16 @@ async def embed_missing(db: Any, version_id: str, *, reuse: dict[str, str] | Non
         vectors = await model.embed_documents(texts)  # ProviderError (e.g. rate limit) → the job retries later
         await db.insert("chunk_embeddings", [
             {"chunk_id": r["id"], "space_id": space["id"], "embedding": spaces.to_pg(v)}
-            for r, v in zip(part, vectors, strict=True)])
+            for r, v in zip(part, vectors, strict=True)], upsert=True, on_conflict="chunk_id,space_id")
     return {"embedded": len(fresh), "reused": len(reused)}
 
 
 async def retag(db: Any, material_id: str, version_id: str) -> int:
     """Refresh the topics of every passage after links changed. Returns how many passages changed."""
     links = await _links(db, material_id)
-    rows = await db.select("material_chunks", {
+    rows = await db.select_all("material_chunks", {
         "select": "id,page_from,page_to,topic_ids,verified_topic_ids", "material_version_id": f"eq.{version_id}",
-        "limit": "20000"})
+        "order": "id"})
     groups: dict[tuple[tuple[str, ...], tuple[str, ...]], list[str]] = {}
     for r in rows:
         topics, verified = topic_tags(r["page_from"], r["page_to"], links)
@@ -195,8 +211,8 @@ async def index(db: Any, material_id: str, version_id: str, *, on_stage: Any = N
 async def status(db: Any, version_id: str) -> dict[str, int]:
     """How many passages a version has and how many can be found by meaning (have a vector in the active space)."""
     space = await spaces.active_space(db)
-    rows = await db.select("material_chunks", {"select": "id,chunk_embeddings(space_id)", "kind": "eq.child",
-                                               "material_version_id": f"eq.{version_id}", "limit": "20000"})
+    rows = await db.select_all("material_chunks", {"select": "id,chunk_embeddings(space_id)", "kind": "eq.child",
+                                                   "material_version_id": f"eq.{version_id}", "order": "id"})
     searchable = sum(1 for r in rows if space and any(e.get("space_id") == space["id"]
                                                       for e in r.get("chunk_embeddings") or []))
     return {"passages": len(rows), "searchable": searchable}

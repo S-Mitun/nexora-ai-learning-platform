@@ -21,13 +21,18 @@ MAX_PIECE_TOKENS = 380  # longer blocks are split into sentences first
 MAX_CHUNK_CHARS = 11000
 
 _INDIC = re.compile(r"[ऀ-෿]")
+_DENSE = re.compile(r"[฀-๿぀-ヿ㐀-鿿가-힯]")  # Thai, kana, CJK, Hangul
 _SENTENCE = re.compile(r"(?<=[.!?।॥])\s+|\n+")
 
 
 def estimate_tokens(text: str) -> int:
+    """English ≈ 1.3 tokens a word; Indian scripts ≈ one token per three characters; Chinese/Japanese/Korean/Thai ≈ one
+    per character; and never less than one token per four characters, so text without spaces (OCR runs, URLs,
+    formulas) is still measured — otherwise it would never be split and passages would be cut off."""
     indic = len(_INDIC.findall(text))
-    latin_words = sum(1 for w in text.split() if not _INDIC.search(w))
-    return max(1, round(latin_words * 1.3 + indic / 3))
+    dense = len(_DENSE.findall(text))
+    latin_words = sum(1 for w in text.split() if not _INDIC.search(w) and not _DENSE.search(w))
+    return max(1, round(latin_words * 1.3 + indic / 3 + dense), len(text) // 4)
 
 
 def sha(text: str) -> str:
@@ -55,7 +60,8 @@ class Chunk:
 
     @property
     def text_sha(self) -> str:
-        return sha(self.text)
+        """Fingerprint of what is embedded (section titles + text): a vector is reused only for exactly that."""
+        return sha(self.embed_text())
 
     def embed_text(self) -> str:
         """What is embedded: the passage with the last two section titles in front (helps short slides match)."""
@@ -75,7 +81,7 @@ def pieces(units: list[tuple[int, list[str], str]]) -> list[Piece]:
         if not text:
             continue
         sec = tuple(section[:6])
-        if estimate_tokens(text) <= MAX_PIECE_TOKENS:
+        if estimate_tokens(text) <= MAX_PIECE_TOKENS and len(text) <= MAX_CHUNK_CHARS:
             out.append(Piece(page, sec, text, estimate_tokens(text)))
             continue
         buf: list[str] = []
@@ -85,7 +91,7 @@ def pieces(units: list[tuple[int, list[str], str]]) -> list[Piece]:
             if buf and size + t > CHILD_TOKENS:
                 out.append(Piece(page, sec, " ".join(buf), size))
                 buf, size = [], 0
-            if t > MAX_PIECE_TOKENS:  # one enormous "sentence" (tables, run-on OCR): cut by characters
+            if t > MAX_PIECE_TOKENS or len(sentence) > MAX_CHUNK_CHARS:  # enormous "sentence": cut by characters
                 step = max(200, len(sentence) * CHILD_TOKENS // t)
                 for i in range(0, len(sentence), step):
                     part = sentence[i : i + step]
@@ -102,13 +108,16 @@ def _group(items: list[Piece], target: int) -> list[list[Piece]]:
     groups: list[list[Piece]] = []
     cur: list[Piece] = []
     size = 0
+    chars = 0
     for p in items:
         new_section = bool(cur) and p.section[:2] != cur[-1].section[:2]
-        if cur and (size + p.tokens > target or (new_section and size >= target // 2)):
+        too_long = chars + len(p.text) + 1 > MAX_CHUNK_CHARS  # never cut a passage's text short
+        if cur and (size + p.tokens > target or too_long or (new_section and size >= target // 2)):
             groups.append(cur)
-            cur, size = [], 0
+            cur, size, chars = [], 0, 0
         cur.append(p)
         size += p.tokens
+        chars += len(p.text) + 1
     if cur:
         groups.append(cur)
     return groups

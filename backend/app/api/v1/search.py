@@ -21,8 +21,11 @@ async def search(
     q: str = Query(min_length=2, max_length=500), k: int = Query(default=10, ge=1, le=50),
     material_id: UUID | None = None, topic_id: UUID | None = None,
 ) -> dict[str, Any]:
+    q = " ".join(q.split())
+    if len(q) < 2:
+        raise AppError("QUERY_TOO_SHORT", "Type at least two characters.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     try:
-        found = await vector_search.search(db, q.strip(), k=k,
+        found = await vector_search.search(db, q, k=k,
                                            material_ids=[str(material_id)] if material_id else None,
                                            topic_ids=[str(topic_id)] if topic_id else None)
     except ProviderError as exc:

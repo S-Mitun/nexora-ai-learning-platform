@@ -629,6 +629,9 @@ async def update_mapping(mapping_id: UUID, body: MappingUpdate, _: CurrentUser, 
         raise AppError("NOT_FOUND", "Mapping not found.", status.HTTP_404_NOT_FOUND)
     material = await _material_or_404(db, UUID(mapping["material_id"]))
     values = body.model_dump(exclude_unset=True)
+    if values.get("location_kind") == "whole":  # a whole-file link has no page range (passages: every page)
+        values["location_from"] = None
+        values["location_to"] = None
     location_changed = any(k in values for k in ("location_kind", "location_from", "location_to"))
     if location_changed:
         _check_range(

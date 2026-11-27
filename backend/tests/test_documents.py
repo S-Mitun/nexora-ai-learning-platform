@@ -407,3 +407,22 @@ def test_links_and_emails_never_become_key_phrases() -> None:
     every = [g for phrases in per.values() for g in phrases] + doc
     assert "turing test" in doc
     assert not [g for g in every if any(w in g.split() for w in ("http", "www", "com", "mit", "edu", "warnerbros", "tutor"))]
+
+
+def test_a_read_that_worked_stays_ready_when_indexing_cannot_be_queued(env, monkeypatch) -> None:
+    """Queueing the search index is a follow-up; if it fails the read itself still succeeded (the sweep catches up)."""
+    import httpx
+
+    import app.vectors.index as vindex
+    from app.db.supabase import SupabaseRest
+
+    async def broken(db, material_id):
+        raise RuntimeError("queue unavailable")
+
+    monkeypatch.setattr(vindex, "request_index", broken)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(env["fake"].handler))
+    db = SupabaseRest("https://test-project.supabase.co", "sb_publishable_test", "jwt", client=client)
+    data = make_pdf([course_page(1), course_page(2)])
+    assert run(documents.process(db, env["m"], env["v"], "pdf", "application/pdf", data, follow_up=True)) == 2
+    t = env["fake"].tables
+    assert t["materials"][env["m"]]["status"] == "ready" and t["document_analyses"][env["v"]]["status"] == "ready"

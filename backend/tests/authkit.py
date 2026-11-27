@@ -111,11 +111,13 @@ class FakePostgrest:
             return httpx.Response(200, json=fn(json.loads(request.content or b"{}")))
         table = parts[0]
         rows = self.tables.setdefault(table, {})
-        reserved = {"select", "order", "limit", "on_conflict"}
+        reserved = {"select", "order", "limit", "offset", "on_conflict"}
         conds = {k: v for k, v in request.url.params.items() if k not in reserved}
         matched = [r for r in rows.values() if all(self._match(r, k, v) for k, v in conds.items())]
         if request.method == "GET":
             limit = request.url.params.get("limit")
+            offset = int(request.url.params.get("offset") or 0)
+            matched = matched[offset:]
             return httpx.Response(200, json=matched[: int(limit)] if limit else matched)
         if request.method == "PATCH":
             body = json.loads(request.content)

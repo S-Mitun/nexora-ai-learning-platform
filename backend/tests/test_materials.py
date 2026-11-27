@@ -211,6 +211,21 @@ def test_correcting_an_automatic_mapping_and_rejecting(env) -> None:
     assert actions == ["verified", "rejected"]
 
 
+
+def test_switching_a_link_to_the_whole_file_clears_its_page_range(env) -> None:
+    """A whole-file link covers every page; a range left behind would tag only part of the file's passages."""
+    mid = upload(env, _pdf_with_text(["Routing", "More"]), subject_id=env["cn"]).json()["material"]["id"]
+    _hydrate(env, mid)
+    mapping_id = str(uuid.uuid4())
+    env["fake"].tables["material_topic_mappings"] = {mapping_id: {
+        "id": mapping_id, "material_id": mid, "topic_id": env["t_routing"], "syllabus_version_id": "v", "method": "manual",
+        "status": "verified", "location_kind": "page", "location_from": 1, "location_to": 1, "confidence": None,
+        "created_at": NOW, "updated_at": NOW}}
+    r = client.patch(f"/api/v1/materials/mappings/{mapping_id}", headers=env["h"], json={"location_kind": "whole"})
+    assert r.status_code == 200, r.text
+    row = env["fake"].tables["material_topic_mappings"][mapping_id]
+    assert (row["location_kind"], row["location_from"], row["location_to"]) == ("whole", None, None)
+
 def test_new_version_sends_verified_mappings_back_for_review(env) -> None:
     mid = upload(env, _pdf_with_text(["v1"]), subject_id=env["cn"]).json()["material"]["id"]
     _hydrate(env, mid)
