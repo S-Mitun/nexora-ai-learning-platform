@@ -4,14 +4,36 @@
     {
       "topic": "Introduction to Artificial Intelligence",
       "built": true,
-      "cited_sentences_written": 23,
-      "cited_sentences_kept": 1,
+      "cited_sentences_written": 16,
+      "cited_sentences_kept": 6,
       "checker": {
         "claims": 10,
+        "supported": 6,
+        "removed": 4,
+        "quoted": 6,
+        "quotes_not_in_source": 0,
+        "judged": 10,
+        "judge": "used"
+      },
+      "citations_to_missing_sources": 0,
+      "independent_judged": 6,
+      "independent_supported": 6,
+      "independent_rejected": []
+    },
+    {
+      "topic": "History and evolution",
+      "built": true,
+      "cited_sentences_written": 40,
+      "cited_sentences_kept": 1,
+      "checker": {
+        "claims": 40,
         "supported": 1,
-        "removed": 9,
-        "judged": 9,
-        "judge": "unavailable"
+        "removed": 39,
+        "quoted": 40,
+        "quotes_not_in_source": 0,
+        "judged": 36,
+        "judge": "used",
+        "judge_error": "groq: HTTP 429: Rate limit reached for model `openai/gpt-oss-20b` in organization `org_…` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199324, Requeste"
       },
       "citations_to_missing_sources": 0,
       "independent_judged": 1,
@@ -19,60 +41,17 @@
       "independent_rejected": []
     },
     {
-      "topic": "History and evolution",
-      "built": true,
-      "cited_sentences_written": 5,
-      "cited_sentences_kept": 0,
-      "checker": {
-        "claims": 5,
-        "supported": 0,
-        "removed": 5,
-        "judged": 5,
-        "judge": "used"
-      },
-      "citations_to_missing_sources": 0,
-      "independent_judged": 0,
-      "independent_supported": 0,
-      "independent_rejected": []
-    },
-    {
       "topic": "Characteristics of intelligent agents",
-      "built": true,
-      "cited_sentences_written": 31,
-      "cited_sentences_kept": 2,
-      "checker": {
-        "claims": 31,
-        "supported": 2,
-        "removed": 29,
-        "judged": 29,
-        "judge": "used"
-      },
-      "citations_to_missing_sources": 0,
-      "independent_judged": 2,
-      "independent_supported": 2,
-      "independent_rejected": []
+      "built": false
     },
     {
       "topic": "simple reflex",
-      "built": true,
-      "cited_sentences_written": 5,
-      "cited_sentences_kept": 0,
-      "checker": {
-        "claims": 5,
-        "supported": 0,
-        "removed": 5,
-        "judged": 5,
-        "judge": "used"
-      },
-      "citations_to_missing_sources": 0,
-      "independent_judged": 0,
-      "independent_supported": 0,
-      "independent_rejected": []
+      "built": false
     }
   ],
-  "kept_citations": 3,
-  "independent_judged": 3,
-  "independent_supported": 3,
+  "kept_citations": 7,
+  "independent_judged": 7,
+  "independent_supported": 7,
   "kept_citation_support_rate": 1.0,
   "citations_to_missing_sources": 0,
   "target": ">= 0.90 of kept citations supported; 0 citations to missing sources",

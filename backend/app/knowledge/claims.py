@@ -54,6 +54,7 @@ def support(sentence: str, passage: str) -> float:
     return len(words & content_words(passage)) / len(words) if words else 1.0
 
 
+MIN_CLAIM_WORDS = 3  # fewer content words than this is a label or fragment, not a statement
 MIN_WORDS = 5  # shorter sentences ("This is the current percept.") prove nothing by word overlap: the judge decides
 
 
@@ -96,55 +97,148 @@ def _blocks(content: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:
     return out
 
 
+# ------------------------------------------------------------------------------------------- evidence-first (13R-K)
+# Writers cite with evidence: [M2 «exact words copied from source M2»]. The quote is checked to really be in the
+# source (exact, after normalising spaces/case/punctuation), then the sentence is checked against its quote(s).
+EVIDENCE = re.compile(r"\[\s*([MWR]\d{1,2})\s*[«“\"]([^»”\"\]\n]{3,400})[»”\"]\s*\]")
+_TOKEN = re.compile(r"⟦([MWR]\d{1,2}):(\d+)⟧")  # internal placeholder while a text is checked
+_NORM = re.compile(r"[\wऀ-෿]+", re.UNICODE)
+QUOTE_MIN_WORDS = 3
+FUZZY_QUOTE = 0.9  # share of the quote that must appear as one unbroken run (tolerates a stray character)
+
+
+def _norm(text: str) -> str:
+    return " ".join(_NORM.findall(text.lower()))
+
+
+def quote_in_source(quote: str, source: str) -> bool:
+    """The quote is really copied from the source (word for word, ignoring spacing, case and punctuation)."""
+    q, s = _norm(quote), _norm(source)
+    if len(q.split()) < QUOTE_MIN_WORDS:
+        return False
+    if q in s:
+        return True
+    import difflib
+
+    m = difflib.SequenceMatcher(None, q, s, autojunk=False).find_longest_match(0, len(q), 0, len(s))
+    return m.size >= FUZZY_QUOTE * len(q)
+
+
+def stash_evidence(text: str, store: list[tuple[str, str]]) -> str:
+    """[M2 «quote»] → ⟦M2:n⟧ (quote kept in `store`), so sentence splitting and loose-citation clean-up cannot
+    break or lose a quote."""
+    def put(m: re.Match[str]) -> str:
+        store.append((m.group(1), m.group(2).strip()))
+        return f"⟦{m.group(1)}:{len(store) - 1}⟧"
+
+    return EVIDENCE.sub(put, text)
+
+
+def plain(sentence: str) -> str:
+    return _TOKEN.sub("", CITE.sub("", sentence)).strip()
+
+
+def cited_units(text: str) -> list[dict[str, Any]]:
+    """Every cited sentence of a text as written: its plain words, its plain [M#] ids and its (id, quote) evidence.
+    Used by the evaluation to count what the writers produced."""
+    store: list[tuple[str, str]] = []
+    out = []
+    for sentence in sentences(normalise(stash_evidence(text, store))):
+        evidence = [store[int(n)] for _, n in _TOKEN.findall(sentence)]
+        refs = list(dict.fromkeys([*CITE.findall(sentence), *(r for r, _ in evidence)]))
+        if refs:
+            out.append({"sentence": plain(sentence), "refs": refs, "evidence": evidence})
+    return out
+
+
 async def verify(content: dict[str, Any], sources: dict[str, str], judge: Judge | None) -> dict[str, Any]:
-    """Check every cited sentence of a validated article; returns the article with only supported citations kept."""
-    pending: list[dict[str, Any]] = []  # sentences the word check could not confirm
-    claims = supported = 0
-    plan: list[tuple[dict[str, Any], str, list[str]]] = []
+    """Check every cited sentence of a validated article; returns the article with only supported citations kept.
+
+    Evidence citations [M2 «quote»]: the quote must be in source M2 (exact), and the sentence must say nothing beyond
+    its quotes (every content word in them → instant; otherwise the judge compares sentence and quotes). Plain
+    citations [M2] (a writer that forgot the quote) fall back to the passage check. Kept quotes are stored per block
+    (`evidence`) so every citation stays traceable to the exact words of the source."""
+    pending: list[dict[str, Any]] = []  # sentences the instant checks could not confirm
+    fragments: set[str] = set()  # "Sources:", "Example:" … — no statement to support
+    claims = supported = quoted = bad_quotes = 0
+    plan: list[tuple[dict[str, Any], str, list[str], list[tuple[str, str]]]] = []
     for holder, field in _blocks(content):
-        parts = sentences(normalise(str(holder.get(field) or "")))
-        plan.append((holder, field, parts))
+        store: list[tuple[str, str]] = []
+        parts = sentences(normalise(stash_evidence(str(holder.get(field) or ""), store)))
+        plan.append((holder, field, parts, store))
         for i, sentence in enumerate(parts):
+            evidence = [(r, store[int(n)][1]) for r, n in _TOKEN.findall(sentence) if r in sources]
+            good = [(r, q) for r, q in evidence if quote_in_source(q, sources[r])]
+            bad_quotes += len(evidence) - len(good)
             refs = [r for r in dict.fromkeys(CITE.findall(sentence)) if r in sources]
-            if not refs:
+            if not good and not refs:
+                if evidence:
+                    claims += 1  # cited only with quotes that are not in the source: rejected outright
                 continue
             claims += 1
-            joined = " ".join(sources[r] for r in refs)
-            if word_supported(sentence, joined):
+            key = f"{id(holder)}:{field}:{i}"
+            if len(content_words(plain(sentence))) < MIN_CLAIM_WORDS:
+                fragments.add(key)
+                continue
+            context = plain(parts[i - 1])[-300:] if i else ""
+            if good:
+                quoted += 1
+                quotes = " … ".join(q for _, q in good)
+                if not (content_words(plain(sentence)) - content_words(quotes)):
+                    supported += 1
+                    continue
+                pending.append({"key": key, "claim": plain(sentence), "context": context,
+                                "passage": "\n".join(f"[{r}] «{q}»" for r, q in good)})
+                continue
+            if word_supported(sentence, " ".join(sources[r] for r in refs)):
                 supported += 1
             else:
-                context = CITE.sub("", parts[i - 1]).strip()[-300:] if i else ""
-                pending.append({"key": f"{id(holder)}:{field}:{i}", "claim": CITE.sub("", sentence).strip(),
-                                "context": context, "passage": judge_passage(refs, sources), "refs": refs})
+                pending.append({"key": key, "claim": plain(sentence), "context": context,
+                                "passage": judge_passage(refs, sources)})
     verdicts: dict[str, bool] = {}
+    judge_error = ""
     judged = pending[:MAX_JUDGED]
     if judge is not None and judged:
         for start in range(0, len(judged), JUDGE_BATCH):
             batch = judged[start : start + JUDGE_BATCH]
+            # simple numbers: models shorten compound ids ("1:summary:0" came back as "1"), so map them back here
             try:
-                verdicts.update(await judge([{"id": c["key"], "claim": c["claim"], "context": c["context"],
-                                              "passage": c["passage"]} for c in batch]))
+                answer = await judge([{"id": str(n), "claim": c["claim"], "context": c["context"],
+                                       "passage": c["passage"]} for n, c in enumerate(batch, start=1)])
             except Exception as exc:  # noqa: BLE001 — judge busy: unconfirmed citations are removed (safe side)
                 logger.info("claim judge unavailable: %s", exc)
+                judge_error = re.sub(r"org_[A-Za-z0-9]+", "org_…", str(exc))[:200]  # no account ids stored
                 break
-    removed = 0
-    for c in pending:
-        if verdicts.get(c["key"]):
-            supported += 1
-        else:
-            removed += 1
-    rejected = {c["key"] for c in pending if not verdicts.get(c["key"])}
+            for n, c in enumerate(batch, start=1):
+                verdict = answer.get(str(n))
+                if verdict is not None:
+                    verdicts[c["key"]] = verdict
+    supported += sum(1 for c in pending if verdicts.get(c["key"]))
+    rejected = {c["key"] for c in pending if not verdicts.get(c["key"])} | fragments
 
-    for holder, field, parts in plan:
+    for holder, field, parts, store in plan:
         cleaned = []
+        kept_evidence: list[dict[str, str]] = []
         for i, sentence in enumerate(parts):
             if f"{id(holder)}:{field}:{i}" in rejected:
-                sentence = CITE.sub("", sentence)
-            else:  # ids that are not sources at all (invented) are dropped too
+                sentence = _TOKEN.sub("", CITE.sub("", sentence))
+            else:
+                def keep(m: re.Match[str]) -> str:
+                    ref, quote = m.group(1), store[int(m.group(2))][1]
+                    if ref in sources and quote_in_source(quote, sources[ref]):
+                        kept_evidence.append({"ref": ref, "quote": quote})
+                        return f"[{ref}]"
+                    return ""  # a quote that is not in the source proves nothing
+
+                sentence = _TOKEN.sub(keep, sentence)
+                # ids that are not sources at all (invented) are dropped too
                 sentence = CITE.sub(lambda m: m.group(0) if m.group(1) in sources else "", sentence)
+                sentence = re.sub(r"(\[[MWR]\d{1,2}\])(?:\1)+", r"\1", sentence)  # [M1][M1] → [M1]
             cleaned.append(sentence)
         text = re.sub(r"[ \t]+([.,;:])", r"\1", "".join(cleaned))
         holder[field] = text
+        if kept_evidence and isinstance(holder, dict) and holder is not content:
+            holder["evidence"] = kept_evidence
         if "sources" in holder:
             inline = list(dict.fromkeys(CITE.findall(text)))
             if inline:
@@ -152,9 +246,10 @@ async def verify(content: dict[str, Any], sources: dict[str, str], judge: Judge 
             else:  # the writer listed sources but cited nothing inline: keep only those the text comes from
                 holder["sources"] = [r for r in holder.get("sources") or []
                                      if r in sources and support(text, sources[r]) >= BLOCK_SUPPORT]
-    content["faithfulness"] = {"claims": claims, "supported": supported, "removed": removed,
-                               "judged": len(judged), "judge": "used" if verdicts else "not needed" if not pending
-                               else "unavailable"}
+    content["faithfulness"] = {"claims": claims, "supported": supported, "removed": claims - supported,
+                               "quoted": quoted, "quotes_not_in_source": bad_quotes, "judged": len(judged),
+                               "judge": "used" if verdicts else "not needed" if not pending else "unavailable",
+                               **({"judge_error": judge_error} if judge_error else {})}
     return content
 
 
@@ -180,18 +275,23 @@ def groq_judge(groq: Any) -> Judge | None:
             f"ID: {x['id']}\n" + (f"CONTEXT (the sentence before, not to be judged): {x['context']}\n"
                                   if x.get("context") else "")
             + f"CLAIM: {x['claim']}\nPASSAGE: {x['passage']}" for x in items)
-        for attempt in range(JUDGE_RETRIES + 1):
-            try:
-                # the stronger model: the evaluation showed gpt-oss-20b judging inconsistently (too strict and too
-                # lenient between runs); builds run in the background, so its lower rate limit only adds waiting
-                data = await groq.chat_json(groq.reasoning_model, JUDGE_SYSTEM, prompt, max_tokens=2000,
-                                            temperature=0.0)
-                break
-            except ProviderError as exc:
-                if not exc.retryable or attempt == JUDGE_RETRIES:
-                    raise
-                await asyncio.sleep(min(60.0, (getattr(exc, "retry_after", None) or 20.0) + 1.0))
-        return {str(v.get("id")): bool(v.get("supported")) for v in data.get("verdicts") or [] if isinstance(v, dict)}
+        # gpt-oss-120b first (most consistent); when its free daily allowance is used up, gpt-oss-20b (its own
+        # allowance) — with short evidence quotes the question is narrow enough for the smaller model
+        models = [m for m in (groq.reasoning_model, getattr(groq, "tools_model", None)) if m]
+        last: Exception | None = None
+        for model in models:
+            for attempt in range(JUDGE_RETRIES + 1):
+                try:
+                    data = await groq.chat_json(model, JUDGE_SYSTEM, prompt, max_tokens=2000, temperature=0.0)
+                    return {str(v.get("id")): bool(v.get("supported"))
+                            for v in data.get("verdicts") or [] if isinstance(v, dict)}
+                except ProviderError as exc:
+                    last = exc
+                    daily = "per day" in str(exc) or (getattr(exc, "retry_after", None) or 0) > 120
+                    if not exc.retryable or daily or attempt == JUDGE_RETRIES:
+                        break  # next model
+                    await asyncio.sleep(min(60.0, (getattr(exc, "retry_after", None) or 20.0) + 1.0))
+        raise last or ProviderError("groq", "no judge model available")
 
     return judge
 

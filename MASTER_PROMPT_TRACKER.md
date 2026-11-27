@@ -22,7 +22,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 11R | Chunking, embeddings & vector infrastructure (parent/child passages, topic tags, offline multilingual-e5-small chosen by en/ta/te evaluation, search by meaning, shared open corpus) | 10R | ✅ | see report | [11R](docs/reports/11R-chunks-embeddings.md) |
 | 12R | Advanced RAG & retrieval evaluation (pgroonga keywords + meaning, RRF fusion, MMR, syllabus scope ladder, calibrated evidence gate, source packing, Materials search inside files; en/ta/te benchmark + live deck citation check) | 11R | ✅ | see report | [12R](docs/reports/12R-hybrid-retrieval.md) |
 | 13R | AI Study Assistant (chats with focus, grounded/learning modes, levels, en/ta/te, streamed answers cited to the page, safety + injection screening, citation check, AI preferences) | 12R | ✅ | see report | [13R](docs/reports/13R-study-assistant.md) |
-| 13R-K | Topic knowledge with checked citations (inline [M#]/[W#]/[R#], claim check, clickable citations, open sources in the assistant) | 13R | 🟡 in progress — faithfulness bar not met; evidence-first writing next | see report | [13R-K](docs/reports/13R-K-claim-checked-knowledge.md) |
+| 13R-K | Topic knowledge with checked citations (inline [M#]/[W#]/[R#], claim check, clickable citations, open sources in the assistant) | 13R | 🟡 in progress — evidence-first writing built (12/12 kept citations independently confirmed where the judge ran); full 4-topic evaluation after the free AI quota resets | see report | [13R-K](docs/reports/13R-K-claim-checked-knowledge.md) |
 | 14R | Notes & knowledge generation studio | 12R | ⬜ | | |
 | 15R | Practice & assessment engine | 12R | ⬜ | | |
 | 16R | Revision, flashcards & spaced repetition (FSRS) | 14R, 15R | ⬜ | | |

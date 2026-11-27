@@ -119,7 +119,8 @@ async def main() -> None:
             per_topic.append({"topic": title, "built": False})
             continue
         versions, sources = captured[-1]  # the version that was stored last
-        written = cited_sentences(versions["before"], sources)
+        written = [u for holder, field in claims._blocks(versions["before"])  # noqa: SLF001
+                   for u in claims.cited_units(str(holder.get(field) or ""))]
         kept = cited_sentences(versions["after"], sources)
         stats = versions["after"].get("faithfulness", {})
         verdicts = await judge_all(gemini, kept)
@@ -146,8 +147,9 @@ async def main() -> None:
         "kept_citation_support_rate": round(supported / len(verdicts_all), 4) if verdicts_all else None,
         "citations_to_missing_sources": sum(t.get("citations_to_missing_sources", 0) for t in per_topic),
         "target": ">= 0.90 of kept citations supported; 0 citations to missing sources",
-        "how": "rebuilt MODERATE articles via the real pipeline; checker = word check + Groq gpt-oss-120b judge; "
-               "independent check = Gemini on every kept citation with its full source passage",
+        "how": "rebuilt MODERATE articles via the real pipeline; checker = evidence quotes (exact) + word check + "
+               "Groq judge (gpt-oss-120b, gpt-oss-20b when out for the day); independent check = Gemini on every "
+               "kept citation with its full source passage",
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")

@@ -1,6 +1,6 @@
 # 13R-K — Topic knowledge with checked citations (IN PROGRESS)
 
-> **Status: in progress, not done.** The quality bar for this stage is "at least 90% of an article's citations are
+> **Status: in progress, not done.** Evidence-first writing is built (see below); the final evaluation waits for the free AI quota to reset. The quality bar for this stage is "at least 90% of an article's citations are
 > really supported by their source, while articles stay well cited". It is **not met yet**; see "What the
 > evaluation showed". Everything below is built, tested and pushed. The remaining step is named at the end.
 
@@ -54,7 +54,37 @@ article written (Groq / Gemini) with [M#]/[W#]/[R#] after each sentence
 
 **What your articles look like now:** the four rebuilt articles keep only citations that passed the strict check. Every source each article was written from is still listed under **Sources** at the bottom. The remaining sentences show as general knowledge until the next step lands.
 
+## Evidence-first writing (2026-11-28) — built
+- **Writers copy the evidence.** For every cited sentence they now write the evidence with it:
+  `[M2 «explores the graph level by level»]`, a quote copied word for word from the source.
+- **The checker:**
+  1. confirms each quote really is in the source (exact, after ignoring spacing, case and punctuation; no AI);
+  2. confirms the sentence says nothing beyond its quote: every content word in the quote means supported instantly, otherwise the judge compares the sentence with *the short quote only*;
+  3. removes everything else;
+  4. keeps accepted quotes with the article (`evidence` per section), so each citation stays traceable to the source's exact words.
+- **Rendering.** The page shows a clean `[M2]` marker, as before.
+- **Fragments don't count.** A "sentence" with fewer than 3 content words (e.g. a bare "Sources:" line) cannot carry a citation.
+
+**A bug found on the way.** The judge was sent ids like `1:summary:0`, and the model answered with `"1"`. None of its verdicts matched, so they all looked "unavailable" and every doubtful citation was removed. This probably dragged down some earlier runs too. The judge now gets 1, 2, 3… and the checker maps them back (regression test added).
+
+**Free-tier limits.** Groq allows each model 200,000 tokens a day. When gpt-oss-120b's daily allowance is used up, the judge switches to gpt-oss-20b (its own allowance). Short-term limits are waited out and retried. If both are out, unconfirmed citations are removed, which is the safe side.
+
+**Results so far (independent judge = Gemini):**
+
+| Run | Topic | Cited sentences written (with quote) | Kept | Independently confirmed |
+|---|---|---|---|---|
+| 7 | Introduction to AI | 12 | 6 of 10 | **6 of 6** |
+| 8 | Introduction to AI | 16 | 6 of 10 | **6 of 6** |
+| 8 | History and evolution | 40 (40) | 1 (judge ran out of daily allowance after 36) | 1 of 1 |
+
+- Where the judge was available, **12 of 12 kept citations were independently confirmed**, with about 60% of citations kept. The strict old checker kept 3 of 64.
+- Quotes are almost always real: in run 8, none of the quotes in 46 quoted sentences was missing from its source.
+- **Not yet verified on all four topics.** Today's runs used up both Groq models' daily allowance, and two rebuilds ("Characteristics of intelligent agents", "simple reflex") failed for lack of writers.
+
 ## The next step (to finish 13R-K)
+**Run the 4-topic evaluation again after Groq's daily limit resets**, and rebuild the two failed articles at the same time. The stage is marked done if at least 90% of kept citations are independently confirmed and articles keep a good share of their citations.
+
+## Earlier next step (now built)
 **Evidence-first writing.** For each cited sentence, the writer also returns a short exact quote from the source. The checker then verifies two things:
 - the quote appears word for word in the source (exact, instant, no AI judge and no rate limit);
 - the sentence says nothing beyond its quote (one strict judge call, only for doubtful cases).
