@@ -27,6 +27,7 @@ from typing import Any
 
 from app.assistant import citations, prompts
 from app.assistant import repo as chat_repo
+from app.documents.chunking import sha
 from app.providers.base import ChatMessage, ProviderError
 from app.rag import pack, retrieve
 from app.repositories import events
@@ -89,6 +90,20 @@ def _plain(text: str) -> str:
     return re.sub(r"\[\s*S\d{1,2}\s*\]", "", text)[:1500]
 
 
+def conversation(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Earlier turns that travel with a follow-up: refused questions (and their refusal) and failed turns are left
+    out, so an unsafe question never reaches the answer model through the history."""
+    out: list[dict[str, Any]] = []
+    for i, m in enumerate(rows):
+        nxt = rows[i + 1] if i + 1 < len(rows) else None
+        if m["role"] == "assistant" and m.get("grounding") in ("blocked", "error"):
+            continue
+        if m["role"] == "user" and nxt and nxt["role"] == "assistant" and nxt.get("grounding") in ("blocked", "error"):
+            continue
+        out.append(m)
+    return out
+
+
 async def condense(llm: Any, history: list[dict[str, Any]], question: str) -> str:
     if not history:
         return question
@@ -140,7 +155,7 @@ async def screen(groq: Any, sources: list[dict[str, Any]]) -> list[dict[str, Any
         return sources
 
     async def score(s: dict[str, Any]) -> float:
-        key = ",".join(s["chunk_ids"])
+        key = sha(s["text"][:2000])  # what is screened (the same ids can mean a child or its whole parent)
         if key in _GUARD_CACHE:
             _GUARD_CACHE.move_to_end(key)
             return _GUARD_CACHE[key]
@@ -211,15 +226,15 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
             yield {"event": "done", "data": {"message": saved}}
             return
 
-    history = await chat_repo.messages(db, sid)
-    history = [m for m in history if m["role"] in ("user", "assistant") and m.get("grounding") not in ("error",)]
+    history = conversation(await chat_repo.messages(db, sid))
     await chat_repo.add_message(db, {"session_id": sid, "role": "user", "content": question})
 
     yield {"event": "status", "data": {"step": "understanding" if history else "searching"}}
     standalone = await condense(llm, history, question)
     yield {"event": "status", "data": {"step": "searching"}}
     focus_args = {"k": 8, "topic_id": session.get("topic_id"), "subject_id": session.get("subject_id"),
-                  "material_ids": session.get("material_ids") or None, "scope": "auto"}
+                  "material_ids": session.get("material_ids") or None, "scope": "auto",
+                  "context_id": session.get("context_id")}  # a chat always searches its own workspace
     found = await retrieve.retrieve(db, standalone, **focus_args)
     script = script_language(standalone)
     if found["evidence"] == "none" and script and getattr(sarvam, "configured", False):

@@ -59,6 +59,22 @@ question ─► safety check (gpt-oss-safeguard; if busy, the same written polic
 - **Citations showed the whole parent passage** ("slides 1–12"). They now show and open the pages that matched (slides 11–12, 32–34). The model still reads the wider passage.
 - **"in 7 seconds"** next to a new chat came from a clock difference. Past times can no longer show as future.
 
+## Review (2026-11-27): what a second pass over 13R found and fixed
+| Problem (in plain words) | What could go wrong | Fix |
+|---|---|---|
+| A chat searched whichever workspace was *active now*, not its own | an older chat (or one whose subject is in an archived workspace) found nothing | Retrieval takes the chat's workspace (`retrieve(context_id=…)`) |
+| A question refused by the safety check stayed in the conversation | the unsafe question was sent to the answer model with later follow-ups | Refused and failed turns are left out of the history |
+| In *From my materials only*, the model could still add a "Beyond your materials" part | general knowledge shown under the *From your materials* label | That part is dropped in this mode; an answer that is only general knowledge counts as "not found" |
+| Changing a chat's subject kept files of the old subject | the search was limited to files of another subject | A new subject clears the old topic and files |
+| Injection-screening results were remembered by passage ids | the same ids can mean a short passage or its whole section, so a score could belong to other text | Remembered by the text that was actually screened |
+| The focus chosen for a new chat was reset when the profile was fetched again | your subject/mode/level choice silently undone | The focus is set once per new chat |
+| A chat that could not be started (e.g. no workspace) | your typed question vanished with no message | The question stays in the box and a plain message explains |
+| "The assistant is busy" | shown twice (live copy and saved message) | Shown once |
+| Switching chats while an answer was streaming | the answer appeared under the other chat | Switching stops following it; it is saved and shows when you come back |
+
+Seven regression tests added (backend 4, frontend 3). Backend **303 passed**, frontend **77 passed**; typecheck,
+lint and build pass. Checked live afterwards: a question in your chat was answered from slides 16–18.
+
 ## Isolation and safety
 - **Owner-only data.** `chat_sessions` and `chat_messages` have owner-only Row Level Security. A message can only be added to your own chat, and a chat only to your own workspace.
 - **Focus checks.** A chosen subject must be in your current course, a topic must belong to that subject, and chosen files must be yours and not in Trash.

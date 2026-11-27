@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ vi.mock('../lib/supabase', () => ({
 
 import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
 import i18n from '../i18n';
+import { keys } from '../features/academics/hooks';
 
 const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
 const me = {
@@ -143,5 +144,56 @@ describe('AI Study Assistant', () => {
     });
     await userEvent.type(screen.getByLabelText('Ask a question…'), 'one more question{Enter}');
     expect(await screen.findByText('You have asked 150 questions today.')).toBeInTheDocument();
+  });
+});
+
+describe('AI Study Assistant — review fixes', () => {
+  it('keeps the focus you chose for a new chat when your profile is fetched again', async () => {
+    const client = createQueryClient();
+    mount('/assistant');
+    cleanup();
+    render(
+      <AppProviders client={client}>
+        <MemoryRouter initialEntries={['/assistant']} future={ROUTER_FUTURE}><AppRoutes /></MemoryRouter>
+      </AppProviders>,
+    );
+    await screen.findByText('Ask about your materials');
+    await userEvent.click(screen.getByRole('button', { name: 'Change focus' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /^Answers/ }), 'learning');
+    const before = calls.filter((c) => c.url.endsWith('/users/me')).length;
+    await act(async () => { await client.invalidateQueries({ queryKey: keys.me }); });
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/users/me')).length).toBeGreaterThan(before));
+    expect(screen.getByRole('combobox', { name: /^Answers/ })).toHaveValue('learning');
+  });
+
+  it('keeps your question when the chat could not start', async () => {
+    mount('/assistant');
+    await screen.findByText('Ask about your materials');
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith('/assistant/chats') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ error: { code: 'NO_ACTIVE_CONTEXT', message: 'Choose your class or course first.' } }), { status: 409 });
+      }
+      return new Response(JSON.stringify(u.endsWith('/users/me') ? me : { chats: [] }), { status: 200 });
+    });
+    await userEvent.type(screen.getByLabelText('Ask a question…'), 'What is an agent?{Enter}');
+    expect(await screen.findByText('The chat could not start')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ask a question…')).toHaveValue('What is an agent?');
+  });
+
+  it('shows a busy answer once (the saved message), not twice', async () => {
+    chats = [chat];
+    stream = sse(['status', { step: 'writing' }],
+      ['error', { code: 'ASSISTANT_BUSY', message: 'The assistant is busy right now.', message_row: { id: 'e1' } }]);
+    mount('/assistant?chat=c1');
+    await screen.findByText('Ask about your materials');
+    messages = [
+      { id: 'q1', role: 'user', content: 'What is an agent?', grounding: null, evidence: null, scope: null, question: null, sources: [], created_at: '' },
+      { id: 'e1', role: 'assistant', content: 'The assistant is busy right now.', grounding: 'error', evidence: null, scope: null,
+        question: null, sources: [], created_at: '' },
+    ];
+    await userEvent.type(screen.getByLabelText('Ask a question…'), 'What is an agent?{Enter}');
+    await waitFor(() => expect(screen.getAllByText('The assistant is busy right now.')).toHaveLength(1));
+    expect(screen.getByText('Not answered')).toBeInTheDocument();
   });
 });

@@ -137,8 +137,9 @@ async def get_chat(chat_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
 async def update_chat(chat_id: UUID, body: ChatUpdate, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     chat = await _chat_or_404(db, chat_id)
     values = body.model_dump(exclude_unset=True)
-    if "subject_id" in values and values["subject_id"] != chat.get("subject_id") and "topic_id" not in values:
-        values["topic_id"] = None  # a new subject drops the old subject's topic
+    if "subject_id" in values and values["subject_id"] != chat.get("subject_id"):
+        values.setdefault("topic_id", None)  # a new subject drops the old subject's topic …
+        values.setdefault("material_ids", [])  # … and the files chosen from it
     focus = await _focus(db, chat["context_id"], values,
                          current_subject=None if "subject_id" in values else chat.get("subject_id"))
     plain = {k: values[k] for k in ("title", "mode", "level", "language") if k in values}

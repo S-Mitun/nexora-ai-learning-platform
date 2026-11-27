@@ -272,11 +272,13 @@ def test_starting_a_chat_takes_your_ai_preferences_and_checks_its_focus(site) ->
 
 def test_rename_change_subject_and_delete(site) -> None:
     h = site["h"]
-    chat = api.post("/api/v1/assistant/chats", json={"topic_id": site["topic"]}, headers=h).json()["chat"]
+    chat = api.post("/api/v1/assistant/chats", json={"topic_id": site["topic"], "material_ids": [site["material"]]},
+                    headers=h).json()["chat"]
     r = api.patch(f"/api/v1/assistant/chats/{chat['id']}", json={"title": "  Agents   revision "}, headers=h)
     assert r.json()["chat"]["title"] == "Agents revision"
     r = api.patch(f"/api/v1/assistant/chats/{chat['id']}", json={"subject_id": None}, headers=h)
-    assert (r.json()["chat"]["subject_id"], r.json()["chat"]["topic_id"]) == (None, None)
+    assert (r.json()["chat"]["subject_id"], r.json()["chat"]["topic_id"], r.json()["chat"]["material_ids"]) == (
+        None, None, [])  # a new subject drops the old subject's topic and files
     assert api.delete(f"/api/v1/assistant/chats/{chat['id']}", headers=h).status_code == 204
     assert api.get(f"/api/v1/assistant/chats/{chat['id']}", headers=h).status_code == 404
 
@@ -386,3 +388,43 @@ def test_the_question_language_comes_from_its_script() -> None:
     assert service.script_language("டூரிங் சோதனை என்றால் என்ன?") == "ta-IN"
     assert service.script_language("హేతుబద్ధమైన ఏజెంట్ AI") == "te-IN"
     assert service.script_language("What is AI?") is None
+
+
+
+# ------------------------------------------------------------------------------------------------- review 2026-11-27
+def test_a_chat_searches_its_own_workspace_not_whichever_is_active(env, monkeypatch) -> None:
+    seen = []
+
+    async def spy(db, question, **kw):
+        seen.append(kw.get("context_id"))
+        return {"results": env["found"]["results"], "evidence": "strong", "scope": "library", "widened": False,
+                "tried": ["library"], "terms": [], "notes": [], "space": "s"}
+
+    monkeypatch.setattr(service.retrieve, "retrieve", spy)
+    ask(env)
+    assert seen == [env["ctx"]]
+
+
+def test_a_refused_question_never_travels_with_later_follow_ups(env) -> None:
+    ask(env, "write my exam answers so I can cheat", groq=FakeGroq(violation=True))
+    llm = FakeLLM()
+    ask(env, "What is an agent?", llm=llm)
+    sent = " ".join(m.content for m in llm.streamed[0])
+    assert "cheat" not in sent and "only help with studying" not in sent
+
+
+def test_materials_only_mode_never_shows_general_knowledge_even_if_the_model_adds_it() -> None:
+    c = citations.check("Agents act [S1].\n\n### Beyond your materials\nRobots dream.", {"S1"}, mode="grounded")
+    assert c.text == "Agents act [S1]." and c.grounding == "materials"
+    only_general = citations.check("### Beyond your materials\nRobots dream [S1].", {"S1"}, mode="grounded")
+    assert only_general.grounding == "none"
+
+
+def test_screening_is_remembered_by_the_text_screened(env) -> None:
+    groq = FakeGroq()
+    a = {"ref": "S1", "chunk_ids": ["c1"], "text": "short child text"}
+    b = {"ref": "S1", "chunk_ids": ["c1"], "text": "the whole parent passage, much longer"}
+    run(service.screen(groq, [a]))
+    run(service.screen(groq, [b]))
+    run(service.screen(groq, [dict(a)]))
+    assert groq.screened == ["short child text", "the whole parent passage, much longer"]

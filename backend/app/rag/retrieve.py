@@ -174,8 +174,10 @@ async def _search_level(db: Any, level: Level, query_vec: str | None, space: dic
 
 
 async def retrieve(db: Any, question: str, *, k: int = 8, topic_id: str | None = None, subject_id: str | None = None,
-                   material_ids: list[str] | None = None, scope: str = "auto") -> dict[str, Any]:
-    """Passages for a question, with the scope that was searched and how strong the evidence is."""
+                   material_ids: list[str] | None = None, scope: str = "auto",
+                   context_id: str | None = None) -> dict[str, Any]:
+    """Passages for a question, with the scope that was searched and how strong the evidence is.
+    `context_id`: the workspace to search (a saved chat keeps its own); default the active one."""
     if scope not in SCOPES:
         raise ValueError(f"unknown scope {scope!r}")
     question = " ".join(question.split())
@@ -183,7 +185,7 @@ async def retrieve(db: Any, question: str, *, k: int = 8, topic_id: str | None =
     space = await spaces.active_space(db)
     topic, context_id, vector = await asyncio.gather(
         _topic(db, topic_id) if topic_id else asyncio.sleep(0, result=None),
-        _active_context_id(db),
+        asyncio.sleep(0, result=context_id) if context_id else _active_context_id(db),
         spaces.embedder(space).embed_query(question) if space else asyncio.sleep(0, result=None))
     query_vec = spaces.to_pg(vector) if vector is not None else None
     levels = ladder(topic=topic, subject_id=subject_id, material_ids=material_ids, scope=scope)

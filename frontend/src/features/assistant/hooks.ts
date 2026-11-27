@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiStream, ApiException } from '../../lib/api';
 import type { Chat, ChatMessageRow, ChatSource } from '../../types';
@@ -51,6 +51,7 @@ export interface Live {
   text: string;
   sources: ChatSource[];
   error: string | null;
+  saved?: boolean;  // the server saved the failed turn as a message: the chat shows it, not this live copy
 }
 
 /** Ask a question and follow the answer as it is written; the saved messages replace it when it is done. */
@@ -71,7 +72,9 @@ export function useAsk(chatId: string | null) {
         if (e.event === 'status') setLive((l) => l && { ...l, step: String(data.step) });
         else if (e.event === 'sources') setLive((l) => l && { ...l, sources: data.sources as ChatSource[] });
         else if (e.event === 'delta') setLive((l) => l && { ...l, text: l.text + String(data.text) });
-        else if (e.event === 'error') setLive((l) => l && { ...l, error: String(data.message), step: null });
+        else if (e.event === 'error') {
+          setLive((l) => l && { ...l, error: String(data.message), step: null, saved: Boolean(data.message_row) });
+        }
       }, controller.signal);
     } catch (err) {
       const message = err instanceof ApiException ? err.message : 'The assistant could not answer.';
@@ -82,8 +85,18 @@ export function useAsk(chatId: string | null) {
     await qc.invalidateQueries({ queryKey: chatKeys.chat(id) });
     void qc.invalidateQueries({ queryKey: chatKeys.list });
     void qc.invalidateQueries({ queryKey: ['workspace'] });
-    setLive((l) => (l && l.error ? l : null));
+    setLive((l) => (l && l.error && !l.saved ? l : null));
   }, [chatId, qc]);
+
+  // switching to another chat stops following this answer (it is saved and shows when you come back)
+  const previous = useRef(chatId);
+  useEffect(() => {
+    if (previous.current && previous.current !== chatId) {
+      abort.current?.abort();
+      setLive(null);
+    }
+    previous.current = chatId;
+  }, [chatId]);
 
   const stop = useCallback(() => {
     abort.current?.abort();

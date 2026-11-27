@@ -308,22 +308,29 @@ export function AssistantPage() {
   const chat = useChat(chatId);
   const { create, update } = useChatActions();
   const { ask, stop, live } = useAsk(chatId);
+  const { notify } = useToast();
   const [draft, setDraft] = useState<ChatFocus>({});
   const [text, setText] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useState<{ id: string; page?: number } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
-  // a fresh chat starts from the student's AI preferences and any focus passed in the link (subject / topic page)
+  // a fresh chat starts from the student's AI preferences and any focus passed in the link (subject / topic page) —
+  // once per new chat: a background refresh of the profile must not wipe the focus the student is choosing
+  const started = useRef<string | null>(null);
+  const profile = me.data?.profile;
   useEffect(() => {
-    if (chatId) return;
-    const p = me.data?.profile;
+    if (chatId || !profile) return;
+    const key = `new:${params.toString()}`;
+    if (started.current === key) return;
+    started.current = key;
     setDraft({
       subject_id: params.get('subject') || null, topic_id: params.get('topic') || null,
       material_ids: params.get('material') ? [params.get('material') as string] : [],
-      mode: p?.ai_mode ?? 'grounded', level: p?.ai_level ?? 'detailed', language: p?.ai_language ?? 'en',
+      mode: profile.ai_mode ?? 'grounded', level: profile.ai_level ?? 'detailed', language: profile.ai_language ?? 'en',
     });
-  }, [chatId, me.data, params]);
+  }, [chatId, profile, params]);
+  useEffect(() => { if (chatId) started.current = null; }, [chatId]);
 
   const focus: ChatFocus = chat.data ? chat.data.chat : draft;
   const messages = chat.data?.messages ?? [];
@@ -343,8 +350,14 @@ export function AssistantPage() {
     setText('');
     let id = chatId;
     if (!id) {
-      const created = await create.mutateAsync(draft);
-      id = created.chat.id;
+      try {
+        const created = await create.mutateAsync(draft);
+        id = created.chat.id;
+      } catch (err) {
+        setText(question);  // nothing is lost: the question stays in the box
+        notify({ kind: 'error', title: t('assistant.not_started'), description: (err as Error).message });
+        return;
+      }
       setParams({ chat: id });
     }
     await ask(question, id);

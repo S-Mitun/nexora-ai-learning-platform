@@ -81,6 +81,8 @@ def check(text: str, valid: set[str], *, mode: str, sources: dict[str, str] | No
         return ""
 
     head, sep, tail = text.partition(BEYOND)
+    if mode == "grounded":  # "from my materials only": general knowledge is never shown, even if the model adds it
+        sep, tail = "", ""
     head = _CITE.sub(keep, head)
     tail = _CITE.sub("", tail)  # the general-knowledge part never carries material citations
     clean = re.sub(r"[ \t]+([.,;:])", r"\1", head + sep + tail).strip()
