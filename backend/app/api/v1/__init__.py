@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.v1.academics import prefs_router as preferences_router
 from app.api.v1.academics import router as academics_router
 from app.api.v1.ai import router as ai_router
+from app.api.v1.assistant import router as assistant_router
 from app.api.v1.curriculum import router as curriculum_router
 from app.api.v1.documents import router as documents_router
 from app.api.v1.health import router as health_router
@@ -32,3 +33,4 @@ api_v1_router.include_router(ai_router, tags=["AI services"])
 api_v1_router.include_router(knowledge_router, tags=["Topic knowledge"])
 api_v1_router.include_router(jobs_router, tags=["Background work & notifications"])
 api_v1_router.include_router(search_router, tags=["Search"])
+api_v1_router.include_router(assistant_router, tags=["AI Study Assistant"])

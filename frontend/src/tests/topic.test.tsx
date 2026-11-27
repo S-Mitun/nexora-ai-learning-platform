@@ -242,16 +242,14 @@ describe('Topic article (core knowledge)', () => {
     expect(screen.getByText('A queue')).toBeInTheDocument();
   });
 
-  it('answers a question about the topic from the materials, with the pages used', async () => {
+  it('sends questions to the assistant, focused on this topic (no second chat box on the page)', async () => {
     mount('/subjects/ai/topics/t2');
-    await userEvent.type(await screen.findByLabelText('Ask about this topic'), 'Why does BFS find shortest paths?');
-    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
-    expect(await screen.findByText('From your materials / the article')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Search slides · 4' })).toHaveAttribute('href', '/materials?open=mat2&page=4');  // opens at the cited slide
-    expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'Why does BFS find shortest paths?', language: 'en-IN', level: 'moderate' });
+    const ask = await screen.findByRole('link', { name: 'New chat' });
+    expect(ask.getAttribute('href')).toMatch(/^\/assistant\?subject=[^&]+&topic=t2$/);
+    expect(screen.queryByLabelText('Ask about this topic')).toBeNull();
   });
 
-  it('has four difficulty levels; Advanced builds its own article and the tutor answers at that level', async () => {
+  it('has four difficulty levels; Advanced builds its own article', async () => {
     mount('/subjects/ai/topics/t2');
     const levels = await screen.findAllByRole('radio');
     expect(levels.map((r) => r.querySelector('span')?.textContent)).toEqual(['Easy', 'Moderate', 'Difficult', 'Advanced']);
@@ -261,8 +259,5 @@ describe('Topic article (core knowledge)', () => {
     // switching level builds that level's own article by itself
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/article')).map((c) => c.body))
       .toContainEqual({ language: 'en-IN', level: 'advanced', refresh: false }));
-    await userEvent.type(screen.getByLabelText('Ask about this topic'), 'Prove BFS finds shortest paths');
-    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
-    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toMatchObject({ level: 'advanced' }));
   });
 });

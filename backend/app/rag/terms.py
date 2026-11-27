@@ -33,6 +33,8 @@ _STOP |= {
     "ఆ", "గురించి", "వివరించండి",
 }
 
+STOPWORDS = frozenset(_STOP)  # shared with the 13R citation check
+
 
 def _stem(word: str) -> str | None:
     """A shorter form that also matches inflected words; None when the word is already short."""

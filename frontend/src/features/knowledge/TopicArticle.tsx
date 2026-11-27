@@ -6,13 +6,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpenText, ChevronDown, ChevronRight, MessageCircleQuestion, RefreshCw, Sparkles } from 'lucide-react';
+import { BookOpenText, ChevronDown, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
 import { ARTICLE_LEVELS, type ArticleBlock, type ArticleLanguage, type ArticleLevel, type ArticleSource } from '../../types';
 import { cn } from '../../lib/cn';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Skeleton, Textarea } from '../../components/ui/primitives';
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Skeleton } from '../../components/ui/primitives';
 import { Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
-import { useAskTopic, useBuildArticle, useTopicArticle } from './hooks';
+import { useBuildArticle, useTopicArticle } from './hooks';
 
 
 /** "Deck · slides 11–14" / "Book · page 42" for a material source. */
@@ -264,40 +264,6 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
             {t('article.rebuild')}
           </Button>
         </div>
-      </CardBody>
-    </Card>
-  );
-}
-
-/** Ask anything about this topic — answered from the student's materials and the article, with sources. */
-export function AskTopic({ topicId, level }: { topicId: string; level: ArticleLevel }) {
-  const { t, i18n } = useTranslation();
-  const ask = useAskTopic(topicId);
-  const [question, setQuestion] = useState('');
-  const language: ArticleLanguage = i18n.language === 'ta' ? 'ta-IN' : i18n.language === 'te' ? 'te-IN' : 'en-IN';
-  const result = ask.data;
-  return (
-    <Card className="no-print">
-      <CardHeader icon={<MessageCircleQuestion className="w-5 h-5" aria-hidden />} title={t('article.ask_title')} description={t('article.ask_hint')} />
-      <CardBody className="space-y-3 text-sm">
-        <Textarea aria-label={t('article.ask_title')} value={question} maxLength={1000} placeholder={t('article.ask_placeholder')}
-                  onChange={(e) => setQuestion(e.target.value)} className="min-h-[4rem]" />
-        <Button disabled={question.trim().length < 3} loading={ask.isPending} onClick={() => ask.mutate({ question: question.trim(), language, level })}>
-          {t('article.ask')}
-        </Button>
-        {ask.isError && <Alert tone="warning">{(ask.error as Error).message}</Alert>}
-        {result && (
-          <div className="space-y-2 rounded-xl border border-nexora-border p-4">
-            <Badge tone={result.grounded ? 'success' : 'warning'}>{result.grounded ? t('article.answer_grounded') : t('article.answer_general')}</Badge>
-            <Markdown text={result.answer} className="text-nexora-text-main" />
-            {result.sources.length > 0 && (
-              <p className="text-xs text-nexora-text-secondary">{t('article.answer_sources')}: {result.sources.map((s) => (
-                s.kind === 'material'
-                  ? <Link key={s.id} className="mr-2 text-nexora-primary hover:underline" to={`/materials?open=${s.material_id}${s.page ? `&page=${s.page}` : ''}`}>{s.title} · {s.page}</Link>
-                  : <span key={s.id} className="mr-2">{t('article.title')} › {s.title}</span>))}</p>
-            )}
-          </div>
-        )}
       </CardBody>
     </Card>
   );

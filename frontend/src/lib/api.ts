@@ -54,6 +54,66 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return (await response.json()) as T;
 }
 
+export interface StreamEvent { event: string; data: unknown }
+
+/** POST JSON and read a Server-Sent Events reply (the assistant's answer as it is written). Errors before the stream
+ *  starts use the same envelope as apiFetch; `signal` stops reading (the "Stop" button). */
+export async function apiStream(path: string, body: unknown, onEvent: (e: StreamEvent) => void,
+                                signal?: AbortSignal): Promise<void> {
+  const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'text/event-stream' });
+  const token = await tokenProvider();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/v1${path}`, { method: 'POST', headers, body: JSON.stringify(body), signal });
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') return;
+    throw new ApiException({ code: 'NETWORK_ERROR', message: 'Cannot reach the Nexora server.' });
+  }
+  if (!response.ok || !response.body) {
+    let error: ApiError = { code: `HTTP_${response.status}`, message: response.statusText || 'Request failed' };
+    try {
+      const data = await response.json();
+      if (data?.error) error = data.error;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new ApiException(error, response.status);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const emit = (block: string) => {
+    let event = 'message';
+    const data: string[] = [];
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+    }
+    if (!data.length) return;
+    try {
+      onEvent({ event, data: JSON.parse(data.join('\n')) });
+    } catch {
+      /* a malformed event is skipped */
+    }
+  };
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+      let cut: number;
+      while ((cut = buffer.indexOf('\n\n')) >= 0) {
+        emit(buffer.slice(0, cut));
+        buffer = buffer.slice(cut + 2);
+      }
+    }
+    if (buffer.trim()) emit(buffer);
+  } catch (err) {
+    if ((err as Error).name !== 'AbortError') throw err;
+  }
+}
+
 /** POST JSON and receive a binary body (e.g. audio from /ai/speak). Errors use the same envelope as apiFetch. */
 export async function apiBlob(path: string, body: unknown): Promise<Blob> {
   const headers = new Headers({ 'Content-Type': 'application/json' });

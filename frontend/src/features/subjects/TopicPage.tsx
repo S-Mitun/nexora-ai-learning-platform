@@ -15,7 +15,8 @@ import { useToast } from '../../components/ui/toast';
 import { WhereToStudy } from '../linking/WhereToStudy';
 import { useTopicKnowledge, useTopicProgress } from './hooks';
 import { levelWord } from './syllabus';
-import { AskTopic, TopicArticle } from '../knowledge/TopicArticle';
+import { TopicArticle } from '../knowledge/TopicArticle';
+import { AskCard } from '../assistant/AskCard';
 import { useTopicArticle } from '../knowledge/hooks';
 import { type AiLanguage, useSpeak } from '../ai/hooks';
 
@@ -193,7 +194,7 @@ export function TopicPage() {
 
       <WhereToStudy topicId={k.topic.id} materials={k.materials} />
 
-      <AskTopic topicId={k.topic.id} level={level} />
+      <AskCard subjectId={k.subject.id} subjectName={k.subject.name} topicId={k.topic.id} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('topic.covers')}>

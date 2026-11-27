@@ -18,6 +18,8 @@ from app.services.academics import shape_context
 router = APIRouter(prefix="/users")
 
 Language = Literal["en", "ta", "te"]
+AiLevel = Literal["simple", "detailed", "technical", "exam"]
+AiMode = Literal["grounded", "learning"]
 
 
 class Identity(BaseModel):
@@ -35,6 +37,8 @@ class Profile(BaseModel):
     avatar_url: str | None
     ui_language: Language
     ai_language: Language
+    ai_level: AiLevel = "detailed"
+    ai_mode: AiMode = "grounded"
     onboarding_completed: bool
     created_at: datetime
     updated_at: datetime
@@ -61,6 +65,8 @@ class ProfileUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=120)
     ui_language: Language | None = None
     ai_language: Language | None = None
+    ai_level: AiLevel | None = None  # Settings › AI preferences (13R)
+    ai_mode: AiMode | None = None
 
 
 def _identity(user: CurrentUser) -> Identity:

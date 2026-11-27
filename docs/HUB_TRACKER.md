@@ -11,7 +11,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
 | 5 | Materials | 🟡 | 08R, 09R, 10R, 11R | ✅ processing view, relevance guard, notifications (10R) · passages ready for search by meaning (11R) · search inside your files: words + meaning, pages shown, opens at the page (12R) |
-| 6 | AI Study Assistant | ⬜ | — | 13R |
+| 6 | AI Study Assistant | 🟡 | 13R | ✅ chats, focus (subject/topic/files), grounded vs learning mode, levels, en/ta/te, streamed cited answers opening the page, sources panel · Save to notes 14R · practice 15R · voice 20R · open corpus 13R-K |
 | 7 | Notes | ⬜ | — | 14R |
 | 8 | Practice | ⬜ | — | 15R |
 | 9 | Revision | ⬜ | — | 16R |
@@ -20,7 +20,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 12 | Mind Maps | ⬜ | — | 19R |
 | 13 | Learning Pathways | ⬜ | — | 22R (uses 07R syllabus order + 19R dependencies) |
 | 14 | Progress | 🟡 | 06R | everything except Learning activity → 21R |
-| 15 | Settings | 🟡 | 03R–05R | AI prefs 13R · notifications 16R · appearance 20R · security/sessions, connected accounts, data management 23R |
+| 15 | Settings | 🟡 | 03R–05R, 13R | AI prefs ✅ 13R · notifications 16R · appearance 20R · security/sessions, connected accounts, data management 23R |
 
 ## Section-level audit of the hubs that exist
 ### 1 · Home — "What should I do today?"
@@ -102,7 +102,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Academic profile (contexts, switch, archive) | ✅ |
 | Learning preferences (3 on, ≥1 must stay) | ✅ |
 | Language preferences (UI + AI, persisted) | ✅ |
-| AI preferences | ⬜ 13R |
+| AI preferences (default explanation level, answer mode, answer language) | ✅ 13R |
 | Appearance | ⬜ 20R (light-blue only; text size, density, motion) |
 | Notifications | ⬜ 16R |
 | Security | 🟡 add/change password ✅; sessions and sign-out-everywhere ⬜ 23R |

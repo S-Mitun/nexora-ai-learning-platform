@@ -190,14 +190,18 @@ class GroqServices:
         return msg.get("content") or ""
 
     # ----------------------------------------------------------------------------- safety
-    async def moderate(self, text: str, *, policy: str = STUDY_POLICY) -> Moderation:
-        msg = await self._chat(
-            {
-                "model": self.safety_model,
-                "max_completion_tokens": 600,
-                "messages": [{"role": "system", "content": policy}, {"role": "user", "content": text[:8000]}],
-            }
-        )
+    async def moderate(self, text: str, *, policy: str = STUDY_POLICY, model: str | None = None) -> Moderation:
+        """Policy check by the safety model (or another `model` given the same written policy)."""
+        body: dict[str, Any] = {
+            "model": model or self.safety_model,
+            "max_completion_tokens": 600,
+            "messages": [{"role": "system", "content": policy}, {"role": "user", "content": text[:8000]}],
+        }
+        if model:
+            body["response_format"] = {"type": "json_object"}
+            if "gpt-oss" in model:
+                body["reasoning_effort"] = "low"
+        msg = await self._chat(body)
         try:
             data = json.loads(msg.get("content") or "{}")
         except json.JSONDecodeError as exc:

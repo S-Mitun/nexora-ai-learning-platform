@@ -32,7 +32,8 @@ export function useEventText() {
 }
 
 export function relativeTime(iso: string, locale: string): string {
-  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+  // things already happened: a server clock a few seconds ahead must not show "in 7 seconds"
+  const diff = Math.min(0, (new Date(iso).getTime() - Date.now()) / 1000);
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const steps: [number, Intl.RelativeTimeFormatUnit][] = [[60, 'second'], [60, 'minute'], [24, 'hour'], [7, 'day'], [4.35, 'week'], [12, 'month']];
   let value = diff;

@@ -26,7 +26,9 @@ async def parents(db: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
 
 
 async def pack(db: Any, hits: list[dict[str, Any]], budget: int = BUDGET_TOKENS) -> list[dict[str, Any]]:
-    """[{ref: "S1", material_id, title, page_from, page_to, text, chunk_ids}] in hit order, within `budget` tokens."""
+    """[{ref: "S1", material_id, title, page_from, page_to, context_from, context_to, text, chunk_ids}] in hit order,
+    within `budget` tokens. page_from/page_to are the pages that matched (citations show and open these);
+    context_from/context_to the wider parent passage the model reads."""
     wide = await parents(db, [h["parent_id"] for h in hits if h.get("parent_id")])
     sources: list[dict[str, Any]] = []
     by_parent: dict[str, dict[str, Any]] = {}
@@ -34,11 +36,11 @@ async def pack(db: Any, hits: list[dict[str, Any]], budget: int = BUDGET_TOKENS)
     for h in hits:
         parent = wide.get(h.get("parent_id") or "")
         if parent and parent["id"] in by_parent:  # the whole parent is already a source: this hit is inside it
-            by_parent[parent["id"]]["chunk_ids"].append(h["chunk_id"])
+            by_parent[parent["id"]]["chunk_ids"].append(h["chunk_id"])  # pages stay the strongest match's
             continue
-        text, pages, whole_parent = h["text"], (h["page_from"], h["page_to"]), False
+        text, context, whole_parent = h["text"], (h["page_from"], h["page_to"]), False
         if parent and used + estimate_tokens(parent["text"]) <= budget:
-            text, pages, whole_parent = parent["text"], (parent["page_from"], parent["page_to"]), True
+            text, context, whole_parent = parent["text"], (parent["page_from"], parent["page_to"]), True
         cost = estimate_tokens(text)
         if used + cost > budget:
             if sources:
@@ -46,8 +48,10 @@ async def pack(db: Any, hits: list[dict[str, Any]], budget: int = BUDGET_TOKENS)
             text = text[: max(200, budget * 4)]  # the first source always fits, shortened if it must
             cost = estimate_tokens(text)
         used += cost
+        # pages = where the question matched (what a citation shows and opens); context = what the model reads
         source = {"ref": f"S{len(sources) + 1}", "material_id": h["material_id"], "title": h.get("title"),
-                  "page_from": pages[0], "page_to": pages[1], "text": text, "chunk_ids": [h["chunk_id"]]}
+                  "page_from": h["page_from"], "page_to": h["page_to"], "context_from": context[0],
+                  "context_to": context[1], "text": text, "chunk_ids": [h["chunk_id"]]}
         sources.append(source)
         if whole_parent:  # only then is a sibling hit's text already inside this source
             by_parent[parent["id"]] = source
@@ -58,7 +62,8 @@ def as_prompt(sources: list[dict[str, Any]]) -> str:
     """Sources as delimited data blocks for a model prompt."""
     blocks = []
     for s in sources:
-        pages = f"{s['page_from']}" if s["page_from"] == s["page_to"] else f"{s['page_from']}-{s['page_to']}"
+        lo, hi = s.get("context_from", s["page_from"]), s.get("context_to", s["page_to"])
+        pages = f"{lo}" if lo == hi else f"{lo}-{hi}"
         # a passage can neither close its own block nor open a fake one ("<source id=S9 ...>")
         body = _TAG.sub(r"< \1source", s["text"])
         title = re.sub(r'["<>\r\n]', "", s.get("title") or "")

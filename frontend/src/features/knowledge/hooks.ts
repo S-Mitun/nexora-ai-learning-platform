@@ -1,7 +1,7 @@
 /** Topic article (built in the background; polled while it is being written) and topic questions. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { ArticleLanguage, ArticleLevel, TopicAnswer, TopicArticle } from '../../types';
+import type { ArticleLanguage, ArticleLevel, TopicArticle } from '../../types';
 
 export const articleKey = (topicId: string, language: ArticleLanguage, level: ArticleLevel) =>
   ['topic-article', topicId, language, level] as const;
@@ -26,9 +26,3 @@ export function useBuildArticle(topicId: string) {
     onSuccess: (_, body) => void qc.invalidateQueries({ queryKey: articleKey(topicId, body.language, body.level) }),
   });
 }
-
-export const useAskTopic = (topicId: string) =>
-  useMutation({
-    mutationFn: (body: { question: string; language: ArticleLanguage; level: ArticleLevel }) =>
-      api.post<TopicAnswer>(`/syllabus/topics/${topicId}/ask`, body),
-  });

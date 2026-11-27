@@ -18,6 +18,7 @@ import { UploadPanel } from '../materials/parts';
 import { CoverageTree } from '../materials/CoverageTree';
 import { MaterialPanel } from '../materials/MaterialPanel';
 import { useFocusSubject } from './focus';
+import { AskCard } from '../assistant/AskCard';
 import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusDetails, SyllabusEditor, SyllabusTree } from './syllabus';
 
 function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
@@ -268,6 +269,9 @@ export function SubjectWorkspacePage() {
         <TabsContent value="materials"><SubjectMaterialsTab subjectId={subject.id} /></TabsContent>
         {SCOPED_TABS.map((key) => {
           const hub = NAV_ITEMS.find((n) => n.key === key)!;
+          if (key === 'assistant') {
+            return <TabsContent key={key} value={key}><AskCard subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
+          }
           return (
             <TabsContent key={key} value={key}>
               <Card><EmptyState icon={<hub.icon className="w-6 h-6" aria-hidden />}

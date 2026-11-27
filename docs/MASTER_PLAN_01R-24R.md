@@ -553,6 +553,8 @@ Commit: `feat(rag): 12R hybrid multilingual retrieval with evaluation`
   - every answer is labelled *From your materials* or *General knowledge (not from your materials)*;
   - citation chips read "Book name · page 42".
 
+**✔ As built (2026-11-27, report `docs/reports/13R-study-assistant.md`):** chats (rename/delete) with focus on subject / topic / files (pre-filled from subject and topic pages); *From my materials only* (no evidence → honest "not found", no AI call) and *Learning mode* (general knowledge under "Beyond your materials"); Simple / Detailed / Technical / Exam-oriented; en/ta/te answers (written in English, translated per paragraph with citations kept) and cross-language search (ta/te question → English search when needed); follow-up rewriting; SSE streaming from gpt-oss-120b (gpt-oss-20b when rate-limited); citation check; sources panel and chips opening the exact page; safety check with free-tier fallback; 150 questions/day; Settings › AI preferences. Not done: web research mode, save-to-notes (14R), practice (15R), voice (20R), open corpus as cited general sources (13R-K).
+
 Commit: `feat(assistant): 13R grounded multi-document study assistant`
 
 **➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):

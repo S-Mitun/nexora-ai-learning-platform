@@ -31,6 +31,8 @@ export interface Profile {
   avatar_url: string | null;
   ui_language: Language;
   ai_language: Language;
+  ai_level?: AiLevel;
+  ai_mode?: AiMode;
   onboarding_completed: boolean;
   active_context_id: string | null;
   created_at: string;
@@ -417,3 +419,22 @@ export interface DocumentReading {
   search?: { passages: number; searchable: number };
 }
 export interface DocumentPage { page: DocumentPageInfo & { text: string }; elements: DocumentElement[] }
+
+// ---------------------------------------------------------------------------------------------- 13R assistant
+export type AiLevel = 'simple' | 'detailed' | 'technical' | 'exam';
+export type AiMode = 'grounded' | 'learning';
+export type Grounding = 'materials' | 'mixed' | 'general' | 'none' | 'blocked' | 'error';
+
+export interface ChatSource {
+  ref: string; material_id: string; title: string | null; kind: string | null; page_from: number; page_to: number;
+  snippet: string; cited: boolean;
+}
+export interface Chat {
+  id: string; context_id: string; title: string; mode: AiMode; level: AiLevel; language: Language;
+  subject_id: string | null; topic_id: string | null; material_ids: string[]; created_at: string; updated_at: string;
+}
+export interface ChatMessageRow {
+  id: string; session_id?: string; role: 'user' | 'assistant'; content: string; grounding: Grounding | null;
+  evidence: 'strong' | 'some' | 'none' | null; scope: string | null; question: string | null; sources: ChatSource[];
+  created_at: string;
+}

@@ -88,7 +88,8 @@ describe('Home — daily dashboard', () => {
     expect(screen.getByText('AI answers in English')).toBeInTheDocument();
     expect(screen.getByText('1 activities recorded today')).toBeInTheDocument();
     expect(screen.getByText('Upload material')).toBeInTheDocument();
-    expect(screen.queryByText('Ask AI')).toBeNull();  // only actions that work today are offered
+    expect(screen.getByRole('link', { name: 'Ask AI' })).toHaveAttribute('href', '/assistant');
+    expect(screen.queryByText('Create notes')).toBeNull();  // only actions that work today are offered
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
     expect(screen.getByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
     expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');

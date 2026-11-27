@@ -21,7 +21,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 10R-C | **Simple student-facing UI across all hubs: readable maths, no stage codes / provider names / guide panels, Tamil & Telugu for the touched screens** | 10R-B | ✅ | see report | [10R-C](docs/reports/10R-C-simple-student-ui.md) |
 | 11R | Chunking, embeddings & vector infrastructure (parent/child passages, topic tags, offline multilingual-e5-small chosen by en/ta/te evaluation, search by meaning, shared open corpus) | 10R | ✅ | see report | [11R](docs/reports/11R-chunks-embeddings.md) |
 | 12R | Advanced RAG & retrieval evaluation (pgroonga keywords + meaning, RRF fusion, MMR, syllabus scope ladder, calibrated evidence gate, source packing, Materials search inside files; en/ta/te benchmark + live deck citation check) | 11R | ✅ | see report | [12R](docs/reports/12R-hybrid-retrieval.md) |
-| 13R | AI Study Assistant (multi-document, cited, streaming) | 12R | ⬜ | | |
+| 13R | AI Study Assistant (chats with focus, grounded/learning modes, levels, en/ta/te, streamed answers cited to the page, safety + injection screening, citation check, AI preferences) | 12R | ✅ | see report | [13R](docs/reports/13R-study-assistant.md) |
 | 14R | Notes & knowledge generation studio | 12R | ⬜ | | |
 | 15R | Practice & assessment engine | 12R | ⬜ | | |
 | 16R | Revision, flashcards & spaced repetition (FSRS) | 14R, 15R | ⬜ | | |

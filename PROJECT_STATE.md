@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-27 · Stage 12R (hybrid retrieval: words + meaning, syllabus scope, evaluation)_
+_Last updated: 2026-11-27 · Stage 13R (AI Study Assistant: cited answers from your materials)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -30,7 +30,8 @@ _Last updated: 2026-11-27 · Stage 12R (hybrid retrieval: words + meaning, sylla
 | Simple student UI (10R-C) | ✅ 2026-11-19 | readable maths; no stage codes, provider names, guide panels or raw errors; unbuilt hubs show "Soon"; ta/te for the touched screens |
 | Passages & vectors (11R) | ✅ 2026-11-19 | parent/child passages with pages, section path and topic tags (verified kept apart); offline multilingual-e5-small active (measured en/ta/te); HNSW per space; `match_chunks` search (RLS); re-embed sweep; shared open corpus (Wikipedia/arXiv) |
 | Hybrid retrieval (12R) | ✅ 2026-11-27 | pgroonga keyword search + meaning search, fused (RRF) with no repeats (MMR); scope ladder confirmed pages → topic → subject → library (active workspace only); calibrated evidence gate; source packing for 13R; Materials search inside files; evaluation committed (`ml/retrieval_eval/report.json`) |
-| Chat, notes, practice, revision | ⬜ missing | 13R–16R |
+| AI Study Assistant (13R) | ✅ 2026-11-27 | chats with focus (subject/topic/files); from-my-materials vs learning mode; Simple/Detailed/Technical/Exam; en/ta/te (cross-language search); streamed Groq answers with checked citations opening the exact page; safety check with free-tier fallback; daily allowance; AI preferences in Settings |
+| Notes, practice, revision | ⬜ missing | 14R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
 | Supabase migrations in repo | ✅ 7 applied | see `docs/DATABASE_MIGRATION_HISTORY.md` |

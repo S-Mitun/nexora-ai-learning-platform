@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 import { api } from '../../lib/api';
 import { LANGUAGES, applyUiLanguage } from '../../i18n';
-import type { Language, MeWithContext } from '../../types';
+import type { AiLevel, AiMode, Language, MeWithContext } from '../../types';
 import { useAuth } from '../auth/AuthProvider';
 import { keys, useMeContext } from '../academics/hooks';
 import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, PasswordInput, Select, Skeleton } from '../../components/ui/primitives';
@@ -15,14 +16,20 @@ function ProfileForm({ me }: { me: MeWithContext }) {
   const [fullName, setFullName] = useState(me.profile.full_name ?? '');
   const [ui, setUi] = useState<Language>(me.profile.ui_language);
   const [ai, setAi] = useState<Language>(me.profile.ai_language);
+  const [level, setLevel] = useState<AiLevel>(me.profile.ai_level ?? 'detailed');
+  const [mode, setMode] = useState<AiMode>(me.profile.ai_mode ?? 'grounded');
+  const { t } = useTranslation();
   useEffect(() => {
     setFullName(me.profile.full_name ?? '');
     setUi(me.profile.ui_language);
     setAi(me.profile.ai_language);
+    setLevel(me.profile.ai_level ?? 'detailed');
+    setMode(me.profile.ai_mode ?? 'grounded');
   }, [me]);
 
   const save = useMutation({
-    mutationFn: () => api.patch<MeWithContext>('/users/me', { full_name: fullName.trim() || undefined, ui_language: ui, ai_language: ai }),
+    mutationFn: () => api.patch<MeWithContext>('/users/me', { full_name: fullName.trim() || undefined, ui_language: ui, ai_language: ai,
+      ai_level: level, ai_mode: mode }),
     onSuccess: (data) => {
       qc.setQueryData(keys.me, data);
       applyUiLanguage(data.profile.ui_language);
@@ -50,6 +57,26 @@ function ProfileForm({ me }: { me: MeWithContext }) {
           )}
         </Field>
       </div>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold text-nexora-text-main">{t('settings_ai.title')}</legend>
+        <p className="text-xs text-nexora-text-secondary">{t('settings_ai.hint')}</p>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Field label={t('settings_ai.level')}>
+            {(p) => (
+              <Select {...p} value={level} onChange={(e) => setLevel(e.target.value as AiLevel)}>
+                {(['simple', 'detailed', 'technical', 'exam'] as const).map((l) => <option key={l} value={l}>{t(`assistant.level_${l}`)}</option>)}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('settings_ai.mode')}>
+            {(p) => (
+              <Select {...p} value={mode} onChange={(e) => setMode(e.target.value as AiMode)}>
+                {(['grounded', 'learning'] as const).map((m) => <option key={m} value={m}>{t(`assistant.mode_${m}`)}</option>)}
+              </Select>
+            )}
+          </Field>
+        </div>
+      </fieldset>
       <Button type="submit" loading={save.isPending}>Save profile</Button>
     </form>
   );

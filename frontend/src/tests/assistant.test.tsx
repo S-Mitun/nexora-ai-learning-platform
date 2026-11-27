@@ -1,0 +1,147 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const auth = vi.hoisted(() => ({ getSession: vi.fn(), onAuthStateChange: vi.fn(), signOut: vi.fn() }));
+const channel = vi.hoisted(() => ({ on: vi.fn(), subscribe: vi.fn() }));
+vi.mock('../lib/supabase', () => ({
+  supabaseConfigured: true, authRedirect: (p: string) => p,
+  supabase: { auth, channel: () => channel, removeChannel: vi.fn() },
+}));
+
+import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
+import i18n from '../i18n';
+
+const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
+const me = {
+  identity: { id: UID, email: 'a@example.com', provider: 'google', providers: ['google'], aal: 'aal1' },
+  profile: { id: UID, email: 'a@example.com', full_name: 'Mitun S', avatar_url: null, ui_language: 'en', ai_language: 'en',
+    ai_level: 'exam', ai_mode: 'grounded', onboarding_completed: true, created_at: '', updated_at: '' },
+  active_context: { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5 },
+};
+const subjects = { context_id: 'ctx', regulation: 'R2021', subjects: [{ id: 's1', context_id: 'ctx', name: 'Artificial Intelligence',
+  code: 'CS3491', description: null, credits: null, color: null, position: 0, archived_at: null, created_at: '', syllabus: null }] };
+const chat = { id: 'c1', context_id: 'ctx', title: 'What is the Turing test?', mode: 'grounded', level: 'exam', language: 'en',
+  subject_id: null, topic_id: null, material_ids: [], created_at: '2026-11-27T10:00:00Z', updated_at: '2026-11-27T10:00:00Z' };
+const source = { ref: 'S1', material_id: 'm1', title: 'Introduction to AI', kind: 'pptx', page_from: 11, page_to: 12,
+  snippet: 'Acting Humanly — also called the Turing Test approach.', cited: true };
+let messages: unknown[] = [];
+let chats: unknown[] = [];
+let calls: { url: string; method: string; body: unknown }[] = [];
+let stream = '';
+
+const sse = (...events: [string, unknown][]) => events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
+
+function mount(path: string) {
+  calls = [];
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ url, method, body });
+    const p = url.split('?')[0];
+    if (p.endsWith('/ask')) return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    let out: unknown = [];
+    if (p.endsWith('/users/me')) out = me;
+    else if (p.endsWith('/subjects')) out = subjects;
+    else if (p.endsWith('/assistant/chats') && method === 'GET') out = { chats };
+    else if (p.endsWith('/assistant/chats') && method === 'POST') { chats = [chat]; out = { chat: { ...chat, ...body } }; }
+    else if (p.endsWith('/assistant/chats/c1') && method === 'GET') out = { chat, messages };
+    else if (p.endsWith('/assistant/chats/c1') && method === 'PATCH') out = { chat: { ...chat, ...body } };
+    else if (p.endsWith('/assistant/chats/c1') && method === 'DELETE') { chats = []; return new Response(null, { status: 204 }); }
+    else if (p.includes('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, subjects: [] } };
+    return new Response(JSON.stringify(out), { status: 200 });
+  }));
+  return render(
+    <AppProviders client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><AppRoutes /></MemoryRouter>
+    </AppProviders>,
+  );
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await i18n.changeLanguage('en');
+  channel.on.mockReturnValue(channel);
+  channel.subscribe.mockReturnValue(channel);
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 'jwt', user: { id: UID, email: 'a@example.com', app_metadata: {} } } } });
+  auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+  messages = [];
+  chats = [];
+  stream = '';
+});
+
+describe('AI Study Assistant', () => {
+  it('starts a chat with your AI preferences, streams the answer and shows where it came from', async () => {
+    stream = sse(['status', { step: 'searching' }], ['sources', { sources: [{ ...source, cited: false }], evidence: 'strong' }],
+      ['delta', { text: 'The Turing test checks' }], ['delta', { text: ' behaviour [S1].' }], ['done', { message: { id: 'a1' } }]);
+    mount('/assistant');
+    expect(await screen.findByText('Ask about your materials')).toBeInTheDocument();
+    messages = [
+      { id: 'q1', role: 'user', content: 'What is the Turing test?', grounding: null, evidence: null, scope: null, question: null, sources: [], created_at: '' },
+      { id: 'a1', role: 'assistant', content: 'The Turing test checks whether a machine can pass as human [S1].', grounding: 'materials',
+        evidence: 'strong', scope: 'library', question: 'What is the Turing test?', sources: [source], created_at: '' },
+    ];
+    await userEvent.type(screen.getByLabelText('Ask a question…'), 'What is the Turing test?{Enter}');
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/assistant/chats/c1/ask'))).toBe(true));
+    const created = calls.find((c) => c.method === 'POST' && c.url.endsWith('/assistant/chats'));
+    expect(created?.body).toMatchObject({ level: 'exam', mode: 'grounded', language: 'en' });
+    expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'What is the Turing test?' });
+    expect(await screen.findByText('From your materials')).toBeInTheDocument();
+    // the citation chip names the file and slides; the [S1] in the text is a clickable marker too
+    expect(screen.getAllByRole('button', { name: /Introduction to AI · slides 11–12/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Open at this page: Introduction to AI · slides 11–12' })).toHaveTextContent('1');
+    const panel = screen.getByRole('heading', { name: 'Sources' }).closest('div') as HTMLElement;
+    expect(within(panel).getByText('Used in the answer')).toBeInTheDocument();
+  });
+
+  it('labels answers that were not found or came from general knowledge', async () => {
+    chats = [chat];
+    messages = [
+      { id: 'a1', role: 'assistant', content: 'I couldn’t find this in your materials.', grounding: 'none', evidence: 'none', scope: 'library',
+        question: 'x', sources: [], created_at: '' },
+      { id: 'a2', role: 'assistant', content: '### Beyond your materials\nPhotosynthesis makes sugar.', grounding: 'general', evidence: 'none',
+        scope: 'library', question: 'y', sources: [], created_at: '' },
+    ];
+    mount('/assistant?chat=c1');
+    expect(await screen.findByText('Not found in your materials')).toBeInTheDocument();
+    expect(screen.getByText('General knowledge (not from your materials)')).toBeInTheDocument();
+  });
+
+  it('opens focused on a topic when coming from a topic page', async () => {
+    stream = sse(['done', { message: { id: 'a1' } }]);
+    mount('/assistant?subject=s1&topic=t1');
+    expect(await screen.findByText('Artificial Intelligence')).toBeInTheDocument();  // focus chip
+    await userEvent.type(screen.getByLabelText('Ask a question…'), 'Explain agents{Enter}');
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/assistant/chats'))?.body)
+      .toMatchObject({ subject_id: 's1', topic_id: 't1' }));
+  });
+
+  it('renames and deletes chats', async () => {
+    chats = [chat];
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mount('/assistant?chat=c1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Rename: What is the Turing test?' }));
+    const input = screen.getByLabelText('Rename');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Turing test revision{Enter}');
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ title: 'Turing test revision' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete: What is the Turing test?' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/assistant/chats/c1'))).toBe(true));
+  });
+
+  it('explains the daily limit in plain words', async () => {
+    mount('/assistant');
+    await screen.findByText('Ask about your materials');
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith('/ask')) {
+        return new Response(JSON.stringify({ error: { code: 'DAILY_LIMIT', message: 'You have asked 150 questions today.' } }), { status: 429 });
+      }
+      if (u.endsWith('/assistant/chats') && init?.method === 'POST') return new Response(JSON.stringify({ chat }), { status: 201 });
+      return new Response(JSON.stringify(u.includes('/assistant/chats/c1') ? { chat, messages: [] } : { chats: [chat] }), { status: 200 });
+    });
+    await userEvent.type(screen.getByLabelText('Ask a question…'), 'one more question{Enter}');
+    expect(await screen.findByText('You have asked 150 questions today.')).toBeInTheDocument();
+  });
+});
