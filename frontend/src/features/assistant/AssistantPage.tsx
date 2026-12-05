@@ -280,7 +280,7 @@ function Answer({ m, onOpen, selected, onSelect, describe }: {
                   onClick={(e) => {
                     e.stopPropagation();
                     fromAnswer.mutate(m.id, {
-                      onSuccess: (data) => { setNoteId(data.note.id); notify({ kind: 'success', title: t('notes.saved_answer') }); },
+                      onSuccess: (data) => { setNoteId(data.note.id); notify({ kind: 'success', title: t(data.existing ? 'notes.already_saved' : 'notes.saved_answer') }); },
                       onError: (err) => notify({ kind: 'error', title: t('notes.save_answer'), description: (err as Error).message }),
                     });
                   }}>

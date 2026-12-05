@@ -48,7 +48,8 @@ async def write_note(db: Any, *, topic: dict[str, Any] | None, subject: dict[str
     """{title, body, sources, grounding} — the note to save (the caller stores it)."""
     label, how = FORMATS[fmt]
     about = (topic or {}).get("title") or (subject or {}).get("name") or ""
-    question = f"{about} — {(subject or {}).get('name', '')}".strip(" —")
+    subject_name = (subject or {}).get("name") or ""
+    question = f"{about} — {subject_name}" if topic and subject_name else about
     found = await retrieve.retrieve(db, question, k=8, topic_id=(topic or {}).get("id"),
                                     subject_id=(subject or {}).get("id"), scope="auto")
     if found["evidence"] == "none" or not found["results"]:

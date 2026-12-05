@@ -1,11 +1,13 @@
 /**
  * Small, safe Markdown renderer for generated study text: headings, paragraphs, bullet/numbered lists, **bold**,
  * *italic*, `code`, inline $math$ (readable symbols, superscripts, fractions) and fenced code blocks.
- * Output is React elements only — no HTML from the text is ever injected.
+ * Output is React elements only — no HTML from the text is ever injected. The one exception is opt-in (`diagrams`):
+ * a ```mermaid block becomes a picture drawn by Mermaid in strict mode and cleaned by DOMPurify (MermaidDiagram).
  */
 import { createContext, Fragment, useContext, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { renderMath } from './mathLite';
+import { MermaidDiagram } from './MermaidDiagram';
 
 /** Lets a page make citations clickable: the assistant's [S1] and the topic article's [M1]/[W1]/[R1] open their
  *  source (the file at its page, or the open-licence page). `known` says which ids the page can open. */
@@ -61,7 +63,7 @@ const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const BULLET = /^\s*[-*•]\s+/;
 const NUMBER = /^\s*\d+[.)]\s+/;
 
-export function Markdown({ text, className }: { text: string; className?: string }) {
+export function Markdown({ text, className, diagrams = false }: { text: string; className?: string; diagrams?: boolean }) {
   const lines = text.replace(/\r/g, '').split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -69,10 +71,12 @@ export function Markdown({ text, className }: { text: string; className?: string
     const line = lines[i];
     const key = `b${i}`;
     if (line.trim().startsWith('```')) {
+      const lang = line.trim().slice(3).trim().toLowerCase();
       const code: string[] = [];
       i += 1;
       while (i < lines.length && !lines[i].trim().startsWith('```')) { code.push(lines[i]); i += 1; }
       i += 1;
+      if (diagrams && lang === 'mermaid') { blocks.push(<MermaidDiagram key={key} code={code.join('\n')} />); continue; }
       blocks.push(<pre key={key} className="overflow-x-auto rounded-lg bg-nexora-surface-secondary p-3 text-xs"><code>{code.join('\n')}</code></pre>);
       continue;
     }

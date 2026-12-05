@@ -57,6 +57,8 @@ function mount(path: string) {
     if (url.endsWith('/users/me')) body = me;
     else if (url.endsWith('/materials/overview')) body = { total: 3, unmapped: 1, no_subject: 0, needs_review: 0,
       subjects: [{ subject_id: 's1', name: 'Data Structures', materials: 3, unmapped: 1 }] };
+    else if (url.endsWith('/notes/overview')) body = { total: 5, ai: 2, mine: 3, last_at: null,
+      subjects: [{ subject_id: 's2', notes: 4, last_at: null }, { subject_id: null, notes: 1, last_at: null }] };
     else if (url.endsWith('/workspace/home')) body = home;
     else if (url.includes('/workspace/activity')) {
       activityCalls.push(url);
@@ -120,6 +122,9 @@ describe('My Learning — academic command centre', () => {
     expect(screen.getByText('2 subjects in this context')).toBeInTheDocument();
     expect(screen.getByText('Academic history')).toBeInTheDocument();
     expect(await screen.findByText('3 materials · 1 not linked to topics yet')).toBeInTheDocument();
+    expect(await screen.findByText('5 notes · 2 made by AI or saved from answers · 3 written by you')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Operating Systems' })).toHaveAttribute('href', '/subjects/s2?tab=notes');
+    expect(screen.getByText(/Not in a subject/)).toHaveTextContent('Not in a subject: 1');
     expect(screen.queryByText('Load more')).not.toBeInTheDocument();
     expect(activityCalls).toHaveLength(0);
   });

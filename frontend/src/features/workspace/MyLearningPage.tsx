@@ -6,7 +6,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArchiveRestore, FolderOpen, GraduationCap, History, Layers, ListTree, Pencil, Repeat,
+  ArchiveRestore, FolderOpen, GraduationCap, History, Layers, ListTree, NotebookPen, Pencil, Repeat,
 } from 'lucide-react';
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, PageHeader, ProgressBar, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
@@ -14,11 +14,13 @@ import { useContextAction, useContexts } from '../academics/hooks';
 import { relativeTime } from './activity';
 import { useHome } from './hooks';
 import { useMaterialsOverview } from '../materials/hooks';
+import { useNotesOverview } from '../notes/hooks';
 
 export function MyLearningPage() {
   const { t, i18n } = useTranslation();
   const home = useHome();
   const materials = useMaterialsOverview();
+  const notes = useNotesOverview();
   const contexts = useContexts();
   const activate = useContextAction('activate');
   const restore = useContextAction('restore');
@@ -92,7 +94,7 @@ export function MyLearningPage() {
         </CardBody>
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2 mb-6">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 mb-6">
         <Card>
           <CardHeader icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('learning.curriculum_overview')}
                       action={<Link to="/curriculum" className="text-sm text-nexora-primary hover:underline">{t('nav.curriculum')}</Link>} />
@@ -113,6 +115,27 @@ export function MyLearningPage() {
                   <ul className="mt-2 space-y-0.5 text-xs text-nexora-text-secondary">
                     {materials.data.subjects.filter((s) => s.materials > 0).map((s) => (
                       <li key={s.subject_id}>{s.name}: {s.materials}{s.unmapped ? ` (${t('materials.unmapped_count', { count: s.unmapped })})` : ''}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader icon={<NotebookPen className="w-5 h-5" aria-hidden />} title={t('learning.saved_knowledge')}
+                      action={<Link to="/notes" className="text-sm text-nexora-primary hover:underline">{t('nav.notes')}</Link>} />
+          <CardBody className="pt-2 text-sm">
+            {!notes.data ? <Skeleton className="h-12" /> : notes.data.total === 0
+              ? <p className="text-nexora-text-secondary">{t('learning.saved_none')}</p> : (
+                <>
+                  <p>{t('learning.saved_line', { total: notes.data.total, ai: notes.data.ai, mine: notes.data.mine })}</p>
+                  {notes.data.last_at && <p className="text-xs text-nexora-text-secondary">{t('learning.saved_last', { when: relativeTime(notes.data.last_at, i18n.language) })}</p>}
+                  <ul className="mt-2 space-y-0.5 text-xs text-nexora-text-secondary">
+                    {notes.data.subjects.map((s) => (
+                      <li key={s.subject_id ?? 'none'}>
+                        {s.subject_id ? <Link to={`/subjects/${s.subject_id}?tab=notes`} className="hover:text-nexora-primary hover:underline">
+                          {summary.subjects.find((x) => x.id === s.subject_id)?.name ?? t('learning.no_subject')}</Link> : t('learning.no_subject')}: {s.notes}
+                      </li>
                     ))}
                   </ul>
                 </>

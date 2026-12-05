@@ -40,6 +40,7 @@ function mount(path: string) {
     let out: unknown = [];
     if (p.endsWith('/users/me')) out = me;
     else if (p.endsWith('/subjects')) out = subjects;
+    else if (p.endsWith('/notes') && method === 'GET' && url.includes('q=')) out = { notes: [{ ...aiNote, snippet: 'An agent perceives…', body: undefined, sources: undefined, match: 'meaning' }] };
     else if (p.endsWith('/notes') && method === 'GET') out = { notes: [{ ...aiNote, snippet: 'An agent perceives…', body: undefined, sources: undefined }] };
     else if (p.endsWith('/notes') && method === 'POST') out = { note: { ...base, id: 'n2', kind: body.kind, title: body.title, body: '', sources: [] } };
     else if (p.endsWith('/notes/n1') && method === 'GET') out = { note: aiNote };
@@ -76,6 +77,16 @@ describe('Notes studio', () => {
     expect(screen.getAllByText('AI note').length).toBeGreaterThan(0);
   });
 
+  it('searches by words and meaning, and marks notes found by meaning', async () => {
+    mount('/notes');
+    expect(await screen.findByRole('button', { name: /Agents — Revision notes/ })).toBeInTheDocument();
+    expect(screen.queryByText('Similar meaning')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Search notes'), 'intelligent machine');
+    expect(await screen.findByText('Similar meaning')).toBeInTheDocument();
+    expect(screen.getByText(/mean the same thing in other words/)).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes('/notes?') && c.url.includes('q=intelligent+machine'))).toBe(true);
+  });
+
   it('makes a quick note in one click and opens it', async () => {
     mount('/notes');
     await userEvent.click(await screen.findByRole('button', { name: 'Quick note' }));
@@ -95,6 +106,35 @@ describe('Notes studio', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/notes/n1/versions/v1/restore'))).toBe(true));
+  });
+
+  it('a saved note opens a new one without asking; unsaved changes are asked about before any note is made', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    mount('/notes?note=n1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Write' }));
+    await userEvent.type(screen.getByLabelText('Write'), ' More.');
+    await userEvent.keyboard('{Control>}s{/Control}');
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'New note' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/notes'))).toHaveLength(1));
+    expect(confirm).not.toHaveBeenCalled();
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/notes/n2'))).toBe(true));
+    await userEvent.type(await screen.findByLabelText('Write'), 'draft');
+    await userEvent.click(screen.getByRole('button', { name: 'New note' }));
+    expect(confirm).toHaveBeenCalledTimes(1);  // asked, and "Cancel" made no note
+    expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/notes'))).toHaveLength(1);
+    confirm.mockRestore();
+  });
+
+  it('inserts a starter diagram after the text, on its own lines', async () => {
+    mount('/notes?note=n1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Write' }));
+    const box = screen.getByLabelText('Write') as HTMLTextAreaElement;
+    box.setSelectionRange(box.value.length, box.value.length);
+    await userEvent.click(screen.getByRole('button', { name: 'Insert diagram' }));
+    expect(box.value).toBe('- An agent perceives and acts [S1].\n\n```mermaid\nflowchart TD\n  A["Start"] --> B{"Question?"}\n'
+      + '  B -- "Yes" --> C["Do this"]\n  B -- "No" --> D["Do that"]\n```\n');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
   });
 
   it('makes AI notes in the chosen format and language from a subject', async () => {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { Note, NoteFormat, NoteListItem, NoteVersion } from '../../types';
+import type { Note, NoteFormat, NoteListItem, NotesOverview, NoteVersion } from '../../types';
 
 export const noteKeys = {
   all: ['notes'] as const,
@@ -21,6 +21,10 @@ export function useNotes(filters: { kind?: string; subject_id?: string; topic_id
     queryFn: () => api.get<{ notes: NoteListItem[] }>(`/notes${query ? `?${query}` : ''}`),
   });
 }
+
+/** My Learning → Saved knowledge: how many notes per subject. */
+export const useNotesOverview = () =>
+  useQuery({ queryKey: [...noteKeys.all, 'overview'], queryFn: () => api.get<NotesOverview>('/notes/overview') });
 
 export const useNote = (id: string | null) =>
   useQuery({ queryKey: noteKeys.note(id ?? ''), queryFn: () => api.get<{ note: Note }>(`/notes/${id}`), enabled: Boolean(id) });
@@ -60,7 +64,7 @@ export function useNoteActions() {
     onSuccess: refresh,
   });
   const fromAnswer = useMutation({
-    mutationFn: (messageId: string) => api.post<{ note: Note }>('/notes/from-answer', { message_id: messageId }),
+    mutationFn: (messageId: string) => api.post<{ note: Note; existing?: boolean }>('/notes/from-answer', { message_id: messageId }),
     onSuccess: refresh,
   });
   return { create, update, remove, restore, generate, fromAnswer };

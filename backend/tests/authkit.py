@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from collections.abc import Callable
@@ -79,6 +80,15 @@ class FakePostgrest:
 
     @staticmethod
     def _match(row: dict[str, Any], key: str, cond: str) -> bool:
+        if key == "or":  # or=(col.ilike.*term*,col.ilike.*term*)
+            for part in cond[1:-1].split(","):
+                col, _, pattern = part.split(".", 2)
+                if pattern.strip("*").lower() in str(row.get(col) or "").lower():
+                    return True
+            return False
+        if key == "and":  # and=(or(col.ilike.*a*,col.ilike.*a*),or(...))
+            groups = re.findall(r"or(\([^()]*\))", cond)
+            return all(FakePostgrest._match(row, "or", g) for g in groups)
         if cond.startswith("eq."):
             return str(row.get(key)) == cond[3:]
         if cond.startswith("is."):

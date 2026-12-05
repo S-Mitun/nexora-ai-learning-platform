@@ -106,6 +106,10 @@ def test_an_assistant_answer_is_saved_with_its_sources(site) -> None:
     note = r.json()["note"]
     assert (note["title"], note["kind"], note["language"], note["subject_id"], note["sources"][0]["ref"]) == (
         "What is the Turing test?", "answer", "ta", site["s1"], "S1")
+    assert r.json()["existing"] is False and note["from_message"] == m1
+    again = api.post("/api/v1/notes/from-answer", json={"message_id": m1}, headers=site["h"]).json()
+    assert again["existing"] is True and again["note"]["id"] == note["id"]  # saved again: the same note, no copy
+    assert [n["kind"] for n in fake.tables["notes"].values()] == ["answer"]
     assert api.post("/api/v1/notes/from-answer", json={"message_id": m2}, headers=site["h"]).status_code == 404
 
 
@@ -150,3 +154,131 @@ def test_the_note_writer_cites_checks_and_translates(monkeypatch) -> None:
     with pytest.raises(writer.NotEnoughMaterial):
         asyncio.run(writer.write_note(None, topic={"id": "t", "title": "Agents"}, subject=None, fmt="summary",
                                       language="en", llm=LLM(), groq=None, sarvam=Sarvam()))
+
+
+def test_search_finds_notes_by_words_and_by_meaning_and_embeds_only_changed_notes(site, monkeypatch) -> None:
+    from app.notes import search
+
+    h, fake = site["h"], site["fake"]
+    embedded: list[str] = []
+
+    class Embedder:
+        async def embed_documents(self, texts):
+            embedded.extend(texts)
+            return [[0.1, 0.2] for _ in texts]
+
+        async def embed_query(self, text):
+            return [0.1, 0.2]
+
+    async def active_space(db, **kw):
+        return {"id": 1}
+
+    monkeypatch.setattr(search.spaces, "active_space", active_space)
+    monkeypatch.setattr(search.spaces, "embedder", lambda space: Embedder())
+    plants = api.post("/api/v1/notes", json={"title": "Plants", "body": "Leaves make food from sunlight."},
+                      headers=h).json()["note"]
+    photo = api.post("/api/v1/notes", json={"title": "Photosynthesis", "body": "Chlorophyll traps light."},
+                     headers=h).json()["note"]
+    cells = api.post("/api/v1/notes", json={"title": "Cells", "body": "Mitochondria release energy."},
+                     headers=h).json()["note"]
+    similarity = {plants["id"]: 0.91, photo["id"]: 0.895, cells["id"]: 0.70}  # cells: too far in meaning
+    fake.rpcs["match_notes"] = lambda args: sorted(
+        ({"note_id": i, "similarity": s} for i, s in similarity.items()), key=lambda r: -r["similarity"])
+
+    found = api.get("/api/v1/notes?q=sunlight", headers=h).json()["notes"]
+    assert [(n["title"], n["match"]) for n in found] == [("Plants", "both"), ("Photosynthesis", "meaning")]
+    assert "body" not in found[0] and found[0]["snippet"].startswith("Leaves")
+    chunks = fake.tables["note_chunks"].values()
+    assert {c["note_id"] for c in chunks} == {plants["id"], photo["id"], cells["id"]}
+    assert all(n["embedded"].startswith("1:") for n in fake.tables["notes"].values())
+
+    embedded.clear()  # nothing changed: nothing embedded again
+    api.get("/api/v1/notes?q=mitochondria", headers=h)
+    assert embedded == []
+    api.patch(f"/api/v1/notes/{cells['id']}", json={"body": "Ribosomes build proteins."}, headers=h)
+    api.get("/api/v1/notes?q=protein", headers=h)
+    assert embedded == ["Cells\nRibosomes build proteins."]
+    assert api.get("/api/v1/notes?q=sunlight&kind=ai", headers=h).json()["notes"] == []  # filters still apply
+
+    fake.rpcs.pop("match_notes")  # meaning unavailable: words still work
+    assert [n["title"] for n in api.get("/api/v1/notes?q=chlorophyll", headers=h).json()["notes"]] == [
+        "Photosynthesis"]
+
+
+def test_only_clearly_related_notes_are_found_by_meaning() -> None:
+    """Real multilingual-e5-small similarities from the 14R calibration (see the 14R report)."""
+    from app.notes.search import related_by_meaning
+
+    def found(*scores):
+        return related_by_meaning([{"chunk_id": f"n{i}", "score": s} for i, s in enumerate(scores)])
+
+    # five computer-science notes: every note scores high, the right one stands out from the others
+    assert found(0.811, 0.792, 0.778, 0.768, 0.755) == {"n0"}  # "two programs waiting for each other" -> Deadlocks
+    assert found(0.845, 0.816, 0.789, 0.785, 0.766) == {"n0"}  # "removing repeated data" -> Normalization only
+    assert found(0.857, 0.847, 0.794, 0.786, 0.780) == {"n0", "n1"}  # "find an item quickly" -> Sorting and BST
+    assert found(0.831, 0.827, 0.817, 0.814, 0.767) == set()  # "Banker's algorithm": no note stands out
+    assert found(0.766, 0.765, 0.747, 0.740, 0.731) == set()  # "cricket match score"
+    assert found(0.781, 0.772, 0.758, 0.754, 0.744) == set()  # "photosynthesis in plants"
+    # five notes on different subjects
+    assert found(0.874, 0.795, 0.790, 0.769, 0.750) == {"n0"}  # "how do plants make food" -> Photosynthesis
+    assert found(0.791, 0.783, 0.783, 0.769, 0.761) == set()  # "stock market prices"
+    # few notes: compared with a typical unrelated score instead of a median
+    assert found(0.86, 0.70) == {"n0"}
+    assert found(0.79) == set()
+    assert found() == set()
+
+
+def test_a_tamil_search_also_searches_in_english(site, monkeypatch) -> None:
+    from app.notes import search
+
+    asked: list[str] = []
+
+    class Embedder:
+        async def embed_documents(self, texts):
+            return [[0.0, 1.0] for _ in texts]
+
+        async def embed_query(self, text):
+            asked.append(text)
+            return [1.0, 0.0] if text.isascii() else [0.0, 1.0]
+
+    async def active_space(db, **kw):
+        return {"id": 1}
+
+    class Sarvam:
+        configured = True
+        calls = 0
+
+        async def translate(self, text, *, source, target):
+            Sarvam.calls += 1
+            assert (source, target) == ("ta-IN", "en-IN")
+            return "database table design"
+
+    monkeypatch.setattr(search.spaces, "active_space", active_space)
+    monkeypatch.setattr(search.spaces, "embedder", lambda space: Embedder())
+    monkeypatch.setattr("app.api.v1.notes.get_sarvam", lambda: Sarvam())
+    note = api.post("/api/v1/notes", json={"title": "Normalization", "body": "1NF, 2NF, 3NF."},
+                    headers=site["h"]).json()["note"]
+    site["fake"].rpcs["match_notes"] = lambda args: [
+        {"note_id": note["id"], "similarity": 0.86 if args["p_query"].startswith("[1") else 0.77}]
+    tamil = "தரவுத்தள அட்டவணை"
+    for _ in range(2):
+        found = api.get(f"/api/v1/notes?q={tamil}", headers=site["h"]).json()["notes"]
+        assert [(n["title"], n["match"]) for n in found] == [("Normalization", "meaning")]
+    assert asked == [tamil, "database table design"] * 2 and Sarvam.calls == 1  # translated once, then remembered
+    words = api.get("/api/v1/notes?q=3NF 1NF", headers=site["h"]).json()["notes"]  # all words, any order
+    assert [(n["title"], n["match"]) for n in words] == [("Normalization", "both")]
+    from app.notes.repo import _escape_like  # quotes, commas and brackets are not filter syntax: they become spaces
+    assert _escape_like('"Banker\'s (algo), 50%_x') == " Banker's  algo   50\\%\\_x"
+
+
+def test_my_learning_counts_saved_knowledge_per_subject(site) -> None:
+    h, fake = site["h"], site["fake"]
+    api.post("/api/v1/notes", json={"title": "A", "subject_id": site["s1"]}, headers=h)
+    api.post("/api/v1/notes", json={"title": "B"}, headers=h)
+    fake.tables["notes"]["ai1"] = {"id": "ai1", "context_id": site["ctx"], "subject_id": site["s1"], "kind": "answer",
+                                   "title": "Saved", "updated_at": "2026-11-28T09:00:00+00:00"}
+    fake.tables["notes"]["other"] = {"id": "other", "context_id": "another-course", "subject_id": None, "kind": "mine",
+                                     "title": "Elsewhere", "updated_at": "2026-11-28T09:00:00+00:00"}
+    got = api.get("/api/v1/notes/overview", headers=h).json()
+    assert (got["total"], got["ai"], got["mine"], got["last_at"]) == (3, 1, 2, "2026-11-28T09:00:00+00:00")
+    assert [(s["subject_id"], s["notes"]) for s in got["subjects"]] == [(site["s1"], 2), (None, 1)]

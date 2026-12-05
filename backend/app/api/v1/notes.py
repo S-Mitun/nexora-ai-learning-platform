@@ -17,7 +17,7 @@ from app.api.deps import CurrentUser, UserDB
 from app.assistant import repo as chat_repo
 from app.core.errors import AppError
 from app.notes import generate as writer
-from app.notes import repo
+from app.notes import repo, search
 from app.providers.base import ProviderError
 from app.providers.registry import get_groq_services, get_llm, get_sarvam
 from app.repositories import academics as academics_repo
@@ -114,9 +114,22 @@ async def list_notes(
     kind: Literal["all", "ai", "mine"] = "all", q: str | None = Query(default=None, max_length=100),
 ) -> dict[str, Any]:
     ctx = await _context(db)
-    return {"notes": await repo.list_notes(db, ctx["id"], subject_id=str(subject_id) if subject_id else None,
-                                           topic_id=str(topic_id) if topic_id else None,
-                                           kind=None if kind == "all" else kind, q=q or None)}
+    filters = {"subject_id": str(subject_id) if subject_id else None,
+               "topic_id": str(topic_id) if topic_id else None, "kind": None if kind == "all" else kind}
+    q = " ".join((q or "").split())
+    if not q:
+        return {"notes": await repo.list_notes(db, ctx["id"], **filters)}
+    # A search: words and meaning, fused (14R part 2); only notes the filters allow.
+    allowed = await repo.list_notes(db, ctx["id"], **filters)
+    word_ids = [n["id"] for n in await repo.list_notes(db, ctx["id"], **filters, q=q)]
+    meaning = await search.meaning_hits(db, ctx["id"], q, sarvam=get_sarvam())
+    return {"notes": search.rank(allowed, word_ids, meaning)}
+
+
+@router.get("/overview", summary="How many notes per subject (My Learning → Saved knowledge)")
+async def notes_overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
+    ctx = await _context(db)
+    return await repo.overview(db, ctx["id"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Write a note (or a one-click quick note)")
@@ -215,14 +228,23 @@ async def from_answer(body: FromAnswerIn, _: CurrentUser, db: UserDB) -> dict[st
                                                           "question", "id": f"eq.{body.message_id}"})
     if not msg or msg["role"] != "assistant" or msg.get("grounding") in ("blocked", "error", "none"):
         raise AppError("NOT_FOUND", "That answer cannot be saved.", status.HTTP_404_NOT_FOUND)
+    # one note per answer: saving it again (after a reload, a double click) opens the note already made
+    if existing := await repo.note_from_message(db, msg["id"]):
+        return {"note": existing, "existing": True}
     chat = await chat_repo.get_session(db, msg["session_id"])
     if chat is None:
         raise AppError("NOT_FOUND", "Chat not found.", status.HTTP_404_NOT_FOUND)
-    question = (msg.get("question") or chat.get("title") or "Saved answer").strip()
+    question = " ".join((msg.get("question") or chat.get("title") or "Saved answer").split())
     asked = msg.get("asked_with") or {}
-    note = await repo.create_note(db, {
-        "context_id": chat["context_id"], "subject_id": chat.get("subject_id"), "topic_id": chat.get("topic_id"),
-        "title": question[:200], "body": msg["content"], "kind": "answer",
-        "language": asked.get("language") or chat.get("language") or "en", "sources": msg.get("sources") or []})
+    try:
+        note = await repo.create_note(db, {
+            "context_id": chat["context_id"], "subject_id": chat.get("subject_id"), "topic_id": chat.get("topic_id"),
+            "title": question[:200] or "Saved answer", "body": msg["content"], "kind": "answer",
+            "language": asked.get("language") or chat.get("language") or "en", "sources": msg.get("sources") or [],
+            "from_message": msg["id"]})
+    except Exception:
+        if existing := await repo.note_from_message(db, msg["id"]):  # saved at the same moment by another click
+            return {"note": existing, "existing": True}
+        raise
     await _log(db, note, "saved")
-    return {"note": note}
+    return {"note": note, "existing": False}

@@ -7,12 +7,12 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | # | Hub | Status | Built in | Remaining → stage |
 |---|---|---|---|---|
 | 1 | Home | 🟡 | 06R–08R | today's revision/practice 15R/16R · reminders 16R · AI next step 22R |
-| 2 | My Learning | 🟡 | 06R–08R | saved knowledge 14R/16R · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
+| 2 | My Learning | 🟡 | 06R–08R | saved knowledge ✅ 14R (notes per subject; revision cards 16R) · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
 | 5 | Materials | 🟡 | 08R, 09R, 10R, 11R | ✅ processing view, relevance guard, notifications (10R) · passages ready for search by meaning (11R) · search inside your files: words + meaning, pages shown, opens at the page (12R) |
 | 6 | AI Study Assistant | 🟡 | 13R | ✅ chats, focus (subject/topic/files), grounded vs learning mode, levels, en/ta/te, streamed cited answers opening the page, sources panel · Save to notes 14R · practice 15R · voice 20R · open sources (Wikipedia/arXiv) cited in Learning mode ✅ 13R-K |
-| 7 | Notes | 🟡 | 14R | ✅ my notes, quick note, AI notes (7 formats, cited, en/ta/te), saved answers, versions, export .md/PDF, subject tab, tables · semantic search, diagrams, My Learning card ⬜ 14R part 2 · revision cards 16R |
+| 7 | Notes | 🟡 | 14R | ✅ my notes, quick note, AI notes (7 formats, cited, en/ta/te), saved answers, versions, export .md/PDF, subject tab, tables, search by words + meaning, My Learning card, diagrams (sanitised Mermaid) ✅ 14R · revision cards 16R |
 | 8 | Practice | ⬜ | — | 15R |
 | 9 | Revision | ⬜ | — | 16R |
 | 10 | Virtual Labs | ⬜ | — | 17R |
@@ -45,7 +45,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Curriculum overview | ✅ subjects with a syllabus, topics completed |
 | Learning pathways | ⬜ 22R |
 | Materials overview | ✅ total, not-linked count, per subject |
-| Saved knowledge | ⬜ 14R/16R |
+| Saved knowledge | ✅ 14R notes per subject (Notes tab links) · revision cards 16R |
 | Academic history (switch/restore contexts) | ✅ |
 | Must-not rules | ✅ no quick actions, no library, no timeline (tested) |
 

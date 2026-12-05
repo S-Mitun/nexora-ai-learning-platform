@@ -585,6 +585,8 @@ Commit: `feat(assistant): 13R grounded multi-document study assistant`
 
 Commit: `feat(notes): 14R source-linked notes studio`
 
+**✔ As built (2026-11-28, report `docs/reports/14R-notes-studio.md`):** my notes (Markdown editor with Write/Preview, Ctrl+S, unsaved guard), quick note, AI notes from the materials in 7 formats (cited [S#], en/ta/te, honest "not enough material"), saved assistant answers with sources, versions (30) + restore, pin, subject/topic filing, export .md / print PDF, Markdown tables, subject Notes tab, search by words + meaning (note passages embedded in the active space, fused with RRF, calibrated clear-relation rule), My Learning → Saved knowledge. Diagrams: sanitised Mermaid (strict mode + DOMPurify, loaded on demand, Notes only; download approved 2026-11-28). One note per saved answer. Differences from the plan: a Markdown editor instead of TipTap (no new dependency); subject-type templates are the 7 formats; revision cards come with 16R.
+
 **➕ AI-services & knowledge-base amendments, 2026-11-17** (see `docs/KNOWLEDGE_BASE_PLAN.md`; providers verified live; every stage below also *upgrades the topic articles built in 08R-K*):
 - Notes generated from the **topic dossier** (13R-K) keep the `[M]/[O]/[AI]` citations.
 - Translation by Sarvam with a glossary lock; export to PDF/Markdown.

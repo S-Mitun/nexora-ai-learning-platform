@@ -454,6 +454,12 @@ export type NoteFormat = 'detailed' | 'revision' | 'summary' | 'glossary' | 'for
 export interface NoteListItem {
   id: string; context_id: string; subject_id: string | null; topic_id: string | null; title: string; kind: NoteKind;
   format: NoteFormat | null; language: Language; pinned: boolean; created_at: string; updated_at: string; snippet: string;
+  /** Only in search results: matched the words, the meaning, or both (14R). */
+  match?: 'both' | 'words' | 'meaning';
 }
 export interface Note extends Omit<NoteListItem, 'snippet'> { body: string; sources: ChatSource[] }
+export interface NotesOverview {
+  total: number; ai: number; mine: number; last_at: string | null;
+  subjects: { subject_id: string | null; notes: number; last_at: string | null }[];
+}
 export interface NoteVersion { id: string; note_id: string; title: string; body: string; created_at: string }

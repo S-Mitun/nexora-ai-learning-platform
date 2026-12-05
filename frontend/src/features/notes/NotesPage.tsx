@@ -1,8 +1,8 @@
 /** Notes studio — "What knowledge have I created?" (HUB_SPECIFICATIONS #7, 14R). */
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Download, FileText, History, NotebookPen, Pin, PinOff, Printer, Search, Sparkles, StickyNote, Trash2 } from 'lucide-react';
+import { Download, FileText, History, NotebookPen, Pin, PinOff, Printer, Search, Sparkles, StickyNote, Trash2, Workflow } from 'lucide-react';
 import { Badge, Button, Card, CardBody, EmptyState, Input, PageHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
 import { Dialog } from '../../components/ui/overlays';
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
@@ -124,13 +124,22 @@ function Editor({ note, onDeleted, onDirty }: { note: Note; onDeleted: () => voi
   const [mode, setMode] = useState<'write' | 'preview'>(note.body ? 'preview' : 'write');
   const [showVersions, setShowVersions] = useState(false);
   const topics = useTopics(note.subject_id);
-  useEffect(() => { setTitle(note.title); setBody(note.body); }, [note.id, note.title, note.body]);
-  const dirty = title !== note.title || body !== note.body;
+  // What the server has: the loaded note, or what was just saved (the note reloads a moment later).
+  const [saved, setSaved] = useState({ title: note.title, body: note.body });
+  useEffect(() => {
+    setTitle(note.title); setBody(note.body); setSaved({ title: note.title, body: note.body });
+  }, [note.id, note.title, note.body]);
+  const dirty = title !== saved.title || body !== saved.body;
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   const save = () => {
     if (!dirty || !title.trim()) return;
-    update.mutate({ id: note.id, title: title.trim(), body }, {
-      onSuccess: () => notify({ kind: 'success', title: t('notes.saved') }),
+    const sent = { title: title.trim(), body };
+    update.mutate({ id: note.id, ...sent }, {
+      onSuccess: () => {
+        setSaved(sent);
+        setTitle((now) => (now.trim() === sent.title ? sent.title : now));
+        notify({ kind: 'success', title: t('notes.saved') });
+      },
       onError: (err) => notify({ kind: 'error', title: t('notes.unsaved'), description: (err as Error).message }),
     });
   };
@@ -147,6 +156,20 @@ function Editor({ note, onDeleted, onDirty }: { note: Note; onDeleted: () => voi
       if (s.kind === 'open') { if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer'); return; }
       if (s.material_id) navigate(`/materials?open=${s.material_id}${s.page_from ? `&page=${s.page_from}` : ''}`);
     },
+  };
+  // A starter diagram at the cursor (Mermaid flowchart); Preview draws it.
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const insertDiagram = () => {
+    const box = editorRef.current;
+    const at = box ? box.selectionEnd : body.length;
+    const before = body.slice(0, at);
+    const block = `${before && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : ''}${t('notes.diagram_template')}\n`;
+    const next = before + block + body.slice(at);
+    setBody(next);
+    requestAnimationFrame(() => {
+      box?.focus();
+      box?.setSelectionRange(at + block.length, at + block.length);
+    });
   };
   const download = () => {
     const blob = new Blob([`# ${title}\n\n${body}\n`], { type: 'text/markdown;charset=utf-8' });
@@ -190,20 +213,26 @@ function Editor({ note, onDeleted, onDirty }: { note: Note; onDeleted: () => voi
             {topics.map((tp) => <option key={tp.id} value={tp.id}>{tp.unit}. {tp.title}</option>)}
           </Select>
         </div>
-        <div className="no-print flex gap-1" role="tablist">
-          {(['write', 'preview'] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-                    className={cn('rounded-md px-3 py-1 text-sm', mode === m ? 'bg-nexora-primary text-white' : 'text-nexora-text-secondary hover:bg-nexora-surface-subtle')}>
-              {t(`notes.${m}`)}
-            </button>
-          ))}
+        <div className="no-print flex flex-wrap items-center gap-1">
+          <div className="flex gap-1" role="tablist">
+            {(['write', 'preview'] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+                      className={cn('rounded-md px-3 py-1 text-sm', mode === m ? 'bg-nexora-primary text-white' : 'text-nexora-text-secondary hover:bg-nexora-surface-subtle')}>
+                {t(`notes.${m}`)}
+              </button>
+            ))}
+          </div>
+          {mode === 'write' && (
+            <Button size="sm" variant="ghost" className="ml-auto" icon={<Workflow className="h-3.5 w-3.5" aria-hidden />}
+                    title={t('notes.diagram_help')} onClick={insertDiagram}>{t('notes.insert_diagram')}</Button>
+          )}
         </div>
         {mode === 'write' ? (
-          <Textarea aria-label={t('notes.write')} value={body} onChange={(e) => setBody(e.target.value)} rows={18}
+          <Textarea ref={editorRef} aria-label={t('notes.write')} value={body} onChange={(e) => setBody(e.target.value)} rows={18}
                     placeholder={t('notes.body_placeholder')} className="font-mono text-sm" />
         ) : (
           <CiteContext.Provider value={cite}>
-            <Markdown text={body || ' '} className="text-sm text-nexora-text-main" />
+            <Markdown text={body || ' '} className="text-sm text-nexora-text-main" diagrams />
           </CiteContext.Provider>
         )}
         {note.kind === 'ai' && note.sources.length > 0 && !note.sources.some((s) => s.cited) && (
@@ -243,18 +272,20 @@ export function NotesPage() {
   const noteId = params.get('note');
   const note = useNote(noteId);
   const { create } = useNoteActions();
-  const open = (id: string | null) => {
-    if (dirty && !window.confirm(t('notes.leave_unsaved'))) return;
+  const leave = () => !dirty || window.confirm(t('notes.leave_unsaved'));
+  const open = (id: string | null, asked = false) => {
+    if (!asked && !leave()) return;
     setDirty(false);
     const next = new URLSearchParams(params);
     if (id) next.set('note', id); else next.delete('note');
     setParams(next);
   };
-  const start = (quick: boolean) => create.mutate({
+  // Ask about unsaved changes *before* making the new note, so cancelling never leaves an empty note behind.
+  const start = (quick: boolean) => leave() && create.mutate({
     kind: quick ? 'quick' : 'mine', subject_id: subject || null,
     title: quick ? t('notes.quick_title', { date: new Date().toLocaleString(i18n.language) }) : t('notes.untitled'),
   }, {
-    onSuccess: (data) => open(data.note.id),
+    onSuccess: (data) => open(data.note.id, true),
     onError: (err) => notify({ kind: 'error', title: t('notes.new'), description: (err as Error).message }),
   });
   return (
@@ -266,7 +297,7 @@ export function NotesPage() {
                     <Button icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={() => setShowGenerate(true)}>{t('notes.generate')}</Button>
                   </div>} />
       <p className="no-print mb-4 text-xs text-nexora-text-secondary">{t('notes.rule')}</p>
-      <div className="grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <Card className="no-print">
           <CardBody className="space-y-3">
             <div className="flex gap-1" role="tablist" aria-label={t('nav.notes')}>
@@ -285,6 +316,7 @@ export function NotesPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-nexora-text-secondary" aria-hidden />
               <Input aria-label={t('notes.search')} placeholder={t('notes.search')} className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
+            {debounced.trim() && <p className="text-xs text-nexora-text-secondary">{t('notes.search_hint')}</p>}
             {notes.isLoading && <Skeleton className="h-32" />}
             {notes.data && notes.data.notes.length === 0 && (
               <EmptyState icon={<NotebookPen className="h-6 w-6" aria-hidden />} title={t('notes.empty_title')} description={t('notes.empty_text')} />
@@ -299,8 +331,9 @@ export function NotesPage() {
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-nexora-text-main">{n.title}</span>
                       <Badge tone={KIND_TONE[n.kind]}>{t(`notes.kind_${n.kind}`)}</Badge>
                     </span>
-                    <span className="block truncate text-xs text-nexora-text-secondary">
-                      {relativeTime(n.updated_at, i18n.language)}{n.snippet ? ` · ${n.snippet}` : ''}
+                    <span className="flex items-center gap-1.5 text-xs text-nexora-text-secondary">
+                      {n.match === 'meaning' && <Badge tone="neutral" className="shrink-0">{t('notes.by_meaning')}</Badge>}
+                      <span className="min-w-0 truncate">{relativeTime(n.updated_at, i18n.language)}{n.snippet ? ` · ${n.snippet}` : ''}</span>
                     </span>
                   </button>
                 </li>
