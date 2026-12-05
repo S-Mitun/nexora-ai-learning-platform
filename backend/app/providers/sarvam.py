@@ -25,6 +25,7 @@ from typing import Any
 import httpx
 
 from app.providers.base import ProviderError, ProviderUnavailable
+from app.providers.http import pooled
 
 NAME = "sarvam"
 TERMINAL = {"completed", "partially_completed", "failed", "rejected"}
@@ -106,15 +107,11 @@ class SarvamClient:
     def configured(self) -> bool:
         return bool(self._key)
 
-    def _client(self) -> httpx.AsyncClient:
+    def _client(self) -> Any:
         if not self._key:
             raise ProviderUnavailable(NAME, "SARVAM_API_KEY is not set")
-        return httpx.AsyncClient(
-            base_url=self._base,
-            headers={"api-subscription-key": self._key},
-            timeout=self._timeout,
-            transport=self._transport,
-        )
+        return pooled(base_url=self._base, headers={"api-subscription-key": self._key},
+                      timeout=self._timeout, transport=self._transport)
 
     async def _call(self, method: str, path: str, **kwargs: Any) -> Any:
         try:

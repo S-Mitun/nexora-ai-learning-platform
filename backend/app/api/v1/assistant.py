@@ -1,11 +1,15 @@
 """AI Study Assistant (13R): conversations about the student's own materials, answers cited to the page.
 
 `POST /assistant/chats/{id}/ask` streams Server-Sent Events:
-  status {step} · sources {sources, evidence, scope, widened} · delta {text} · done {message} · error {code, message}
+  status {step} · sources {sources, evidence, scope, widened} · delta {text} · done {message, timings}
+  · error {code, message}
+`replace: true` regenerates (same question) or edits (new question) the last turn: it replaces the last question and
+its answer.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -52,7 +56,9 @@ class ChatUpdate(BaseModel):
 
 
 class AskIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=2000)
+    replace: bool = False  # regenerate / edit the last question
 
 
 async def _context(db: UserDB) -> dict[str, Any]:
@@ -165,8 +171,8 @@ async def ask(chat_id: UUID, body: AskIn, _: CurrentUser, db: UserDB) -> Streami
     question = " ".join(body.question.split())
     if len(question) < 2:
         raise AppError("QUESTION_TOO_SHORT", "Type a question first.", status.HTTP_422_UNPROCESSABLE_CONTENT)
-    chat = await _chat_or_404(db, chat_id)
-    if await repo.questions_today(db) >= service.DAILY_QUESTIONS:
+    chat, asked = await asyncio.gather(_chat_or_404(db, chat_id), repo.questions_today(db))
+    if asked >= service.DAILY_QUESTIONS:
         raise AppError("DAILY_LIMIT", f"You have asked {service.DAILY_QUESTIONS} questions today — the limit that "
                        "keeps the free AI service available for everyone. It resets at midnight.",
                        status.HTTP_429_TOO_MANY_REQUESTS)
@@ -177,7 +183,8 @@ async def ask(chat_id: UUID, body: AskIn, _: CurrentUser, db: UserDB) -> Streami
 
     async def events() -> AsyncIterator[bytes]:
         try:
-            async for e in service.ask(db, chat, question, llm=llm, groq=get_groq_services(), sarvam=get_sarvam()):
+            async for e in service.ask(db, chat, question, llm=llm, groq=get_groq_services(), sarvam=get_sarvam(),
+                                       replace=body.replace):
                 yield _sse(e["event"], e["data"])
         except Exception as exc:  # noqa: BLE001 — the stream has started: report, never leave the screen hanging
             logger.exception("assistant stream failed: %s", exc)

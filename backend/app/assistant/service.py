@@ -1,26 +1,31 @@
-"""One question → one answer (13R). Each step reports progress as an event the screen can show.
+"""One question → one answer (13R, rebuilt for speed in the 14R review). Each step reports progress as an event.
 
-1. **Safety check** — the question is checked against the study policy (gpt-oss-safeguard). Unsafe → polite refusal.
-2. **Daily allowance** — at most DAILY_QUESTIONS a day per student, checked by the API before the answer starts
-   (protects the free AI quota for everyone).
-3. **Follow-ups** — "and its disadvantages?" is rewritten into a stand-alone question using the conversation.
-4. **Search** — 12R retrieval within the chat's focus (files → topic → subject → library, active workspace only).
-5. **Evidence** — in *From my materials* mode, no evidence means no AI call at all: an honest "not found".
-6. **Sources** — passages widened to their parent passage within a budget, screened for hidden instructions
-   (prompt-guard), numbered S1, S2 … and given to the model as data.
-7. **Answer** — streamed from Groq (gpt-oss-120b, falls back to the smaller model / local Ollama).
-8. **Citations checked** — invented ids removed; a materials-only answer without a single real citation is not
-   shown as an answer. Tamil/Telugu: written in English first, then translated paragraph by paragraph (Sarvam) with
-   each paragraph's citations kept.
-9. **Saved** — question, answer, its sources and where it came from; an activity entry for Home / My Learning.
+Everything that does not depend on an earlier step runs at the same time:
+
+* **Safety check** (study policy, gpt-oss-safeguard) runs *alongside* the search — the search only reads the
+  student's own passages. Nothing reaches the answer model before the verdict; unsafe → polite refusal.
+* **Follow-ups** ("and its disadvantages?") are rewritten into a stand-alone question only when the message looks
+  like a follow-up (short, or refers back) — a full question is searched as it is, saving an AI call.
+* **Search** — 12R retrieval within the chat's focus (files → topic → subject → library, active workspace only).
+  *Materials + web* mode also searches the web (Groq browser search) and the open references at the same time.
+* **Evidence** — in *From my materials* mode, no evidence means no AI call at all: an honest "not found".
+* **Sources** — passages numbered S1, S2 …, screened for hidden instructions (prompt-guard, cached), given as data.
+* **Answer** — streamed from Groq (gpt-oss-120b → faster model when rate-limited). Tamil/Telugu: each finished
+  paragraph is translated (Sarvam) and shown while the next one is written; citations stay with their paragraph.
+* **Citations checked** — invented ids removed; a materials-only answer without a real citation is not shown as one.
+* **Related questions** — three likely next questions, written while the answer is checked.
+* **Stop** keeps what was already written (saved as a stopped answer). **Regenerate / edit** replaces the last turn.
+* **Timings** of every step are logged and returned with the answer (speed is measured, not guessed).
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import re
+import time
 from collections import OrderedDict
 from collections.abc import AsyncIterator
 from typing import Any
@@ -29,13 +34,20 @@ from app.assistant import citations, prompts
 from app.assistant import repo as chat_repo
 from app.documents.chunking import sha
 from app.providers.base import ChatMessage, ProviderError
-from app.rag import pack, retrieve
+from app.rag import pack, retrieve, web
 from app.repositories import events
 
 logger = logging.getLogger("nexora.assistant")
 
 DAILY_QUESTIONS = 150
 HISTORY_MESSAGES = 8  # the last four exchanges travel with a follow-up
+TRANSLATE_PARALLEL = 3  # Tamil/Telugu paragraphs translated at once while the answer is still being written
+RELATED_TIMEOUT = 6.0
+REWRITE_BUDGET = 1.5
+_FOLLOW_UP = re.compile(
+    r"^(and|but|so|also|then|why|how about|what about|what if|more|explain (it|this|that|more)|give (an )?example)\b|"
+    r"\b(it|its|this|that|these|those|they|them|their|he|she|above|previous|same|again|the first|the second|"
+    r"the last|one more|another)\b", re.IGNORECASE)
 GUARD_FLAG = 0.9  # same threshold as 09R page screening
 LANG_CODE = {"en": "en-IN", "ta": "ta-IN", "te": "te-IN"}
 _GUARD_CACHE: OrderedDict[str, float] = OrderedDict()
@@ -116,19 +128,30 @@ def conversation(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def with_previous(history: list[dict[str, Any]], question: str) -> str:
+    """A follow-up searched together with the student's previous question (no AI call): "what abilities does it
+    need?" after "What is the Turing test?" finds the Turing test pages. The answer model still sees the whole
+    conversation, so it understands what "it" means."""
+    previous = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    return f"{previous[:300]} — {question}" if previous else question
+
+
 async def condense(llm: Any, history: list[dict[str, Any]], question: str) -> str:
+    """The follow-up as one stand-alone question (fast model). It must not hold the answer up: past REWRITE_BUDGET
+    seconds (free-tier queues vary from 0.5 to 5 s) the previous question + the follow-up are searched instead."""
     if not history:
         return question
     convo = "\n".join(f"{m['role'].upper()}: {_plain(m['content'])[:600]}" for m in history[-HISTORY_MESSAGES:])
     try:
-        result = await llm.complete([ChatMessage("system", prompts.CONDENSE),
-                                     ChatMessage("user", f"CONVERSATION:\n{convo}\n\nLAST MESSAGE: {question}")],
-                                    json_mode=True, fast=True, max_tokens=400, temperature=0.0)
+        result = await asyncio.wait_for(
+            llm.complete([ChatMessage("system", prompts.CONDENSE),
+                          ChatMessage("user", f"CONVERSATION:\n{convo}\n\nLAST MESSAGE: {question}")],
+                         json_mode=True, fast=True, max_tokens=400, temperature=0.0), REWRITE_BUDGET)
         rewritten = str(json.loads(result.text).get("question") or "").strip()
-    except (ProviderError, ValueError, AttributeError) as exc:
-        logger.info("follow-up rewrite skipped: %s", exc)
-        return question
-    return rewritten[:500] if 2 <= len(rewritten) else question
+    except (ProviderError, ValueError, AttributeError, TimeoutError) as exc:
+        logger.info("follow-up rewrite skipped (%s): searching with the previous question", type(exc).__name__)
+        return with_previous(history, question)
+    return rewritten[:500] if 2 <= len(rewritten) else with_previous(history, question)
 
 
 async def check_question(groq: Any, question: str) -> Any:
@@ -201,21 +224,36 @@ async def translate(sarvam: Any, text: str, lang: str) -> str:
 
 
 async def _focus(db: Any, session: dict[str, Any]) -> str | None:
-    bits = []
-    if session.get("topic_id"):
+    async def topic() -> str | None:
+        if not session.get("topic_id"):
+            return None
         t = await db.select_one("syllabus_topics", {"select": "title", "id": f"eq.{session['topic_id']}"})
-        if t:
-            bits.append(f"the topic “{t['title']}”")
-    if session.get("subject_id"):
+        return f"the topic “{t['title']}”" if t else None
+
+    async def subject() -> str | None:
+        if not session.get("subject_id"):
+            return None
         s = await db.select_one("subjects", {"select": "name", "id": f"eq.{session['subject_id']}"})
-        if s:
-            bits.append(f"the subject “{s['name']}”")
+        return f"the subject “{s['name']}”" if s else None
+
+    bits = [b for b in await asyncio.gather(topic(), subject()) if b]
     return " in ".join(bits) or None
 
 
+def is_follow_up(question: str) -> bool:
+    """Does this message need the conversation to be understood? Short messages and ones that refer back do;
+    a full stand-alone question is searched as it is (no rewrite call)."""
+    words = question.split()
+    if len(words) <= 6:
+        return True
+    if script_language(question):  # Tamil/Telugu: refer-back words vary too much to list — use length only
+        return len(words) <= 10
+    return bool(_FOLLOW_UP.search(question))
+
+
 def public_source(s: dict[str, Any], hit: dict[str, Any] | None, cited: bool) -> dict[str, Any]:
-    if s.get("kind") == "open":
-        return {"ref": s["ref"], "kind": "open", "material_id": None, "title": s.get("title"), "url": s.get("url"),
+    if s.get("kind") in ("open", "web"):
+        return {"ref": s["ref"], "kind": s["kind"], "material_id": None, "title": s.get("title"), "url": s.get("url"),
                 "license": s.get("license"), "source": s.get("source"), "page_from": None, "page_to": None,
                 "snippet": " ".join(s["text"].split())[:280], "cited": cited}
     return {"ref": s["ref"], "material_id": s["material_id"], "title": s.get("title"),
@@ -223,106 +261,278 @@ def public_source(s: dict[str, Any], hit: dict[str, Any] | None, cited: bool) ->
             "snippet": " ".join(s["text"].split())[:280], "cited": cited}
 
 
+class Clock:
+    """Milliseconds from the question to each step (logged and returned with the answer)."""
+
+    def __init__(self) -> None:
+        self.start = time.perf_counter()
+        self.marks: dict[str, int] = {}
+
+    def mark(self, step: str) -> None:
+        self.marks.setdefault(step, round((time.perf_counter() - self.start) * 1000))
+
+
+async def related_questions(llm: Any, question: str, answer: str, lang: str) -> list[str]:
+    """Three likely next questions (fast model) from the question and what was found; [] when unavailable."""
+    language = {"ta": "Tamil", "te": "Telugu"}.get(lang, "English")
+    try:
+        result = await asyncio.wait_for(llm.complete(
+            [ChatMessage("system", prompts.RELATED.format(language=language)),
+             ChatMessage("user", f"QUESTION: {question[:500]}\n\nWHAT WAS FOUND:\n{_plain(answer)[:1500]}")],
+            json_mode=True, fast=True, max_tokens=300, temperature=0.3), RELATED_TIMEOUT)
+        items = json.loads(result.text).get("questions") or []
+    except (ProviderError, ValueError, AttributeError, TimeoutError) as exc:
+        logger.info("related questions skipped: %s", exc)
+        return []
+    out = []
+    for q in items:
+        q = " ".join(str(q).split())[:160]
+        if 3 <= len(q) and q.lower() != question.lower() and q not in out:
+            out.append(q)
+    return out[:3]
+
+
+class Translator:
+    """Tamil/Telugu while the answer is written: each finished paragraph is translated at once (a few in parallel);
+    translations are remembered by their English text, so the final checked answer reuses them."""
+
+    def __init__(self, sarvam: Any, lang: str) -> None:
+        self.sarvam, self.target = sarvam, LANG_CODE[lang]
+        self.memo: dict[str, asyncio.Task[str]] = {}
+        self.limit = asyncio.Semaphore(TRANSLATE_PARALLEL)
+
+    def start(self, body: str) -> asyncio.Task[str]:
+        if body not in self.memo:
+            self.memo[body] = asyncio.create_task(self._one(body))
+        return self.memo[body]
+
+    async def _one(self, body: str) -> str:
+        if not body.strip():
+            return body
+        async with self.limit:
+            return await self.sarvam.translate_long(body, source="en-IN", target=self.target)
+
+    async def whole(self, text: str) -> str:
+        parts = citations.split_for_translation(text)
+        bodies = await asyncio.gather(*(self.start(body) for body, _ in parts))
+        return citations.join_translated([(b, refs) for b, (_, refs) in zip(bodies, parts, strict=True)])
+
+    def cancel(self) -> None:
+        for task in self.memo.values():
+            task.cancel()
+
+
+async def _drop_last_turn(db: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Regenerate / edit: the last question and its answer are replaced by the new turn."""
+    last_user = max((i for i, m in enumerate(rows) if m["role"] == "user"), default=None)
+    if last_user is None:
+        return rows
+    gone = rows[last_user:]
+    await asyncio.gather(*(db.delete("chat_messages", {"id": f"eq.{m['id']}"}) for m in gone))
+    return rows[:last_user]
+
+
+async def _screened(groq: Any, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Screen a group of sources without renumbering (numbers are given once every group is in)."""
+    if not sources:
+        return []
+    kept = await screen(groq, [dict(s) for s in sources])
+    return kept
+
+
 async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq: Any,
-              sarvam: Any) -> AsyncIterator[dict[str, Any]]:
-    """Events: status · sources · delta · done · error (each a dict with `event` and `data`)."""
+              sarvam: Any, replace: bool = False) -> AsyncIterator[dict[str, Any]]:
+    """Events: status · sources · delta · related · done · error (each a dict with `event` and `data`)."""
+    clock = Clock()
     lang = session.get("language") or "en"
     mode = session.get("mode") or "grounded"
     sid = session["id"]
     question = " ".join(question.split())
+    checking = groq is not None and getattr(groq, "configured", False)
 
     yield {"event": "status", "data": {"step": "checking"}}
-    if groq is not None and getattr(groq, "configured", False):
-        verdict = await check_question(groq, question)
+    safety = asyncio.create_task(check_question(groq, question)) if checking else None
+    pending: list[asyncio.Task[Any]] = [t for t in [safety] if t is not None]
+    try:
+        rows = await chat_repo.messages(db, sid)
+        if replace:
+            rows = await _drop_last_turn(db, rows)
+        history = conversation(rows)
+        user_saved = asyncio.create_task(chat_repo.add_message(db, {"session_id": sid, "role": "user",
+                                                                    "content": question}))
+        focus_task = asyncio.create_task(_focus(db, session))
+        pending += [user_saved, focus_task]
+
+        follow_up = bool(history) and is_follow_up(question)
+        if follow_up:
+            yield {"event": "status", "data": {"step": "understanding"}}
+        standalone = await condense(llm, history, question) if follow_up else question
+        clock.mark("understood")
+        yield {"event": "status", "data": {"step": "searching"}}
+        web_task = asyncio.create_task(web.web_sources(groq, standalone)) if mode == "learning" else None
+        if web_task is not None:
+            pending.append(web_task)
+        focus_args = {"k": 8, "topic_id": session.get("topic_id"), "subject_id": session.get("subject_id"),
+                      "material_ids": session.get("material_ids") or None, "scope": "auto",
+                      "context_id": session.get("context_id")}  # a chat always searches its own workspace
+        found = await retrieve.retrieve(db, standalone, **focus_args)
+        script = script_language(standalone)
+        if found["evidence"] == "none" and script and getattr(sarvam, "configured", False):
+            # a Tamil/Telugu question about English materials: search once more with the question in English
+            try:
+                english = await sarvam.translate(standalone, source=script, target="en-IN")
+            except ProviderError as exc:
+                logger.info("question translation skipped: %s", exc)
+                english = ""
+            if english.strip():
+                again = await retrieve.retrieve(db, english, **focus_args)
+                if again["evidence"] != "none":
+                    found, standalone = again, english
+        clock.mark("searched")
+
+        verdict = await safety if safety is not None else None
+        clock.mark("checked")
+        await user_saved
         if verdict is not None and verdict.violation:
-            await chat_repo.add_message(db, {"session_id": sid, "role": "user", "content": question})
             saved = await chat_repo.add_message(db, {"session_id": sid, "role": "assistant", "grounding": "blocked",
                                                      "asked_with": asked_with(session, None),
                                                      "content": _say("blocked", lang)})
             await _touch(db, session, question)
-            yield {"event": "done", "data": {"message": saved}}
+            yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
             return
 
-    history = conversation(await chat_repo.messages(db, sid))
-    await chat_repo.add_message(db, {"session_id": sid, "role": "user", "content": question})
+        base = {"session_id": sid, "role": "assistant", "evidence": found["evidence"], "scope": found["scope"],
+                "question": standalone[:1000], "asked_with": asked_with(session, found)}
+        if mode == "grounded" and found["evidence"] == "none":
+            saved = await chat_repo.add_message(db, {**base, "grounding": "none", "content": _say("none", lang)})
+            await _touch(db, session, question)
+            yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
+            return
 
-    yield {"event": "status", "data": {"step": "understanding" if history else "searching"}}
-    standalone = await condense(llm, history, question)
-    yield {"event": "status", "data": {"step": "searching"}}
-    focus_args = {"k": 8, "topic_id": session.get("topic_id"), "subject_id": session.get("subject_id"),
-                  "material_ids": session.get("material_ids") or None, "scope": "auto",
-                  "context_id": session.get("context_id")}  # a chat always searches its own workspace
-    found = await retrieve.retrieve(db, standalone, **focus_args)
-    script = script_language(standalone)
-    if found["evidence"] == "none" and script and getattr(sarvam, "configured", False):
-        # a Tamil/Telugu question about English materials: search once more with the question in English
-        try:
-            english = await sarvam.translate(standalone, source=script, target="en-IN")
-        except ProviderError as exc:
-            logger.info("question translation skipped: %s", exc)
-            english = ""
-        if english.strip():
-            again = await retrieve.retrieve(db, english, **focus_args)
-            if again["evidence"] != "none":
-                found, standalone = again, english
-    base = {"session_id": sid, "role": "assistant", "evidence": found["evidence"], "scope": found["scope"],
-            "question": standalone[:1000], "asked_with": asked_with(session, found)}
+        hits = found["results"] if found["evidence"] != "none" else []
+        mine = await pack.pack(db, hits) if hits else []
+        mine_screened = asyncio.create_task(_screened(groq, mine))
+        pending.append(mine_screened)
+        by_chunk = {h["chunk_id"]: h for h in hits}
 
-    if mode == "grounded" and found["evidence"] == "none":
-        saved = await chat_repo.add_message(db, {**base, "grounding": "none", "content": _say("none", lang)})
-        await _touch(db, session, question)
-        yield {"event": "done", "data": {"message": saved}}
-        return
+        def numbered(group: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            for i, s in enumerate(group, start=1):  # one numbering for every kind of source, no gaps
+                s["ref"] = f"S{i}"
+            return group
 
-    hits = found["results"] if found["evidence"] != "none" else []
-    sources = await pack.pack(db, hits) if hits else []
-    if mode == "learning":  # 13R-K: open references (Wikipedia, arXiv) cited as open sources, never as your materials
-        try:
-            opens = await retrieve.open_passages(db, found)
-        except Exception as exc:  # noqa: BLE001 — the answer can still use the materials and general knowledge
-            logger.info("open passages skipped: %s", exc)
-            opens = []
-        for o in opens:
-            sources.append({"ref": f"S{len(sources) + 1}", "kind": "open", "material_id": None, "title": o["title"],
-                            "url": o["url"], "license": o["license"], "source": o["source"], "page_from": None,
-                            "page_to": None, "text": o["text"][:1600], "chunk_ids": [o["chunk_id"]]})
-    sources = await screen(groq, sources) if sources else []
-    by_chunk = {h["chunk_id"]: h for h in hits}
-    shown = [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in sources]
-    yield {"event": "sources", "data": {"sources": shown, "evidence": found["evidence"], "scope": found["scope"],
-                                        "widened": found["widened"]}}
-    if mode == "grounded" and not sources:
-        saved = await chat_repo.add_message(db, {**base, "grounding": "none", "content": _say("none", lang)})
-        await _touch(db, session, question)
-        yield {"event": "done", "data": {"message": saved}}
-        return
+        found_web: list[dict[str, Any]] = []
+        opens_screened: asyncio.Task[list[dict[str, Any]]] | None = None
+        if mode == "learning":  # open references and web pages: cited as such, never as your materials
+            try:
+                opens = await retrieve.open_passages(db, found)
+            except Exception as exc:  # noqa: BLE001 — the answer can still use the materials and general knowledge
+                logger.info("open passages skipped: %s", exc)
+                opens = []
+            opens_screened = asyncio.create_task(_screened(groq, [
+                {"kind": "open", "material_id": None, "title": o["title"], "url": o["url"], "license": o["license"],
+                 "source": o["source"], "page_from": None, "page_to": None, "text": o["text"][:1600],
+                 "chunk_ids": [o["chunk_id"]]} for o in opens]))
+            pending.append(opens_screened)
+            if web_task is not None:
+                if not web_task.done():  # show what is already found while the web is searched
+                    early = numbered([dict(s) for s in await mine_screened + await opens_screened])
+                    if early:
+                        yield {"event": "sources", "data": {
+                            "sources": [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in early],
+                            "evidence": found["evidence"], "scope": found["scope"], "widened": found["widened"]}}
+                    yield {"event": "status", "data": {"step": "searching_web"}}
+                found_web = [{"kind": "web", "material_id": None, "title": w["title"], "url": w["url"],
+                              "source": web.domain(w["url"]), "page_from": None, "page_to": None,
+                              "text": w["text"], "chunk_ids": [w["url"]]} for w in await web_task]
+                clock.mark("web")
+        clock.mark("packed")
+        sources = numbered(await mine_screened + (await opens_screened if opens_screened else [])
+                           + await _screened(groq, found_web))
+        clock.mark("screened")
+        shown = [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in sources]
+        yield {"event": "sources", "data": {"sources": shown, "evidence": found["evidence"], "scope": found["scope"],
+                                            "widened": found["widened"]}}
+        if mode == "grounded" and not sources:
+            saved = await chat_repo.add_message(db, {**base, "grounding": "none", "content": _say("none", lang)})
+            await _touch(db, session, question)
+            yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
+            return
 
-    messages = [ChatMessage("system", prompts.system_prompt(mode, session.get("level") or "detailed"))]
-    for m in history[-HISTORY_MESSAGES:]:
-        messages.append(ChatMessage("user" if m["role"] == "user" else "assistant", _plain(m["content"])))
-    messages.append(ChatMessage("user", prompts.user_prompt(question if standalone == question else
-                                                            f"{question}\n(meaning: {standalone})",
-                                                            pack.as_prompt(sources), focus=await _focus(db, session))))
+        messages = [ChatMessage("system", prompts.system_prompt(mode, session.get("level") or "detailed"))]
+        for m in history[-HISTORY_MESSAGES:]:
+            messages.append(ChatMessage("user" if m["role"] == "user" else "assistant", _plain(m["content"])))
+        messages.append(ChatMessage("user", prompts.user_prompt(question if standalone == question else
+                                                                f"{question}\n(meaning: {standalone})",
+                                                                pack.as_prompt(sources), focus=await focus_task)))
+        # the next likely questions are written alongside the answer (from the question and what was found)
+        related_task = asyncio.create_task(related_questions(
+            llm, standalone, "\n\n".join(s["text"][:400] for s in sources[:4]), lang))
+        pending.append(related_task)
+    except BaseException:
+        for t in pending:
+            t.cancel()
+        raise
 
     yield {"event": "status", "data": {"step": "writing"}}
     full = ""
-    pending = ""  # held back until it cannot be the start of NOT_IN_SOURCES
+    held = ""  # held back until it cannot be the start of NOT_IN_SOURCES
+    translator = Translator(sarvam, lang) if lang != "en" else None
+    queued: list[asyncio.Task[str]] = []  # Tamil/Telugu paragraphs in order, translating
+    shown_paras = 0
     try:
         async for piece in answer_stream(llm, messages):
+            if not full:
+                clock.mark("first_words")
             full += piece
-            if lang != "en":
-                continue  # Tamil/Telugu are shown once translated
-            pending += piece
             head = full.strip().upper()
-            if mode == "grounded" and (head.startswith("NOT_IN_SOURCES") or "NOT_IN_SOURCES".startswith(head)):
-                continue  # could still be (or is) the "not in your materials" signal: never shown as text
-            yield {"event": "delta", "data": {"text": pending}}
-            pending = ""
+            maybe_none = mode == "grounded" and (head.startswith("NOT_IN_SOURCES") or "NOT_IN_SOURCES".startswith(head))
+            if translator is None:
+                held += piece
+                if maybe_none:
+                    continue  # could still be (or is) the "not in your materials" signal: never shown as text
+                yield {"event": "delta", "data": {"text": held}}
+                held = ""
+                continue
+            if maybe_none:
+                continue
+            done_paras = citations.split_for_translation(full)[:-1]  # the last paragraph may still be growing
+            while len(queued) < len(done_paras):
+                queued.append(translator.start(done_paras[len(queued)][0]))
+            while shown_paras < len(queued) and queued[shown_paras].done():
+                text = queued[shown_paras].result()
+                if text.strip():
+                    if shown_paras == 0:
+                        clock.mark("first_words")
+                    yield {"event": "delta", "data": {"text": text + "\n\n"}}
+                shown_paras += 1
+        head = full.strip().upper()
+        if translator is not None and not (mode == "grounded" and head.startswith("NOT_IN_SOURCES")):
+            paras = citations.split_for_translation(full)  # the rest, in order, each as soon as it is translated
+            while len(queued) < len(paras):
+                queued.append(translator.start(paras[len(queued)][0]))
+            for task in queued[shown_paras:]:
+                text = await task
+                if text.strip():
+                    clock.mark("first_words")
+                    yield {"event": "delta", "data": {"text": text + "\n\n"}}
+            shown_paras = len(queued)
+    except (asyncio.CancelledError, GeneratorExit):  # the student pressed Stop (or left): keep what was written
+        related_task.cancel()
+        if translator:
+            translator.cancel()
+        if full.strip():
+            with contextlib.suppress(Exception):
+                await asyncio.shield(_save_stopped(db, base, full, sources, shown, mode, session, question))
+        raise
     except ProviderError as exc:
         logger.warning("answer failed: %s", exc)
+        related_task.cancel()
+        if translator:
+            translator.cancel()
         saved = await chat_repo.add_message(db, {**base, "grounding": "error", "content": _say("error", lang)})
         yield {"event": "error", "data": {"code": "ASSISTANT_BUSY", "message": saved["content"], "message_row": saved}}
         return
+    clock.mark("written")
 
     checked = citations.check(full, {s["ref"] for s in sources}, mode=mode,
                               sources={s["ref"]: s["text"] for s in sources})
@@ -331,26 +541,46 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
     if checked.grounding == "none":
         content, grounding = _say("none", lang), "none"
         cited: list[str] = []
+        related_task.cancel()
     else:
         content, grounding, cited = checked.text, checked.grounding, checked.cited
-        if mode == "learning":  # open references are not the student's materials: they never earn that label
-            opened = {s["ref"] for s in sources if s.get("kind") == "open"}
+        if mode == "learning":  # open references and web pages are not the student's materials
+            opened = {s["ref"] for s in sources if s.get("kind") in ("open", "web")}
             from_materials = [r for r in cited if r not in opened]
             if not from_materials:
                 grounding = "general"
             elif len(from_materials) < len(cited) or grounding == "mixed":
                 grounding = "mixed"
-        if lang != "en":
+        if translator is not None:
             yield {"event": "status", "data": {"step": "translating"}}
             try:
-                content = await translate(sarvam, content, lang)
+                content = await translator.whole(content)
             except ProviderError as exc:  # keep the English answer rather than losing it
                 logger.warning("translation failed: %s", exc)
+    related: list[str] = []
+    if not related_task.cancelled():
+        with contextlib.suppress(asyncio.CancelledError):
+            related = await related_task
     final_sources = [{**p, "cited": p["ref"] in cited} for p in shown]
     saved = await chat_repo.add_message(db, {**base, "grounding": grounding, "content": content[:20000],
-                                             "sources": final_sources})
+                                             "sources": final_sources, "related": related})
     await _touch(db, session, question)
-    yield {"event": "done", "data": {"message": saved}}
+    clock.mark("saved")
+    logger.info("assistant timings (ms): %s", clock.marks)
+    yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
+
+
+async def _save_stopped(db: Any, base: dict[str, Any], full: str, sources: list[dict[str, Any]],
+                        shown: list[dict[str, Any]], mode: str, session: dict[str, Any], question: str) -> None:
+    """A stopped answer keeps what was written, with its real citations (in English: no time to translate)."""
+    checked = citations.check(full, {s["ref"] for s in sources}, mode=mode,
+                              sources={s["ref"]: s["text"] for s in sources})
+    grounding = checked.grounding if checked.grounding != "none" else ("general" if mode == "learning" else "none")
+    text = checked.text if checked.grounding != "none" else _plain(full)
+    final_sources = [{**p, "cited": p["ref"] in checked.cited} for p in shown]
+    await chat_repo.add_message(db, {**base, "grounding": grounding, "content": text[:20000], "stopped": True,
+                                     "sources": final_sources})
+    await _touch(db, session, question)
 
 
 async def _touch(db: Any, session: dict[str, Any], question: str) -> None:

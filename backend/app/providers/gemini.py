@@ -16,6 +16,7 @@ from typing import Any
 import httpx
 
 from app.providers.base import ProviderError, ProviderUnavailable
+from app.providers.http import pooled
 
 NAME = "gemini"
 
@@ -110,7 +111,7 @@ class GeminiText:
 
     async def _call(self, model: str, body: dict[str, Any], timeout: float | None = None) -> str:
         try:
-            async with httpx.AsyncClient(timeout=timeout or self._timeout, transport=self._transport) as client:
+            async with pooled(timeout=timeout or self._timeout, transport=self._transport) as client:
                 response = await client.post(
                     f"{self._base}/models/{model}:generateContent", json=body, headers={"x-goog-api-key": self._key}
                 )

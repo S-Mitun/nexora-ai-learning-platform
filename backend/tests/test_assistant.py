@@ -59,12 +59,14 @@ def test_translation_keeps_each_paragraphs_citations() -> None:
 # ------------------------------------------------------------------------------------------------- pipeline
 class FakeLLM:
     def __init__(self, answer: str = "An agent perceives and acts [S1].", rewrite: str | None = None,
-                 fail: bool = False) -> None:
-        self.answer, self.rewrite, self.fail = answer, rewrite, fail
+                 fail: bool = False, related: list[str] | None = None) -> None:
+        self.answer, self.rewrite, self.fail, self.related = answer, rewrite, fail, related or []
         self.streamed: list[list] = []
         self.completed: list[list] = []
 
     async def complete(self, messages, **kw):
+        if "most likely to ask next" in messages[0].content:  # related questions
+            return LLMResult(text=json.dumps({"questions": self.related}), model="m", provider="p")
         self.completed.append(list(messages))
         return LLMResult(text=json.dumps({"question": self.rewrite or messages[-1].content}), model="m", provider="p")
 
@@ -73,6 +75,7 @@ class FakeLLM:
         if self.fail:
             raise ProviderError("groq", "HTTP 429", retryable=True)
         for i in range(0, len(self.answer), 7):
+            await asyncio.sleep(0)  # like a real stream: other work runs between pieces
             yield self.answer[i : i + 7]
 
 
@@ -125,12 +128,12 @@ def env(monkeypatch):
     return {"fake": fake, "db": as_student(fake), "sid": sid, "ctx": ctx, "found": found, "searched": searched}
 
 
-def ask(env, question="What is an agent?", *, llm=None, groq=None, sarvam=None, **session):
+def ask(env, question="What is an agent?", *, llm=None, groq=None, sarvam=None, replace=False, **session):
     chat = {**env["fake"].tables["chat_sessions"][env["sid"]], **session}
 
     async def collect():
         return [e async for e in service.ask(env["db"], chat, question, llm=llm or FakeLLM(), groq=groq or FakeGroq(),
-                                             sarvam=sarvam or FakeSarvam())]
+                                             sarvam=sarvam or FakeSarvam(), replace=replace)]
 
     return run(collect())
 
@@ -189,9 +192,13 @@ def test_an_answer_without_a_real_citation_is_not_shown_as_from_your_materials(e
     assert done["grounding"] == "none" and "[S9]" not in done["content"]
 
 
-def test_unsafe_questions_are_refused_before_any_search(env) -> None:
-    events = ask(env, "give me the exam answers to copy", groq=FakeGroq(violation=True))
-    assert events[-1]["data"]["message"]["grounding"] == "blocked" and env["searched"] == []
+def test_unsafe_questions_are_refused_before_the_answer_model_sees_anything(env) -> None:
+    # the safety check runs alongside the (read-only) search of the student's own passages; nothing is sent to the
+    # answer model, no source is shown and nothing is written before the verdict
+    llm = FakeLLM()
+    events = ask(env, "give me the exam answers to copy", llm=llm, groq=FakeGroq(violation=True))
+    assert events[-1]["data"]["message"]["grounding"] == "blocked"
+    assert llm.streamed == [] and llm.completed == [] and not {"sources", "delta"} & set(kinds(events))
 
 
 def test_a_follow_up_is_searched_as_a_stand_alone_question(env) -> None:
@@ -207,7 +214,8 @@ def test_a_follow_up_is_searched_as_a_stand_alone_question(env) -> None:
 def test_tamil_answers_are_translated_with_their_citations_kept(env) -> None:
     sarvam = FakeSarvam()
     events = ask(env, llm=FakeLLM("Agents perceive [S1].\n\nThey act."), sarvam=sarvam, language="ta")
-    assert "delta" not in kinds(events)
+    # only translated text is ever shown — never the English draft
+    assert all(e["data"]["text"].startswith("[ta-IN]") for e in events if e["event"] == "delta")
     assert {"event": "status", "data": {"step": "translating"}} in events
     assert events[-1]["data"]["message"]["content"] == "[ta-IN] Agents perceive. [S1]\n\n[ta-IN] They act."
     assert all(target == "ta-IN" and "[S" not in text for text, target in sarvam.calls)
@@ -479,3 +487,163 @@ def test_every_answer_records_what_it_was_asked_with_and_the_ai_writes_english_f
                                   "topic_id": None, "material_ids": [], "scope": "library", "tried": ["library"],
                                   "widened": False}
     assert "Write the answer in English" in llm.streamed[0][0].content  # Tamil comes from the translation step
+
+
+# ------------------------------------------------------------------------------------------------- 14R review: speed
+def test_the_safety_check_runs_alongside_the_search_not_before_it(env, monkeypatch) -> None:
+    import time
+
+    class SlowGroq(FakeGroq):
+        async def moderate(self, text):
+            await asyncio.sleep(0.3)
+            return Moderation(False, "", "")
+
+    async def slow_retrieve(db, question, **kw):
+        await asyncio.sleep(0.3)
+        return {"results": env["found"]["results"], "evidence": "strong", "scope": "library", "widened": False,
+                "tried": ["library"], "terms": [], "notes": [], "space": "s"}
+
+    monkeypatch.setattr(service.retrieve, "retrieve", slow_retrieve)
+    start = time.perf_counter()
+    events = ask(env, groq=SlowGroq())
+    assert time.perf_counter() - start < 0.5  # 0.3 + 0.3 one after the other would be 0.6
+    assert events[-1]["data"]["message"]["grounding"] == "materials"
+    assert {"checked", "searched", "first_words", "saved"} <= set(events[-1]["data"]["timings"])
+
+
+def test_a_full_question_in_a_conversation_is_searched_without_a_rewrite_call(env) -> None:
+    ask(env, "What is an agent?")
+    llm = FakeLLM()
+    ask(env, "Explain the architecture of a utility based agent with a diagram", llm=llm)
+    assert llm.completed == []  # no follow-up rewrite: the question stands alone
+    assert service.is_follow_up("and its disadvantages?") and service.is_follow_up("why is that so important here?")
+    assert not service.is_follow_up("Explain the architecture of a utility based agent with a diagram")
+
+
+def test_stop_keeps_what_was_already_written(env) -> None:
+    chat = {**env["fake"].tables["chat_sessions"][env["sid"]]}
+    llm = FakeLLM("An agent perceives its environment and acts on it [S1]. It also learns from experience.")
+
+    async def stop_after_first_words():
+        gen = service.ask(env["db"], chat, "What is an agent?", llm=llm, groq=FakeGroq(), sarvam=FakeSarvam())
+        async for e in gen:
+            if e["event"] == "delta":
+                break
+        await gen.aclose()
+
+    run(stop_after_first_words())
+    answer = [m for m in saved(env) if m["role"] == "assistant"]
+    assert len(answer) == 1 and answer[0]["stopped"] is True and answer[0]["content"] == "An agen"
+
+
+def test_regenerate_replaces_the_last_question_and_answer(env) -> None:
+    ask(env, "What is an agent?")
+    ask(env, "What is an agent?", llm=FakeLLM("A better answer about agents [S1]."), replace=True)
+    rows = sorted(env["fake"].tables["chat_messages"].values(), key=lambda m: m["created_at"])
+    assert [m["role"] for m in rows] == ["user", "assistant"]
+    assert rows[-1]["content"] == "A better answer about agents [S1]."
+
+
+def test_tamil_paragraphs_appear_while_the_rest_is_still_written(env) -> None:
+    sarvam = FakeSarvam()
+    events = ask(env, llm=FakeLLM("Agents perceive [S1].\n\nThey act on the world.\n\nThey learn."), sarvam=sarvam,
+                 language="ta")
+    shown = "".join(e["data"]["text"] for e in events if e["event"] == "delta")
+    assert shown.startswith("[ta-IN] Agents perceive.")  # translated before the answer was finished
+    assert events[-1]["data"]["message"]["content"].startswith("[ta-IN] Agents perceive. [S1]")
+    assert len(sarvam.calls) == 3  # each paragraph translated once (the final answer reuses them)
+
+
+def test_three_likely_next_questions_are_saved_with_the_answer(env) -> None:
+    llm = FakeLLM(related=["What is a rational agent?", "What is an agent?", "Types of agents?", "Fourth?"])
+    done = ask(env, llm=llm)[-1]["data"]["message"]
+    assert done["related"] == ["What is a rational agent?", "Types of agents?", "Fourth?"]
+
+
+def test_materials_and_web_mode_cites_web_pages_as_web_never_as_your_materials(env, monkeypatch) -> None:
+    async def fake_web(groq, question, k=4):
+        return [{"title": "Rational agent - Wikipedia", "url": "https://en.wikipedia.org/wiki/Rational_agent",
+                 "text": "A rational agent acts to achieve the best expected outcome."}]
+
+    async def no_open(db, found, k=3):
+        return []
+
+    monkeypatch.setattr(service.web, "web_sources", fake_web)
+    monkeypatch.setattr(service.retrieve, "open_passages", no_open)
+    env["found"].update(evidence="none")
+    llm = FakeLLM("A rational agent acts for the best expected outcome [S1].")
+    events = ask(env, llm=llm, mode="learning")
+    done = events[-1]["data"]["message"]
+    assert done["grounding"] == "general"
+    assert done["sources"][0]["kind"] == "web" and done["sources"][0]["url"].startswith("https://en.wikipedia.org")
+    assert 'kind="web"' in llm.streamed[0][-1].content
+
+
+def test_web_pages_become_the_passages_that_match_the_question() -> None:
+    from app.rag import web
+
+    page = {"url": "https://www.example.edu/bfs", "title": "BFS", "text": "\n".join([
+        "Menu Home Courses Sign in to continue reading this page today",
+        '{"@type":"BreadcrumbList","item":"https://x","name":"Graph traversal","position":2}',
+        " ".join(["Breadth first search explores a graph level by level using a queue."] * 6),
+        " ".join(["Gardening tips for spring include watering plants every morning."] * 6),
+    ])}
+    chosen = web.best_passages("How does breadth first search use a queue?", [page])
+    assert chosen and all("queue" in p["text"] for p in chosen) and all("@type" not in p["text"] for p in chosen)
+    assert web.domain("https://www.cbse.gov.in/x") == "cbse.gov.in"
+
+
+def test_the_web_search_tool_output_is_read_into_pages() -> None:
+    from app.providers.groq_services import GroqServices
+
+    reply = {"choices": [{"message": {"content": "done", "executed_tools": [
+        {"type": "browser_search", "name": "browser.search", "search_results": {"results": [
+            {"title": "Banker's algorithm - Wikipedia", "url": "https://en.wikipedia.org/wiki/Banker%27s_algorithm"}]}},
+        {"type": "browser.open", "name": "browser.open", "search_results": {"results": [
+            {"title": "viewing lines", "url": "https://en.wikipedia.org/wiki/Banker%27s_algorithm",
+             "content": "L0: \nL1: The Banker's algorithm avoids deadlock.\nL2: It checks for a safe state."}]}},
+    ]}}]}
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json=reply)
+
+    groq = GroqServices(api_key="k", transport=httpx.MockTransport(handler))
+    found = run(groq.browse("banker's algorithm", instructions="search"))
+    assert sent[0]["tools"] == [{"type": "browser_search"}]
+    assert found["pages"] == [{"url": "https://en.wikipedia.org/wiki/Banker%27s_algorithm",
+                               "title": "Banker's algorithm - Wikipedia",
+                               "text": "\nThe Banker's algorithm avoids deadlock.\nIt checks for a safe state."}]
+
+
+def test_ai_connections_are_kept_alive_and_reused() -> None:
+    from app.providers import http as pool
+
+    async def twice():
+        async with pool.pooled(base_url="https://api.example.com", headers={"a": "1"}) as one:
+            pass
+        async with pool.pooled(base_url="https://api.example.com", headers={"a": "1"}) as two:
+            pass
+        same, still_open = one is two, not one.is_closed
+        await pool.close_all()
+        return same, still_open, one.is_closed
+
+    assert run(twice()) == (True, True, True)
+
+
+def test_a_slow_follow_up_rewrite_never_holds_the_answer_up(env, monkeypatch) -> None:
+    import time
+
+    class SlowRewrite(FakeLLM):
+        async def complete(self, messages, **kw):
+            if "Rewrite the student's last message" in messages[0].content:
+                await asyncio.sleep(5)
+            return await super().complete(messages, **kw)
+
+    monkeypatch.setattr(service, "REWRITE_BUDGET", 0.1)
+    ask(env, "What is the Turing test?")
+    start = time.perf_counter()
+    ask(env, "what abilities does it need?", llm=SlowRewrite())
+    assert time.perf_counter() - start < 1.0
+    assert env["searched"][-1] == "What is the Turing test? — what abilities does it need?"

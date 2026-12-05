@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import './i18n';
-import { AuthProvider } from './features/auth/AuthProvider';
+import { AuthProvider, useAuth } from './features/auth/AuthProvider';
+import { forgetCache, keepCache, restoreCache } from './lib/persist';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { LoginPage } from './features/auth/LoginPage';
 import { AuthCallbackPage } from './features/auth/AuthCallbackPage';
@@ -29,6 +30,24 @@ const MaterialsPage = lazy(() => import('./features/materials/MaterialsPage').th
 const AssistantPage = lazy(() => import('./features/assistant/AssistantPage').then((m) => ({ default: m.AssistantPage })));
 const NotesPage = lazy(() => import('./features/notes/NotesPage').then((m) => ({ default: m.NotesPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
+
+/** After the first screen is up, quietly load the code of the other main screens, so the first click on them does not
+ * wait for a download (the browser keeps the module; the lazy pages above then open at once). */
+function preloadScreens(): void {
+  const load = () => {
+    void import('./features/workspace/HomePage');
+    void import('./features/subjects/SubjectsPage');
+    void import('./features/subjects/SubjectWorkspacePage');
+    void import('./features/materials/MaterialsPage');
+    void import('./features/assistant/AssistantPage');
+    void import('./features/notes/NotesPage');
+    void import('./features/curriculum/CurriculumPage');
+    void import('./features/subjects/TopicPage');
+  };
+  const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (idle) idle(load, { timeout: 4000 });
+  else window.setTimeout(load, 2000);
+}
 
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
 
@@ -109,10 +128,30 @@ export function AppProviders({ client, children }: { client: QueryClient; childr
   );
 }
 
+/** Keeps the last screens of the signed-in student in this browser (lib/persist) and drops them for anyone else. */
+function CacheKeeper({ client, owner }: { client: QueryClient; owner: string | null }) {
+  const { user, loading } = useAuth();
+  const id = user?.id ?? null;
+  useEffect(() => {
+    if (loading) return undefined;
+    if (!id) { // signed out: nothing of the last student stays on screen or on disk
+      client.clear();
+      forgetCache();
+      return undefined;
+    }
+    if (owner && owner !== id) client.clear(); // another student's saved screens are never shown
+    preloadScreens();
+    return keepCache(client, id);
+  }, [client, owner, id, loading]);
+  return null;
+}
+
 export default function App() {
   const [queryClient] = useState(createQueryClient);
+  const [owner] = useState(() => restoreCache(queryClient));
   return (
     <AppProviders client={queryClient}>
+      <CacheKeeper client={queryClient} owner={owner} />
       <BrowserRouter future={ROUTER_FUTURE}>
         <AppRoutes />
       </BrowserRouter>

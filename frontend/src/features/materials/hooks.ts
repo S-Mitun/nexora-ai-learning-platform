@@ -18,7 +18,8 @@ export function useLibrary(view: LibraryView, subjectId?: string, q?: string) {
   if (subjectId) params.set('subject_id', subjectId);
   if (q?.trim()) params.set('q', q.trim());
   return useQuery({
-    queryKey: materialKeys.list({ view, subjectId, q: q?.trim() }),
+    // an empty search is the same list as no search (one request, one cache entry)
+    queryKey: materialKeys.list({ view, subjectId, q: q?.trim() || undefined }),
     queryFn: () => api.get<{ items: Material[]; overview: MaterialsOverview }>(`/materials?${params.toString()}`),
   });
 }

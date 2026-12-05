@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from app.providers.base import ChatMessage, LLMResult, ProviderError, ProviderUnavailable
+from app.providers.http import pooled
 
 logger = logging.getLogger("nexora.providers.llm")
 
@@ -56,15 +57,11 @@ class GroqLLM:
     def configured(self) -> bool:
         return bool(self._api_key)
 
-    def _client(self) -> httpx.AsyncClient:
+    def _client(self) -> Any:
         if not self._api_key:
             raise ProviderUnavailable(self.name, "GROQ_API_KEY is not set")
-        return httpx.AsyncClient(
-            base_url=self._base_url,
-            headers={"Authorization": f"Bearer {self._api_key}"},
-            timeout=self._timeout,
-            transport=self._transport,
-        )
+        return pooled(base_url=self._base_url, headers={"Authorization": f"Bearer {self._api_key}"},
+                      timeout=self._timeout, transport=self._transport)
 
     def _body(
         self, messages: Sequence[ChatMessage], *, temperature: float, max_tokens: int,
@@ -162,10 +159,8 @@ class OllamaLLM:
         self._timeout = timeout
         self._transport = transport
 
-    def _client(self, timeout: float | None = None) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
-            base_url=self._base_url, timeout=timeout or self._timeout, transport=self._transport
-        )
+    def _client(self, timeout: float | None = None) -> Any:
+        return pooled(base_url=self._base_url, timeout=timeout or self._timeout, transport=self._transport)
 
     async def available(self) -> bool:
         try:

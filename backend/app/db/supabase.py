@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -16,6 +17,7 @@ import httpx
 from fastapi import status
 
 from app.core.errors import AppError
+from app.core.timing import record_db
 
 logger = logging.getLogger("nexora.db")
 RETRY_WAITS = (0.5, 2.0)  # seconds before the 2nd and 3rd try of a repeatable request
@@ -82,9 +84,11 @@ class SupabaseRest:
         attempts = len(RETRY_WAITS) + 1 if repeatable else 1
         for attempt in range(attempts):
             try:
+                started = time.perf_counter()
                 response = await self._client.request(
                     method, f"{self._rest}/{path}", params=params, json=json, headers=headers
                 )
+                record_db(time.perf_counter() - started)
                 break
             except httpx.TransportError as exc:
                 if attempt + 1 < attempts:

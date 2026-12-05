@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 
 from app.providers.base import ProviderError, ProviderUnavailable
+from app.providers.http import pooled
 
 GEMINI_BATCH = 100
 
@@ -74,10 +75,8 @@ class GeminiEmbeddings:
             for t in texts
         ]
         try:
-            async with httpx.AsyncClient(
-                base_url=self._base_url, timeout=self._timeout, transport=self._transport,
-                headers={"x-goog-api-key": self._api_key},
-            ) as client:
+            async with pooled(base_url=self._base_url, timeout=self._timeout, transport=self._transport,
+                              headers={"x-goog-api-key": self._api_key}) as client:
                 response = await client.post(
                     f"/models/{self.model}:batchEmbedContents", json={"requests": requests}
                 )

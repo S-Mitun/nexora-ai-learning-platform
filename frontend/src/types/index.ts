@@ -430,7 +430,7 @@ export type Grounding = 'materials' | 'mixed' | 'general' | 'none' | 'blocked' |
 export interface ChatSource {
   ref: string; material_id: string | null; title: string | null; kind: string | null; page_from: number | null;
   page_to: number | null; snippet: string; cited: boolean;
-  /** 13R-K open references (kind "open"): Wikipedia / arXiv page and licence */
+  /** 13R-K open references (kind "open": Wikipedia / arXiv) and web pages (kind "web", source = site) */
   url?: string; license?: string; source?: string;
 }
 export interface Chat {
@@ -441,6 +441,10 @@ export interface ChatMessageRow {
   id: string; session_id?: string; role: 'user' | 'assistant'; content: string; grounding: Grounding | null;
   evidence: 'strong' | 'some' | 'none' | null; scope: string | null; question: string | null; sources: ChatSource[];
   created_at: string;
+  /** up to three likely next questions (14R review) */
+  related?: string[];
+  /** the student pressed Stop: this is what was written until then */
+  stopped?: boolean;
   /** what this answer was asked with (13R clarity): searched scope, mode, language, level */
   asked_with?: {
     mode: AiMode; level: AiLevel; language: Language; subject_id: string | null; topic_id: string | null;

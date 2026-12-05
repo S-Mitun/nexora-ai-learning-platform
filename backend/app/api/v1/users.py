@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -89,8 +90,8 @@ async def _active(db: UserDB) -> ActiveContext | None:
 
 @router.get("/me", response_model=MeResponse, summary="Verified identity, profile and active academic context")
 async def get_me(user: CurrentUser, db: UserDB) -> MeResponse:
-    profile = Profile(**await _load(user, db))
-    return MeResponse(identity=_identity(user), profile=profile, active_context=await _active(db))
+    row, active = await asyncio.gather(_load(user, db), _active(db))  # independent: fetched at the same time
+    return MeResponse(identity=_identity(user), profile=Profile(**row), active_context=active)
 
 
 @router.patch("/me", response_model=MeResponse, summary="Update profile and language settings")

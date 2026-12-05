@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-11-27 · Stage 13R (AI Study Assistant: cited answers from your materials)_
+_Last updated: 2026-12-06 · 14R review (assistant like a search chatbot, app-wide speed; 2026 curriculum next)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -33,6 +33,7 @@ _Last updated: 2026-11-27 · Stage 13R (AI Study Assistant: cited answers from y
 | AI Study Assistant (13R) | ✅ 2026-11-27 | chats with focus (subject/topic/files); from-my-materials vs learning mode; Simple/Detailed/Technical/Exam; en/ta/te (cross-language search); streamed Groq answers with checked citations opening the exact page; safety check with free-tier fallback; daily allowance; AI preferences in Settings |
 | Checked topic knowledge (13R-K) | ✅ 2026-11-28 | inline citations on every sentence, claim check (strict), clickable citations, open sources (Wikipedia/arXiv) cited in the assistant's Learning mode; old topic tutor removed. Evidence-first writing built (writers copy a verbatim quote per cited sentence; quotes checked exactly; sentence checked against its quote). Evaluated: 49/49 kept citations independently confirmed (Gemini). Limits: the share of citations kept depends on Groq's free daily allowance; 2 Moderate articles (Characteristics of intelligent agents, simple reflex) need a Rebuild |
 | Notes studio (14R) | ✅ 2026-11-28 | my notes, quick notes, AI notes from your materials in 7 formats (cited, en/ta/te, honest when not covered), saved assistant answers with sources, versions + restore, export .md / print PDF, subject Notes tab, Markdown tables, search by words + meaning (calibrated, "Similar meaning" label), My Learning → Saved knowledge, diagrams (Mermaid, strict + DOMPurify, loaded on demand), one note per saved answer · reviewed |
+| Review 01R–14R (14R-R) | ✅ parts A–B 2026-12-06 · ⬜ curriculum | assistant: sources first, Materials + web (free Groq web search, cited, cached), Ask next, stop/regenerate/edit, ta/te paragraph streaming, first words ≈3 s (was 8–20 s); app: saved screens per student (instant reload), preloaded screens, parallel lookups, request timing (`Server-Timing`) · next: verified 2026–27 curriculum + live official-syllabus lookup |
 | Practice, revision | ⬜ missing | 15R–16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |

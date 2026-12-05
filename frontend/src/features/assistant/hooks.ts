@@ -52,27 +52,45 @@ export interface Live {
   sources: ChatSource[];
   error: string | null;
   saved?: boolean;  // the server saved the failed turn as a message: the chat shows it, not this live copy
+  stopped?: boolean;  // Stop was pressed: the written part stays visible until the saved copy arrives
+  replace?: boolean;  // regenerate / edit: the last question and answer are being replaced
 }
 
-/** Ask a question and follow the answer as it is written; the saved messages replace it when it is done. */
+export interface AskOptions { replace?: boolean }
+
+/** Ask a question and follow the answer as it is written; the saved messages replace it when it is done.
+ *  Text pieces arrive many times a second: they are collected and shown once per animation frame, so long answers
+ *  stay smooth (the Markdown is not re-drawn for every few characters). */
 export function useAsk(chatId: string | null) {
   const qc = useQueryClient();
   const [live, setLive] = useState<Live | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const pending = useRef('');
+  const frame = useRef<number | null>(null);
 
-  const ask = useCallback(async (question: string, id = chatId) => {
+  const flush = useCallback(() => {
+    frame.current = null;
+    const piece = pending.current;
+    pending.current = '';
+    if (piece) setLive((l) => l && { ...l, text: l.text + piece });
+  }, []);
+
+  const ask = useCallback(async (question: string, id = chatId, options: AskOptions = {}) => {
     if (!id) return;
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    setLive({ question, step: 'checking', text: '', sources: [], error: null });
+    pending.current = '';
+    setLive({ question, step: 'checking', text: '', sources: [], error: null, replace: options.replace });
     try {
-      await apiStream(`/assistant/chats/${id}/ask`, { question }, (e) => {
+      await apiStream(`/assistant/chats/${id}/ask`, { question, replace: Boolean(options.replace) }, (e) => {
         const data = e.data as Record<string, unknown>;
         if (e.event === 'status') setLive((l) => l && { ...l, step: String(data.step) });
         else if (e.event === 'sources') setLive((l) => l && { ...l, sources: data.sources as ChatSource[] });
-        else if (e.event === 'delta') setLive((l) => l && { ...l, text: l.text + String(data.text) });
-        else if (e.event === 'error') {
+        else if (e.event === 'delta') {
+          pending.current += String(data.text);
+          if (frame.current === null) frame.current = window.requestAnimationFrame(flush);
+        } else if (e.event === 'error') {
           setLive((l) => l && { ...l, error: String(data.message), step: null, saved: Boolean(data.message_row) });
         }
       }, controller.signal);
@@ -82,11 +100,13 @@ export function useAsk(chatId: string | null) {
       await qc.invalidateQueries({ queryKey: chatKeys.chat(id) });
       return;
     }
+    if (controller.signal.aborted) return;  // stopped: stop() refreshes the chat
+    if (frame.current !== null) { window.cancelAnimationFrame(frame.current); flush(); }
     await qc.invalidateQueries({ queryKey: chatKeys.chat(id) });
     void qc.invalidateQueries({ queryKey: chatKeys.list });
     void qc.invalidateQueries({ queryKey: ['workspace'] });
     setLive((l) => (l && l.error && !l.saved ? l : null));
-  }, [chatId, qc]);
+  }, [chatId, qc, flush]);
 
   // switching to another chat stops following this answer (it is saved and shows when you come back)
   const previous = useRef(chatId);
@@ -98,11 +118,19 @@ export function useAsk(chatId: string | null) {
     previous.current = chatId;
   }, [chatId]);
 
+  useEffect(() => () => { if (frame.current !== null) window.cancelAnimationFrame(frame.current); }, []);
+
+  /** Stop writing: what was already written stays (the server saves it as a stopped answer). */
   const stop = useCallback(() => {
     abort.current?.abort();
-    setLive(null);
-    if (chatId) void qc.invalidateQueries({ queryKey: chatKeys.chat(chatId) });
-  }, [chatId, qc]);
+    if (frame.current !== null) { window.cancelAnimationFrame(frame.current); flush(); }
+    setLive((l) => l && { ...l, step: null, stopped: true });
+    if (!chatId) return;
+    window.setTimeout(() => {
+      void qc.invalidateQueries({ queryKey: chatKeys.chat(chatId) }).then(() => setLive((l) => (l?.stopped ? null : l)));
+      void qc.invalidateQueries({ queryKey: chatKeys.list });
+    }, 600);
+  }, [chatId, qc, flush]);
 
   return { ask, stop, live, clearError: () => setLive(null) };
 }

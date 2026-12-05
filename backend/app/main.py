@@ -15,9 +15,28 @@ from app.api.v1 import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging
+from app.core.timing import TimingMiddleware
 from app.db.supabase import close_shared_http_client
+from app.providers.http import close_all as close_provider_clients
 
 logger = logging.getLogger("nexora")
+
+
+async def _warm_up() -> None:
+    """Load the search model and open the AI connections at start-up, so the first question after a restart is as
+    fast as every other one (the local embedding model alone takes ~20 s to load on first use)."""
+    from app.providers.registry import get_embeddings, get_groq_services, get_llm
+
+    try:
+        embeddings = get_embeddings()
+        if embeddings is not None:
+            await embeddings.embed_query("warm up")
+        groq = get_groq_services()
+        if getattr(groq, "configured", False):  # one tiny call opens the kept-alive connection
+            await groq.injection_score("warm up")
+        logger.info("warm-up done: search model loaded, AI connection open (llm=%s)", bool(get_llm()))
+    except Exception as exc:  # noqa: BLE001 - warm-up is an optimisation; the first request loads lazily instead
+        logger.info("warm-up skipped: %s", exc)
 
 
 def create_application(settings: Settings | None = None) -> FastAPI:
@@ -33,6 +52,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             "Starting %s v%s (%s)", settings.PROJECT_NAME, settings.VERSION, settings.ENVIRONMENT
         )
         worker, task = None, None
+        warm = asyncio.create_task(_warm_up()) if settings.ENVIRONMENT != "test" else None
         if settings.RUN_WORKER:  # 10R: durable background jobs, inside this process unless run separately
             from app.worker.runner import from_settings
 
@@ -46,7 +66,10 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             worker.stop()
             with contextlib.suppress(Exception):
                 await asyncio.wait_for(task, timeout=5)
+        if warm is not None and not warm.done():
+            warm.cancel()
         await close_shared_http_client()
+        await close_provider_clients()
         logger.info("Shutting down %s", settings.PROJECT_NAME)
 
     docs = not settings.is_production
@@ -71,6 +94,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             "health": f"{settings.API_V1_PREFIX}/health",
         }
 
+    app.add_middleware(TimingMiddleware)  # every API request's time and database round trips (14R review)
     # CORS is added last so it is the outermost middleware (also wraps error responses).
     app.add_middleware(
         CORSMiddleware,
@@ -78,6 +102,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Context-ID"],
+        expose_headers=["Server-Timing"],
     )
     return app
 

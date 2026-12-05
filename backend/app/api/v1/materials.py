@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -160,15 +161,16 @@ async def list_materials(
     q: str | None = Query(default=None, max_length=80),
 ) -> dict[str, Any]:
     ctx = await _active_context(db)
-    rows = [
-        shape_material(r)
-        for r in await repo.list_materials(db, UUID(ctx["id"]), trash=view == "trash", subject_id=subject_id, query=q)
-    ]
+    found, summary = await asyncio.gather(  # independent: fetched at the same time
+        repo.list_materials(db, UUID(ctx["id"]), trash=view == "trash", subject_id=subject_id, query=q),
+        repo.overview(db, UUID(ctx["id"])),
+    )
+    rows = [shape_material(r) for r in found]
     if view == "unmapped":
         rows = [r for r in rows if not r["mapped"]]
     elif view == "no_subject":
         rows = [r for r in rows if r["subject_id"] is None]
-    return {"items": rows, "overview": await repo.overview(db, UUID(ctx["id"]))}
+    return {"items": rows, "overview": summary}
 
 
 @router.get("/overview", summary="Per-subject counts, unmapped and review totals")
@@ -240,12 +242,16 @@ async def upload_material(
 
 
 async def material_detail(db: UserDB, material_id: UUID) -> dict[str, Any]:
-    row = await _material_or_404(db, material_id)
+    # one round trip instead of four (RLS hides another student's rows, so nothing leaks before the 404)
+    row, versions, mappings, history = await asyncio.gather(
+        _material_or_404(db, material_id), repo.versions(db, material_id), repo.mappings(db, material_id),
+        repo.history(db, material_id),
+    )
     return {
         "material": shape_material(row),
-        "versions": await repo.versions(db, material_id),
-        "mappings": [shape_mapping(m) for m in await repo.mappings(db, material_id)],
-        "history": await repo.history(db, material_id),
+        "versions": versions,
+        "mappings": [shape_mapping(m) for m in mappings],
+        "history": history,
     }
 
 

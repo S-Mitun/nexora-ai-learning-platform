@@ -122,8 +122,9 @@ async def _subject_or_404(db: UserDB, subject_id: UUID) -> dict[str, Any]:
     return subject
 
 
-async def subject_detail(db: UserDB, subject: dict[str, Any], version_id: UUID | None = None) -> dict[str, Any]:
-    versions = await repo.versions(db, UUID(subject["id"]))
+async def subject_detail(db: UserDB, subject: dict[str, Any], version_id: UUID | None = None,
+                         versions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    versions = versions if versions is not None else await repo.versions(db, UUID(subject["id"]))
     chosen = (
         next((v for v in versions if version_id and v["id"] == str(version_id)), None)
         if version_id
@@ -174,7 +175,8 @@ async def create_subject(body: SubjectCreate, _: CurrentUser, db: UserDB) -> dic
 
 @router.get("/subjects/{subject_id}", summary="Subject workspace: details, active syllabus tree, versions")
 async def get_subject(subject_id: UUID, _: CurrentUser, db: UserDB, version_id: UUID | None = None) -> dict[str, Any]:
-    return await subject_detail(db, await _subject_or_404(db, subject_id), version_id)
+    subject, versions = await asyncio.gather(_subject_or_404(db, subject_id), repo.versions(db, subject_id))
+    return await subject_detail(db, subject, version_id, versions)
 
 
 @router.patch("/subjects/{subject_id}")

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bot, Check, Copy, FileText, MessageSquarePlus, NotebookPen, Pencil, Search, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
+import { Bot, Check, Copy, CornerDownRight, FileText, Globe, MessageSquarePlus, NotebookPen, Pencil, RefreshCw, Search, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
 import { Badge, Button, Card, CardBody, EmptyState, IconButton, Input, PageHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
@@ -21,14 +21,17 @@ const LEVELS: AiLevel[] = ['simple', 'detailed', 'technical', 'exam'];
 const MODES: AiMode[] = ['grounded', 'learning'];
 type Open = (id: string, page?: number) => void;
 
+const isOutside = (s: Pick<ChatSource, 'kind'>) => s.kind === 'open' || s.kind === 'web';
+
 function openSource(s: ChatSource, onOpen: Open) {
-  if (s.kind === 'open') { if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer'); return; }
+  if (isOutside(s)) { if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer'); return; }
   if (s.material_id) onOpen(s.material_id, s.page_from ?? undefined);
 }
 
 function useWhere() {
   const { t } = useTranslation();
   return (s: Pick<ChatSource, 'kind' | 'page_from' | 'page_to' | 'title' | 'source'>) => {
+    if (s.kind === 'web') return `${s.title ?? ''} · ${s.source ?? t('assistant.web')}`;
     if (s.kind === 'open') return `${s.title ?? ''} · ${s.source === 'arxiv' ? 'arXiv' : 'Wikipedia'}`;
     const slides = s.kind === 'pptx' || s.kind === 'ppt';
     const one = s.page_from === s.page_to;
@@ -226,25 +229,66 @@ function FocusBar({ focus, onChange }: { focus: ChatFocus; onChange: (f: ChatFoc
 }
 
 // ---------------------------------------------------------------------------------------------------- messages
-function SourceChips({ sources, onOpen }: { sources: ChatSource[]; onOpen: Open }) {
+/** Source cards above an answer (every screen size): the ones the answer cites first, the rest behind "+N more". */
+function SourceStrip({ sources, onOpen }: { sources: ChatSource[]; onOpen: Open }) {
+  const { t } = useTranslation();
   const where = useWhere();
-  const cited = sources.filter((s) => s.cited);
-  if (!cited.length) return null;
+  const [all, setAll] = useState(false);
+  if (!sources.length) return null;
+  const ordered = [...sources.filter((s) => s.cited), ...sources.filter((s) => !s.cited)];
+  const shown = all ? ordered : ordered.slice(0, 4);
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
-      {cited.map((s) => (
-        <button key={s.ref} type="button" onClick={() => openSource(s, onOpen)}
-                className="inline-flex items-center gap-1 rounded-full border border-nexora-border bg-white px-2.5 py-1 text-xs text-nexora-primary hover:bg-nexora-surface-subtle">
-          <FileText className="h-3 w-3" aria-hidden />
-          <span className="font-semibold">{s.ref.slice(1)}</span> {where(s)}
+    <div className="mb-3">
+      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-nexora-text-secondary">{t('assistant.sources')}</h3>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {shown.map((s) => (
+          <button key={s.ref} type="button" onClick={(e) => { e.stopPropagation(); openSource(s, onOpen); }} title={s.snippet}
+                  className={cn('flex min-w-0 items-start gap-2 rounded-lg border p-2 text-left hover:bg-nexora-surface-subtle',
+                    s.cited ? 'border-nexora-primary/30 bg-white' : 'border-nexora-border bg-nexora-surface-subtle/50')}>
+            <span className="mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded bg-nexora-surface-secondary px-1 text-[11px] font-semibold text-nexora-primary">
+              {s.ref.slice(1)}
+            </span>
+            {isOutside(s) ? <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nexora-text-secondary" aria-hidden />
+              : <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nexora-text-secondary" aria-hidden />}
+            <span className="min-w-0 text-xs">
+              <span className="block truncate font-medium text-nexora-text-main">{where(s)}</span>
+              <span className="line-clamp-2 text-nexora-text-secondary">{s.snippet}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {ordered.length > 4 && (
+        <button type="button" className="mt-1 text-xs text-nexora-primary hover:underline" onClick={(e) => { e.stopPropagation(); setAll((v) => !v); }}>
+          {all ? t('assistant.fewer_sources') : t('assistant.more_sources', { count: ordered.length - 4 })}
         </button>
-      ))}
+      )}
     </div>
   );
 }
 
-function Answer({ m, onOpen, selected, onSelect, describe }: {
+function Related({ questions, onAsk }: { questions: string[]; onAsk: (q: string) => void }) {
+  const { t } = useTranslation();
+  if (!questions.length) return null;
+  return (
+    <div className="mt-3 border-t border-nexora-border pt-3">
+      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-nexora-text-secondary">{t('assistant.related')}</h3>
+      <ul className="space-y-1">
+        {questions.map((q) => (
+          <li key={q}>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onAsk(q); }}
+                    className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-nexora-text-main hover:bg-nexora-surface-subtle">
+              <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nexora-primary" aria-hidden />{q}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegenerate }: {
   m: ChatMessageRow; onOpen: Open; selected: boolean; onSelect: () => void; describe: Describe;
+  last: boolean; onAsk: (q: string) => void; onRegenerate?: () => void;
 }) {
   const { t } = useTranslation();
   const where = useWhere();
@@ -264,6 +308,7 @@ function Answer({ m, onOpen, selected, onSelect, describe }: {
       <div className="mb-2 flex items-center gap-2">
         <Bot className="h-4 w-4 text-nexora-primary" aria-hidden />
         <Badge tone={TONE[g]}>{t(`assistant.label_${g}`)}</Badge>
+        {m.stopped && <Badge>{t('assistant.stopped')}</Badge>}
         <button type="button" className="ml-auto text-xs text-nexora-text-secondary hover:text-nexora-text-main" onClick={(e) => {
           e.stopPropagation();
           void navigator.clipboard?.writeText(m.content.replace(/\s*\[S\d+\]/g, ''));
@@ -293,23 +338,37 @@ function Answer({ m, onOpen, selected, onSelect, describe }: {
           <Search className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />{describe(m.asked_with)}
         </p>
       )}
+      <SourceStrip sources={m.sources} onOpen={onOpen} />
       <CiteContext.Provider value={cite}>
         <Markdown text={m.content} className="text-sm text-nexora-text-main" />
       </CiteContext.Provider>
-      <SourceChips sources={m.sources} onOpen={onOpen} />
+      {last && onRegenerate && (
+        <div className="mt-2 flex">
+          <button type="button" className="text-xs text-nexora-text-secondary hover:text-nexora-text-main"
+                  onClick={(e) => { e.stopPropagation(); onRegenerate(); }}>
+            <RefreshCw className="mr-1 inline h-3 w-3" aria-hidden />{t('assistant.regenerate')}
+          </button>
+        </div>
+      )}
+      {last && <Related questions={m.related ?? []} onAsk={onAsk} />}
     </div>
   );
 }
 
-function Question({ text }: { text: string }) {
+function Question({ text, onEdit }: { text: string; onEdit?: () => void }) {
+  const { t } = useTranslation();
   return (
-    <div className="flex justify-end">
+    <div className="group flex items-start justify-end gap-1">
+      {onEdit && (
+        <IconButton label={t('assistant.edit')} size="sm" variant="ghost" icon={<Pencil className="h-3.5 w-3.5" />}
+                    className="opacity-60 group-hover:opacity-100" onClick={onEdit} />
+      )}
       <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-nexora-primary px-4 py-2.5 text-sm text-white">{text}</p>
     </div>
   );
 }
 
-function LiveAnswer({ live }: { live: Live }) {
+function LiveAnswer({ live, onOpen }: { live: Live; onOpen: Open }) {
   const { t } = useTranslation();
   return (
     <>
@@ -324,41 +383,13 @@ function LiveAnswer({ live }: { live: Live }) {
                 <span className="h-2 w-2 animate-pulse rounded-full bg-nexora-primary" />{t(`assistant.step_${live.step}`)}
               </p>
             )}
+            {live.stopped && <Badge className="mb-2">{t('assistant.stopped')}</Badge>}
+            <SourceStrip sources={live.sources} onOpen={onOpen} />
             {live.text && <Markdown text={live.text} className="text-sm text-nexora-text-main" />}
           </>
         )}
       </div>
     </>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------------- sources
-function SourcesPanel({ sources, onOpen }: { sources: ChatSource[]; onOpen: Open }) {
-  const { t } = useTranslation();
-  const where = useWhere();
-  const used = sources.filter((s) => s.cited);
-  const more = sources.filter((s) => !s.cited);
-  const group = (title: string, list: ChatSource[]) => list.length > 0 && (
-    <div className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-nexora-text-secondary">{title}</h3>
-      {list.map((s) => (
-        <button key={s.ref} type="button" onClick={() => openSource(s, onOpen)}
-                className="block w-full rounded-lg border border-nexora-border p-2.5 text-left hover:bg-nexora-surface-subtle">
-          <span className="block text-xs font-medium text-nexora-primary">{s.ref.slice(1)} · {where(s)}</span>
-          <span className="mt-1 line-clamp-4 block text-xs text-nexora-text-secondary">{s.snippet}</span>
-        </button>
-      ))}
-    </div>
-  );
-  return (
-    <Card className="hidden xl:block">
-      <CardBody className="space-y-4">
-        <h2 className="font-semibold text-nexora-text-main">{t('assistant.sources')}</h2>
-        {sources.length === 0 ? <p className="text-sm text-nexora-text-secondary">{t('assistant.no_sources')}</p> : (
-          <>{group(t('assistant.used'), used)}{group(t('assistant.also_found'), more)}</>
-        )}
-      </CardBody>
-    </Card>
   );
 }
 
@@ -368,6 +399,7 @@ export function AssistantPage() {
   const [params, setParams] = useSearchParams();
   const me = useMeContext();
   const chats = useChats();
+  const subjects = useSubjects();
   const chatId = params.get('chat');
   const chat = useChat(chatId);
   const { create, update } = useChatActions();
@@ -375,9 +407,12 @@ export function AssistantPage() {
   const { notify } = useToast();
   const [draft, setDraft] = useState<ChatFocus>({});
   const [text, setText] = useState('');
+  const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useState<{ id: string; page?: number } | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   // a fresh chat starts from the student's AI preferences and any focus passed in the link (subject / topic page) —
   // once per new chat: a background refresh of the profile must not wipe the focus the student is choosing
@@ -395,76 +430,131 @@ export function AssistantPage() {
     });
   }, [chatId, profile, params]);
   useEffect(() => { if (chatId) started.current = null; }, [chatId]);
+  useEffect(() => { setEditing(false); }, [chatId]);
 
   const focus: ChatFocus = chat.data ? chat.data.chat : draft;
   const describe = useDescribe(focus.subject_id);
-  const messages = chat.data?.messages ?? [];
-  const answers = messages.filter((m) => m.role === 'assistant');
-  const shownSources = live?.sources.length ? live.sources
-    : (answers.find((m) => m.id === selected) ?? answers[answers.length - 1])?.sources ?? [];
+  let messages = chat.data?.messages ?? [];
+  if (live?.replace) {  // regenerate / edit: the turn being replaced is hidden while the new one is written
+    const lastUser = messages.map((m) => m.role).lastIndexOf('user');
+    if (lastUser >= 0) messages = messages.slice(0, lastUser);
+  } else if (live && messages.at(-1)?.role === 'user' && messages.at(-1)?.content === live.question) {
+    messages = messages.slice(0, -1);  // the question is saved at once; while it is answered the live copy shows it
+  }
+  const lastAnswer = [...messages].reverse().find((m) => m.role === 'assistant');
+  const lastQuestion = [...messages].reverse().find((m) => m.role === 'user');
 
-  useEffect(() => { bottom.current?.scrollIntoView?.({ block: 'end' }); }, [messages.length, live?.text, live?.step]);
+  // follow the answer only while the student is reading the end of the chat (scrolling up to read stays put)
+  const near = useRef(true);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (el) near.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+  };
+  useEffect(() => { if (near.current) bottom.current?.scrollIntoView?.({ block: 'end' }); },
+    [messages.length, live?.text, live?.step, live?.sources.length]);
 
   const changeFocus = (values: ChatFocus) => {
     if (chat.data) update.mutate({ id: chat.data.chat.id, ...values });
     else setDraft((d) => ({ ...d, ...values }));
   };
-  const send = async () => {
-    const question = text.trim();
-    if (question.length < 2 || live?.step) return;
-    setText('');
+  const sending = useRef(false);  // one question at a time, even when a click and Enter arrive together
+  const send = async (raw?: string, replace = false) => {
+    const question = (raw ?? text).trim();
+    if (question.length < 2 || live?.step || sending.current) return;
+    sending.current = true;
+    try { await sendNow(question, raw, replace); } finally { sending.current = false; }
+  };
+  const sendNow = async (question: string, raw: string | undefined, replace: boolean) => {
+    if (raw === undefined) setText('');
+    near.current = true;
     let id = chatId;
     if (!id) {
       try {
         const created = await create.mutateAsync(draft);
         id = created.chat.id;
       } catch (err) {
-        setText(question);  // nothing is lost: the question stays in the box
+        if (raw === undefined) setText(question);  // nothing is lost: the question stays in the box
         notify({ kind: 'error', title: t('assistant.not_started'), description: (err as Error).message });
         return;
       }
       setParams({ chat: id });
     }
-    await ask(question, id);
+    setEditing(false);
+    await ask(question, id, { replace });
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(undefined, editing); }
+    if (e.key === 'Escape' && editing) { setEditing(false); setText(''); }
   };
   const openSource: Open = (id, page) => setOpen({ id, page });
+  const busy = Boolean(live?.step);
+  const starters = (subjects.data?.subjects ?? []).filter((s) => !focus.subject_id || s.id === focus.subject_id).slice(0, 1)
+    .flatMap((s) => ['starter_explain', 'starter_exam', 'starter_compare'].map((k) => t(`assistant.${k}`, { subject: s.name })));
 
   return (
     <>
       <PageHeader title={t('nav.assistant')} description={t('assistant.description')} />
-      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_19rem]">
+      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
         {chats.isLoading ? <Skeleton className="h-40" /> : (
           <ChatList chats={chats.data?.chats ?? []} current={chatId} onPick={(id) => setParams({ chat: id })}
                     onNew={() => setParams({})} />
         )}
         <Card className="flex min-h-[70vh] flex-col">
           <FocusBar focus={focus} onChange={changeFocus} />
-          <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div ref={scroller} onScroll={onScroll} className="max-h-[calc(100vh-16rem)] min-h-[40vh] flex-1 space-y-4 overflow-y-auto p-4">
             {chatId && chat.isLoading && <Skeleton className="h-32" />}
             {!messages.length && !live && !(chatId && chat.isLoading) && (
-              <EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t('assistant.empty_title')}
-                          description={t('assistant.empty_text')} />
+              <div className="space-y-4">
+                <EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t('assistant.empty_title')}
+                            description={t('assistant.empty_text')} />
+                {starters.length > 0 && (
+                  <div className="mx-auto max-w-xl">
+                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-nexora-text-secondary">{t('assistant.try_asking')}</h3>
+                    <div className="flex flex-col gap-2">
+                      {starters.map((q) => (
+                        <button key={q} type="button" onClick={() => void send(q)}
+                                className="rounded-lg border border-nexora-border bg-white px-3 py-2 text-left text-sm text-nexora-text-main hover:bg-nexora-surface-subtle">
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
-            {messages.map((m) => m.role === 'user' ? <Question key={m.id} text={m.content} /> : (
-              <Answer key={m.id} m={m} onOpen={openSource} selected={m.id === selected} onSelect={() => setSelected(m.id)} describe={describe} />
+            {messages.map((m) => m.role === 'user' ? (
+              <Question key={m.id} text={m.content} onEdit={m.id === lastQuestion?.id && !busy ? () => {
+                setEditing(true); setText(m.content); box.current?.focus();
+              } : undefined} />
+            ) : (
+              <Answer key={m.id} m={m} onOpen={openSource} selected={m.id === selected} onSelect={() => setSelected(m.id)}
+                      describe={describe} last={m.id === lastAnswer?.id && !live}
+                      onAsk={(q) => void send(q)}
+                      onRegenerate={lastQuestion && !busy ? () => void send(lastQuestion.content, true) : undefined} />
             ))}
-            {live && <LiveAnswer live={live} />}
+            {live && <LiveAnswer live={live} onOpen={openSource} />}
             <div ref={bottom} />
           </div>
-          <form className="flex items-end gap-2 border-t border-nexora-border p-3" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-            <Textarea aria-label={t('assistant.placeholder')} placeholder={t('assistant.placeholder')} rows={2} maxLength={2000}
-                      value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} className="min-h-[2.75rem] flex-1 resize-none" />
-            {live?.step ? (
-              <Button type="button" variant="secondary" icon={<Square className="h-4 w-4" aria-hidden />} onClick={stop}>{t('assistant.stop')}</Button>
-            ) : (
-              <Button type="submit" disabled={text.trim().length < 2} loading={create.isPending}>{t('assistant.send')}</Button>
+          <form className="border-t border-nexora-border p-3" onSubmit={(e) => { e.preventDefault(); void send(undefined, editing); }}>
+            {editing && (
+              <p className="mb-2 flex items-center gap-2 text-xs text-nexora-text-secondary">
+                <Pencil className="h-3 w-3" aria-hidden />{t('assistant.editing')}
+                <button type="button" className="text-nexora-primary hover:underline" onClick={() => { setEditing(false); setText(''); }}>
+                  {t('assistant.cancel_edit')}
+                </button>
+              </p>
             )}
+            <div className="flex items-end gap-2">
+              <Textarea ref={box} aria-label={t('assistant.placeholder')} placeholder={t('assistant.placeholder')} rows={2} maxLength={2000}
+                        value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} className="min-h-[2.75rem] flex-1 resize-none" />
+              {busy ? (
+                <Button type="button" variant="secondary" icon={<Square className="h-4 w-4" aria-hidden />} onClick={stop}>{t('assistant.stop')}</Button>
+              ) : (
+                <Button type="submit" disabled={text.trim().length < 2} loading={create.isPending}>{t('assistant.send')}</Button>
+              )}
+            </div>
           </form>
         </Card>
-        <SourcesPanel sources={shownSources} onOpen={openSource} />
       </div>
       <MaterialPanel materialId={open?.id ?? null} page={open?.page} onClose={() => setOpen(null)} />
     </>

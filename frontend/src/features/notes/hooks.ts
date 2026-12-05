@@ -17,7 +17,8 @@ export function useNotes(filters: { kind?: string; subject_id?: string; topic_id
   if (filters.q?.trim()) params.set('q', filters.q.trim());
   const query = params.toString();
   return useQuery({
-    queryKey: noteKeys.list(filters),
+    // keyed by the request actually sent: "all" / "" / missing filters share one cache entry
+    queryKey: noteKeys.list(Object.fromEntries(params)),
     queryFn: () => api.get<{ notes: NoteListItem[] }>(`/notes${query ? `?${query}` : ''}`),
   });
 }

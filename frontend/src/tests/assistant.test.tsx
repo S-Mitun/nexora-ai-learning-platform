@@ -88,13 +88,14 @@ describe('AI Study Assistant', () => {
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/assistant/chats/c1/ask'))).toBe(true));
     const created = calls.find((c) => c.method === 'POST' && c.url.endsWith('/assistant/chats'));
     expect(created?.body).toMatchObject({ level: 'exam', mode: 'grounded', language: 'en' });
-    expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'What is the Turing test?' });
+    expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'What is the Turing test?', replace: false });
     expect(await screen.findByText('From your materials')).toBeInTheDocument();
     // the citation chip names the file and slides; the [S1] in the text is a clickable marker too
     expect(screen.getAllByRole('button', { name: /Introduction to AI · slides 11–12/ }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Open at this page: Introduction to AI · slides 11–12' })).toHaveTextContent('1');
-    const panel = screen.getByRole('heading', { name: 'Sources' }).closest('div') as HTMLElement;
-    expect(within(panel).getByText('Used in the answer')).toBeInTheDocument();
+    // source cards sit above the answer on every screen size
+    const strip = screen.getByRole('heading', { name: 'Sources' }).parentElement as HTMLElement;
+    expect(within(strip).getByText('Acting Humanly — also called the Turing Test approach.')).toBeInTheDocument();
   });
 
   it('labels answers that were not found or came from general knowledge', async () => {
@@ -107,7 +108,7 @@ describe('AI Study Assistant', () => {
     ];
     mount('/assistant?chat=c1');
     expect(await screen.findByText('Not found in your materials')).toBeInTheDocument();
-    expect(screen.getByText('General knowledge (not from your materials)')).toBeInTheDocument();
+    expect(screen.getByText('Not from your materials (web / general knowledge)')).toBeInTheDocument();
   });
 
   it('opens focused on a topic when coming from a topic page', async () => {
@@ -208,7 +209,7 @@ describe('AI Study Assistant — open references (13R-K)', () => {
       evidence: 'none', scope: 'library', question: 'x', sources: [wiki], created_at: '' }];
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     mount('/assistant?chat=c1');
-    expect(await screen.findByText('General knowledge (not from your materials)')).toBeInTheDocument();
+    expect(await screen.findByText('Not from your materials (web / general knowledge)')).toBeInTheDocument();
     const chip = screen.getAllByRole('button', { name: /Photosynthesis · Wikipedia/ })[0];
     await userEvent.click(chip);
     expect(open).toHaveBeenCalledWith('https://en.wikipedia.org/wiki/Photosynthesis', '_blank', 'noopener,noreferrer');
@@ -242,5 +243,62 @@ describe('AI Study Assistant — save to notes (14R)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Save to notes/ }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/notes/from-answer'))?.body).toEqual({ message_id: 'a1' }));
     expect(await screen.findByRole('link', { name: 'Open note' })).toHaveAttribute('href', '/notes?note=n9');
+  });
+});
+
+describe('AI Study Assistant — 14R review (search-chat experience)', () => {
+  const answered = (extra: Record<string, unknown> = {}) => [
+    { id: 'q1', role: 'user', content: 'What is the Turing test?', grounding: null, evidence: null, scope: null, question: null, sources: [], created_at: '' },
+    { id: 'a1', role: 'assistant', content: 'The Turing test checks behaviour [S1].', grounding: 'materials', evidence: 'strong',
+      scope: 'library', question: 'What is the Turing test?', sources: [source], created_at: '', ...extra },
+  ];
+
+  it('offers the next questions and asks one with a click', async () => {
+    chats = [chat];
+    messages = answered({ related: ['What is the Chinese room argument?', 'Who proposed the Turing test?'] });
+    stream = sse(['done', { message: { id: 'a2' } }]);
+    mount('/assistant?chat=c1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Who proposed the Turing test?' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/ask'))?.body)
+      .toEqual({ question: 'Who proposed the Turing test?', replace: false }));
+  });
+
+  it('regenerates the last answer and edits the last question (both replace the last turn)', async () => {
+    chats = [chat];
+    messages = answered();
+    stream = sse(['done', { message: { id: 'a2' } }]);
+    mount('/assistant?chat=c1');
+    await userEvent.click(await screen.findByRole('button', { name: /Regenerate/ }));
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/ask')).at(-1)?.body)
+      .toEqual({ question: 'What is the Turing test?', replace: true }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit question' }));
+    expect(screen.getByLabelText('Ask a question…')).toHaveValue('What is the Turing test?');
+    expect(screen.getByText(/sending replaces its answer/)).toBeInTheDocument();
+    const box = screen.getByLabelText('Ask a question…');
+    await userEvent.clear(box);
+    await userEvent.type(box, 'What is the Turing test in simple words?{Enter}');
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/ask')).at(-1)?.body)
+      .toEqual({ question: 'What is the Turing test in simple words?', replace: true }));
+  });
+
+  it('shows web pages as web sources with their site and a stopped answer as stopped', async () => {
+    chats = [chat];
+    const page = { ref: 'S2', kind: 'web', material_id: null, title: 'Turing test', url: 'https://plato.stanford.edu/entries/turing-test/',
+      source: 'plato.stanford.edu', page_from: null, page_to: null, snippet: 'The test was introduced by Turing in 1950.', cited: true };
+    messages = answered({ grounding: 'mixed', sources: [source, page], stopped: true });
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    mount('/assistant?chat=c1');
+    expect(await screen.findByText('Stopped — partly written')).toBeInTheDocument();
+    expect(screen.getByText('Your materials + other sources')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: /Turing test · plato.stanford.edu/ })[0]);
+    expect(open).toHaveBeenCalledWith('https://plato.stanford.edu/entries/turing-test/', '_blank', 'noopener,noreferrer');
+  });
+
+  it('suggests starter questions for your subject in a new chat', async () => {
+    stream = sse(['done', { message: { id: 'a1' } }]);
+    mount('/assistant');
+    await userEvent.click(await screen.findByRole('button', { name: 'Explain the main ideas of Artificial Intelligence simply' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/ask'))?.body)
+      .toEqual({ question: 'Explain the main ideas of Artificial Intelligence simply', replace: false }));
   });
 });

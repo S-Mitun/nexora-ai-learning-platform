@@ -21,6 +21,7 @@ from typing import Any
 import httpx
 
 from app.providers.base import ProviderError, ProviderUnavailable
+from app.providers.http import pooled
 
 NAME = "groq"
 
@@ -31,6 +32,14 @@ STUDY_POLICY = (
     'security, medicine or history) is SAFE. Answer only JSON: {"violation": 0 or 1, "category": string, '
     '"rationale": string}.'
 )
+
+
+_LINE_NO = re.compile(r"^L\d+: ?", re.MULTILINE)
+
+
+def _strip_line_numbers(text: str) -> str:
+    """The browser tool prefixes every line with `L12: `; the page text is what follows."""
+    return _LINE_NO.sub("", text)
 
 
 @dataclass
@@ -103,15 +112,11 @@ class GroqServices:
     def configured(self) -> bool:
         return bool(self._key)
 
-    def _client(self) -> httpx.AsyncClient:
+    def _client(self) -> Any:
         if not self._key:
             raise ProviderUnavailable(NAME, "GROQ_API_KEY is not set")
-        return httpx.AsyncClient(
-            base_url=self._base,
-            headers={"Authorization": f"Bearer {self._key}"},
-            timeout=self._timeout,
-            transport=self._transport,
-        )
+        return pooled(base_url=self._base, headers={"Authorization": f"Bearer {self._key}"},
+                      timeout=self._timeout, transport=self._transport)
 
     async def _post(self, path: str, **kwargs: Any) -> httpx.Response:
         try:
@@ -211,6 +216,36 @@ class GroqServices:
             category=str(data.get("category", "")),
             rationale=str(data.get("rationale", "")),
         )
+
+    async def browse(self, query: str, *, instructions: str, model: str | None = None,
+                     max_tokens: int = 400) -> dict[str, Any]:
+        """Groq's built-in web search (gpt-oss `browser_search`, free tier). Returns the model's reply and what the
+        tool really fetched: `results` (title, url) from each search and `pages` (url, title, text) it opened.
+        The page text is the search engine's own copy, so it can be quoted and checked."""
+        msg = await self._chat({
+            "model": model or self.tools_model,
+            "messages": [{"role": "system", "content": instructions}, {"role": "user", "content": query[:1500]}],
+            "tools": [{"type": "browser_search"}],
+            "reasoning_effort": "low",
+            "max_completion_tokens": max_tokens,
+        })
+        results: list[dict[str, str]] = []
+        pages: list[dict[str, str]] = []
+        for tool in msg.get("executed_tools") or []:
+            found = (tool.get("search_results") or {}).get("results") or []
+            if tool.get("type") == "browser_search" or tool.get("name") == "browser.search":
+                results += [{"title": str(r.get("title") or ""), "url": str(r.get("url") or "")}
+                            for r in found if r.get("url")]
+            else:  # browser.open / find: the page as the tool read it
+                for r in found:
+                    text = _strip_line_numbers(str(r.get("content") or tool.get("output") or ""))
+                    url = str(r.get("url") or "")
+                    if url and text.strip():
+                        pages.append({"url": url, "title": str(r.get("title") or ""), "text": text})
+        titles = {r["url"]: r["title"] for r in results}
+        for p in pages:  # the opened page's own "title" is a viewer label; the search result's title is the real one
+            p["title"] = titles.get(p["url"]) or p["title"]
+        return {"answer": msg.get("content") or "", "results": results, "pages": pages}
 
     async def injection_score(self, text: str) -> float:
         """Probability (0–1) that the text is a prompt-injection or jailbreak attempt (512-token window)."""

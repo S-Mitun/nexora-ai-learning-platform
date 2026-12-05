@@ -28,11 +28,12 @@ GROUNDED = (
 )
 
 LEARNING = (
-    "Use the sources first and cite them. Sources marked kind=\"open\" are open references (Wikipedia, research "
-    "papers), not the student's materials: cite them the same way. You may add what a good teacher knows beyond them "
-    "when it helps the "
-    "student understand. Put every such addition under the heading '### Beyond your materials' at the end, and never "
-    "cite a source in that part. If the sources do not cover the question at all, answer only under that heading."
+    "Use the sources first and cite them. Sources without a kind are the student's own materials — prefer them. "
+    "Sources marked kind=\"open\" (Wikipedia, research papers) or kind=\"web\" (pages found on the web just now) "
+    "are not the student's materials: cite them the same way, and when they disagree with the materials say so. "
+    "You may add what a good teacher knows beyond the sources when it helps the student understand. Put every such "
+    "addition under the heading '### Beyond your materials' at the end, and never cite a source in that part. If the "
+    "sources do not cover the question at all, answer only under that heading."
 )
 
 CONDENSE = (
@@ -42,6 +43,12 @@ CONDENSE = (
 )
 
 BEYOND = "### Beyond your materials"
+
+RELATED = (
+    "Suggest the three questions this student is most likely to ask next, to understand the topic better or prepare "
+    "for an exam. Each question under 12 words, specific to the topic, not already answered. Write them in {language}. "
+    'Reply as JSON: {{"questions": ["...", "...", "..."]}}'
+)
 
 
 def system_prompt(mode: str, level: str) -> str:
