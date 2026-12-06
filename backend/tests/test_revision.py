@@ -91,10 +91,27 @@ def test_a_grounded_card_is_kept_with_its_kind_by_level() -> None:
     (card(front="A stack follows LIFO. What does a stack follow?", back="LIFO"), "gives the answer away"),
     (card(front="Hi?"), "too short"),
     (card(back="LIFO " * 200), "too long"),
+    # about the course, not the subject (found live: a note summarising the syllabus)
+    (card(front="How are stacks taught in the course?"), "about the course"),
+    (card(front="Which structure does the lab use?", back="The course introduces a linear data structure that follows "
+          "the last in, first out (LIFO) principle."), "about the course"),
 ])
 def test_bad_cards_are_dropped_with_a_reason(raw, reason) -> None:
     with pytest.raises(writer.Rejected, match=reason):
         writer.clean(raw, level="easy", sources=SRC)
+
+
+def test_the_course_of_something_is_not_a_course_of_study() -> None:
+    river = {"S1": "The course of a river is the path it follows from its source to its mouth."}
+    kept = writer.clean({"front": "What is the course of a river?", "back": "The path it follows from its source to "
+                         "its mouth.", "evidence": river["S1"], "source": "S1"}, level="easy", sources=river)
+    assert kept["front"] == "What is the course of a river?"
+    assert writer.describes_course("This course covers stacks. Students learn queues. The syllabus lists heaps. "
+                                   "It supports the SDGs.")
+    assert not writer.describes_course(SRC["S1"])
+    # a long teaching note that mentions "this course" a few times is still a teaching note
+    assert not writer.describes_course("In this course we met stacks. " + (SRC["S1"] + " ") * 15 + " The course also had "
+                                       "queues; students learn them later. The syllabus says so.")
 
 
 class CardLLM:
@@ -236,6 +253,11 @@ def test_ai_cards_are_made_reviewed_and_scheduled(site) -> None:
     again = api.post("/api/v1/revision/cards/generate", json={"topic_id": site["t1"], "level": "easy", "count": 3},
                      headers=h)
     assert again.status_code == 422 and again.json()["error"]["code"] == "NO_CARDS"
+    assert "already have" in again.json()["error"]["message"]
+    # the AI found nothing to ask (found live: only short stubs to work from) — not blamed on the checks
+    site["llm"].replies = [{"cards": []}, {"cards": []}]
+    empty = api.post("/api/v1/revision/cards/generate", json={"topic_id": site["t1"], "level": "easy"}, headers=h)
+    assert empty.json()["error"]["code"] == "NO_CARDS" and "Choose one topic" in empty.json()["error"]["message"]
 
     queue = api.get("/api/v1/revision/queue", headers=h).json()
     assert len(queue["cards"]) == 2 and queue["cards"][0]["preview"]["good"] == 600
@@ -320,6 +342,21 @@ def test_a_note_turns_into_cards_labelled_from_the_note(site) -> None:
     site["fake"].tables["notes"][short] = {"id": short, "context_id": site["ctx"], "title": "x", "body": "too short"}
     assert api.post(f"/api/v1/revision/cards/from-note/{short}", json={}, headers=h).json()["error"]["code"] == \
         "NOTE_TOO_SHORT"
+    # a note that only describes the course: every card is about the course → say so, make none
+    course = str(uuid.uuid4())
+    site["fake"].tables["notes"][course] = {
+        "id": course, "context_id": site["ctx"], "subject_id": site["s1"], "title": "Course summary",
+        "body": "This course covers stacks and queues over five modules with 30 lab periods. Students learn push and "
+                "pop. The course aligns with the Sustainable Development Goals. " + SRC["S1"]}
+    site["llm"].calls.clear()
+    r = api.post(f"/api/v1/revision/cards/from-note/{course}", json={"level": "easy"}, headers=h)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "NOTE_ABOUT_COURSE"
+    assert "describes the course" in r.json()["error"]["message"]
+    assert site["llm"].calls == []  # refused before asking the AI
+    # a teaching note whose cards all come back about the course gets the same answer
+    site["llm"].replies = [{"cards": [card(front="How are stacks taught in the course?")]}, {"cards": []}]
+    r = api.post(f"/api/v1/revision/cards/from-note/{site['n1']}", json={"level": "easy"}, headers=h)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "NOTE_ABOUT_COURSE"
 
 
 def test_busy_ai_and_settings_validation(site) -> None:

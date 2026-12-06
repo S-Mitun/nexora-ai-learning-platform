@@ -77,10 +77,13 @@ function Today({ onStart }: { onStart: (s: Session) => void }) {
               {data.streak > 0 && <Badge tone="success"><Flame className="mr-1 inline h-3 w-3" aria-hidden />{t('revision.streak', { count: data.streak })}</Badge>}
             </div>
             <p className="text-sm text-nexora-text-secondary">
-              {c.reviewed_today > 0 && `${t('revision.reviewed_today', { count: c.reviewed_today })} · `}
-              {ready === 0 && (data.next_due
-                ? t('revision.next_due', { when: gapText((new Date(data.next_due).getTime() - Date.now()) / 1000, i18n.language) })
-                : c.total === 0 ? t('revision.no_cards') : t('revision.nothing_due'))}
+              {/* "10 reviewed today · Next card in 8 days" — the dot only between two parts (found live: a dangling dot) */}
+              {[
+                c.reviewed_today > 0 ? t('revision.reviewed_today', { count: c.reviewed_today }) : null,
+                ready > 0 ? null : data.next_due
+                  ? t('revision.next_due', { when: gapText((new Date(data.next_due).getTime() - Date.now()) / 1000, i18n.language) })
+                  : c.total === 0 ? t('revision.no_cards') : t('revision.nothing_due'),
+              ].filter(Boolean).join(' · ')}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button icon={<Play className="h-4 w-4" aria-hidden />} disabled={ready === 0} onClick={() => onStart({ mode: 'today' })}>{t('revision.start')}</Button>

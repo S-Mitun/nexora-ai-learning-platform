@@ -145,6 +145,10 @@ async def gather_sources(db: Any, *, about: str, level: str, topic_id: str | Non
     # open references (free, cited, CC BY-SA; [] when unreachable) join the student's passages. The topic's article
     # already gathered them (kept 14 days) — the same passages the student reads; else a fresh search.
     opens = await topic_open_passages(db, topic_id) or await wiki.wiki_sources(about, k=3)
+    if not mine and sum(len(o.get("text") or "") for o in opens) < MIN_OPEN_CHARS:
+        # e.g. a whole subject with no materials and no syllabus: "Probability and statistics" finds only a 531-char
+        # Wikipedia stub and a glossary stub — nothing to write questions or cards from (found 2026-12-07)
+        raise NotEnoughMaterial(about)
     sources = [{"ref": f"S{i}", "kind": "open", "title": o.get("title"), "url": o.get("url"),
                 "license": o.get("license"), "source": o.get("source"), "text": o["text"], "chunk_ids": [o["url"]]}
                for i, o in enumerate(opens, start=len(mine) + 1)]
@@ -156,6 +160,7 @@ async def gather_sources(db: Any, *, about: str, level: str, topic_id: str | Non
 
 
 THIN_MATERIAL_CHARS = 1200  # less than this about the topic is a mention, not something to be tested on
+MIN_OPEN_CHARS = 1000  # open references shorter than this in total are stubs (disambiguation, glossary pointers)
 
 
 TOPIC_PASSAGES = 5

@@ -50,8 +50,10 @@ RULES = (
     "the exam over minor details, and never ask the same thing twice in other words. "
     "The back answers the front and says only what the source says. Copy the sentence(s) of the source that prove "
     'the back into "evidence" (verbatim, 8-40 words) and give the source id in "source" (e.g. "S2"). Never mention '
-    "the sources, the passage or the text on the card. Never write a card about the course document itself (units, "
-    "hours, credits, outcomes, books). Write in English; maths in LaTeX between $…$.\n"
+    "the sources, the passage or the text on the card. Never write a card about the course itself (what it covers, "
+    "how it is taught, its units, labs, hours, credits, outcomes, goals or books): ask about the subject's ideas, "
+    'e.g. "Which access method do wireless LANs use?" not "Which MAC protocols does the course emphasise?". If the '
+    'sources only describe a course, reply {"cards": []}. Write in English; maths in LaTeX between $…$.\n'
     'Reply as JSON: {"cards": [{"front": "...", "back": "...", "evidence": "...", "source": "S1"}]}'
 )
 PER_CALL = 12
@@ -61,6 +63,26 @@ DUPLICATE_MEANING = 0.9  # cosine similarity of two fronts above which they ask 
 # "What is an IPv6 address?" and "Define an IPv6 address." ask the same thing (found live, 2026-12-06)
 _ASKING = re.compile(r"^(?:what\s+(?:is|are|does|do)|define|explain|describe|state|give|name|what's|whats)\s+"
                      r"(?:the\s+(?:meaning|definition)\s+of\s+)?(?:an?\s+|the\s+)?", re.IGNORECASE)
+
+
+# A card about the course rather than the subject ("Why is the course aligned with the SDGs?", "How is IPv6 taught?",
+# "The course introduces RIP and OSPF") — found live 2026-12-07 when a note summarising the syllabus was turned into
+# cards. "the course of a river / of a disease" is not about a course of study.
+_ABOUT_COURSE = re.compile(
+    r"\b(?:the|this|that|your)\s+(?:course|syllabus|curriculum|lab\s+component)\b(?!\s+of\b)"
+    r"|\btaught\b|\bstudents\s+(?:learn|gain|study|practi[sc]e|will|should|are)\b"
+    r"|\bcourse\s+(?:outcomes?|objectives?|code|credits?)\b|\bsustainable\s+development\s+goals?\b|\bSDGs?\b",
+    re.IGNORECASE)
+ABOUT_COURSE = "about the course, not the subject"
+DUPLICATE = "same as a card you already have"
+
+
+def describes_course(text: str) -> bool:
+    """A note that mostly describes a course — what it covers, its labs and outcomes — rather than the ideas (e.g. a
+    summary of the syllabus): at least 4 such phrases and at least one per 100 words. Cards from it would be about the
+    course, so none are made (like syllabus documents in 15R, which are never a teaching source)."""
+    found = len(_ABOUT_COURSE.findall(text or ""))
+    return found >= 4 and found * 100 >= len((text or "").split())
 
 
 class Rejected(ValueError):
@@ -87,6 +109,8 @@ def clean(raw: Any, *, level: str, sources: dict[str, str]) -> dict[str, Any]:
         raise Rejected("back missing or too long")
     if qs._MENTIONS_SOURCES.search(front) or qs._MENTIONS_SOURCES.search(back):  # noqa: SLF001 — shared rule
         raise Rejected("talks about the sources")
+    if _ABOUT_COURSE.search(front) or _ABOUT_COURSE.search(back):
+        raise Rejected(ABOUT_COURSE)
     if qs.norm(back) and qs.norm(back) in qs.norm(front):
         raise Rejected("the front gives the answer away")
     ref = str(raw.get("source") or "").strip().upper()
@@ -193,7 +217,7 @@ async def write_cards(*, sources: list[dict[str, Any]], about: str, level: str, 
         before = len(made) + len(fresh)
         made = await drop_duplicates(made + fresh, existing, embedder)
         if len(made) < before:
-            reject("same as a card you already have", before - len(made))
+            reject(DUPLICATE, before - len(made))
     made = made[:count]
     if made:
         verdict = await assistant.check_question(groq, "\n".join(f"{c['front']} — {c['back']}" for c in made))

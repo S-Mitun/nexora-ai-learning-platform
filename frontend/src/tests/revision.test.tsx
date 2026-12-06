@@ -106,6 +106,25 @@ describe('Revision hub', () => {
     expect(screen.getByText('Stacks')).toBeInTheDocument();
   });
 
+  it('says "1 review", not "1 reviews" (found live), in every language', () => {
+    expect(i18n.t('revision.done_text', { count: 1, minutes: 1, lng: 'en' })).toBe('1 review in 1 min.');
+    expect(i18n.t('revision.done_text', { count: 2, minutes: 1, lng: 'en' })).toBe('2 reviews in 1 min.');
+    expect(i18n.t('events.revision_session_completed', { count: 1, lng: 'en' })).toBe('Revised 1 card');
+    expect(i18n.t('revision.cards_n', { count: 1, lng: 'ta' })).toBe('1 அட்டை');
+    expect(i18n.t('revision.cards_n', { count: 1, lng: 'te' })).toBe('1 కార్డు');
+  });
+
+  it('shows "reviewed today" without a dangling dot when cards are ready', async () => {
+    const before = overview.counts.reviewed_today;
+    overview.counts.reviewed_today = 4;
+    try {
+      mount('/revision');
+      expect(await screen.findByText('4 reviewed today')).toBeInTheDocument(); // found live: "4 reviewed today · "
+    } finally {
+      overview.counts.reviewed_today = before;
+    }
+  });
+
   it('runs a session: each button says when the card comes back, forgotten cards return, the session is recorded', async () => {
     const user = userEvent.setup();
     mount('/revision');
@@ -134,6 +153,8 @@ describe('Revision hub', () => {
     await user.click(screen.getByRole('button', { name: /^Good/ }));
     expect(await screen.findByText('Revision done')).toBeInTheDocument();
     expect(screen.getByText('3 reviews in 2 min.')).toBeInTheDocument();
+    // "Again" on a new card is counted too (found live: the summary was silent about it)
+    expect(screen.getByText('1 forgotten — it comes back soon.')).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith('/revision/sessions/done') && c.method === 'POST')).toBe(true);
   });
 

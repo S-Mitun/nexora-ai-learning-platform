@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-12-06 · 16R revision, flashcards & spaced repetition (FSRS) — 437 + 121 tests_
+_Last updated: 2026-12-07 · 16R revision, flashcards & spaced repetition (FSRS) — full in-app test, 7 problems fixed (440 + 123 tests)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).

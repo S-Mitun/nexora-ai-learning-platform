@@ -177,9 +177,11 @@ async def _place(db: UserDB, context_id: str, subject_id: Any, topic_id: Any) ->
     return {"subject_id": str(subject_id) if subject_id else None, "topic_id": str(topic_id) if topic_id else None}
 
 
-async def _new_started_today(db: UserDB, since: datetime) -> int:
-    """Cards studied for the first time today (they count against the daily limit of new cards)."""
-    today = {r["card_id"] for r in await repo.reviews(db, since=since.isoformat(), limit=5000)}
+async def _new_started_today(db: UserDB, since: datetime, today: set[str] | None = None) -> int:
+    """Cards studied for the first time today (they count against the daily limit of new cards). `today`: the ids
+    of cards reviewed since then, when the caller has them already (saves a round trip)."""
+    if today is None:
+        today = {r["card_id"] for r in await repo.reviews(db, since=since.isoformat(), limit=5000)}
     if not today:
         return 0
     earlier = {r["card_id"] for r in await repo.reviews(db, card_ids=sorted(today), before=since.isoformat(),
@@ -198,25 +200,22 @@ def _due(card: dict[str, Any], now: datetime) -> bool:
 # ----------------------------------------------------------------- overview and today's revision
 @router.get("/overview", summary="Due today, new cards, collections by subject and topic, streak and settings")
 async def overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
-    ctx = await _context(db)
     now = _now()
-    settings, rows, subject_rows = await asyncio.gather(
-        repo.settings(db), repo.cards(db, ctx["id"]),
-        db.select("subjects", {"select": "id,name", "context_id": f"eq.{ctx['id']}", "archived_at": "is.null"}))
-    subjects = {s["id"]: s["name"] for s in subject_rows}
+    # three rounds of lookups instead of four (measured live: 1–2.5 s, each Supabase call ≈ 0.3–0.5 s from here):
+    # the review history and settings do not depend on the course, today's new cards come from that history
+    ctx, settings, recent = await asyncio.gather(
+        _context(db), repo.settings(db), repo.reviews(db, since=(now - timedelta(days=61)).isoformat(), limit=5000))
     tz = zone(settings["timezone"])
     start = day_start(now, tz)
+    today_ids = {r["card_id"] for r in recent if srs.parse(r["reviewed_at"]) >= start}  # type: ignore[operator]
+    rows, subject_rows, new_today = await asyncio.gather(
+        repo.cards(db, ctx["id"]),
+        db.select("subjects", {"select": "id,name", "context_id": f"eq.{ctx['id']}", "archived_at": "is.null"}),
+        _new_started_today(db, start, today_ids))
+    subjects = {s["id"]: s["name"] for s in subject_rows}
     topic_ids = sorted({c["topic_id"] for c in rows if c.get("topic_id")})
-
-    async def topic_titles() -> dict[str, str]:
-        if not topic_ids:
-            return {}
-        return {t["id"]: t["title"] for t in await db.select("syllabus_topics", {
-            "select": "id,title", "id": f"in.({','.join(topic_ids)})"})}
-
-    titles, recent, new_today = await asyncio.gather(
-        topic_titles(), repo.reviews(db, since=(start - timedelta(days=60)).isoformat(), limit=5000),
-        _new_started_today(db, start))
+    titles = {t["id"]: t["title"] for t in await db.select("syllabus_topics", {
+        "select": "id,title", "id": f"in.({','.join(topic_ids)})"})} if topic_ids else {}
     active = [c for c in rows if not c["suspended"]]
     due = [c for c in active if _due(c, now)]
     fresh = [c for c in active if not c["reps"]]
@@ -454,17 +453,36 @@ async def generate_cards(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[s
                                         language=body.language, llm=llm, groq=groq, sarvam=get_sarvam(),
                                         embedder=get_embeddings())
     except practice_gen.NotEnoughMaterial as exc:
-        raise AppError("NOT_ENOUGH_MATERIAL", "Nothing in your materials or open sources covers this yet. Upload a "
-                       "book or slides for it, then try again.", status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
+        raise AppError("NOT_ENOUGH_MATERIAL", "There is not enough to make cards from yet: your materials do not cover "
+                       "this and the open references are too short. Upload a book or slides for it, or choose one "
+                       "topic (add the subject's syllabus first if it has no topics).",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
     except ProviderError as exc:
         raise AppError("AI_BUSY", "The AI service is busy right now. Try again in a minute.",
                        status.HTTP_503_SERVICE_UNAVAILABLE) from exc
     if not made["cards"]:
-        raise AppError("NO_CARDS", "No card passed the quality checks this time. Try again, or choose another "
-                       "level.", status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": made["rejected"]})
+        raise _no_cards(made["rejected"])
     out = await _save(db, ctx, made, subject_id=subject_id, topic_id=place["topic_id"], note_id=None,
                       hits=got["hits"], allowed_topics=place["topics"], how="ai", title=place["title"])
     return {**out, "made": {**out["made"], "grounding": got["grounding"], "level_match": got["level_match"]}}
+
+
+def _no_cards(rejected: dict[str, int]) -> AppError:
+    """No card was made — say why in plain words (the reasons are in details)."""
+    if not rejected:  # the AI found nothing it could ask about (found live: only short stubs to work from)
+        message = ("Nothing here could be turned into cards. Choose one topic, or upload a book or slides that "
+                   "explain it.")
+    elif set(rejected) == {writer.DUPLICATE}:
+        message = "Every card written was one you already have. Choose another topic or level for new cards."
+    else:
+        message = "No card passed the quality checks this time. Try again, or choose another level."
+    return AppError("NO_CARDS", message, status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": rejected})
+
+
+def _about_course(rejected: dict[str, int]) -> AppError:
+    return AppError("NOTE_ABOUT_COURSE", "This note describes the course (what it covers, its labs and outcomes) "
+                    "rather than explaining the ideas, so no cards were made. Make cards for a topic on the Revision "
+                    "page instead.", status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": rejected})
 
 
 @router.post("/cards/from-note/{note_id}", status_code=status.HTTP_201_CREATED,
@@ -477,6 +495,8 @@ async def cards_from_note(note_id: UUID, body: FromNoteIn, _: CurrentUser, db: U
     if len((note.get("body") or "").split()) < 25:
         raise AppError("NOTE_TOO_SHORT", "This note is too short to make cards from — write a little more first.",
                        status.HTTP_422_UNPROCESSABLE_CONTENT)
+    if writer.describes_course(note.get("body") or ""):
+        raise _about_course({})
     await _allowance(db, ctx["id"])
     llm = _llm()
     groq = get_groq_services()
@@ -493,8 +513,10 @@ async def cards_from_note(note_id: UUID, body: FromNoteIn, _: CurrentUser, db: U
         raise AppError("AI_BUSY", "The AI service is busy right now. Try again in a minute.",
                        status.HTTP_503_SERVICE_UNAVAILABLE) from exc
     if not made["cards"]:
-        raise AppError("NO_CARDS", "No card passed the quality checks this time. Try again, or choose another "
-                       "level.", status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": made["rejected"]})
+        rejected = made["rejected"]
+        if rejected and max(rejected, key=rejected.get) == writer.ABOUT_COURSE:
+            raise _about_course(rejected)
+        raise _no_cards(rejected)
     return await _save(db, ctx, made, subject_id=note.get("subject_id"), topic_id=note.get("topic_id"),
                        note_id=note["id"], hits=[], allowed_topics=None, how="note", title=note["title"])
 

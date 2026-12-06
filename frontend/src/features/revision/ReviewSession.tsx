@@ -37,7 +37,7 @@ export function ReviewSession({ subjectId, topicId, mode = 'today', onClose }: {
   const [shown, setShown] = useState(false);
   const [aloud, setAloud] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ reviewed: number; forgotten: number; minutes: number } | null>(null);
+  const [summary, setSummary] = useState<{ reviewed: number; forgotten: number; again?: number; minutes: number } | null>(null);
   const started = useRef(new Date().toISOString());
   const shownAt = useRef(Date.now());
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -111,7 +111,10 @@ export function ReviewSession({ subjectId, topicId, mode = 'today', onClose }: {
           <CheckCircle2 className="mx-auto h-10 w-10 text-nexora-success" aria-hidden />
           <h2 className="text-lg font-semibold">{t('revision.done_title')}</h2>
           {summary && <p className="text-sm text-nexora-text-secondary">{t('revision.done_text', { count: summary.reviewed, minutes: summary.minutes })}</p>}
-          {summary && summary.forgotten > 0 && <p className="text-sm text-nexora-text-secondary">{t('revision.done_forgot', { count: summary.forgotten })}</p>}
+          {/* "Again" (I forgot) on any card, new ones included — not only lapses of learned cards */}
+          {summary && (summary.again ?? summary.forgotten) > 0 && (
+            <p className="text-sm text-nexora-text-secondary">{t('revision.done_forgot', { count: summary.again ?? summary.forgotten })}</p>
+          )}
           <div className="flex justify-center gap-2">
             <Button variant="secondary" onClick={onClose}>{t('revision.done_back')}</Button>
           </div>
@@ -137,7 +140,7 @@ export function ReviewSession({ subjectId, topicId, mode = 'today', onClose }: {
       <Card>
         <CardBody className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <LevelBadge level={card.level} />
+            {card.origin === 'ai' && <LevelBadge level={card.level} />}
             <StageBadge card={card} />
             <SourceLabel card={card} />
           </div>

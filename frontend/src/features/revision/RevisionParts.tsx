@@ -62,7 +62,7 @@ export function CardRow({ card }: { card: RevisionCard }) {
         <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <span className="block font-medium text-nexora-text-main">{card.front}</span>
         </button>
-        <LevelBadge level={card.level} />
+        {card.origin === 'ai' && <LevelBadge level={card.level} />}
         <StageBadge card={card} />
       </div>
       {open && <div className="mt-2 rounded-lg bg-nexora-surface-subtle p-3 text-sm"><Markdown text={card.back} /></div>}

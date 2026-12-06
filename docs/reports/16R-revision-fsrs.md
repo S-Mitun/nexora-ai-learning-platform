@@ -155,8 +155,8 @@ Limit: up to 300 AI cards a day per student, to keep the shared free AI allowanc
 
 ## Tests
 
-**Backend:** `pytest`, **437 passed**, of which **20 are new** (`tests/test_revision.py`). Ruff is clean. The new
-tests cover:
+**Backend:** `pytest`, **440 passed**, of which **21 are new** (`tests/test_revision.py`, 23 cases). Ruff is clean.
+The new tests cover:
 - **FSRS:**
   - button gaps for a new card (1 min / about 5 min / 10 min / about 9 days);
   - learning → review;
@@ -166,7 +166,8 @@ tests cover:
   - a higher target gives shorter gaps.
 - **Card checks:**
   - a grounded card is kept;
-  - seven ways a bad card is dropped, each with its reason.
+  - nine ways a bad card is dropped, each with its reason (two of them: a card about the course, not the subject);
+  - "the course of a river" is not a course of study.
 - **Writing cards:**
   - duplicates are dropped by core term, words and meaning (a regression test for the live finding);
   - unsafe cards are blocked;
@@ -177,9 +178,14 @@ tests cover:
   - new cards per day and difficult mode;
   - my cards: duplicate, wrong subject, pause, delete;
   - note → cards labelled "From your note";
+  - a note that only describes the course is refused before the AI is asked;
+  - "no cards" explains why: all duplicates, or nothing to ask about;
   - busy AI and settings validation.
 
-**Frontend:** `vitest`, **121 passed**, of which **7 are new** (`src/tests/revision.test.tsx`).
+The Practice tests gained one case: when there are no materials and the open references are only short stubs,
+there is "not enough to work from".
+
+**Frontend:** `vitest`, **123 passed**, of which **9 are new** (`src/tests/revision.test.tsx`).
 - **The hub:** shows the rule text, today's counts and collections.
 - **A full session:**
   - each button says when the card comes back;
@@ -191,7 +197,9 @@ tests cover:
   - card sources and links;
   - turning a note into cards;
   - Home due cards;
-  - Settings › Notifications.
+  - Settings › Notifications;
+  - "1 review", not "1 reviews", in English, Tamil and Telugu;
+  - no dangling "·" after "N reviewed today".
 
 The shell tests used Revision as their example of an unbuilt hub. They now use Virtual Labs (17R).
 
@@ -211,19 +219,61 @@ The shell tests used Revision as their example of an unbuilt hub. They now use V
   2. Too many cards were about link-local addresses. The writer is now asked to spread cards over the topic's main
      ideas.
 - **Starting a session:** showed "Card 1 of 10", with the Easy / New / General badges and the source title.
-- **Revision home screen:** its lookups now run in parallel. Before, they ran one after another and took 2.4 s.
 
-**Not yet clicked through in the app:**
-- rating with each button and the card coming back;
-- the end-of-session summary;
-- the Schedule, History and Stats tabs;
-- turning a note into cards;
-- saving Settings › Notifications;
-- a second subject.
+**The full click-through (2026-12-07, after signing in again):**
 
-Each of these is covered by the automated tests above, but the live run stopped when the app's sign-in session
-ended. It will be finished as soon as the student signs in again. The duplicate card made before fix 1 is still
-in the student's deck; it will be deleted through the app during that run.
+| What | Result |
+|---|---|
+| A session of 10 new cards | Answers shown with Space. Again / Hard / Good / Easy (keys and clicks) gave 1 min / 6 min / 10 min / 8 days, exactly as the buttons said. Cards rated Again, Hard or Good came back later in the same session ("Card 2 of 11 … 13"). The forgotten card returned marked "Learning", and its Easy gap was now only "tomorrow". |
+| A key pressed while a rating was still saving | Ignored, so no card was rated twice (checked in the database: 3 reviews saved for 3 cards). |
+| Stop → summary | "11 reviews in 1 min." The session appeared in the activity feed as "Revised 11 cards". |
+| History | All 11 reviews, newest first, with the button pressed and the next gap. |
+| Schedule | Today 3 (cards in short steps) and Tue Dec 15: 7 (the Easy cards, 8 days later, in the student's time zone). |
+| How well you remember | "Remembered" shows "—" because no learned card has come back yet. Answers: Again 1 / Hard 1 / Good 2 / Easy 7. Reviews are counted on 7 Dec (IST). |
+| The duplicate card | Found with the card search and deleted ("Card deleted"); its review left the history with it. |
+| Note → cards | Cards were made in 8.7 s, linked to the note and labelled "From your note", but they had a problem: see fix 1 below. |
+| Settings › Notifications | Changed to 15 new cards a day, saved, reloaded: 15. Set back to 20 ("Saved"). |
+| The daily reminder | Run inside a transaction that was rolled back, with the reminder time set to 00:00. One note: "3 cards are due today — a few minutes keeps them from fading." with a link to /revision. A second run on the same day sent nothing. Nothing was kept, so the real 18:00 reminder still comes. |
+| A second subject (Probability and Statistics) | It has no materials and no syllabus. Making cards now says plainly that there is not enough to work from (fix 3). A card written by hand there was revised from the subject's own Revision tab: the session showed only that subject's card. The test card was then deleted. |
+| Home, My Learning | "3 cards to revise"; "Revision cards: 9 cards · 0 well learned". |
+
+**Problems found in this run, all fixed (with tests):**
+1. **Cards about the course instead of the subject.** A note that summarises the syllabus produced cards like "Why
+   is the course aligned with the Sustainable Development Goals?" and "How are IPv4 and IPv6 addressing schemes
+   taught?". Three changes:
+   - Every card is now checked: a card about "the course / syllabus / curriculum / lab component", what is
+     "taught", what "students learn", course outcomes or the SDGs is dropped. "The course of a river" is not
+     caught.
+   - A note that mostly describes a course (4+ such phrases, and at least one per 100 words) is refused at once,
+     before the AI is asked: "This note describes the course … Make cards for a topic on the Revision page
+     instead." This follows the 15R rule that syllabus documents are never a teaching source.
+   - The writer is told never to write cards about the course, with an example.
+
+   The 8 course cards made during the test were deleted through the app.
+2. **The summary ignored "Again" on new cards.** It only counted lapses of learned cards, so pressing "I forgot"
+   on a new card was never mentioned. It now counts every Again ("1 forgotten — it comes back soon.").
+3. **A misleading message when there is nothing to work from.** For a whole subject with nothing uploaded, the
+   Wikipedia search finds only a 531-character stub and a glossary pointer. The AI rightly wrote no cards, but the
+   student was told "No card passed the quality checks… choose another level", which cannot help. Now:
+   - **Not enough to work from.** When there are no materials and the open references total under 1,000
+     characters, the message says so and suggests uploading a book or slides, or choosing one topic. This is in
+     the shared search, so Practice gets the same honest answer instead of questions written from a stub.
+   - **No cards written.** When the AI writes none, the message says nothing here could be turned into cards.
+   - **All duplicates.** When every card is one the student already has, it says that.
+4. **"1 reviews in 1 min."** Singular forms were added in English, Tamil and Telugu (review, card, "Revised 1
+   card", "Made 1 revision card", "1 forgotten card").
+5. **A dangling "·"** after "10 reviewed today" when cards were ready.
+6. **A "Moderate" badge on the student's own cards.** They have no level, so the badge now appears only on AI
+   cards.
+7. **Speed of the Revision home screen.** It took 1.0–2.5 s with 8 database calls in 4 rounds, about 0.3–0.5 s
+   per call from here. The review history and settings now load together with the course, and today's new cards
+   come from that history. The result is 3 rounds and 7 calls: **0.9–1.5 s**. The rest is the time each Supabase
+   call takes.
+
+These were also checked and are not bugs:
+- The level radio buttons and the button that opens a card both have proper labels; the browser pane's tree just
+  does not show them.
+- Deleting a card asks the browser's own "Are you sure?" box, the same as Notes and Assistant.
 
 ## Commit
 
@@ -240,7 +290,11 @@ in the student's deck; it will be deleted through the app during that run.
 - **Card quality depends on the student's files.** When the files only list a topic (e.g. a syllabus), the cards come
   from Wikipedia and are labelled "General". The checks catch wrong quotes and repeats, but not every subtle
   over-generalisation, so cards can be edited or deleted.
+- **The "about the course" check looks for phrases.** A course summary worded in other ways can still slip a
+  card through. Such cards can be deleted, and a note that is mostly about the course is refused as a whole.
 - **No undo of the last review.**
+- **Error messages are in English.** As everywhere in the app so far, the server's error messages are not yet
+  translated into Tamil or Telugu.
 
 ## User actions
 

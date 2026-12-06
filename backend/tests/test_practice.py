@@ -302,6 +302,18 @@ def test_a_mere_mention_in_the_materials_adds_open_references(monkeypatch) -> No
     db.text = Pages.text  # a teaching chapter: its questions stay
     assert run(generate.about_course_document(db, bank)) == set()
 
+    # Found 2026-12-07: a whole subject with nothing uploaded finds only Wikipedia stubs ("Probability and statistics
+    # … are covered in multiple articles", a glossary pointer) — not enough to write from, so say so.
+    async def stubs(about, k):
+        return [{"title": "Probability and statistics", "url": "https://w/ps", "text": "Two closely related fields. "
+                 * 19}, {"title": "Glossary", "url": "https://w/g", "text": "Terms used in statistics. " * 9}]
+
+    monkeypatch.setattr(generate.wiki, "wiki_sources", stubs)
+    strength = "none"
+    with pytest.raises(generate.NotEnoughMaterial):
+        run(generate.gather_sources(Pages(), about="Probability and Statistics", level="easy", topic_id=None,
+                                    subject_id="s", groq=None))
+
 
 # ----------------------------------------------------------------- the practice API
 @pytest.fixture
