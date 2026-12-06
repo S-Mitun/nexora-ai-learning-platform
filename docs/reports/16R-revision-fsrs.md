@@ -225,6 +225,11 @@ Each of these is covered by the automated tests above, but the live run stopped 
 ended. It will be finished as soon as the student signs in again. The duplicate card made before fix 1 is still
 in the student's deck; it will be deleted through the app during that run.
 
+## Commit
+
+`21b2c31` feat(revision): 16R FSRS flashcards and spaced repetition. It was pushed to
+`origin/feature/nexora-development`, and the remote hash was confirmed.
+
 ## Limitations
 
 - **Reminders appear only in the in-app inbox (the bell).** No e-mail and no push notification yet: both need
