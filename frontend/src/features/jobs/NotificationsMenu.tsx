@@ -1,7 +1,7 @@
 /** 10R notifications inbox (top bar bell): off-topic files, links ready to confirm, work that could not finish. */
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bell, Link2, XCircle } from 'lucide-react';
+import { AlertTriangle, Bell, Layers, Link2, XCircle } from 'lucide-react';
 import { IconButton } from '../../components/ui/primitives';
 import { DropdownContent, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger } from '../../components/ui/overlays';
 import { useMarkRead, useNotifications, type Notification } from './hooks';
@@ -10,6 +10,7 @@ const ICON: Record<string, JSX.Element> = {
   off_topic: <AlertTriangle className="h-4 w-4 text-nexora-warning" aria-hidden />,
   links_ready: <Link2 className="h-4 w-4 text-nexora-primary" aria-hidden />,
   job_failed: <XCircle className="h-4 w-4 text-nexora-danger" aria-hidden />,
+  revision_due: <Layers className="h-4 w-4 text-nexora-primary" aria-hidden />,
 };
 
 export function NotificationsMenu() {

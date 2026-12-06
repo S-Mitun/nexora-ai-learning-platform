@@ -47,7 +47,7 @@ export const NAV: NavGroup[] = [
         description: 'Knowledge you created: AI and personal notes organised by subject, unit and topic.' },
       { key: 'practice', path: '/practice', icon: ListChecks, stage: '15R', ready: true,
         description: 'Assessments generated from your materials, graded with explanations and mistake analysis.' },
-      { key: 'revision', path: '/revision', icon: BookMarked, stage: '16R', ready: false,
+      { key: 'revision', path: '/revision', icon: BookMarked, stage: '16R', ready: true,
         description: 'What you must remember: flashcards scheduled by spaced repetition from your real answers.' },
     ],
   },

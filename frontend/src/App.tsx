@@ -31,6 +31,8 @@ const AssistantPage = lazy(() => import('./features/assistant/AssistantPage').th
 const NotesPage = lazy(() => import('./features/notes/NotesPage').then((m) => ({ default: m.NotesPage })));
 const PracticePage = lazy(() => import('./features/practice/PracticePage').then((m) => ({ default: m.PracticePage })));
 const TestPage = lazy(() => import('./features/practice/TestPage').then((m) => ({ default: m.TestPage })));
+const RevisionPage = lazy(() => import('./features/revision/RevisionPage').then((m) => ({ default: m.RevisionPage })));
+const NotificationsPage = lazy(() => import('./features/settings/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
 /** After the first screen is up, quietly load the code of the other main screens, so the first click on them does not
@@ -45,6 +47,7 @@ function preloadScreens(): void {
     void import('./features/notes/NotesPage');
     void import('./features/practice/PracticePage');
     void import('./features/practice/TestPage');
+    void import('./features/revision/RevisionPage');
     void import('./features/curriculum/CurriculumPage');
     void import('./features/subjects/TopicPage');
   };
@@ -105,6 +108,7 @@ export function AppRoutes() {
           <Route path="/notes" element={<NotesPage />} />
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/practice/:setId" element={<TestPage />} />
+          <Route path="/revision" element={<RevisionPage />} />
           {modules.map((item) => (
             <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
           ))}
@@ -112,6 +116,7 @@ export function AppRoutes() {
             <Route index element={<Navigate to="account" replace />} />
             <Route path="account" element={<AccountPage />} />
             <Route path="academics" element={<ContextsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
           </Route>
           <Route path="/account" element={<Navigate to="/settings/account" replace />} />
         </Route>

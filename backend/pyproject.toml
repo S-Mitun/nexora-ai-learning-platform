@@ -20,6 +20,8 @@ dependencies = [
     "pypdf>=5.0.0",
     "python-docx>=1.1.0",
     "python-pptx>=1.0.0",
+    # revision: FSRS spaced-repetition scheduler (MIT, pure Python)
+    "fsrs>=6.3",
 ]
 
 [project.optional-dependencies]

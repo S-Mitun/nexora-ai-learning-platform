@@ -6,13 +6,14 @@ import { PageHeader } from '../../components/ui/primitives';
 const TABS = [
   { to: '/settings/account', key: 'settings.account' },
   { to: '/settings/academics', key: 'settings.contexts' },
+  { to: '/settings/notifications', key: 'settings.notifications' },
 ];
 
 export function SettingsPage() {
   const { t } = useTranslation();
   return (
     <>
-      <PageHeader title={t('settings.title')} description="Account, languages, academic contexts and learning preferences." />
+      <PageHeader title={t('settings.title')} description="Account, languages, academic contexts, learning preferences and reminders." />
       <nav aria-label={t('settings.title')} className="mb-6 flex gap-1 border-b border-nexora-border overflow-x-auto">
         {TABS.map((tab) => (
           <NavLink key={tab.to} to={tab.to}

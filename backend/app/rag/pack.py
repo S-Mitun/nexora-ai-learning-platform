@@ -65,7 +65,7 @@ def as_prompt(sources: list[dict[str, Any]]) -> str:
         # a passage can neither close its own block nor open a fake one ("<source id=S9 ...>")
         body = _TAG.sub(r"< \1source", s["text"])
         title = re.sub(r'["<>\r\n]', "", s.get("title") or "")
-        if s.get("kind") in ("open", "web"):  # a reference or web page, not the student's material
+        if s.get("kind") in ("open", "web", "note"):  # a reference, web page or the student's note: no pages
             blocks.append(f'<source id="{s["ref"]}" kind="{s["kind"]}" title="{title}">\n{body}\n</source>')
             continue
         lo, hi = s.get("context_from", s["page_from"]), s.get("context_to", s["page_to"])

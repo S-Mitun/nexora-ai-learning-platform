@@ -15,12 +15,14 @@ import { relativeTime } from './activity';
 import { useHome } from './hooks';
 import { useMaterialsOverview } from '../materials/hooks';
 import { useNotesOverview } from '../notes/hooks';
+import { useRevisionOverview } from '../revision/hooks';
 
 export function MyLearningPage() {
   const { t, i18n } = useTranslation();
   const home = useHome();
   const materials = useMaterialsOverview();
   const notes = useNotesOverview();
+  const revision = useRevisionOverview();
   const contexts = useContexts();
   const activate = useContextAction('activate');
   const restore = useContextAction('restore');
@@ -140,6 +142,14 @@ export function MyLearningPage() {
                   </ul>
                 </>
               )}
+            {(revision.data?.counts?.total ?? 0) > 0 && revision.data && (
+              <div className="mt-3 border-t border-nexora-border pt-2" data-testid="learning-revision">
+                <Link to="/revision?tab=cards" className="font-medium hover:text-nexora-primary hover:underline">{t('revision.learning_cards')}</Link>
+                <p className="text-xs text-nexora-text-secondary">
+                  {t('revision.learning_cards_text', { total: revision.data.counts.total, mature: revision.data.counts.mature })}
+                </p>
+              </div>
+            )}
           </CardBody>
         </Card>
       </div>

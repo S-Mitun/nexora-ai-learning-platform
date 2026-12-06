@@ -14,6 +14,7 @@ import { relativeTime } from '../workspace/activity';
 import { useCurrentSubjectId } from '../workspace/hooks';
 import type { ChatSource, Language, Note, NoteFormat } from '../../types';
 import { useNote, useNoteActions, useNotes, useNoteVersions } from './hooks';
+import { NoteToCards } from '../revision/NoteToCards';
 
 const FORMATS: NoteFormat[] = ['detailed', 'revision', 'summary', 'glossary', 'formulas', 'comparison', 'examples'];
 const KIND_TONE = { mine: 'neutral', quick: 'neutral', ai: 'primary', answer: 'success' } as const;
@@ -192,6 +193,7 @@ function Editor({ note, onDeleted, onDirty }: { note: Note; onDeleted: () => voi
           <Button size="sm" onClick={save} disabled={!dirty || !title.trim()} loading={update.isPending}>{t('notes.save')}</Button>
           <Button size="sm" variant="ghost" icon={note.pinned ? <PinOff className="h-3.5 w-3.5" aria-hidden /> : <Pin className="h-3.5 w-3.5" aria-hidden />}
                   onClick={() => update.mutate({ id: note.id, pinned: !note.pinned })}>{note.pinned ? t('notes.unpin') : t('notes.pin')}</Button>
+          <NoteToCards noteId={note.id} disabled={dirty || !note.body.trim()} />
           <Button size="sm" variant="ghost" icon={<History className="h-3.5 w-3.5" aria-hidden />} onClick={() => setShowVersions(true)}>{t('notes.versions')}</Button>
           <Button size="sm" variant="ghost" icon={<Download className="h-3.5 w-3.5" aria-hidden />} onClick={download}>{t('notes.export_md')}</Button>
           <Button size="sm" variant="ghost" icon={<Printer className="h-3.5 w-3.5" aria-hidden />} onClick={() => window.print()}>{t('notes.print')}</Button>

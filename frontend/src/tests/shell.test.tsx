@@ -62,22 +62,22 @@ beforeEach(async () => {
 
 describe('application shell', () => {
   it('renders all 15 hubs in the primary navigation and the active context', async () => {
-    mountAt('/revision');
+    mountAt('/labs');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
     expect(within(nav).getAllByRole('link')).toHaveLength(15);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 
   it('says "Coming soon" for hubs that are not built yet — no build-stage codes, no sample data', async () => {
-    mountAt('/revision');
-    expect(await screen.findByRole('heading', { name: 'Revision' })).toBeInTheDocument();
+    mountAt('/labs');
+    expect(await screen.findByRole('heading', { name: 'Virtual Labs' })).toBeInTheDocument();
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
   });
 
   it('opens the command palette with Ctrl+K and lists pages and other contexts', async () => {
-    mountAt('/revision');
-    await screen.findByRole('heading', { name: 'Revision' });
+    mountAt('/labs');
+    await screen.findByRole('heading', { name: 'Virtual Labs' });
     await act(async () => {
       fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     });
@@ -87,8 +87,8 @@ describe('application shell', () => {
   });
 
   it('applies the saved interface language from the profile', async () => {
-    mountAt('/revision', 'ta');
-    expect(await screen.findByRole('heading', { name: 'மீள்பார்வை' })).toBeInTheDocument();
+    mountAt('/labs', 'ta');
+    expect(await screen.findByRole('heading', { name: 'மெய்நிகர் ஆய்வகங்கள்' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('ta');
   });
 

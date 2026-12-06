@@ -25,7 +25,7 @@ export function useEventText() {
     const key = `events.${e.event_type.replace('.', '_')}`;
     const p = e.payload as Record<string, string | number | undefined>;
     const text = t(key, { title, subject: e.subject_name ?? p.subject ?? '', topic: p.topic ?? '', version: p.version ?? '',
-      units: p.units ?? '', topics: p.topics ?? '', count: Number(p.subjects ?? 0), score: p.score ?? '', max: p.max_score ?? '',
+      units: p.units ?? '', topics: p.topics ?? '', count: Number(p.subjects ?? p.count ?? p.reviewed ?? 0), score: p.score ?? '', max: p.max_score ?? '',
       pageText: p.page ? ` · p. ${p.page}` : '', defaultValue: '' });
     return text || t('events.generic', { type: e.event_type });
   };

@@ -21,6 +21,7 @@ import { useFocusSubject } from './focus';
 import { AskCard } from '../assistant/AskCard';
 import { SubjectNotes } from '../notes/SubjectNotes';
 import { SubjectPractice } from '../practice/SubjectPractice';
+import { SubjectRevision } from '../revision/SubjectRevision';
 import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusDetails, SyllabusEditor, SyllabusTree } from './syllabus';
 
 function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
@@ -37,7 +38,7 @@ function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
   );
 }
 
-const SCOPED_TABS = (['assistant', 'notes', 'practice', 'labs', 'visual', 'maps'] as const)
+const SCOPED_TABS = (['assistant', 'notes', 'practice', 'revision', 'labs', 'visual', 'maps'] as const)
   .filter((key) => NAV_ITEMS.find((n) => n.key === key)?.ready);
 
 function OverviewTab({ detail }: { detail: SubjectDetail }) {
@@ -276,6 +277,9 @@ export function SubjectWorkspacePage() {
           }
           if (key === 'practice') {
             return <TabsContent key={key} value={key}><SubjectPractice subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
+          }
+          if (key === 'revision') {
+            return <TabsContent key={key} value={key}><SubjectRevision subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
           }
           if (key === 'assistant') {
             return <TabsContent key={key} value={key}><AskCard subjectId={subject.id} subjectName={subject.name} /></TabsContent>;

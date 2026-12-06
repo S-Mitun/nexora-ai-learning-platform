@@ -6,21 +6,21 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 ## Summary
 | # | Hub | Status | Built in | Remaining → stage |
 |---|---|---|---|---|
-| 1 | Home | 🟡 | 06R–08R | unfinished practice ✅ 15R · due revision 16R · reminders 16R · AI next step 22R |
-| 2 | My Learning | 🟡 | 06R–08R | saved knowledge ✅ 14R (notes per subject; revision cards 16R) · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
+| 1 | Home | 🟡 | 06R–08R | unfinished practice ✅ 15R · due revision ✅ 16R · reminders ✅ 16R (bell inbox) · AI next step 22R |
+| 2 | My Learning | 🟡 | 06R–08R | saved knowledge ✅ 14R (notes per subject; revision cards ✅ 16R) · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
 | 5 | Materials | 🟡 | 08R, 09R, 10R, 11R | ✅ processing view, relevance guard, notifications (10R) · passages ready for search by meaning (11R) · search inside your files: words + meaning, pages shown, opens at the page (12R) |
 | 6 | AI Study Assistant | 🟡 | 13R | ✅ chats, focus (subject/topic/files), grounded vs learning mode, levels, en/ta/te, streamed cited answers opening the page, sources panel · Save to notes 14R · practice 15R · voice 20R · open sources (Wikipedia/arXiv) cited in Learning mode ✅ 13R-K · search-chatbot rebuild ✅ 14R-R: sources first, Materials + web (cited web pages), Ask next, stop/regenerate/edit, ta/te streaming, ≈3 s to first words · world knowledge ✅ 14R-R: Materials + world knowledge (default), Wikipedia + web cited, "Answer from world knowledge" from strict mode |
-| 7 | Notes | 🟡 | 14R | ✅ my notes, quick note, AI notes (7 formats, cited, en/ta/te), saved answers, versions, export .md/PDF, subject tab, tables, search by words + meaning, My Learning card, diagrams (sanitised Mermaid) ✅ 14R · revision cards 16R |
+| 7 | Notes | 🟡 | 14R | ✅ my notes, quick note, AI notes (7 formats, cited, en/ta/te), saved answers, versions, export .md/PDF, subject tab, tables, search by words + meaning, My Learning card, diagrams (sanitised Mermaid) ✅ 14R · turn a note into revision cards ✅ 16R |
 | 8 | Practice | ✅ | 15R | ✅ make (subject/unit/topic, 4 levels + Right for me, 5–15 questions, 9 kinds, time limit, en/ta/te) · checked questions from your material or labelled General · take (autosave, timer) · results (explanations, sources, AI rubric with quoted words) · topic suggestions you confirm · bank · mistakes + retry · trained IRT level · diagrams in questions later · 15R-R: syllabus documents never a question source (topic open passages instead, labelled General), old syllabus questions not reused, quotes joined with "..." marked fairly, Gemini fallback |
-| 9 | Revision | ⬜ | — | 16R |
+| 9 | Revision | ✅ | 16R | FSRS flashcards: AI cards per level from materials / notes / General (labelled), own cards, Today's session (Again/Hard/Good/Easy with next gap), collections, difficult concepts, schedule, history, retention stats, daily reminders ✅ 16R · mastery from reviews 21R |
 | 10 | Virtual Labs | ⬜ | — | 17R |
 | 11 | Visual Learning | ⬜ | — | 18R |
 | 12 | Mind Maps | ⬜ | — | 19R |
 | 13 | Learning Pathways | ⬜ | — | 22R (uses 07R syllabus order + 19R dependencies) |
 | 14 | Progress | 🟡 | 06R | everything except Learning activity → 21R |
-| 15 | Settings | 🟡 | 03R–05R, 13R | AI prefs ✅ 13R · notifications 16R · appearance 20R · security/sessions, connected accounts, data management 23R |
+| 15 | Settings | 🟡 | 03R–05R, 13R | AI prefs ✅ 13R · notifications (revision reminders) ✅ 16R · appearance 20R · security/sessions, connected accounts, data management 23R |
 
 ## Section-level audit of the hubs that exist
 ### 1 · Home — "What should I do today?"
@@ -28,10 +28,10 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 |---|---|
 | Welcome (greeting, context, semester, AI language) | ✅ |
 | Continue learning | ✅ reopens the last document at its page (`material.opened`), else the last subject |
-| Today's activities | 🟡 today's recorded activity ✅; unfinished practice ✅ 15R; due revision ⬜ 16R |
+| Today's activities | 🟡 today's recorded activity ✅; unfinished practice ✅ 15R; due revision ✅ 16R |
 | Quick actions | 🟡 Set up syllabus ✅ · Upload material ✅; Ask AI 13R · Notes 14R · Lab 17R (shown with stage badges) |
 | Recent activity | ✅ (documents, notes, chats join as their hubs ship) |
-| Learning reminders | ⬜ 16R (honest empty state now) |
+| Learning reminders | ✅ 16R revision reminders (once a day, bell inbox, your time and time zone) · e-mail/push 23R |
 | Recommended next step | 🟡 rule-based and explained from real data (subjects → syllabus → topics); AI engine 22R |
 | Activity snapshot | ✅ two real numbers + link to Progress |
 | Must-not rules | ✅ no catalogue, syllabus tree, file library or analytics (tested) |
@@ -45,7 +45,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Curriculum overview | ✅ subjects with a syllabus, topics completed |
 | Learning pathways | ⬜ 22R |
 | Materials overview | ✅ total, not-linked count, per subject |
-| Saved knowledge | ✅ 14R notes per subject (Notes tab links) · revision cards 16R |
+| Saved knowledge | ✅ 14R notes per subject (Notes tab links) · revision cards ✅ 16R |
 | Academic history (switch/restore contexts) | ✅ |
 | Must-not rules | ✅ no quick actions, no library, no timeline (tested) |
 
@@ -104,7 +104,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Language preferences (UI + AI, persisted) | ✅ |
 | AI preferences (default explanation level, answer mode, answer language) | ✅ 13R |
 | Appearance | ⬜ 20R (light-blue only; text size, density, motion) |
-| Notifications | ⬜ 16R |
+| Notifications | ✅ 16R revision reminders on/off, time, time zone, new cards per day, target retention |
 | Security | 🟡 add/change password ✅; sessions and sign-out-everywhere ⬜ 23R |
 | Connected accounts | 🟡 sign-in methods shown ✅; link/unlink ⬜ 23R |
 | Data management | ⬜ 23R |

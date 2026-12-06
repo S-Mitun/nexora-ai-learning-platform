@@ -562,3 +562,49 @@ export interface MistakeReport {
   by_type: MistakeGroup[];
   by_level: MistakeGroup[];
 }
+
+// ----------------------------------------------------------------- 16R Revision (flashcards, FSRS)
+export type RevisionRating = 'again' | 'hard' | 'good' | 'easy';
+export type RevisionStage = 'new' | 'learning' | 'review' | 'relearning';
+export interface RevisionSource {
+  ref?: string; kind?: string | null; material_id?: string | null; note_id?: string | null; title?: string | null;
+  url?: string | null; license?: string | null; source?: string | null; page_from?: number | null; page_to?: number | null;
+  snippet?: string;
+}
+export interface RevisionCard {
+  id: string; subject_id: string | null; topic_id: string | null; note_id: string | null;
+  origin: 'ai' | 'mine'; grounding: 'material' | 'note' | 'general' | 'mine'; level: PracticeLevel;
+  kind: 'definition' | 'concept' | 'mechanism' | 'proof' | 'custom'; front: string; back: string;
+  sources: RevisionSource[]; language: 'en' | 'ta' | 'te'; due: string; last_review: string | null; reps: number;
+  lapses: number; suspended: boolean; created_at: string; stage: RevisionStage; stability_days: number | null;
+  difficulty: number | null; recall: number | null; difficult: boolean;
+  preview?: Record<RevisionRating, number>;
+}
+export interface RevisionSettings {
+  reminders_enabled: boolean; reminder_time: string; timezone: string; new_per_day: number; retention: number;
+}
+export interface RevisionCollection {
+  subject_id: string | null; name: string; total: number; due: number; new: number; difficult: number;
+  topics: { topic_id: string; title: string; total: number; due: number }[];
+}
+export interface RevisionOverview {
+  counts: { total: number; due: number; new_waiting: number; new_today: number; learning: number; review: number;
+    suspended: number; difficult: number; mature: number; reviewed_today: number };
+  next_due: string | null; streak: number; collections: RevisionCollection[]; settings: RevisionSettings;
+}
+export interface RevisionReview {
+  id: string; card_id: string; rating: 1 | 2 | 3 | 4; state_before: number; state_after: number; retrievability: number | null;
+  interval_s: number; duration_ms: number | null; reviewed_at: string; front: string; subject_id: string | null;
+}
+export interface RevisionStats {
+  days: number; reviews: number; retention: number | null; target: number; average_recall: number | null;
+  ratings: Record<RevisionRating, number>;
+  daily: { date: string; reviews: number; again: number; retention: number | null }[];
+  forecast: { date: string; due: number }[];
+  stages: Partial<Record<RevisionStage, number>>; mature: number;
+  subjects: { subject_id: string; name: string; checked: number; retention: number }[];
+}
+export interface RevisionMade {
+  cards: RevisionCard[];
+  made: { new: number; already_had: number; rejected: Record<string, number>; grounding?: 'material' | 'general'; level_match?: string };
+}
