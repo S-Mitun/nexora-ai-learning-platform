@@ -277,8 +277,10 @@ These were also checked and are not bugs:
 
 ## Commit
 
-`21b2c31` feat(revision): 16R FSRS flashcards and spaced repetition. It was pushed to
-`origin/feature/nexora-development`, and the remote hash was confirmed.
+- `21b2c31` feat(revision): 16R FSRS flashcards and spaced repetition.
+- `30d0efe` fix(revision): 16R in-app test, with the 7 fixes above.
+
+Both were pushed to `origin/feature/nexora-development`, and the remote hash was confirmed.
 
 ## Limitations
 
