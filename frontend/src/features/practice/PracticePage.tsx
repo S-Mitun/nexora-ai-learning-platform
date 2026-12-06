@@ -238,7 +238,7 @@ function Mistakes({ subjectId }: { subjectId?: string }) {
       </div>
       {data.wrong.length === 0 && <Card><EmptyState icon={<ListChecks className="h-6 w-6" aria-hidden />} title={t('practice.no_mistakes')} /></Card>}
       <div className="grid gap-4 md:grid-cols-3">
-        <Groups title={t('practice.weak_topics')} rows={data.by_topic} label={(g) => g.title || '—'} />
+        <Groups title={t('practice.weak_topics')} rows={data.by_topic} label={(g) => g.title || '-'} />
         <Groups title={t('practice.by_type')} rows={data.by_type} label={(g) => t(`practice.t_${g.key}`)} />
         <Groups title={t('practice.by_level')} rows={data.by_level} label={(g) => t(`practice.l_${g.key}`)} />
       </div>

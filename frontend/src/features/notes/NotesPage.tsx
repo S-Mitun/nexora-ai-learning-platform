@@ -30,7 +30,7 @@ function where(s: ChatSource, t: (k: string) => string) {
   const slides = s.kind === 'pptx' || s.kind === 'ppt';
   const one = s.page_from === s.page_to;
   const unit = t(`assistant.${slides ? (one ? 'slide' : 'slides') : (one ? 'page' : 'pages')}`);
-  return `${s.title ?? ''} · ${unit} ${one ? s.page_from : `${s.page_from}–${s.page_to}`}`;
+  return `${s.title ?? ''} · ${unit} ${one ? s.page_from : `${s.page_from}-${s.page_to}`}`;
 }
 
 // ---------------------------------------------------------------------------------------------------- AI notes
@@ -59,7 +59,7 @@ function GenerateDialog({ open, onOpenChange, subjectId, onMade }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-xs font-medium text-nexora-text-secondary">{t('notes.subject')}
           <Select value={subject} onChange={(e) => { setSubject(e.target.value); setTopic(''); }}>
-            <option value="">—</option>
+            <option value="">-</option>
             {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
         </label>
@@ -301,7 +301,6 @@ export function NotesPage() {
                     <Button variant="secondary" icon={<NotebookPen className="h-4 w-4" aria-hidden />} onClick={() => start(false)}>{t('notes.new')}</Button>
                     <Button icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={() => setShowGenerate(true)}>{t('notes.generate')}</Button>
                   </div>} />
-      <p className="no-print mb-4 text-xs text-nexora-text-secondary">{t('notes.rule')}</p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <Card className="no-print">
           <CardBody className="space-y-3">

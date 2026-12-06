@@ -95,8 +95,8 @@ describe('AI Study Assistant', () => {
     expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'What is the Turing test?', replace: false });
     expect(await screen.findByText('From your materials')).toBeInTheDocument();
     // the citation chip names the file and slides; the [S1] in the text is a clickable marker too
-    expect(screen.getAllByRole('button', { name: /Introduction to AI · slides 11–12/ }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Open at this page: Introduction to AI · slides 11–12' })).toHaveTextContent('1');
+    expect(screen.getAllByRole('button', { name: /Introduction to AI · slides 11-12/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Open at this page: Introduction to AI · slides 11-12' })).toHaveTextContent('1');
     // source cards sit above the answer on every screen size
     const strip = screen.getByRole('heading', { name: 'Sources' }).parentElement as HTMLElement;
     expect(within(strip).getByText('Acting Humanly — also called the Turing Test approach.')).toBeInTheDocument();
@@ -233,7 +233,7 @@ describe('AI Study Assistant — every answer says what it was asked with', () =
     ];
     mount('/assistant?chat=c1');
     expect(await screen.findByText('Searched all your materials · From my materials only · தமிழ் · Exam-oriented')).toBeInTheDocument();
-    expect(screen.getByText(/^Searched Artificial Intelligence \(nothing clear in the narrower focus, so the search widened\)/)).toBeInTheDocument();
+    expect(screen.getByText(/^Searched Artificial Intelligence \(searched more widely\)/)).toBeInTheDocument();
     expect(screen.getByText('Next answer:')).toBeInTheDocument();
   });
 });
@@ -277,7 +277,7 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
       .toEqual({ question: 'What is the Turing test?', replace: true }));
     await userEvent.click(await screen.findByRole('button', { name: 'Edit question' }));
     expect(screen.getByLabelText('Ask a question…')).toHaveValue('What is the Turing test?');
-    expect(screen.getByText(/sending replaces its answer/)).toBeInTheDocument();
+    expect(screen.getByText(/Sending replaces its answer/)).toBeInTheDocument();
     const box = screen.getByLabelText('Ask a question…');
     await userEvent.clear(box);
     await userEvent.type(box, 'What is the Turing test in simple words?{Enter}');
@@ -292,7 +292,7 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
     messages = answered({ grounding: 'mixed', sources: [source, page], stopped: true });
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     mount('/assistant?chat=c1');
-    expect(await screen.findByText('Stopped — partly written')).toBeInTheDocument();
+    expect(await screen.findByText('Stopped (partial)')).toBeInTheDocument();
     expect(screen.getByText('Your materials + other sources')).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('button', { name: /Turing test · plato.stanford.edu/ })[0]);
     expect(open).toHaveBeenCalledWith('https://plato.stanford.edu/entries/turing-test/', '_blank', 'noopener,noreferrer');
@@ -322,7 +322,7 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
   it('in "From my materials only" offers no starter for a subject with nothing uploaded, and says why', async () => {
     stocked = 0;
     mount('/assistant');
-    expect(await screen.findByText(/this subject has none yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/This subject has no files yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Upload materials' })).toHaveAttribute('href', '/materials');
     expect(screen.queryByRole('button', { name: /Explain the main ideas/ })).toBeNull();
   });

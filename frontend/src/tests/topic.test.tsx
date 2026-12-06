@@ -131,10 +131,10 @@ describe('Topic knowledge page', () => {
     expect(screen.getByRole('link', { name: 'slide 5' })).toHaveAttribute('href', '/materials?open=mat2&page=5');
     expect(screen.getByRole('link', { name: 'read the text' })).toHaveAttribute('href', '/materials?open=mat2&page=5&view=read');
     expect(screen.getByText('Covers part of it')).toBeInTheDocument();
-    expect(screen.getByText('Suggested — confirm?')).toBeInTheDocument();
+    expect(screen.getByText('Suggested. Confirm?')).toBeInTheDocument();
     expect(screen.getByText('1 suggestion(s) waiting for your OK')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
-    expect(screen.getByText('slide 4–9')).toBeInTheDocument();
+    expect(screen.getByText('slide 4-9')).toBeInTheDocument();
     expect(screen.getByText('Implementation of BFS and DFS algorithms')).toBeInTheDocument();
     expect(screen.queryByText(/Linked because/)).toBeNull();
     expect(screen.getByText('Apply')).toBeInTheDocument(); // Bloom level in words, not "AP"
@@ -154,7 +154,7 @@ describe('Topic knowledge page', () => {
   it('exports a readable Markdown copy', () => {
     const md = topicMarkdown(knowledge, i18n.t.bind(i18n) as never);
     expect(md).toContain('# Uninformed search');
-    expect(md).toContain('- Search slides — slide 4–9 (Confirmed)');
+    expect(md).toContain('- Search slides · slide 4-9 (Confirmed)');
     expect(md).toContain('- **CO2** (Apply): Formulate problems as search problems');
     expect(md).toContain('- [MIT OCW](https://ocw.mit.edu)');
     expect(md).toContain('1. **Uninformed search**');
@@ -184,7 +184,7 @@ describe('Language tools and AI services', () => {
     mount('/subjects/ai/topics/t2');
     expect(await screen.findAllByLabelText('Language')).toHaveLength(1);
     await userEvent.selectOptions(screen.getByLabelText('Language'), 'ta-IN');
-    expect(await screen.findByText('Machine translation — check technical terms.')).toBeInTheDocument();
+    expect(await screen.findByText('Machine translation. Check technical terms.')).toBeInTheDocument();
     await waitFor(() => expect(calls.some((c) => c.url.includes('/article') && c.url.includes('ta-IN'))).toBe(true));
     await userEvent.click(await screen.findByRole('button', { name: 'Read aloud' }));
     await waitFor(() => expect(document.querySelector('audio')?.getAttribute('src')).toBe('blob:audio-1'));
@@ -248,7 +248,7 @@ describe('Topic article (core knowledge)', () => {
     expect(screen.getAllByRole('link', { name: /W1 · Breadth-first search/ })[0]).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Breadth-first_search');
     expect(screen.getAllByText('General knowledge').length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: 'The topic in parts' })).toBeInTheDocument();
-    expect(screen.getByText(/Not covered in the parts yet: Uniform Cost Search/)).toBeInTheDocument();
+    expect(screen.getByText(/Not covered yet: Uniform Cost Search/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));
     expect(screen.getByText('A queue')).toBeInTheDocument();
   });

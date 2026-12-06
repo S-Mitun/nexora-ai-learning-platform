@@ -254,7 +254,7 @@ function Stats() {
   if (stats.isLoading) return <Skeleton className="h-48" />;
   if (stats.error || !stats.data) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
   const s = stats.data;
-  const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`);
+  const pct = (x: number | null) => (x === null ? '-' : `${Math.round(x * 100)}%`);
   const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' });
   const total = Object.values(s.ratings).reduce((a, b) => a + b, 0);
   return (
@@ -320,7 +320,6 @@ export function RevisionPage() {
   return (
     <>
       <PageHeader title={t('nav.revision')} description={t('revision.description')} />
-      <p className="-mt-3 mb-4 text-sm text-nexora-text-secondary" data-testid="revision-rule">{t('revision.rule')}</p>
       {session ? (
         <ReviewSession subjectId={session.subject} topicId={session.topic} mode={session.mode} onClose={() => setSession(null)} />
       ) : (

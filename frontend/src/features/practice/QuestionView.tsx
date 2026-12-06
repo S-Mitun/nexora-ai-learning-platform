@@ -204,7 +204,7 @@ export function Explained({ q, answer, onOpenSource }: {
             {fb.points.map((p) => (
               <li key={p.point}>
                 <span className={p.awarded ? 'text-nexora-success' : 'text-nexora-text-secondary'}>{t('practice.marks', { got: p.awarded, of: p.marks })}</span>
-                {' — '}{p.point}
+                {': '}{p.point}
                 {p.quote && <span className="block text-xs italic text-nexora-text-secondary">{t('practice.your_words', { quote: p.quote })}</span>}
               </li>
             ))}

@@ -116,7 +116,7 @@ describe('Onboarding — official 2026-27 subject lists', () => {
     lookupReply = { status: 'found', target: 'x', subjects: [{ name: 'Data Structures', code: 'CS301' }, { name: 'Digital Logic Design', code: '' }],
       sources: [{ title: 'JNTUK R23 B.Tech CSE syllabus', url: 'https://jntuk.edu.in/r23.pdf', official: true }] };
     await toSubjects('JNTU Kakinada');
-    expect(await screen.findByText(/no checked 2026-27 list for this choice yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No checked 2026-27 list for this yet/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Regulation \/ syllabus year/), 'R23');
     await userEvent.click(screen.getByRole('button', { name: 'Find the official list online' }));
     expect(await screen.findByText('official site')).toBeInTheDocument();

@@ -118,7 +118,7 @@ def _page_ranges(numbers: list[int]) -> str:
             start = prev = n
     if start is not None:
         spans.append((start, prev))
-    return ", ".join(f"{a}" if a == b else f"{a}–{b}" for a, b in spans)
+    return ", ".join(f"{a}" if a == b else f"{a}-{b}" for a, b in spans)
 
 
 def strip_running_lines(pages: list[str]) -> list[str]:
@@ -189,9 +189,8 @@ def _pdf(data: bytes) -> ExtractedText:
     unreadable = [r.page for r in reports if r.method == "unreadable"]
     if ocr_pages:
         warnings.append(
-            f"Page(s) {_page_ranges(ocr_pages)} had no text layer and were read with OCR ({', '.join(engines)}) — "
-            "check names, numbers "
-            "and spellings carefully before saving."
+            f"Page(s) {_page_ranges(ocr_pages)} were scanned and read with OCR ({', '.join(engines)}). "
+            "Check names, numbers and spellings."
         )
     if unreadable:
         reason = "the text is drawn as shapes or is a scanned picture"

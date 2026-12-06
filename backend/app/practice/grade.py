@@ -15,6 +15,7 @@ import logging
 import re
 from typing import Any
 
+from app.core.style import PLAIN_STYLE
 from app.practice.questions import AUTO_GRADED, norm
 from app.providers.base import ChatMessage, ProviderError
 
@@ -33,6 +34,7 @@ GRADER_RULES = (
     "kind feedback (≤ 3 sentences): what was good, what was missing.\n"
     'Reply as JSON: {"points": [{"index": 0, "awarded": 1, "quote": "..."}], "feedback": "..."}'
 )
+GRADER_RULES += " " + PLAIN_STYLE
 
 
 GAP_RE = re.compile(r"\.{2,}|…")  # "..." joins words quoted from two places in the answer

@@ -83,7 +83,7 @@ describe('Notes studio', () => {
     expect(screen.queryByText('Similar meaning')).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Search notes'), 'intelligent machine');
     expect(await screen.findByText('Similar meaning')).toBeInTheDocument();
-    expect(screen.getByText(/mean the same thing in other words/)).toBeInTheDocument();
+    expect(screen.getByText(/Also finds notes with the same meaning/)).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes('/notes?') && c.url.includes('q=intelligent+machine'))).toBe(true);
   });
 

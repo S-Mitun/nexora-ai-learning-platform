@@ -37,7 +37,7 @@ export function CurriculumPage() {
   if (overview.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-48" /><Skeleton className="h-64" /></div>;
   if (overview.isError || !overview.data) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
   const { context: c, subjects, totals } = overview.data;
-  const term = c.term && c.term_kind && c.term_kind !== 'none' ? `${c.term_kind[0].toUpperCase()}${c.term_kind.slice(1)} ${c.term}` : '—';
+  const term = c.term && c.term_kind && c.term_kind !== 'none' ? `${c.term_kind[0].toUpperCase()}${c.term_kind.slice(1)} ${c.term}` : '-';
 
   return (
     <>
@@ -48,9 +48,9 @@ export function CurriculumPage() {
           <CardHeader icon={<Landmark className="w-5 h-5" aria-hidden />} title={t('curriculum.profile')} />
           <CardBody>
             <dl className="grid gap-4 sm:grid-cols-2 text-sm">
-              <div><dt className="text-xs text-nexora-text-secondary">{t('learning.curriculum')}</dt><dd className="font-medium">{c.curriculum_name ?? '—'}</dd></div>
+              <div><dt className="text-xs text-nexora-text-secondary">{t('learning.curriculum')}</dt><dd className="font-medium">{c.curriculum_name ?? '-'}</dd></div>
               <div><dt className="text-xs text-nexora-text-secondary">{t('learning.programme')}</dt>
-                <dd className="font-medium">{[c.programme_name, c.department_name].filter(Boolean).join(' · ') || '—'}</dd></div>
+                <dd className="font-medium">{[c.programme_name, c.department_name].filter(Boolean).join(' · ') || '-'}</dd></div>
               <div><dt className="text-xs text-nexora-text-secondary">{t('learning.term')}</dt><dd className="font-medium">{term}</dd></div>
               <div><dt className="text-xs text-nexora-text-secondary">{t('curriculum.regulation')}</dt>
                 <dd className="mt-1"><RegulationEditor contextId={c.id} value={overview.data.regulation} /></dd></div>
@@ -96,7 +96,7 @@ export function CurriculumPage() {
                       ? <Badge tone="success">v{s.version_no}{s.regulation ? ` · ${s.regulation}` : ''}</Badge>
                       : <Badge tone="warning">{t('subjects.no_syllabus')}</Badge>}</td>
                     <td className="py-3 pr-3 text-nexora-text-secondary">
-                      {s.version_id ? t('curriculum.structure_cell', { units: s.units, topics: s.topics, outcomes: s.outcomes }) : '—'}
+                      {s.version_id ? t('curriculum.structure_cell', { units: s.units, topics: s.topics, outcomes: s.outcomes }) : '-'}
                     </td>
                     <td className="py-3">
                       {s.version_id ? (
@@ -104,7 +104,7 @@ export function CurriculumPage() {
                           <ProgressBar value={s.completed} max={Math.max(1, s.topics)} label={`${s.name} completed topics`} />
                           <span className="text-xs text-nexora-text-secondary">{t('subjects.completed_of', { done: s.completed, total: s.topics })}</span>
                         </div>
-                      ) : '—'}
+                      ) : '-'}
                     </td>
                   </tr>
                 ))}

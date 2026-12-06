@@ -25,7 +25,7 @@ type T = (key: string, opts?: Record<string, unknown>) => string;
 function where(m: TopicKnowledge['materials'][number], t: T): string {
   if (m.location_kind === 'document' || m.location_from === null) return t('materials.whole_document');
   const unit = m.location_kind === 'slide' ? t('materials.slide_short') : t('materials.page_short');
-  return m.location_to && m.location_to !== m.location_from ? `${unit} ${m.location_from}–${m.location_to}` : `${unit} ${m.location_from}`;
+  return m.location_to && m.location_to !== m.location_from ? `${unit} ${m.location_from}-${m.location_to}` : `${unit} ${m.location_from}`;
 }
 
 /** Plain Markdown copy of the page (for sharing, printing elsewhere or keeping in notes). */
@@ -51,10 +51,10 @@ export function topicMarkdown(k: TopicKnowledge, t: T, article?: TopicArticleDat
     section(t('article.check'), c.check_questions.map((q, i) => `${i + 1}. ${q.question}\n   - ${q.answer}`));
     section(t('article.sources'), (article?.sources ?? []).map((src) => (src.kind === 'material'
       ? `- ${src.id}: ${src.title}, ${src.method === 'slide' ? 'slide' : 'page'} ${src.page}`
-      : `- ${src.id}: ${src.title} — ${src.url} (${src.license})`)));
+      : `- ${src.id}: ${src.title} · ${src.url} (${src.license})`)));
   }
   section(t('topic.covers'), k.subtopics.map((s) => `- ${s.title}`));
-  section(t('topic.where_to_study'), k.materials.map((m) => `- ${m.title ?? ''} — ${where(m, t)} (${t(`materials.status_${m.status}`)})`));
+  section(t('topic.where_to_study'), k.materials.map((m) => `- ${m.title ?? ''} · ${where(m, t)} (${t(`materials.status_${m.status}`)})`));
   section(t('topic.outcomes'), k.outcomes.map((o) => `- **${o.code}**${o.level ? ` (${levelWord(o.level, t)})` : ''}: ${o.description}`));
   section(t('topic.labs'), k.practicals.map((p) => `- ${p.text}`));
   section(t('details.tools'), k.tools.map((x) => `- ${x}`));

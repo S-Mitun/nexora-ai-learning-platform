@@ -31,7 +31,7 @@ function ContextSwitcher() {
                 aria-label={`${t('top.context')}: ${active?.title ?? ''}`}>
           <span className="min-w-0">
             <span className="block text-[10px] uppercase tracking-wide text-nexora-text-secondary">{t('top.context')}</span>
-            <span className="block truncate text-sm font-medium text-nexora-text-main">{active?.title ?? '—'}</span>
+            <span className="block truncate text-sm font-medium text-nexora-text-main">{active?.title ?? '-'}</span>
           </span>
           <ChevronDown className="w-4 h-4 shrink-0 text-nexora-text-secondary" aria-hidden />
         </button>

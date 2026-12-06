@@ -28,7 +28,7 @@ describe('search inside materials (12R)', () => {
     api.get.mockResolvedValue({ results: [hit], scope: 'library', widened: false, evidence: 'strong', notes: [], terms: ['turing', 'test'] });
     const onOpen = mount('what is the turing test');
     const button = await screen.findByRole('button', { name: /Introduction to AI/ });
-    expect(button).toHaveTextContent('slide 11–12');
+    expect(button).toHaveTextContent('slide 11-12');
     expect(screen.getAllByText(/turing/i, { selector: 'mark' })).toHaveLength(1);
     expect(api.get.mock.calls[0][0]).toBe('/search?q=what+is+the+turing+test&k=8');
     await userEvent.click(button);

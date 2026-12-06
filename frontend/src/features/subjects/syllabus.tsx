@@ -267,7 +267,7 @@ export function SyllabusDetails({ extras }: { extras: SyllabusExtras }) {
     <div className="space-y-4 text-sm">
       {(hasCredits || extras.theory_hours || extras.practical_hours) && (
         <p className="text-nexora-text-secondary">
-          {hasCredits && <span title={t('details.ltpc_hint')}>L-T-P-C {[extras.lecture, extras.tutorial, extras.practical, extras.credits].map((v) => v ?? '–').join('-')}</span>}
+          {hasCredits && <span title={t('details.ltpc_hint')}>L-T-P-C {[extras.lecture, extras.tutorial, extras.practical, extras.credits].map((v) => v ?? '-').join('-')}</span>}
           {extras.theory_hours ? ` · ${t('details.theory_line', { count: extras.theory_hours })}` : ''}
           {extras.practical_hours ? ` · ${t('details.lab_line', { count: extras.practical_hours })}` : ''}
         </p>

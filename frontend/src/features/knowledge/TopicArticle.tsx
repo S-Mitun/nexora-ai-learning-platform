@@ -18,7 +18,7 @@ import { useBuildArticle, useTopicArticle } from './hooks';
 /** "Deck · slides 11–14" / "Book · page 42" for a material source. */
 function whereIn(s: ArticleSource, t: (k: string) => string): string {
   const unit = s.method === 'slide' ? t('materials.slide_short') : t('materials.page_short');
-  return `${s.title} · ${unit} ${s.page}${s.page_to ? `–${s.page_to}` : ''}`;
+  return `${s.title} · ${unit} ${s.page}${s.page_to ? `-${s.page_to}` : ''}`;
 }
 
 function SourceChips({ ids, sources }: { ids: string[]; sources: ArticleSource[] }) {

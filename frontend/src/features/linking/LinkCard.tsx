@@ -35,7 +35,7 @@ function span(pages: number[]): string {
   for (let i = 0; i < sorted.length; i += 1) {
     let j = i;
     while (j + 1 < sorted.length && sorted[j + 1] - sorted[j] <= 2) j += 1;
-    out.push(i === j ? `${sorted[i]}` : `${sorted[i]}–${sorted[j]}`);
+    out.push(i === j ? `${sorted[i]}` : `${sorted[i]}-${sorted[j]}`);
     i = j;
   }
   return out.join(', ');
@@ -49,7 +49,7 @@ export function LinkCard({ link, heading }: { link: LinkView; heading?: string }
   const evidence = link.evidence ?? [];
   const whole = link.location_kind === 'whole' || link.location_kind === 'document' || link.location_from == null;
   const where = whole ? t('materials.whole_document')
-    : `${unit} ${link.location_from}${link.location_to && link.location_to !== link.location_from ? `–${link.location_to}` : ''}`;
+    : `${unit} ${link.location_from}${link.location_to && link.location_to !== link.location_from ? `-${link.location_to}` : ''}`;
   const found = evidence.map((e) => e.page);
   const first = link.location_from ?? found[0];
   const confidence = link.confidence == null ? null : link.confidence >= 0.85 ? 'high' : link.confidence >= 0.6 ? 'medium' : 'low';
@@ -85,7 +85,7 @@ export function LinkCard({ link, heading }: { link: LinkView; heading?: string }
               <span className="min-w-0">
                 <Link className="font-medium text-nexora-primary hover:underline" to={open(e.page)}>{unit} {e.page}</Link>
                 {' · '}<Link className="hover:underline" to={open(e.page, 'read')}>{t('links.read_text')}</Link>
-                {' — '}“{e.quote}”
+                {' · '}“{e.quote}”
               </span>
             </li>
           ))}
@@ -105,7 +105,7 @@ export function LinkCard({ link, heading }: { link: LinkView; heading?: string }
           <Button size="sm" variant="ghost" icon={<Crosshair className="h-3.5 w-3.5" aria-hidden />}
                   onClick={() => update.mutate({ id: link.mapping_id, location_kind: slides ? 'slide' : 'page',
                     location_from: Math.min(...found), location_to: Math.max(...found) })}>
-            {t('links.use_pages', { unit, pages: `${Math.min(...found)}–${Math.max(...found)}` })}
+            {t('links.use_pages', { unit, pages: `${Math.min(...found)}-${Math.max(...found)}` })}
           </Button>
         )}
       </div>

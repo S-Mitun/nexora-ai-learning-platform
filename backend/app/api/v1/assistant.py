@@ -173,8 +173,8 @@ async def ask(chat_id: UUID, body: AskIn, _: CurrentUser, db: UserDB) -> Streami
         raise AppError("QUESTION_TOO_SHORT", "Type a question first.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     chat, asked = await asyncio.gather(_chat_or_404(db, chat_id), repo.questions_today(db))
     if asked >= service.DAILY_QUESTIONS:
-        raise AppError("DAILY_LIMIT", f"You have asked {service.DAILY_QUESTIONS} questions today — the limit that "
-                       "keeps the free AI service available for everyone. It resets at midnight.",
+        raise AppError("DAILY_LIMIT",
+                       f"Daily limit reached ({service.DAILY_QUESTIONS} questions). It resets at midnight.",
                        status.HTTP_429_TOO_MANY_REQUESTS)
     llm = get_llm()
     if llm is None:

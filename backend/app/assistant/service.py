@@ -72,25 +72,20 @@ def script_language(text: str) -> str | None:
 
 TEXT = {
     "none": {
-        "en": "I couldn't find this in your materials. Try other words or another subject or file — or tap "
-              "**Answer from world knowledge** to get a full answer from Wikipedia, the web and the tutor's own "
-              "knowledge.",
-        "ta": "இது உங்கள் பொருட்களில் கிடைக்கவில்லை. வேறு சொற்களில் கேளுங்கள் அல்லது வேறு பாடம் அல்லது கோப்பைத் "
-              "தேர்ந்தெடுங்கள் — அல்லது விக்கிப்பீடியா, இணையம் மற்றும் ஆசிரியரின் சொந்த அறிவிலிருந்து முழுப் பதிலுக்கு "
+        "en": "I couldn't find this in your materials. Try other words or another file, or tap "
+              "**Answer from world knowledge**.",
+        "ta": "இது உங்கள் பொருட்களில் கிடைக்கவில்லை. வேறு சொற்கள் அல்லது வேறு கோப்பை முயலுங்கள், அல்லது "
               "**உலக அறிவிலிருந்து பதில்** என்பதைத் தட்டுங்கள்.",
-        "te": "ఇది మీ సామగ్రిలో దొరకలేదు. వేరే పదాలతో అడగండి లేదా వేరే సబ్జెక్టు లేదా ఫైల్ ఎంచుకోండి — లేదా వికీపీడియా, "
-              "వెబ్ మరియు ట్యూటర్ సొంత జ్ఞానం నుండి పూర్తి సమాధానం కోసం **ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
+        "te": "ఇది మీ సామగ్రిలో దొరకలేదు. వేరే పదాలు లేదా వేరే ఫైల్ ప్రయత్నించండి, లేదా "
+              "**ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
     },
     "no_materials": {
-        "en": "You have no materials for **{subject}** yet, so there is nothing to answer from in *From my materials "
-              "only*. Upload your notes, slides or textbook for it in **Materials** — or tap **Answer from world "
-              "knowledge** for a full answer from Wikipedia, the web and the tutor's own knowledge.",
-        "ta": "**{subject}** க்கு இன்னும் உங்கள் பொருட்கள் எதுவும் இல்லை, எனவே *என் பொருட்களிலிருந்து மட்டும்* என்ற "
-              "நிலையில் பதில் தர எதுவும் இல்லை. அதற்கான குறிப்புகள், ஸ்லைடுகள் அல்லது பாடநூலை **பொருட்கள்** இல் "
-              "பதிவேற்றுங்கள் — அல்லது முழுப் பதிலுக்கு **உலக அறிவிலிருந்து பதில்** என்பதைத் தட்டுங்கள்.",
-        "te": "**{subject}** కోసం మీ సామగ్రి ఇంకా ఏదీ లేదు, కాబట్టి *నా సామగ్రి నుండి మాత్రమే* విధానంలో సమాధానం "
-              "ఇవ్వడానికి ఏమీ లేదు. దాని నోట్స్, స్లైడ్‌లు లేదా పాఠ్యపుస్తకాన్ని **సామగ్రి** లో అప్‌లోడ్ చేయండి — లేదా "
-              "పూర్తి సమాధానం కోసం **ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
+        "en": "**{subject}** has no materials yet. Upload notes, slides or a textbook in **Materials**, or tap "
+              "**Answer from world knowledge**.",
+        "ta": "**{subject}** க்கு இன்னும் பொருட்கள் இல்லை. **பொருட்கள்** இல் குறிப்புகள், ஸ்லைடுகள் அல்லது பாடநூலைப் "
+              "பதிவேற்றுங்கள், அல்லது **உலக அறிவிலிருந்து பதில்** என்பதைத் தட்டுங்கள்.",
+        "te": "**{subject}** కోసం ఇంకా సామగ్రి లేదు. **సామగ్రి** లో నోట్స్, స్లైడ్‌లు లేదా పాఠ్యపుస్తకం అప్‌లోడ్ "
+              "చేయండి, లేదా **ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
     },
     "blocked": {
         "en": "I can't help with that one. Ask me anything about your subjects or the world.",

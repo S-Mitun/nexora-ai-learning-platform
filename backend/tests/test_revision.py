@@ -257,7 +257,7 @@ def test_ai_cards_are_made_reviewed_and_scheduled(site) -> None:
     # the AI found nothing to ask (found live: only short stubs to work from) — not blamed on the checks
     site["llm"].replies = [{"cards": []}, {"cards": []}]
     empty = api.post("/api/v1/revision/cards/generate", json={"topic_id": site["t1"], "level": "easy"}, headers=h)
-    assert empty.json()["error"]["code"] == "NO_CARDS" and "Choose one topic" in empty.json()["error"]["message"]
+    assert empty.json()["error"]["code"] == "NO_CARDS" and "Pick one topic" in empty.json()["error"]["message"]
 
     queue = api.get("/api/v1/revision/queue", headers=h).json()
     assert len(queue["cards"]) == 2 and queue["cards"][0]["preview"]["good"] == 600

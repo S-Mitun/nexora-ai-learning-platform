@@ -98,7 +98,7 @@ describe('Home — daily dashboard', () => {
     expect(screen.getByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
     expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');
     expect(screen.getByText(/Created the academic context "B.E. \/ B.Tech · IT · Semester 3" with 5 subjects/)).toBeInTheDocument();
-    expect(screen.getByText('Finished a test: “Subnetting” — 4 / 5')).toBeInTheDocument();  // not "Activity: practice.completed"
+    expect(screen.getByText('Finished “Subnetting”: 4 / 5')).toBeInTheDocument();  // not "Activity: practice.completed"
   });
 
   it('does not duplicate My Learning or Progress (no subject catalogue, no activity calendar)', async () => {
@@ -124,7 +124,7 @@ describe('My Learning — academic command centre', () => {
     expect(screen.getByText('2 subjects in this context')).toBeInTheDocument();
     expect(screen.getByText('Academic history')).toBeInTheDocument();
     expect(await screen.findByText('3 materials · 1 not linked to topics yet')).toBeInTheDocument();
-    expect(await screen.findByText('5 notes · 2 made by AI or saved from answers · 3 written by you')).toBeInTheDocument();
+    expect(await screen.findByText('5 notes · 2 AI or saved · 3 yours')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Operating Systems' })).toHaveAttribute('href', '/subjects/s2?tab=notes');
     expect(screen.getByText(/Not in a subject/)).toHaveTextContent('Not in a subject: 1');
     expect(screen.queryByText('Load more')).not.toBeInTheDocument();

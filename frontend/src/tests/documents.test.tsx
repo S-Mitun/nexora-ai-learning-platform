@@ -69,9 +69,9 @@ describe('What Nexora read (09R)', () => {
     expect(screen.getByText('Searchable: 12 passages')).toBeInTheDocument();  // 11R: ready to be found by meaning
     expect(screen.getByText(/Language: English/)).toBeInTheDocument();
     expect(screen.getByText(/Reads as: Moderate/)).toBeInTheDocument();
-    expect(screen.getByText(/1 scanned page/)).toHaveTextContent('read partly — check the text');
+    expect(screen.getByText(/1 scanned page/)).toHaveTextContent('partly read, check the text');
     expect(document.body.textContent).not.toMatch(/OCR|prompt-guard|Sarvam|Tesseract|level model/);
-    expect(screen.getByText(/1 page contains instructions to an AI/)).toBeInTheDocument();
+    expect(screen.getByText(/1 page has instructions to an AI/)).toBeInTheDocument();
     expect(screen.getByText('fifo queue')).toBeInTheDocument();
     expect(screen.queryByText('http www')).toBeNull();  // pieces of a web address are not key phrases
 
@@ -85,7 +85,7 @@ describe('What Nexora read (09R)', () => {
     expect(await screen.findByText('mention backtracking')).toBeInTheDocument();
     expect(screen.getByText('Speaker notes')).toBeInTheDocument();
     expect(screen.getByText(/Scanned page/)).toBeInTheDocument();  // what happened, not which engine
-    expect(screen.getByText(/Contains instructions to an AI/)).toBeInTheDocument();
+    expect(screen.getByText(/Has instructions to an AI/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show this page in the original' }));
     expect(onOriginal).toHaveBeenCalledWith(2);
   });

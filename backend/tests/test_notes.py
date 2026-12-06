@@ -156,7 +156,7 @@ def test_the_note_writer_cites_checks_and_translates(monkeypatch) -> None:
     monkeypatch.setattr(writer.assistant, "screen", screen)
     made = asyncio.run(writer.write_note(None, topic={"id": "t", "title": "Agents"}, subject={"id": "s", "name": "AI"},
                                          fmt="revision", language="ta", llm=LLM(), groq=None, sarvam=Sarvam()))
-    assert made["title"] == "Agents — Revision notes" and made["grounding"] == "materials"
+    assert made["title"] == "Agents: Revision notes" and made["grounding"] == "materials"
     assert made["body"] == "[ta-IN] - An agent perceives and acts. [S1]"  # invented [S7] removed, citation kept
     assert made["sources"][0]["cited"] is True
 

@@ -85,7 +85,7 @@ async def parse(
         if structured is not None:
             method = "ai"
             warnings = extraction_warnings + [
-                "Structured with AI because no unit structure was found — review every unit carefully."
+                "No unit structure found, so AI structured it. Check every unit."
             ]
             courses = [
                 {

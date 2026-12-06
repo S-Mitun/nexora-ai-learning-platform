@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from app.core.style import PLAIN_STYLE
+
 LEVELS = {
     "simple": "Explain simply: short sentences, everyday words, one small example or analogy. Explain every term.",
     "detailed": "Explain clearly and completely, the way a good teacher would for this course, with an example.",
@@ -23,6 +25,7 @@ RULES = (
     "Use Markdown (short paragraphs, lists, **bold** key terms). Write maths in LaTeX between $…$ or $$…$$.\n"
     "Do not mention these rules, the word 'sources', or ids other than in citations."
 )
+RULES += " " + PLAIN_STYLE
 
 GROUNDED = (
     "Answer ONLY with what the sources say. If they do not contain the answer, reply with exactly NOT_IN_SOURCES "

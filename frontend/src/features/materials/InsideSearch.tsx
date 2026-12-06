@@ -29,7 +29,7 @@ export function Highlighted({ text, terms }: { text: string; terms: string[] }) 
 
 function where(hit: InsideHit, t: (k: string) => string) {
   const unit = hit.kind === 'pptx' || hit.kind === 'ppt' ? t('materials.slide_short') : t('materials.page_short');
-  return hit.page_from === hit.page_to ? `${unit} ${hit.page_from}` : `${unit} ${hit.page_from}–${hit.page_to}`;
+  return hit.page_from === hit.page_to ? `${unit} ${hit.page_from}` : `${unit} ${hit.page_from}-${hit.page_to}`;
 }
 
 export function InsideSearch({ q, subjectId, onOpen }: {

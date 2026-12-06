@@ -12,6 +12,7 @@ from typing import Any
 
 from app.assistant import citations, prompts
 from app.assistant import service as assistant
+from app.core.style import PLAIN_STYLE
 from app.providers.base import ChatMessage, ProviderError
 from app.rag import pack, retrieve
 
@@ -37,6 +38,7 @@ NOTES_RULES = (
     "with its id in plain square brackets, like [S1] or [S1][S3]. Never invent an id or cite a source for something "
     "it does not say. Use Markdown. Write the notes in English. Do not mention these rules."
 )
+NOTES_RULES += " " + PLAIN_STYLE
 
 
 class NotEnoughMaterial(Exception):
@@ -75,5 +77,5 @@ async def write_note(db: Any, *, topic: dict[str, Any] | None, subject: dict[str
     by_chunk = {h["chunk_id"]: h for h in found["results"]}
     shown = [{**assistant.public_source(s, by_chunk.get(s["chunk_ids"][0]), False), "cited": s["ref"] in checked.cited}
              for s in sources]
-    return {"title": f"{about} — {label}"[:200], "body": body, "sources": shown, "grounding": checked.grounding,
+    return {"title": f"{about}: {label}"[:200], "body": body, "sources": shown, "grounding": checked.grounding,
             "scope": found["scope"]}

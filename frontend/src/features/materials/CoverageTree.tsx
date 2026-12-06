@@ -45,7 +45,7 @@ export function CoverageTree({ subjectId, onOpen, compact }: { subjectId: string
                             <button type="button" className="inline-flex items-center gap-1.5 text-xs text-nexora-primary hover:underline"
                                     onClick={() => onOpen?.(m.material_id, m.location_from ?? undefined)}>
                               <KindIcon kind={m.kind} className="w-3.5 h-3.5" /> {m.title}
-                              {m.location_from ? ` · ${m.location_kind === 'slide' ? t('materials.slide_short') : t('materials.page_short')} ${m.location_from}${m.location_to && m.location_to !== m.location_from ? `–${m.location_to}` : ''}` : ''}
+                              {m.location_from ? ` · ${m.location_kind === 'slide' ? t('materials.slide_short') : t('materials.page_short')} ${m.location_from}${m.location_to && m.location_to !== m.location_from ? `-${m.location_to}` : ''}` : ''}
                               {m.status !== 'verified' && ` · ${t(`materials.status_${m.status}`)}`}
                             </button>
                           </li>

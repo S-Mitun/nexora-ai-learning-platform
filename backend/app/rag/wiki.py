@@ -94,7 +94,7 @@ async def _search(client: httpx.AsyncClient, lang: str, query: str) -> list[dict
     if r.status_code != 200:
         return []
     pages = sorted((r.json().get("query") or {}).get("pages") or [], key=lambda p: p.get("index", 99))
-    return [{"title": f"{p['title']} — Wikipedia", "url": p["fullurl"], "text": p["extract"]}
+    return [{"title": f"{p['title']} (Wikipedia)", "url": p["fullurl"], "text": p["extract"]}
             for p in pages if p.get("fullurl") and len(p.get("extract") or "") >= 120]
 
 

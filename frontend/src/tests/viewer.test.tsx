@@ -103,7 +103,7 @@ describe('Original view (exact file format)', () => {
   it('asks for the exact view when it is missing and says the quick preview is temporary', async () => {
     opened.rendition = { status: 'missing', url: null, available: true };
     render(<Harness kind="pptx" />);
-    expect(await screen.findByText(/the exact view \(made by PowerPoint\/Word\) is being prepared/)).toBeInTheDocument();
+    expect(await screen.findByText(/The exact view is loading/)).toBeInTheDocument();
     await waitFor(() => expect(posted.urls).toEqual(['/materials/m1/render']));
     expect(await screen.findByText('Slide 9 of 39')).toBeInTheDocument();
   });

@@ -43,7 +43,7 @@ describe('Diagrams in notes (Mermaid)', () => {
 
   it('shows the diagram text with a plain message when it cannot be drawn', async () => {
     render(<Markdown text={fence('flowchart TD\n  broken -->')} diagrams />);
-    expect(await screen.findByText('This diagram could not be drawn — check its text (shown below).')).toBeInTheDocument();
+    expect(await screen.findByText('This diagram could not be drawn. Its text is below.')).toBeInTheDocument();
     expect(screen.getByText(/broken -->/)).toBeInTheDocument();
   });
 

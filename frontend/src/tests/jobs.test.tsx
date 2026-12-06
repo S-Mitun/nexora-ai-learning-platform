@@ -97,7 +97,7 @@ describe('10R background work', () => {
     expect(screen.getByText('Writing a topic article')).toBeInTheDocument();
     expect(screen.getByText(/Advanced/)).toBeInTheDocument();
     expect(screen.getByText('safety check')).toBeInTheDocument();
-    expect(screen.getByText('Trying again after a short wait (attempt 2 of 4).')).toBeInTheDocument();
+    expect(screen.getByText('Retrying (attempt 2 of 4).')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel: Writing a topic article' }));
     await waitFor(() => expect(calls.some((c) => c.url.includes('/jobs/j2/cancel') && c.method === 'POST')).toBe(true));
   });
@@ -123,7 +123,7 @@ describe('10R background work', () => {
 
   it('keeps an off-topic material when the student says it belongs', async () => {
     mount('/materials?open=m9');
-    await userEvent.click(await screen.findByRole('button', { name: 'Keep — it belongs here' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep it here' }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/materials/m9/relevance'))?.body).toEqual({ decision: 'keep' }));
   });
 });

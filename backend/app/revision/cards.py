@@ -24,6 +24,7 @@ import re
 from typing import Any
 
 from app.assistant import service as assistant
+from app.core.style import PLAIN_STYLE
 from app.practice import generate as practice_gen
 from app.practice import questions as qs
 from app.providers.base import ChatMessage, ProviderError
@@ -56,6 +57,7 @@ RULES = (
     'sources only describe a course, reply {"cards": []}. Write in English; maths in LaTeX between $…$.\n'
     'Reply as JSON: {"cards": [{"front": "...", "back": "...", "evidence": "...", "source": "S1"}]}'
 )
+RULES += " " + PLAIN_STYLE
 PER_CALL = 12
 MAX_CARDS = 20
 DUPLICATE_WORDS = 0.8

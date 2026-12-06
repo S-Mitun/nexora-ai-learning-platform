@@ -36,7 +36,7 @@ function useWhere() {
     const slides = s.kind === 'pptx' || s.kind === 'ppt';
     const one = s.page_from === s.page_to;
     const unit = t(`assistant.${slides ? (one ? 'slide' : 'slides') : (one ? 'page' : 'pages')}`);
-    return `${s.title ?? ''} · ${unit} ${one ? s.page_from : `${s.page_from}–${s.page_to}`}`;
+    return `${s.title ?? ''} · ${unit} ${one ? s.page_from : `${s.page_from}-${s.page_to}`}`;
   };
 }
 

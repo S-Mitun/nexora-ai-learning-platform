@@ -14,7 +14,7 @@ const LANGS: { value: Language; label: string }[] = [
 ];
 const select = 'mt-1 w-full rounded-lg border border-nexora-border bg-nexora-surface-subtle px-3 py-2 text-sm';
 const GROUPS: { kind: CatalogSubject['kind']; title: string; hint: string }[] = [
-  { kind: 'core', title: 'Core subjects', hint: 'Part of the official scheme — ticked for you.' },
+  { kind: 'core', title: 'Core subjects', hint: 'Ticked for you.' },
   { kind: 'language', title: 'Languages', hint: 'Tick the languages you study.' },
   { kind: 'elective', title: 'Electives and optional subjects', hint: 'Tick the ones you chose.' },
 ];
@@ -207,7 +207,7 @@ export function OnboardingPage() {
               {addMode ? 'Add an academic context' : 'Set up your learning workspace'}
             </h1>
             <p className="text-sm text-nexora-text-secondary">
-              Everything in Nexora — materials, chats, notes and progress — is organised by this context.
+              Your materials, chats, notes and progress are organised by this context.
             </p>
           </div>
         </header>
@@ -290,8 +290,8 @@ export function OnboardingPage() {
               {subjects.length > 0 && (
                 <>
                   <p className="text-sm text-nexora-text-secondary">
-                    The official 2026-27 subjects for your choice. Core subjects are ticked — tick your languages and
-                    electives, untick anything you don’t study, and add your own.
+                    Official 2026-27 subjects. Core subjects are ticked. Tick your languages and electives,
+                    untick what you don’t study, and add your own.
                   </p>
                   {GROUPS.map((g) => {
                     const group = subjects.filter((x) => x.kind === g.kind);
@@ -299,7 +299,7 @@ export function OnboardingPage() {
                     return (
                       <fieldset key={g.kind} className="space-y-2">
                         <legend className="text-sm font-medium text-nexora-text-main">
-                          {g.title} <span className="font-normal text-xs text-nexora-text-secondary">— {g.hint}</span>
+                          {g.title} <span className="font-normal text-xs text-nexora-text-secondary">· {g.hint}</span>
                         </legend>
                         <div className="grid sm:grid-cols-2 gap-2">
                           {group.map((x) => (
@@ -322,8 +322,7 @@ export function OnboardingPage() {
               )}
               {suggestions.data && subjects.length === 0 && (
                 <p className="text-sm text-nexora-text-secondary">
-                  Nexora has no checked 2026-27 list for this choice yet. Find the official list online, or add your
-                  subjects below.
+                  No checked 2026-27 list for this yet. Search the official list, or add your subjects below.
                 </p>
               )}
 
@@ -341,8 +340,7 @@ export function OnboardingPage() {
                   </button>
                 </div>
                 <p className="text-xs text-nexora-text-secondary">
-                  Nexora reads the official syllabus on the web and shows only subject names printed there. Check them
-                  before adding.
+                  Shows only subject names printed in the official syllabus. Check before adding.
                 </p>
                 {lookup.isError && <Notice kind="error">{(lookup.error as Error).message}</Notice>}
                 {lookup.data?.status === 'unavailable' && (
@@ -361,7 +359,7 @@ export function OnboardingPage() {
                         </a>
                         {lookup.data.sources[0].official
                           ? <span className="rounded-full bg-nexora-surface-highlight px-2">official site</span>
-                          : <span className="rounded-full bg-amber-100 px-2 text-amber-800">not an official site — check carefully</span>}
+                          : <span className="rounded-full bg-amber-100 px-2 text-amber-800">not official, check carefully</span>}
                       </p>
                     )}
                     <div className="grid sm:grid-cols-2 gap-2">
@@ -440,8 +438,8 @@ export function OnboardingPage() {
               </label>
               <dl className="grid sm:grid-cols-2 gap-3 text-sm bg-nexora-surface-subtle rounded-xl p-4">
                 <div><dt className="text-nexora-text-secondary">Level</dt><dd>{levelObj?.name}</dd></div>
-                <div><dt className="text-nexora-text-secondary">Board / University</dt><dd>{curriculum?.name ?? (customCurriculum || '—')}</dd></div>
-                <div><dt className="text-nexora-text-secondary">Programme</dt><dd>{programme?.name}{department ? ` — ${department.name}` : ''}</dd></div>
+                <div><dt className="text-nexora-text-secondary">Board / University</dt><dd>{curriculum?.name ?? (customCurriculum || '-')}</dd></div>
+                <div><dt className="text-nexora-text-secondary">Programme</dt><dd>{programme?.name}{department ? ` · ${department.name}` : ''}</dd></div>
                 {term !== '' && programme && TERM_LABEL[programme.term_kind] && (
                   <div><dt className="text-nexora-text-secondary">{TERM_LABEL[programme.term_kind]}</dt><dd>{term}</dd></div>
                 )}

@@ -97,9 +97,8 @@ beforeEach(async () => {
 });
 
 describe('Revision hub', () => {
-  it('says what it is for, shows today and the collections', async () => {
+  it('shows today and the collections', async () => {
     mount('/revision');
-    expect(await screen.findByTestId('revision-rule')).toHaveTextContent('Practice checks what you can apply; Revision keeps what you learned from fading.');
     expect(await screen.findByText('0 cards due')).toBeInTheDocument();
     expect(screen.getByText('2 new today')).toBeInTheDocument();
     expect(screen.getByText('3-day streak')).toBeInTheDocument();
@@ -154,7 +153,7 @@ describe('Revision hub', () => {
     expect(await screen.findByText('Revision done')).toBeInTheDocument();
     expect(screen.getByText('3 reviews in 2 min.')).toBeInTheDocument();
     // "Again" on a new card is counted too (found live: the summary was silent about it)
-    expect(screen.getByText('1 forgotten — it comes back soon.')).toBeInTheDocument();
+    expect(screen.getByText('1 forgotten. It comes back soon.')).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith('/revision/sessions/done') && c.method === 'POST')).toBe(true);
   });
 

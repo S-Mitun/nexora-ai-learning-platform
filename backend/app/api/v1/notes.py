@@ -194,8 +194,7 @@ async def generate_note(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[st
         raise AppError("CHOOSE_TOPIC", "Choose a subject or a topic first.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     place = await _place(db, ctx["id"], body.subject_id, body.topic_id)
     if await repo.ai_notes_today(db, chat_repo.today_start_utc()) >= AI_NOTES_PER_DAY:
-        raise AppError("DAILY_LIMIT", f"You have made {AI_NOTES_PER_DAY} AI notes today — the limit that keeps the "
-                       "free AI service available for everyone. It resets at midnight.",
+        raise AppError("DAILY_LIMIT", f"Daily limit reached ({AI_NOTES_PER_DAY} AI notes). It resets at midnight.",
                        status.HTTP_429_TOO_MANY_REQUESTS)
     llm = get_llm()
     if llm is None:
@@ -209,8 +208,8 @@ async def generate_note(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[st
         made = await writer.write_note(db, topic=topic, subject=subject, fmt=body.format, language=body.language,
                                        llm=llm, groq=get_groq_services(), sarvam=get_sarvam())
     except writer.NotEnoughMaterial as exc:
-        raise AppError("NOT_ENOUGH_MATERIAL", "Your materials do not cover this yet. Upload a book or slides for it "
-                       "and link them to the topic, then try again.", status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
+        raise AppError("NOT_ENOUGH_MATERIAL", "Your materials don't cover this yet. Upload a book or slides for it.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
     except ProviderError as exc:
         raise AppError("AI_BUSY", "The AI service is busy right now. Try again in a minute.",
                        status.HTTP_503_SERVICE_UNAVAILABLE) from exc

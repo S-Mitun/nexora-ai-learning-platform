@@ -772,7 +772,7 @@ def test_not_found_says_when_the_subject_has_no_materials(monkeypatch) -> None:
     monkeypatch.setattr(service.knowledge_repo, "subject_materials", materials)
     db, chat = Subjects(), {"context_id": "ctx"}
     said = run(service._not_found(db, chat, "Explain the main ideas of Probability and Statistics simply", "en"))
-    assert "no materials for **Probability and Statistics**" in said and "Answer from world knowledge" in said
+    assert "**Probability and Statistics** has no materials yet" in said and "Answer from world knowledge" in said
     # the chat's focus subject counts even when the question does not name it; Tamil wording
     said = run(service._not_found(db, {**chat, "subject_id": "ps"}, "what is variance?", "ta"))
     assert "**Probability and Statistics**" in said and "பொருட்கள்" in said

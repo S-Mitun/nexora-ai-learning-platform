@@ -121,7 +121,7 @@ function PasswordForm({ providers }: { providers: string[] }) {
     <form onSubmit={onSubmit} className="space-y-4">
       <p className="text-sm text-nexora-text-secondary">
         {googleOnly
-          ? 'You signed up with Google. Add a password to also sign in with e-mail — your account, files and progress stay the same.'
+          ? 'You signed up with Google. Add a password to also sign in with e-mail. Your data stays the same.'
           : 'Change the password used for e-mail sign-in.'}
       </p>
       <Field label="New password" error={error}>
@@ -154,7 +154,7 @@ export function AccountPage() {
         <CardBody>
           <dl className="grid sm:grid-cols-2 gap-4 text-sm" data-testid="identity">
             <div><dt className="text-nexora-text-secondary">E-mail</dt><dd className="font-medium">{me.data.identity.email}</dd></div>
-            <div><dt className="text-nexora-text-secondary">Sign-in methods</dt><dd className="font-medium">{ids.join(', ') || '—'}</dd></div>
+            <div><dt className="text-nexora-text-secondary">Sign-in methods</dt><dd className="font-medium">{ids.join(', ') || '-'}</dd></div>
             <div className="sm:col-span-2"><dt className="text-nexora-text-secondary">Account ID</dt>
               <dd className="font-mono text-xs break-all">{me.data.identity.id}</dd></div>
           </dl>

@@ -23,7 +23,7 @@ export const resources = {
       palette: { placeholder: 'Type a page or action…', empty: 'No matches.', pages: 'Pages', contexts: 'Switch context', actions: 'Actions' },
       module: {
         coming: 'Coming soon',
-        coming_text: 'This part of Nexora is not ready yet.',
+        coming_text: 'This page is not ready yet.',
         back_home: 'Back to Home',
       },
       settings: { title: 'Settings', account: 'Account', contexts: 'Academic contexts', preferences: 'Learning preferences' },
@@ -51,7 +51,7 @@ export const resources = {
         contexts: 'சூழலை மாற்று', actions: 'செயல்கள்' },
       module: {
         coming: 'இந்தப் பகுதி {{stage}} நிலையில் உருவாக்கப்படும்',
-        coming_text: 'இது இந்தக் கல்விச் சூழலில் உங்கள் உண்மையான பொருட்களையும் செயல்பாட்டையும் பயன்படுத்தும் — மாதிரித் தரவு காட்டப்படாது.',
+        coming_text: 'இந்தப் பக்கம் இன்னும் தயாராகவில்லை.',
         back_home: 'அமைப்புகளுக்குச் செல்',
       },
       settings: { title: 'அமைப்புகள்', account: 'கணக்கு', contexts: 'கல்விச் சூழல்கள்', preferences: 'கற்றல் விருப்பங்கள்' },
@@ -80,7 +80,7 @@ export const resources = {
         contexts: 'సందర్భం మార్చండి', actions: 'చర్యలు' },
       module: {
         coming: 'ఈ విభాగం {{stage}} దశలో నిర్మించబడుతుంది',
-        coming_text: 'ఇది ఈ విద్యా సందర్భంలో మీ నిజమైన సామగ్రి మరియు కార్యకలాపాలను ఉపయోగిస్తుంది — నమూనా డేటా చూపబడదు.',
+        coming_text: 'ఈ పేజీ ఇంకా సిద్ధం కాలేదు.',
         back_home: 'సెట్టింగ్‌లకు వెళ్లండి',
       },
       settings: { title: 'సెట్టింగ్‌లు', account: 'ఖాతా', contexts: 'విద్యా సందర్భాలు', preferences: 'అభ్యాస ప్రాధాన్యతలు' },

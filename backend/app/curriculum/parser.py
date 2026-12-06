@@ -644,7 +644,7 @@ def _parse_block(header: _Header | None, lines: list[str], regulation: str | Non
             course.warnings.append(f"Unit {unit.number} has no detected topics.")
     if renumbered:
         course.warnings.append(
-            "Some unit numbers were repeated or out of order and were numbered in sequence — please check the units."
+            "Some unit numbers were repeated or out of order and were renumbered. Check the units."
         )
     numbers = [u.number for u in course.units]
     if numbers and numbers != list(range(1, len(numbers) + 1)):

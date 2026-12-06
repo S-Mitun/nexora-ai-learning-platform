@@ -306,7 +306,7 @@ async def update_material(material_id: UUID, body: MaterialUpdate, _: CurrentUse
                 await repo.update_mapping(
                     db,
                     UUID(shaped["id"]),
-                    {"status": "needs_review", "note": "Material moved to another subject — check this topic."},
+                    {"status": "needs_review", "note": "Moved to another subject. Check this topic."},
                 )
                 await repo.record_history(
                     db,
@@ -373,7 +373,7 @@ async def add_version(
     flagged = await repo.update_mappings_for_material(
         db,
         material_id,
-        {"status": "needs_review", "note": f"Version {number} uploaded — check the page range."},
+        {"status": "needs_review", "note": f"Version {number} uploaded. Check the pages."},
         extra={"status": "eq.verified"},
     )
     for m in flagged:
@@ -584,7 +584,7 @@ async def add_mapping(material_id: UUID, body: MappingIn, _: CurrentUser, db: Us
     if existing:
         raise AppError(
             "ALREADY_MAPPED",
-            "This material is already mapped to that topic — edit the existing mapping.",
+            "Already linked to that topic. Edit the existing link.",
             status.HTTP_409_CONFLICT,
         )
     row = await repo.create_mapping(

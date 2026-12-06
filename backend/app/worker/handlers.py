@@ -88,7 +88,7 @@ async def suggest_links(db: Any, storage: Any, job: dict[str, Any], progress: qu
     await request_retag(db, str(material_id))
     if summary.get("suggested"):
         await notify(db, "links_ready", f"Nexora found {summary['suggested']} topic(s) in “{material['title']}”",
-                     "Each suggestion shows the exact pages and why. Confirm the ones that are right.",
+                     "Confirm the ones that are right.",
                      f"/materials?open={material_id}", {"material_id": str(material_id)})
     return summary
 

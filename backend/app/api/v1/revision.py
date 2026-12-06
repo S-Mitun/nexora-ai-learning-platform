@@ -290,7 +290,7 @@ async def queue(_: CurrentUser, db: UserDB, subject_id: UUID | None = None, topi
 async def review_card(card_id: UUID, body: ReviewIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     card = await _card_or_404(db, card_id)
     if card["suspended"]:
-        raise AppError("SUSPENDED", "This card is paused — turn it back on to review it.", status.HTTP_409_CONFLICT)
+        raise AppError("SUSPENDED", "This card is paused. Resume it to review.", status.HTTP_409_CONFLICT)
     settings = await repo.settings(db)
     sched = srs.scheduler(settings["retention"])
     now = _now()
@@ -397,8 +397,7 @@ async def delete_card(card_id: UUID, _: CurrentUser, db: UserDB) -> Response:
 
 async def _allowance(db: UserDB, context_id: str) -> None:
     if await repo.ai_cards_since(db, context_id, chat_repo.today_start_utc()) >= AI_CARDS_PER_DAY:
-        raise AppError("DAILY_LIMIT", f"You have made {AI_CARDS_PER_DAY} AI cards today — the limit that keeps the "
-                       "free AI service available for everyone. It resets at midnight.",
+        raise AppError("DAILY_LIMIT", f"Daily limit reached ({AI_CARDS_PER_DAY} AI cards). It resets at midnight.",
                        status.HTTP_429_TOO_MANY_REQUESTS)
 
 
@@ -453,9 +452,8 @@ async def generate_cards(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[s
                                         language=body.language, llm=llm, groq=groq, sarvam=get_sarvam(),
                                         embedder=get_embeddings())
     except practice_gen.NotEnoughMaterial as exc:
-        raise AppError("NOT_ENOUGH_MATERIAL", "There is not enough to make cards from yet: your materials do not cover "
-                       "this and the open references are too short. Upload a book or slides for it, or choose one "
-                       "topic (add the subject's syllabus first if it has no topics).",
+        raise AppError("NOT_ENOUGH_MATERIAL",
+                       "Not enough material to make cards. Upload a book or slides, or pick one topic.",
                        status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
     except ProviderError as exc:
         raise AppError("AI_BUSY", "The AI service is busy right now. Try again in a minute.",
@@ -470,19 +468,18 @@ async def generate_cards(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[s
 def _no_cards(rejected: dict[str, int]) -> AppError:
     """No card was made — say why in plain words (the reasons are in details)."""
     if not rejected:  # the AI found nothing it could ask about (found live: only short stubs to work from)
-        message = ("Nothing here could be turned into cards. Choose one topic, or upload a book or slides that "
-                   "explain it.")
+        message = "Nothing here could be turned into cards. Pick one topic, or upload a book or slides."
     elif set(rejected) == {writer.DUPLICATE}:
-        message = "Every card written was one you already have. Choose another topic or level for new cards."
+        message = "You already have these cards. Try another topic or level."
     else:
-        message = "No card passed the quality checks this time. Try again, or choose another level."
+        message = "No card passed the checks. Try again or pick another level."
     return AppError("NO_CARDS", message, status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": rejected})
 
 
 def _about_course(rejected: dict[str, int]) -> AppError:
-    return AppError("NOTE_ABOUT_COURSE", "This note describes the course (what it covers, its labs and outcomes) "
-                    "rather than explaining the ideas, so no cards were made. Make cards for a topic on the Revision "
-                    "page instead.", status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": rejected})
+    return AppError("NOTE_ABOUT_COURSE",
+                    "This note describes the course, not the ideas. Make cards from a topic instead.",
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": rejected})
 
 
 @router.post("/cards/from-note/{note_id}", status_code=status.HTTP_201_CREATED,
@@ -493,7 +490,7 @@ async def cards_from_note(note_id: UUID, body: FromNoteIn, _: CurrentUser, db: U
     if note is None or note["context_id"] != ctx["id"]:
         raise AppError("NOT_FOUND", "Note not found.", status.HTTP_404_NOT_FOUND)
     if len((note.get("body") or "").split()) < 25:
-        raise AppError("NOTE_TOO_SHORT", "This note is too short to make cards from — write a little more first.",
+        raise AppError("NOTE_TOO_SHORT", "This note is too short to make cards from.",
                        status.HTTP_422_UNPROCESSABLE_CONTENT)
     if writer.describes_course(note.get("body") or ""):
         raise _about_course({})

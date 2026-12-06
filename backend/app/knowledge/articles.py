@@ -23,6 +23,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
+from app.core.style import PLAIN_STYLE
 from app.knowledge import wikipedia
 from app.providers.base import ChatMessage, ProviderError
 from app.providers.registry import get_gemini_fast, get_groq_services, get_llm, get_sarvam
@@ -294,6 +295,7 @@ SYSTEM = (
     "e.g. P(s' | s, a), x² + y², a/b, ≤, →, Σ. "
     "Answer only with JSON."
 )
+SYSTEM += " " + PLAIN_STYLE
 
 SCHEMA_HINT = """Return JSON exactly in this shape:
 {

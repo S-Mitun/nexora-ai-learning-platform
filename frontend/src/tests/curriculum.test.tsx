@@ -156,7 +156,7 @@ describe('Syllabus import review', () => {
     expect(screen.getByText(/R2017 differs/)).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Save 2 syllabus version(s)' });
     expect(save).toBeDisabled();
-    expect(screen.getByText(/Confirm this mapping/)).toBeInTheDocument();
+    expect(screen.getByText(/Check this match/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByLabelText('I confirm this syllabus belongs to the selected subject'));
     await waitFor(() => expect(save).toBeEnabled());
@@ -201,7 +201,7 @@ describe('Syllabus import review', () => {
     mount('/curriculum');
     await userEvent.type(await screen.findByLabelText('Or paste the syllabus text'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Analyse text' }));
-    expect(await screen.findByText('Page 1: scanned — please check')).toBeInTheDocument();  // no engine names
+    expect(await screen.findByText('Page 1: scanned, please check')).toBeInTheDocument();  // no engine names
     expect(screen.getByText('Page 4: read')).toBeInTheDocument();
     expect(screen.getByText(/2 lab experiments · 2 books & links · 3 credits/)).toBeInTheDocument();
     expect(screen.getByText('CO1: Understand · CO2: Apply')).toBeInTheDocument();

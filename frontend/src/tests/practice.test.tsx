@@ -147,7 +147,7 @@ describe('Practice hub', () => {
     expect(screen.getByText('A stack pushes and pops at the same end.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'DS notes · page 12' }).length).toBe(2);
     // a suggestion, never an automatic change: the topic only changes when the student says yes
-    expect(screen.getByText(/You got 50% right — mark this topic as in progress/)).toBeInTheDocument();
+    expect(screen.getByText(/50% right. Mark this topic in progress/)).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith('/progress'))).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Yes, update' }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/syllabus/topics/t1/progress'))?.body).toEqual({ status: 'in_progress' }));

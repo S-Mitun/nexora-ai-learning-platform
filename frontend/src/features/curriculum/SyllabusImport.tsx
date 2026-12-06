@@ -121,7 +121,7 @@ export function SyllabusImport() {
             <div>
               <label htmlFor="syllabus-text" className="text-sm font-medium text-nexora-text-main">{t('import.or_paste')}</label>
               <Textarea id="syllabus-text" className="mt-1 min-h-[10rem] font-mono text-xs" value={text} maxLength={200000}
-                        placeholder={'CS3492 DATABASE MANAGEMENT SYSTEMS\nUNIT I RELATIONAL DATABASES 10\nPurpose of Database System – Views of data – …'}
+                        placeholder={'CS3492 DATABASE MANAGEMENT SYSTEMS\nUNIT I RELATIONAL DATABASES 10\nPurpose of Database System, Views of data, …'}
                         onChange={(e) => setText(e.target.value)} />
               <Button className="mt-2" variant="secondary" disabled={!text.trim()} loading={parse.isPending} onClick={() => run({ text })}>
                 {t('import.analyse')}

@@ -44,8 +44,7 @@ class StorageClient:
             logger.warning("storage %s timed out: %s", method, type(exc).__name__)
             raise AppError(
                 "STORAGE_TIMEOUT",
-                "Saving the file took too long — the internet connection to file storage is slow. Try again, "
-                "or upload a smaller file.",
+                "Saving took too long on a slow connection. Try again, or upload a smaller file.",
                 status.HTTP_504_GATEWAY_TIMEOUT,
             ) from exc
         except httpx.HTTPError as exc:

@@ -37,7 +37,7 @@ def test_units_tools_and_repeated_unit_number_is_renumbered(courses) -> None:
     ]
     assert aia.units[0].tools == ["Python", "Jupyter Notebook", "Google Colab"]
     assert aia.units[2].tools == ["Prolog", "CLIPS"]
-    assert any("numbered in sequence" in w for w in aia.warnings)
+    assert any("renumbered" in w for w in aia.warnings)
     unit1 = [t.title for t in aia.units[0].topics]
     assert "AI in healthcare, finance, and industry" in unit1  # an inline enumeration stays one topic
     assert "Types of agents" in unit1 and not any("Tools" in t for t in unit1)

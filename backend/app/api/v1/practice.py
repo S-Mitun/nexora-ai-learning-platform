@@ -268,8 +268,7 @@ async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, An
     need = body.count - len(reused)
     if need > 0:
         if await repo.sets_created_since(db, ctx["id"], chat_repo.today_start_utc()) >= SETS_PER_DAY:
-            raise AppError("DAILY_LIMIT", f"You have made {SETS_PER_DAY} practice tests today — the limit that keeps "
-                           "the free AI service available for everyone. It resets at midnight.",
+            raise AppError("DAILY_LIMIT", f"Daily limit reached ({SETS_PER_DAY} tests). It resets at midnight.",
                            status.HTTP_429_TOO_MANY_REQUESTS)
         llm = get_practice_llm()
         if llm is None:
@@ -284,8 +283,7 @@ async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, An
                 embedder=get_embeddings())
         except generate.NotEnoughMaterial as exc:
             if not reused:
-                raise AppError("NOT_ENOUGH_MATERIAL", "Nothing in your materials or open sources covers this yet. "
-                               "Upload a book or slides for it, then try again.",
+                raise AppError("NOT_ENOUGH_MATERIAL", "Nothing covers this yet. Upload a book or slides for it.",
                                status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
         except ProviderError as exc:
             if not reused:
@@ -296,8 +294,8 @@ async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, An
     new = await repo.insert_questions(db, rows)
     chosen = list({q["id"]: q for q in reused + new}.values())
     if not chosen:
-        raise AppError("NO_QUESTIONS", "No question passed the quality checks this time. Try again, or choose "
-                       "other question types.", status.HTTP_422_UNPROCESSABLE_CONTENT,
+        raise AppError("NO_QUESTIONS", "No question passed the checks. Try again or pick other types.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT,
                        details={"rejected": made["rejected"]})
     practice_set = await repo.create_set(db, {
         "context_id": ctx["id"], "subject_id": subject_id, "unit_id": place["unit_id"], "topic_id": place["topic_id"],
@@ -318,7 +316,7 @@ async def mistakes_set(body: MistakesIn, _: CurrentUser, db: UserDB) -> dict[str
     latest = latest_answers([a for a in await repo.graded_answers(db) if a["question_id"] in questions])
     wrong = [questions[qid] for qid, a in latest.items() if not a["correct"]][: body.count]
     if not wrong:
-        raise AppError("NO_MISTAKES", "No mistakes to practise — well done!", status.HTTP_422_UNPROCESSABLE_CONTENT)
+        raise AppError("NO_MISTAKES", "No mistakes to practise.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     level = Counter(q["level"] for q in wrong).most_common(1)[0][0]
     subjects = {q.get("subject_id") for q in wrong}
     practice_set = await repo.create_set(db, {
@@ -378,7 +376,7 @@ async def save_answer(set_id: UUID, question_id: UUID, body: AnswerIn, _: Curren
     if practice_set["status"] == "submitted":
         raise AppError("SUBMITTED", "This test is already submitted.", status.HTTP_409_CONFLICT)
     if _late(practice_set):
-        raise AppError("TIME_UP", "Time is up for this test — submit it to see your results.",
+        raise AppError("TIME_UP", "Time is up. Submit to see your results.",
                        status.HTTP_409_CONFLICT)
     row = await repo.save_answer(db, {"set_id": practice_set["id"], "question_id": str(question_id),
                                       "response": body.response, "seconds": body.seconds, "graded_by": "pending",
