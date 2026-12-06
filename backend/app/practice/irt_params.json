@@ -1,0 +1,12 @@
+{
+  "level_difficulty": {
+    "easy": -1.343,
+    "moderate": -0.602,
+    "difficult": -0.051,
+    "advanced": 0.687
+  },
+  "discrimination": 1.0,
+  "model": "irt_1pl",
+  "source": "ml/irt/train.py — IRT fitted by gradient descent on ASSISTments 2009-10 (real student answers); level = middle of each quarter of the trained question difficulties, discrimination = 1 for the 1PL (Rasch) or the median a for a 2PL",
+  "trained": "2026-12-06"
+}

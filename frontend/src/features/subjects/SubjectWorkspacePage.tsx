@@ -20,6 +20,7 @@ import { MaterialPanel } from '../materials/MaterialPanel';
 import { useFocusSubject } from './focus';
 import { AskCard } from '../assistant/AskCard';
 import { SubjectNotes } from '../notes/SubjectNotes';
+import { SubjectPractice } from '../practice/SubjectPractice';
 import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusDetails, SyllabusEditor, SyllabusTree } from './syllabus';
 
 function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
@@ -272,6 +273,9 @@ export function SubjectWorkspacePage() {
           const hub = NAV_ITEMS.find((n) => n.key === key)!;
           if (key === 'notes') {
             return <TabsContent key={key} value={key}><SubjectNotes subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
+          }
+          if (key === 'practice') {
+            return <TabsContent key={key} value={key}><SubjectPractice subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
           }
           if (key === 'assistant') {
             return <TabsContent key={key} value={key}><AskCard subjectId={subject.id} subjectName={subject.name} /></TabsContent>;

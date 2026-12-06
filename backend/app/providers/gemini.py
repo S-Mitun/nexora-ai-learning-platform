@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from app.providers.base import ProviderError, ProviderUnavailable
+from app.providers.base import LLMResult, ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
 NAME = "gemini"
@@ -179,3 +179,28 @@ class GeminiText:
         """Ask about a PDF or image directly (inline data, ≤ ~20 MB per request)."""
         parts = [{"inline_data": {"mime_type": mime, "data": base64.b64encode(data).decode()}}, {"text": prompt}]
         return await self._generate(parts, system=system, json_mode=json_mode, temperature=0.1, max_tokens=max_tokens)
+
+
+class GeminiChat:
+    """GeminiText used as a chat model (`complete` only, no streaming): a free fallback for JSON tasks such as practice
+    questions when the Groq models' free allowance is used up. Gemini's flash models have their own, larger free
+    allowance; thinking tokens count against the output limit, so some headroom is added."""
+
+    name = NAME
+
+    def __init__(self, text: GeminiText) -> None:
+        self.text = text
+        self.model = text.model
+
+    @property
+    def configured(self) -> bool:
+        return self.text.configured
+
+    async def complete(self, messages: Any, *, temperature: float = 0.2, max_tokens: int = 1024,
+                       json_mode: bool = False, fast: bool = False) -> LLMResult:
+        system = "\n\n".join(m.content for m in messages if m.role == "system") or None
+        prompt = "\n\n".join(m.content if m.role == "user" else f"{m.role.upper()}: {m.content}"
+                             for m in messages if m.role != "system")
+        text = await self.text.generate(prompt, system=system, json_mode=json_mode, temperature=temperature,
+                                        max_tokens=max_tokens + 1024, timeout=90.0)
+        return LLMResult(text=text, model=self.text.model, provider=NAME)

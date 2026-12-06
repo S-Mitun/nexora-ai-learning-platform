@@ -1,0 +1,169 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const auth = vi.hoisted(() => ({ getSession: vi.fn(), onAuthStateChange: vi.fn(), signOut: vi.fn() }));
+const channel = vi.hoisted(() => ({ on: vi.fn(), subscribe: vi.fn() }));
+vi.mock('../lib/supabase', () => ({
+  supabaseConfigured: true, authRedirect: (p: string) => p,
+  supabase: { auth, channel: () => channel, removeChannel: vi.fn() },
+}));
+
+import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
+import i18n from '../i18n';
+
+const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
+const me = {
+  identity: { id: UID, email: 'a@example.com', provider: 'google', providers: ['google'], aal: 'aal1' },
+  profile: { id: UID, email: 'a@example.com', full_name: 'Test Student', avatar_url: null, ui_language: 'en', ai_language: 'en',
+    onboarding_completed: true, created_at: '', updated_at: '' },
+  active_context: { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5 },
+};
+const subjects = { context_id: 'ctx', regulation: 'R2021', subjects: [{ id: 's1', context_id: 'ctx', name: 'Data Structures',
+  code: 'CS3301', description: null, credits: null, color: null, position: 0, archived_at: null, created_at: '', syllabus: null }] };
+const src = { ref: 'S1', kind: 'pdf', material_id: 'm1', title: 'DS notes', page_from: 12, page_to: 12 };
+const qBase = { level: 'easy', bloom: 'remember', grounding: 'material', sources: [src], subject_id: 's1', unit_id: 'u1',
+  topic_id: 't1', language: 'en', created_at: '2026-12-06T08:00:00Z' };
+const q1 = { ...qBase, id: 'q1', type: 'single', stem: 'Which structure is last in, first out?',
+  data: { options: [{ id: 'A', text: 'Queue' }, { id: 'B', text: 'Stack' }, { id: 'C', text: 'Tree' }] } };
+const q2 = { ...qBase, id: 'q2', type: 'true_false', stem: 'A queue removes the oldest item first.', data: {} };
+const set = { id: 'set1', title: 'Stacks · Easy', scope: 'topic', level: 'easy', status: 'ready', subject_id: 's1', unit_id: 'u1',
+  topic_id: 't1', time_limit_s: null, started_at: null, submitted_at: null, score: null, max_score: null,
+  created_at: '2026-12-06T08:00:00Z', count: 2, answered: 0, deadline: null };
+const made = { new: 2, reused: 0, asked: 2, rejected: {}, grounding: 'material', level_match: 'exact' };
+const results = {
+  set: { ...set, status: 'submitted', score: 1, max_score: 2, submitted_at: '2026-12-06T08:05:00Z', answered: 2 },
+  questions: [
+    { ...q1, answer: { correct: ['B'] }, explanation: 'A stack pushes and pops at the same end.' },
+    { ...q2, answer: { value: true }, explanation: 'First in, first out.' },
+  ],
+  answers: {
+    q1: { response: 'B', score: 1, correct: true, graded_by: 'auto' },
+    q2: { response: false, score: 0, correct: false, graded_by: 'auto' },
+  },
+  topics: [{ topic_id: 't1', title: 'Stacks', asked: 2, accuracy: 0.5, status: 'completed', suggestion: 'in_progress' }],
+  pending: 0,
+};
+const home = {
+  context: { id: 'ctx', title: 'CSE · Sem 5', programme_name: 'B.E.', level_name: 'UG', term: 5, term_kind: 'semester',
+    institution: null, curriculum_name: null, department_name: 'CSE' },
+  summary: { events_total: 0, events_7d: 0, active_days_30: 0, last_activity_at: null, daily: [], by_type: [], subjects: [] },
+  recent_activity: [], curriculum: [], other_contexts: [],
+};
+let calls: { url: string; method: string; body: unknown }[] = [];
+let current: unknown = { set, questions: [q1, q2], answers: {}, made };
+
+function mount(path: string) {
+  calls = [];
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ url, method, body });
+    const p = url.split('?')[0];
+    let out: unknown = [];
+    let status = method === 'POST' ? 201 : 200;
+    if (p.endsWith('/users/me')) out = me;
+    else if (p.endsWith('/subjects')) out = subjects;
+    else if (p.endsWith('/workspace/home')) out = home;
+    else if (p.endsWith('/subjects/s1')) out = { subject: subjects.subjects[0], versions: [], syllabus: null };
+    else if (p.endsWith('/practice/overview')) {
+      out = { unfinished: [set], recent: [], bank: { total: 2, unanswered: 2 }, mistakes: 1,
+        subjects: [{ subject_id: 's1', name: 'Data Structures', answered: 0, correct: 0, accuracy: null, ability: null,
+          suggested_level: 'moderate', personal: false }] };
+    } else if (p.endsWith('/practice/sets') && method === 'POST') {
+      if (body.subject_id === 'none') { status = 422; out = { error: { code: 'NOT_ENOUGH_MATERIAL', message: 'Add material first.' } }; }
+      else out = current;
+    } else if (p.endsWith('/practice/sets/set1') && method === 'GET') out = current;
+    else if (p.includes('/practice/sets/set1/answers/')) out = { saved: true };
+    else if (p.endsWith('/practice/sets/set1/submit')) { current = results; out = results; status = 200; }
+    else if (p.endsWith('/practice/mistakes')) {
+      out = { answered: 2, wrong: [{ ...results.questions[1], your_answer: false, times_wrong: 1 }], often_missed: [],
+        by_topic: [{ key: 't1', title: 'Stacks', asked: 2, wrong: 1, accuracy: 0.5 }],
+        by_type: [{ key: 'true_false', asked: 1, wrong: 1, accuracy: 0 }], by_level: [{ key: 'easy', asked: 2, wrong: 1, accuracy: 0.5 }] };
+    } else if (p.endsWith('/practice/sets/mistakes')) out = { ...(current as object), set: { ...set, id: 'set2', scope: 'mistakes' } };
+    else if (p.endsWith('/practice/questions')) out = { questions: [{ ...q1, state: 'unanswered', tries: 0 }] };
+    else if (p.endsWith('/progress')) out = { topic_id: 't1', status: body.status };
+    else if (p.includes('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, subjects: [] } };
+    return new Response(JSON.stringify(out), { status });
+  }));
+  return render(
+    <AppProviders client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><AppRoutes /></MemoryRouter>
+    </AppProviders>,
+  );
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  current = { set, questions: [q1, q2], answers: {}, made };
+  await i18n.changeLanguage('en');
+  channel.on.mockReturnValue(channel);
+  channel.subscribe.mockReturnValue(channel);
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 'jwt', user: { id: UID, email: 'a@example.com', app_metadata: {} } } } });
+  auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+});
+
+describe('Practice hub', () => {
+  it('makes a test with the chosen level, number and types, then opens it', async () => {
+    const user = userEvent.setup();
+    mount('/practice');
+    expect(await screen.findByText('Unfinished tests')).toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText('Subject'), 's1');
+    await user.click(screen.getByRole('radio', { name: /^Easy/ }));
+    await user.click(screen.getByRole('button', { name: 'True or false' }));
+    await user.selectOptions(screen.getByLabelText('Questions'), '5');
+    await user.click(screen.getByRole('button', { name: 'Make the test' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))).toBe(true));
+    const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))!;
+    expect(post.body).toMatchObject({ subject_id: 's1', level: 'easy', count: 5, types: ['true_false'], time_limit_min: null });
+    expect(await screen.findByText('Which structure is last in, first out?')).toBeInTheDocument();
+    expect(screen.getByText('2 new questions, 0 from your bank.')).toBeInTheDocument();
+  });
+
+  it('saves answers as you go, then shows the marked results with the right answer and source', async () => {
+    const user = userEvent.setup();
+    mount('/practice/set1');
+    await user.click(await screen.findByRole('radio', { name: /Stack/ }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/answers/q1'))).toBe(true), { timeout: 2000 });
+    expect(calls.find((c) => c.method === 'PUT' && c.url.endsWith('/answers/q1'))!.body).toMatchObject({ response: 'B' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('radio', { name: 'False' }));
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('1 / 2')).toBeInTheDocument();
+    const submit = calls.find((c) => c.url.endsWith('/submit'))!;
+    expect(submit.body).toEqual({ answers: { q1: 'B', q2: false } });
+    expect(screen.getByText('A stack pushes and pops at the same end.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'DS notes · page 12' }).length).toBe(2);
+    // a suggestion, never an automatic change: the topic only changes when the student says yes
+    expect(screen.getByText(/You got 50% right — mark this topic as in progress/)).toBeInTheDocument();
+    expect(calls.some((c) => c.url.endsWith('/progress'))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Yes, update' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/syllabus/topics/t1/progress'))?.body).toEqual({ status: 'in_progress' }));
+  });
+
+  it('shows mistakes by topic, type and level, and builds a retry test', async () => {
+    const user = userEvent.setup();
+    mount('/practice?tab=mistakes');
+    expect(await screen.findByText('Topics to work on')).toBeInTheDocument();
+    expect(screen.getByText('By question type')).toBeInTheDocument();
+    expect(screen.getAllByText('True or false').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('50% right').length).toBe(2); // the topic and the level rows
+    expect(screen.getByText('A queue removes the oldest item first.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Practise my mistakes' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets/mistakes'))).toBe(true));
+  });
+
+  it('lets the student pick questions from the bank to practise', async () => {
+    const user = userEvent.setup();
+    mount('/practice?tab=bank');
+    await user.click(await screen.findByRole('checkbox', { name: 'Select' }));
+    expect(screen.getByRole('button', { name: 'Practise selected (1)' })).toBeEnabled();
+  });
+
+  it('lists unfinished practice under Today on Home', async () => {
+    mount('/');
+    expect(await screen.findByText('Unfinished practice')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Stacks · Easy/ })).toHaveAttribute('href', '/practice/set1');
+  });
+});

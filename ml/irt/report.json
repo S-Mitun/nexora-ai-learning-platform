@@ -1,0 +1,339 @@
+{
+  "model": "2PL item response theory (MAP, Adam, mini-batch)",
+  "version": 1,
+  "seed": 42,
+  "data": {
+    "dataset": "ASSISTments 2009-10 skill builder (corrected)",
+    "answers": 223905,
+    "students": 2880,
+    "questions": 8476,
+    "share_right": 0.6557,
+    "filters": "original problems, first try, ≥10 answers per question, ≥10 per student",
+    "split_a": "answers 80/10/10 at random",
+    "split_b": "students 85/15 (held-out students never seen in fitting)"
+  },
+  "hyperparameters": {
+    "batch": 4096,
+    "lr": 0.01,
+    "max_epochs": 80,
+    "min_epochs": 5,
+    "patience": 4,
+    "prior_sd": {
+      "theta": 1.0,
+      "b": 2.0,
+      "log_a": 0.5
+    }
+  },
+  "best_epoch": {
+    "irt_1pl": 18,
+    "irt_2pl": 9
+  },
+  "chosen_on_validation": "irt_1pl",
+  "learning_curve": {
+    "irt_1pl": [
+      {
+        "epoch": 1,
+        "train_objective_per_answer": 0.65916,
+        "val_log_loss": 0.62893
+      },
+      {
+        "epoch": 2,
+        "train_objective_per_answer": 0.60395,
+        "val_log_loss": 0.59502
+      },
+      {
+        "epoch": 3,
+        "train_objective_per_answer": 0.57381,
+        "val_log_loss": 0.57651
+      },
+      {
+        "epoch": 4,
+        "train_objective_per_answer": 0.55558,
+        "val_log_loss": 0.56536
+      },
+      {
+        "epoch": 5,
+        "train_objective_per_answer": 0.54349,
+        "val_log_loss": 0.5581
+      },
+      {
+        "epoch": 6,
+        "train_objective_per_answer": 0.53495,
+        "val_log_loss": 0.55337
+      },
+      {
+        "epoch": 7,
+        "train_objective_per_answer": 0.52867,
+        "val_log_loss": 0.54995
+      },
+      {
+        "epoch": 8,
+        "train_objective_per_answer": 0.52394,
+        "val_log_loss": 0.5476
+      },
+      {
+        "epoch": 9,
+        "train_objective_per_answer": 0.5203,
+        "val_log_loss": 0.54587
+      },
+      {
+        "epoch": 10,
+        "train_objective_per_answer": 0.5174,
+        "val_log_loss": 0.54481
+      },
+      {
+        "epoch": 11,
+        "train_objective_per_answer": 0.51517,
+        "val_log_loss": 0.54373
+      },
+      {
+        "epoch": 12,
+        "train_objective_per_answer": 0.51334,
+        "val_log_loss": 0.54317
+      },
+      {
+        "epoch": 13,
+        "train_objective_per_answer": 0.51186,
+        "val_log_loss": 0.5427
+      },
+      {
+        "epoch": 14,
+        "train_objective_per_answer": 0.51067,
+        "val_log_loss": 0.54245
+      },
+      {
+        "epoch": 15,
+        "train_objective_per_answer": 0.50969,
+        "val_log_loss": 0.54229
+      },
+      {
+        "epoch": 16,
+        "train_objective_per_answer": 0.50892,
+        "val_log_loss": 0.54222
+      },
+      {
+        "epoch": 17,
+        "train_objective_per_answer": 0.50823,
+        "val_log_loss": 0.54226
+      },
+      {
+        "epoch": 18,
+        "train_objective_per_answer": 0.50769,
+        "val_log_loss": 0.54195
+      },
+      {
+        "epoch": 19,
+        "train_objective_per_answer": 0.50724,
+        "val_log_loss": 0.54211
+      },
+      {
+        "epoch": 20,
+        "train_objective_per_answer": 0.50687,
+        "val_log_loss": 0.5421
+      },
+      {
+        "epoch": 21,
+        "train_objective_per_answer": 0.50654,
+        "val_log_loss": 0.54233
+      },
+      {
+        "epoch": 22,
+        "train_objective_per_answer": 0.5063,
+        "val_log_loss": 0.54221
+      }
+    ],
+    "irt_2pl": [
+      {
+        "epoch": 1,
+        "train_objective_per_answer": 0.65669,
+        "val_log_loss": 0.62033
+      },
+      {
+        "epoch": 2,
+        "train_objective_per_answer": 0.59013,
+        "val_log_loss": 0.57613
+      },
+      {
+        "epoch": 3,
+        "train_objective_per_answer": 0.55422,
+        "val_log_loss": 0.55704
+      },
+      {
+        "epoch": 4,
+        "train_objective_per_answer": 0.53669,
+        "val_log_loss": 0.54897
+      },
+      {
+        "epoch": 5,
+        "train_objective_per_answer": 0.52679,
+        "val_log_loss": 0.5454
+      },
+      {
+        "epoch": 6,
+        "train_objective_per_answer": 0.52027,
+        "val_log_loss": 0.54384
+      },
+      {
+        "epoch": 7,
+        "train_objective_per_answer": 0.51564,
+        "val_log_loss": 0.54283
+      },
+      {
+        "epoch": 8,
+        "train_objective_per_answer": 0.51219,
+        "val_log_loss": 0.54255
+      },
+      {
+        "epoch": 9,
+        "train_objective_per_answer": 0.50953,
+        "val_log_loss": 0.54224
+      },
+      {
+        "epoch": 10,
+        "train_objective_per_answer": 0.50728,
+        "val_log_loss": 0.54248
+      },
+      {
+        "epoch": 11,
+        "train_objective_per_answer": 0.5056,
+        "val_log_loss": 0.54224
+      },
+      {
+        "epoch": 12,
+        "train_objective_per_answer": 0.50414,
+        "val_log_loss": 0.54239
+      },
+      {
+        "epoch": 13,
+        "train_objective_per_answer": 0.50291,
+        "val_log_loss": 0.54245
+      }
+    ]
+  },
+  "test_unseen_answers": {
+    "global_mean": {
+      "auc": 0.5,
+      "log_loss": 0.644,
+      "brier": 0.2258,
+      "ece": 0.0006
+    },
+    "question_mean": {
+      "auc": 0.6748,
+      "log_loss": 0.6022,
+      "brier": 0.207,
+      "ece": 0.0257
+    },
+    "irt_1pl": {
+      "auc": 0.7612,
+      "log_loss": 0.5387,
+      "brier": 0.1806,
+      "ece": 0.0112
+    },
+    "irt_2pl": {
+      "auc": 0.7628,
+      "log_loss": 0.5378,
+      "brier": 0.1802,
+      "ece": 0.014
+    }
+  },
+  "beats_baselines": true,
+  "new_students_serving_path": {
+    "first_5": {
+      "students": 432,
+      "later_answers": 35742,
+      "serving_ability": {
+        "auc": 0.7046,
+        "log_loss": 0.5955,
+        "brier": 0.2045,
+        "ece": 0.0617
+      },
+      "no_personalisation_theta_0": {
+        "auc": 0.6653,
+        "log_loss": 0.6386,
+        "brier": 0.2238,
+        "ece": 0.1167
+      },
+      "question_mean": {
+        "auc": 0.6702,
+        "log_loss": 0.6038,
+        "brier": 0.2079,
+        "ece": 0.0344
+      }
+    },
+    "first_10": {
+      "students": 405,
+      "later_answers": 33582,
+      "serving_ability": {
+        "auc": 0.7135,
+        "log_loss": 0.5844,
+        "brier": 0.2,
+        "ece": 0.0488
+      },
+      "no_personalisation_theta_0": {
+        "auc": 0.6666,
+        "log_loss": 0.6396,
+        "brier": 0.2243,
+        "ece": 0.1205
+      },
+      "question_mean": {
+        "auc": 0.6707,
+        "log_loss": 0.6036,
+        "brier": 0.2078,
+        "ece": 0.036
+      }
+    },
+    "first_20": {
+      "students": 283,
+      "later_answers": 30150,
+      "serving_ability": {
+        "auc": 0.7223,
+        "log_loss": 0.5764,
+        "brier": 0.1963,
+        "ece": 0.0409
+      },
+      "no_personalisation_theta_0": {
+        "auc": 0.6705,
+        "log_loss": 0.6391,
+        "brier": 0.2241,
+        "ece": 0.1275
+      },
+      "question_mean": {
+        "auc": 0.6731,
+        "log_loss": 0.6008,
+        "brier": 0.2066,
+        "ece": 0.0381
+      }
+    }
+  },
+  "exported_params": {
+    "level_difficulty": {
+      "easy": -1.343,
+      "moderate": -0.602,
+      "difficult": -0.051,
+      "advanced": 0.687
+    },
+    "discrimination": 1.0,
+    "model": "irt_1pl",
+    "source": "ml/irt/train.py — IRT fitted by gradient descent on ASSISTments 2009-10 (real student answers); level = middle of each quarter of the trained question difficulties, discrimination = 1 for the 1PL (Rasch) or the median a for a 2PL",
+    "trained": "2026-12-06"
+  },
+  "difficulty_spread_2pl": {
+    "0.05": -1.02,
+    "0.25": -0.58,
+    "0.5": -0.251,
+    "0.75": 0.143,
+    "0.95": 0.762
+  },
+  "discrimination_spread_2pl": {
+    "0.05": 0.86,
+    "0.25": 1.078,
+    "0.5": 1.299,
+    "0.75": 1.548,
+    "0.95": 1.952
+  },
+  "limitations": [
+    "ASSISTments is school maths; difficulty spreads in other subjects may differ — Nexora's own attempts will be used to refit once there are enough.",
+    "The exported numbers are priors for new questions; a question's own difficulty is not yet re-estimated from Nexora answers (planned once there are enough answers per question)."
+  ],
+  "seconds": 5.9
+}

@@ -1,0 +1,85 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../lib/api';
+import type { MistakeReport, PracticeLevel, PracticeOverview, PracticeQuestion, PracticeSetFull, PracticeSetSummary, QuestionType } from '../../types';
+
+export const practiceKeys = {
+  all: ['practice'] as const,
+  overview: ['practice', 'overview'] as const,
+  set: (id: string) => ['practice', 'set', id] as const,
+  sets: (subject?: string) => ['practice', 'sets', subject ?? ''] as const,
+  bank: (f: Record<string, string>) => ['practice', 'bank', f] as const,
+  mistakes: (subject?: string) => ['practice', 'mistakes', subject ?? ''] as const,
+};
+
+export const usePracticeOverview = () =>
+  useQuery({ queryKey: practiceKeys.overview, queryFn: () => api.get<PracticeOverview>('/practice/overview') });
+
+export const usePracticeSet = (id: string | null) =>
+  useQuery({ queryKey: practiceKeys.set(id ?? ''), queryFn: () => api.get<PracticeSetFull>(`/practice/sets/${id}`), enabled: Boolean(id) });
+
+export const usePracticeSets = (subjectId?: string) =>
+  useQuery({
+    queryKey: practiceKeys.sets(subjectId),
+    queryFn: () => api.get<{ sets: PracticeSetSummary[] }>(`/practice/sets${subjectId ? `?subject_id=${subjectId}` : ''}`),
+  });
+
+export function useQuestionBank(filters: { subject_id?: string; level?: string; type?: string; grounding?: string; state?: string }) {
+  const params = new URLSearchParams(Object.entries(filters).filter(([, v]) => v && v !== 'all') as [string, string][]);
+  return useQuery({
+    queryKey: practiceKeys.bank(Object.fromEntries(params)),
+    queryFn: () => api.get<{ questions: PracticeQuestion[] }>(`/practice/questions${params.toString() ? `?${params}` : ''}`),
+  });
+}
+
+export const useMistakes = (subjectId?: string) =>
+  useQuery({
+    queryKey: practiceKeys.mistakes(subjectId),
+    queryFn: () => api.get<MistakeReport>(`/practice/mistakes${subjectId ? `?subject_id=${subjectId}` : ''}`),
+  });
+
+export interface NewTest {
+  subject_id?: string | null; unit_id?: string | null; topic_id?: string | null; level: PracticeLevel | 'auto';
+  count: number; types: QuestionType[]; time_limit_min: number | null; language: string;
+}
+
+export function usePracticeActions() {
+  const qc = useQueryClient();
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: practiceKeys.all });
+    void qc.invalidateQueries({ queryKey: ['workspace'] });
+  };
+  const keep = (data: PracticeSetFull) => { qc.setQueryData(practiceKeys.set(data.set.id), data); refresh(); };
+  const create = useMutation({
+    mutationFn: (body: NewTest) => api.post<PracticeSetFull>('/practice/sets', body), onSuccess: keep,
+  });
+  const retryMistakes = useMutation({
+    mutationFn: (body: { subject_id?: string | null; count?: number }) => api.post<PracticeSetFull>('/practice/sets/mistakes', body),
+    onSuccess: keep,
+  });
+  const fromBank = useMutation({
+    mutationFn: (body: { question_ids: string[]; title?: string; time_limit_min?: number | null }) =>
+      api.post<PracticeSetFull>('/practice/sets/bank', body),
+    onSuccess: keep,
+  });
+  const start = useMutation({
+    mutationFn: (id: string) => api.post<{ set: PracticeSetSummary }>(`/practice/sets/${id}/start`),
+    onSuccess: (data) => {
+      qc.setQueryData<PracticeSetFull>(practiceKeys.set(data.set.id), (old) => (old ? { ...old, set: { ...old.set, ...data.set } } : old));
+    },
+  });
+  const save = useMutation({
+    mutationFn: ({ setId, questionId, response, seconds }: { setId: string; questionId: string; response: unknown; seconds?: number }) =>
+      api.put<{ saved: boolean }>(`/practice/sets/${setId}/answers/${questionId}`, { response, seconds }),
+  });
+  const submit = useMutation({
+    mutationFn: ({ id, answers }: { id: string; answers?: Record<string, unknown> }) =>
+      api.post<PracticeSetFull>(`/practice/sets/${id}/submit`, { answers: answers ?? {} }),
+    onSuccess: keep,
+  });
+  const regrade = useMutation({
+    mutationFn: (id: string) => api.post<PracticeSetFull>(`/practice/sets/${id}/regrade`), onSuccess: keep,
+  });
+  const remove = useMutation({ mutationFn: (id: string) => api.del<void>(`/practice/sets/${id}`), onSuccess: refresh });
+  const removeQuestion = useMutation({ mutationFn: (id: string) => api.del<void>(`/practice/questions/${id}`), onSuccess: refresh });
+  return { create, retryMistakes, fromBank, start, save, submit, regrade, remove, removeQuestion };
+}

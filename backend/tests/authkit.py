@@ -125,6 +125,13 @@ class FakePostgrest:
         conds = {k: v for k, v in request.url.params.items() if k not in reserved}
         matched = [r for r in rows.values() if all(self._match(r, k, v) for k, v in conds.items())]
         if request.method == "GET":
+            for part in reversed((request.url.params.get("order") or "").split(",")):  # "a.desc,b" — stable sorts
+                col, _, how = part.partition(".")
+                if col and col != "id":
+                    present = [r for r in matched if r.get(col) is not None]
+                    present.sort(key=lambda r, c=col: str(r[c]), reverse=how.startswith("desc"))
+                    missing = [r for r in matched if r.get(col) is None]
+                    matched = present + missing  # nulls last
             limit = request.url.params.get("limit")
             offset = int(request.url.params.get("offset") or 0)
             matched = matched[offset:]
@@ -136,8 +143,16 @@ class FakePostgrest:
             return httpx.Response(200, json=matched)
         if request.method == "POST":
             key = self.keys.get(table, "id")
+            conflict = [c for c in (request.url.params.get("on_conflict") or "").split(",") if c]
             out = []
             for item in json.loads(request.content):
+                if conflict and "merge-duplicates" in request.headers.get("prefer", ""):
+                    same = next((r for r in rows.values() if all(str(r.get(c)) == str(item.get(c)) for c in conflict)),
+                                None)
+                    if same is not None:  # upsert on a unique key: update the existing row
+                        same.update(item)
+                        out.append(same)
+                        continue
                 item.setdefault(key, str(uuid.uuid4()))
                 for ts in ("created_at", "updated_at"):
                     item.setdefault(ts, "2026-11-16T10:00:00+00:00")

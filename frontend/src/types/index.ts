@@ -481,3 +481,84 @@ export interface NotesOverview {
   subjects: { subject_id: string | null; notes: number; last_at: string | null }[];
 }
 export interface NoteVersion { id: string; note_id: string; title: string; body: string; created_at: string }
+
+// ----------------------------------------------------------------- 15R Practice & assessment
+export type PracticeLevel = 'easy' | 'moderate' | 'difficult' | 'advanced';
+export type QuestionType = 'single' | 'multi' | 'true_false' | 'fill_blank' | 'matching' | 'ordering' | 'numerical' | 'short' | 'long';
+export interface PracticeChoice { id: string; text: string }
+export interface PracticeSource {
+  ref: string; kind?: string | null; material_id: string | null; title: string | null; url?: string | null;
+  license?: string | null; page_from: number | null; page_to: number | null; snippet?: string;
+}
+export interface PracticeQuestion {
+  id: string;
+  type: QuestionType;
+  level: PracticeLevel;
+  bloom: string;
+  stem: string;
+  data: { options?: PracticeChoice[]; left?: PracticeChoice[]; right?: PracticeChoice[]; items?: PracticeChoice[]; unit?: string; words?: number };
+  grounding: 'material' | 'general';
+  sources: PracticeSource[];
+  subject_id: string | null;
+  unit_id: string | null;
+  topic_id: string | null;
+  language: string;
+  created_at: string;
+  // only after the test is submitted (or in the bank once answered)
+  answer?: { correct?: string[]; value?: boolean | number; accepted?: string[]; pairs?: Record<string, string>;
+    order?: string[]; tolerance?: number; model?: string; rubric?: { point: string; marks: number }[]; evidence?: string };
+  explanation?: string;
+  state?: 'unanswered' | 'wrong' | 'right';
+  tries?: number;
+  your_answer?: unknown;
+  times_wrong?: number;
+  feedback?: AnswerFeedback;
+}
+export interface AnswerFeedback {
+  points?: { point: string; marks: number; awarded: number; quote: string }[];
+  feedback?: string; missed?: string[]; wrong?: string[]; note?: string;
+}
+export interface PracticeAnswer {
+  response: unknown;
+  seconds?: number | null;
+  score?: number | null;
+  correct?: boolean | null;
+  graded_by?: 'pending' | 'auto' | 'ai';
+  feedback?: AnswerFeedback;
+}
+export interface PracticeSetSummary {
+  id: string; title: string; scope: 'topic' | 'unit' | 'subject' | 'mistakes' | 'bank'; level: PracticeLevel;
+  status: 'ready' | 'submitted'; subject_id: string | null; unit_id: string | null; topic_id: string | null;
+  time_limit_s: number | null; started_at: string | null; submitted_at: string | null; score: number | null;
+  max_score: number | null; created_at: string; count: number; answered: number; deadline: string | null;
+}
+export interface TopicResult {
+  topic_id: string; title: string; asked: number; accuracy: number; status: TopicStatus;
+  suggestion: TopicStatus | null;
+}
+export interface PracticeSetFull {
+  set: PracticeSetSummary;
+  questions: PracticeQuestion[];
+  answers: Record<string, PracticeAnswer>;
+  topics?: TopicResult[];
+  pending?: number;
+  made?: { new: number; reused: number; asked: number; rejected: Record<string, number>; grounding: 'material' | 'general';
+    level_match: 'exact' | 'nearest' | 'unknown' };
+}
+export interface PracticeOverview {
+  unfinished: PracticeSetSummary[];
+  recent: PracticeSetSummary[];
+  subjects: { subject_id: string; name: string; answered: number; correct: number; accuracy: number | null;
+    ability: number | null; suggested_level: PracticeLevel; personal: boolean }[];
+  bank: { total: number; unanswered: number };
+  mistakes: number;
+}
+export interface MistakeGroup { key: string; title?: string; asked: number; wrong: number; accuracy: number }
+export interface MistakeReport {
+  answered: number;
+  wrong: PracticeQuestion[];
+  often_missed: PracticeQuestion[];
+  by_topic: MistakeGroup[];
+  by_type: MistakeGroup[];
+  by_level: MistakeGroup[];
+}

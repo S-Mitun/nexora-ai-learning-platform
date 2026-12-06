@@ -62,22 +62,22 @@ beforeEach(async () => {
 
 describe('application shell', () => {
   it('renders all 15 hubs in the primary navigation and the active context', async () => {
-    mountAt('/practice');
+    mountAt('/revision');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
     expect(within(nav).getAllByRole('link')).toHaveLength(15);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 
   it('says "Coming soon" for hubs that are not built yet — no build-stage codes, no sample data', async () => {
-    mountAt('/practice');
-    expect(await screen.findByRole('heading', { name: 'Practice' })).toBeInTheDocument();
+    mountAt('/revision');
+    expect(await screen.findByRole('heading', { name: 'Revision' })).toBeInTheDocument();
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
   });
 
   it('opens the command palette with Ctrl+K and lists pages and other contexts', async () => {
-    mountAt('/practice');
-    await screen.findByRole('heading', { name: 'Practice' });
+    mountAt('/revision');
+    await screen.findByRole('heading', { name: 'Revision' });
     await act(async () => {
       fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     });
@@ -87,8 +87,8 @@ describe('application shell', () => {
   });
 
   it('applies the saved interface language from the profile', async () => {
-    mountAt('/practice', 'ta');
-    expect(await screen.findByRole('heading', { name: 'பயிற்சி' })).toBeInTheDocument();
+    mountAt('/revision', 'ta');
+    expect(await screen.findByRole('heading', { name: 'மீள்பார்வை' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('ta');
   });
 

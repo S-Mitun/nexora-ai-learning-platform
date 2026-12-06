@@ -7,7 +7,7 @@ from typing import Any
 
 from app.core.config import Settings, get_settings
 from app.providers.embeddings import GeminiEmbeddings, LocalEmbeddings
-from app.providers.gemini import GeminiText
+from app.providers.gemini import GeminiChat, GeminiText
 from app.providers.groq_services import GroqServices
 from app.providers.llm import FallbackLLM, GroqLLM, OllamaLLM
 from app.providers.sarvam import SarvamClient
@@ -235,6 +235,21 @@ def capabilities(settings: Settings) -> list[dict[str, Any]]:
 @lru_cache
 def get_llm() -> FallbackLLM | None:
     return build_llm(get_settings())
+
+
+@lru_cache
+def get_practice_llm() -> FallbackLLM | None:
+    """The chain for practice questions and grading (JSON, no streaming): the Groq models, then Gemini's free flash
+    models (their own, larger allowance), then local Ollama."""
+    base, gemini = get_llm(), get_gemini_text()
+    if not gemini.configured:
+        return base
+    chat = GeminiChat(gemini)
+    if base is None:
+        return FallbackLLM([chat])  # type: ignore[list-item]
+    online = [p for p in base.providers if p.name != "ollama"]
+    local = [p for p in base.providers if p.name == "ollama"]
+    return FallbackLLM([*online, chat, *local])  # type: ignore[list-item]
 
 
 @lru_cache

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ArticleLevel, TopicArticle as TopicArticleData, TopicKnowledge, TopicStatus } from '../../types';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Select, Skeleton } from '../../components/ui/primitives';
+import { Alert, Badge, Button, buttonClass, Card, CardBody, CardHeader, ErrorState, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { WhereToStudy } from '../linking/WhereToStudy';
 import { useTopicKnowledge, useTopicProgress } from './hooks';
@@ -165,7 +165,9 @@ export function TopicPage() {
           <Badge>{t('topic.position', { n: k.sequence.position, total: k.unit.topic_count })}</Badge>
           {k.unit.hours ? <Badge>{t('syllabus.hours', { count: k.unit.hours })} · {t('topic.unit_total')}</Badge> : null}
           {!k.syllabus.is_active && <Badge tone="warning">{t('topic.old_version', { n: k.syllabus.version_no })}</Badge>}
-          <label className="no-print ml-auto flex items-center gap-2 text-xs text-nexora-text-secondary">
+          <Link className={`no-print ml-auto ${buttonClass('secondary', 'sm')}`}
+                to={`/practice?subject=${k.subject.id}&topic=${k.topic.id}`}>{t('practice.topic_practice')}</Link>
+          <label className="no-print flex items-center gap-2 text-xs text-nexora-text-secondary">
             {t('topic.my_status')}
             <Select className="w-40" value={k.topic.status} disabled={!k.syllabus.is_active}
                     onChange={(e) => progress.mutate({ topicId: k.topic.id, status: e.target.value as TopicStatus }, {

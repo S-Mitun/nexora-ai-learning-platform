@@ -29,6 +29,8 @@ const TopicPage = lazy(() => import('./features/subjects/TopicPage').then((m) =>
 const MaterialsPage = lazy(() => import('./features/materials/MaterialsPage').then((m) => ({ default: m.MaterialsPage })));
 const AssistantPage = lazy(() => import('./features/assistant/AssistantPage').then((m) => ({ default: m.AssistantPage })));
 const NotesPage = lazy(() => import('./features/notes/NotesPage').then((m) => ({ default: m.NotesPage })));
+const PracticePage = lazy(() => import('./features/practice/PracticePage').then((m) => ({ default: m.PracticePage })));
+const TestPage = lazy(() => import('./features/practice/TestPage').then((m) => ({ default: m.TestPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
 /** After the first screen is up, quietly load the code of the other main screens, so the first click on them does not
@@ -41,6 +43,8 @@ function preloadScreens(): void {
     void import('./features/materials/MaterialsPage');
     void import('./features/assistant/AssistantPage');
     void import('./features/notes/NotesPage');
+    void import('./features/practice/PracticePage');
+    void import('./features/practice/TestPage');
     void import('./features/curriculum/CurriculumPage');
     void import('./features/subjects/TopicPage');
   };
@@ -99,6 +103,8 @@ export function AppRoutes() {
           <Route path="/materials" element={<MaterialsPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/notes" element={<NotesPage />} />
+          <Route path="/practice" element={<PracticePage />} />
+          <Route path="/practice/:setId" element={<TestPage />} />
           {modules.map((item) => (
             <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
           ))}

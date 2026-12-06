@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-12-06 · 14R review complete (A: 371 + 105 tests · B: assistant with world knowledge · C: official 2026-27 curriculum + live lookup)_
+_Last updated: 2026-12-06 · 15R Practice & assessment complete (397 + 110 tests · trained IRT level model)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
@@ -34,7 +34,8 @@ _Last updated: 2026-12-06 · 14R review complete (A: 371 + 105 tests · B: assis
 | Checked topic knowledge (13R-K) | ✅ 2026-11-28 | inline citations on every sentence, claim check (strict), clickable citations, open sources (Wikipedia/arXiv) cited in the assistant's Learning mode; old topic tutor removed. Evidence-first writing built (writers copy a verbatim quote per cited sentence; quotes checked exactly; sentence checked against its quote). Evaluated: 49/49 kept citations independently confirmed (Gemini). Limits: the share of citations kept depends on Groq's free daily allowance; 2 Moderate articles (Characteristics of intelligent agents, simple reflex) need a Rebuild |
 | Notes studio (14R) | ✅ 2026-11-28 | my notes, quick notes, AI notes from your materials in 7 formats (cited, en/ta/te, honest when not covered), saved assistant answers with sources, versions + restore, export .md / print PDF, subject Notes tab, Markdown tables, search by words + meaning (calibrated, "Similar meaning" label), My Learning → Saved knowledge, diagrams (Mermaid, strict + DOMPurify, loaded on demand), one note per saved answer · reviewed |
 | Review 01R–14R (14R-R) | ✅ parts A–C 2026-12-06 | assistant: sources first, Materials + web (free Groq web search, cited, cached), Ask next, stop/regenerate/edit, ta/te paragraph streaming, first words ≈3 s (was 8–20 s); app: saved screens per student (instant reload), preloaded screens, parallel lookups, request timing (`Server-Timing`) · world knowledge: Materials + world knowledge default, Wikipedia (free, cited, CC BY-SA) + web, "Answer from world knowledge" button, today's date, backup free model · curriculum: 45 official sources / 714 subjects 2026-27 (JNTUH R25, Anna R2025 CSE, GATE 2027, NEET, TNPSC, CBSE 9–12, ICSE 2028, AP SSC), unsourced suggestions retired, grouped core/language/elective, live official-syllabus lookup (student ticks) |
-| Practice, revision | ⬜ missing | 15R–16R |
+| Practice (15R) | ✅ 2026-12-06 | tests for a subject / unit / topic at Easy–Advanced or "Right for me" (trained IRT, `ml/irt`), 9 question kinds from your materials (page cited) or General (Wikipedia, labelled), checked (quote in source, key supported, quote → other option, give-aways, solve check by a second model, duplicates by meaning, safety), en/ta/te; autosave, timer with auto hand-in; marking: exact / partial / tolerance / AI rubric with your quoted words (pending when AI busy, Mark again); results with sources; topic suggestions you confirm; question bank; mistakes by topic/kind/level + retry; subject Practice tab, topic link, Home Today; free models Groq → Gemini Flash → Ollama |
+| Revision | ⬜ missing | 16R |
 | Labs, visuals, mind maps, i18n | ⬜ missing | 17R–20R |
 | Analytics, recommendations, hardening, release | ⬜ missing | 21R–24R |
 | Supabase migrations in repo | ✅ 7 applied | see `docs/DATABASE_MIGRATION_HISTORY.md` |
@@ -59,6 +60,8 @@ frontend `vitest` 5 passed, `vite build` OK (160 kB JS).
 - `.nexora-data/blobs/**` — two NCERT PDFs (Physics Ch 4-5, Mathematics Class 12 Part 2)
   usable as real test material after 08R.
 - `D:\NexoraData\{ingestion_sandbox,test_fixtures}` — external data directory.
+- `D:\NexoraData\models\irt\items_2pl.npz` — 15R IRT question parameters (re-create with `ml/irt/train.py`); the
+  five level numbers Nexora uses are committed in `backend/app/practice/irt_params.json`.
 
 ## Technical-debt register
 | ID | Debt | Resolve in |

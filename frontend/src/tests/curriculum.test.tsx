@@ -112,7 +112,8 @@ describe('Subject workspace', () => {
     expect(put?.url).toContain('/syllabus/topics/t1/progress');
     expect(put?.body).toEqual({ status: 'in_progress' });
     // Only tabs that work: hubs that are not built yet get no empty tab in the subject workspace.
-    expect(screen.queryByRole('tab', { name: 'Practice' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Virtual Labs' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Practice' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Notes' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'AI Study Assistant' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Materials' })).toBeInTheDocument();

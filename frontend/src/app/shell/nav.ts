@@ -45,7 +45,7 @@ export const NAV: NavGroup[] = [
         description: 'Ask questions across your materials and get answers cited to the exact page or slide.' },
       { key: 'notes', path: '/notes', icon: BookOpenText, stage: '14R', ready: true,
         description: 'Knowledge you created: AI and personal notes organised by subject, unit and topic.' },
-      { key: 'practice', path: '/practice', icon: ListChecks, stage: '15R', ready: false,
+      { key: 'practice', path: '/practice', icon: ListChecks, stage: '15R', ready: true,
         description: 'Assessments generated from your materials, graded with explanations and mistake analysis.' },
       { key: 'revision', path: '/revision', icon: BookMarked, stage: '16R', ready: false,
         description: 'What you must remember: flashcards scheduled by spaced repetition from your real answers.' },

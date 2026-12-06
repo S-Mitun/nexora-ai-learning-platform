@@ -6,14 +6,14 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 ## Summary
 | # | Hub | Status | Built in | Remaining → stage |
 |---|---|---|---|---|
-| 1 | Home | 🟡 | 06R–08R | today's revision/practice 15R/16R · reminders 16R · AI next step 22R |
+| 1 | Home | 🟡 | 06R–08R | unfinished practice ✅ 15R · due revision 16R · reminders 16R · AI next step 22R |
 | 2 | My Learning | 🟡 | 06R–08R | saved knowledge ✅ 14R (notes per subject; revision cards 16R) · pathways 22R · grouped semester-wise structure (carried forward → 22R) |
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
 | 5 | Materials | 🟡 | 08R, 09R, 10R, 11R | ✅ processing view, relevance guard, notifications (10R) · passages ready for search by meaning (11R) · search inside your files: words + meaning, pages shown, opens at the page (12R) |
 | 6 | AI Study Assistant | 🟡 | 13R | ✅ chats, focus (subject/topic/files), grounded vs learning mode, levels, en/ta/te, streamed cited answers opening the page, sources panel · Save to notes 14R · practice 15R · voice 20R · open sources (Wikipedia/arXiv) cited in Learning mode ✅ 13R-K · search-chatbot rebuild ✅ 14R-R: sources first, Materials + web (cited web pages), Ask next, stop/regenerate/edit, ta/te streaming, ≈3 s to first words · world knowledge ✅ 14R-R: Materials + world knowledge (default), Wikipedia + web cited, "Answer from world knowledge" from strict mode |
 | 7 | Notes | 🟡 | 14R | ✅ my notes, quick note, AI notes (7 formats, cited, en/ta/te), saved answers, versions, export .md/PDF, subject tab, tables, search by words + meaning, My Learning card, diagrams (sanitised Mermaid) ✅ 14R · revision cards 16R |
-| 8 | Practice | ⬜ | — | 15R |
+| 8 | Practice | ✅ | 15R | ✅ make (subject/unit/topic, 4 levels + Right for me, 5–15 questions, 9 kinds, time limit, en/ta/te) · checked questions from your material or labelled General · take (autosave, timer) · results (explanations, sources, AI rubric with quoted words) · topic suggestions you confirm · bank · mistakes + retry · trained IRT level · diagrams in questions later |
 | 9 | Revision | ⬜ | — | 16R |
 | 10 | Virtual Labs | ⬜ | — | 17R |
 | 11 | Visual Learning | ⬜ | — | 18R |
@@ -28,7 +28,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 |---|---|
 | Welcome (greeting, context, semester, AI language) | ✅ |
 | Continue learning | ✅ reopens the last document at its page (`material.opened`), else the last subject |
-| Today's activities | 🟡 today's recorded activity ✅; due revision/practice ⬜ 15R/16R |
+| Today's activities | 🟡 today's recorded activity ✅; unfinished practice ✅ 15R; due revision ⬜ 16R |
 | Quick actions | 🟡 Set up syllabus ✅ · Upload material ✅; Ask AI 13R · Notes 14R · Lab 17R (shown with stage badges) |
 | Recent activity | ✅ (documents, notes, chats join as their hubs ship) |
 | Learning reminders | ⬜ 16R (honest empty state now) |
@@ -54,9 +54,9 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 |---|---|
 | Subject overview (code, credits, description) | ✅ |
 | Syllabus (units, topics, outcomes, versions) | ✅ |
-| Subject progress (unit/topic completion) | ✅ self-marked; evidence from 15R/16R/21R |
+| Subject progress (unit/topic completion) | ✅ self-marked; practice results suggest changes you confirm ✅ 15R; 16R/21R evidence later |
 | Materials tab | ✅ upload into this subject + materials per unit/topic with pages |
-| AI Assistant · Notes · Practice · Labs · Visual · Mind maps tabs | ⬜ honest stage notice per tab (13R, 14R, 15R, 17R, 18R, 19R) |
+| AI Assistant · Notes · Practice · Labs · Visual · Mind maps tabs | ✅ Assistant 13R · Notes 14R · Practice 15R (test for this subject + its recent tests); Labs / Visual / Mind maps appear when built (17R–19R) |
 | Must-not rule (no duplicate records) | ✅ by design: tabs are filtered views of shared tables |
 
 ### 4 · Curriculum & Syllabus

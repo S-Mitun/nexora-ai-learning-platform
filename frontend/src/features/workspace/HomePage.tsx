@@ -15,6 +15,7 @@ import { cn } from '../../lib/cn';
 import { ActivityList, relativeTime } from './activity';
 import { useHome, useLiveWorkspace } from './hooks';
 import { useFocusSubject } from '../subjects/focus';
+import { UnfinishedPractice } from '../practice/UnfinishedPractice';
 
 function istToday(): string {
   return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -154,6 +155,7 @@ export function HomePage() {
                 <p className="text-sm text-nexora-text-main">
                   {todayCount > 0 ? t('home.today_count', { count: todayCount }) : t('home.today_none')}
                 </p>
+                <UnfinishedPractice />
               </CardBody>
             </Card>
           </div>
