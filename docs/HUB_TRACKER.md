@@ -1,6 +1,7 @@
 # Hub Tracker — 15 Nexora hubs
 
 _Audit run: 2026-11-16, after 08R; updated 2026-11-17 after 09R. Updated at the end of every stage._
+_2026-12-07 (16R follow-up 2): notifications cut to one short line each; help lines removed from 24 pages; Progress calendar works like GitHub (year picker, click a day, activity overview, live). No hub status changed._
 _2026-12-07 (16R copy cleanup): every hub's help text shortened to a few plain words in en/ta/te; no em or en dashes in UI text; Notes and Revision rule lines removed. No hub status changed._
 Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜ planned (stage)
 

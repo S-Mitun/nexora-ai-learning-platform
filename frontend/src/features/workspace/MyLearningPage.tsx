@@ -45,7 +45,7 @@ export function MyLearningPage() {
 
   return (
     <>
-      <PageHeader eyebrow={c.level_name ?? undefined} title={t('nav.learning')} description={t('learning.description')} />
+      <PageHeader eyebrow={c.level_name ?? undefined} title={t('nav.learning')} />
 
       {/* Academic profile */}
       <Card className="mb-6">
@@ -156,7 +156,7 @@ export function MyLearningPage() {
 
       {/* Academic history */}
       <Card>
-        <CardHeader icon={<History className="w-5 h-5" aria-hidden />} title={t('learning.history')} description={t('learning.history_text')} />
+        <CardHeader icon={<History className="w-5 h-5" aria-hidden />} title={t('learning.history')} />
         <CardBody className="pt-3">
           {history.length === 0 ? <p className="text-sm text-nexora-text-secondary">{t('learning.history_empty')}</p> : (
             <ul className="divide-y divide-nexora-border">

@@ -12,7 +12,7 @@ export function WhereToStudy({ topicId, materials }: { topicId: string; material
   const waiting = materials.filter((m) => m.status === 'suggested' || m.status === 'needs_review').length;
   return (
     <Card className="print-break-avoid">
-      <CardHeader icon={<FileText className="h-5 w-5" aria-hidden />} title={t('topic.where_to_study')} description={t('links.purpose')}
+      <CardHeader icon={<FileText className="h-5 w-5" aria-hidden />} title={t('topic.where_to_study')}
                   action={(
                     <Button size="sm" variant="secondary" className="no-print" loading={find.isPending}
                             icon={<Search className="h-3.5 w-3.5" aria-hidden />} onClick={() => find.mutate()}>

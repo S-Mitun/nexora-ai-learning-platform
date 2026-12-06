@@ -104,7 +104,7 @@ export function SyllabusImport() {
 
   return (
     <Card id="import">
-      <CardHeader icon={<FileUp className="w-5 h-5" aria-hidden />} title={t('import.title')} description={t('import.description')} />
+      <CardHeader icon={<FileUp className="w-5 h-5" aria-hidden />} title={t('import.title')} />
       <CardBody className="space-y-4">
         {!result && (
           <>

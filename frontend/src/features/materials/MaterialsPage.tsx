@@ -196,7 +196,7 @@ export function MaterialsPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.materials')} description={t('materials.description')}
+      <PageHeader title={t('nav.materials')}
                   actions={overview.data ? <span className="text-sm text-nexora-text-secondary">
                     {t('materials.count', { count: overview.data.overview.total })} · {t('materials.unmapped_count', { count: overview.data.overview.unmapped })}
                   </span> : undefined} />

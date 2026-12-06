@@ -16,7 +16,6 @@ export function SubjectNotes({ subjectId, subjectName }: { subjectId: string; su
           <NotebookPen className="mt-0.5 h-5 w-5 text-nexora-primary" aria-hidden />
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold text-nexora-text-main">{t('notes.subject_notes', { subject: subjectName })}</h2>
-            <p className="text-sm text-nexora-text-secondary">{t('notes.subject_notes_text')}</p>
           </div>
           <Link to={`/notes?subject=${subjectId}`} className={buttonClass('primary', 'md')}>{t('nav.notes')}</Link>
         </div>

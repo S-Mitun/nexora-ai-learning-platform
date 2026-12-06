@@ -41,7 +41,7 @@ export function CurriculumPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.curriculum')} description={t('curriculum.description')} />
+      <PageHeader title={t('nav.curriculum')} />
 
       <div className="grid gap-6 lg:grid-cols-3 mb-6">
         <Card className="lg:col-span-2">
@@ -73,7 +73,7 @@ export function CurriculumPage() {
       {totals.topics > 0 && <div className="mb-6"><PrepareAllCard /></div>}
 
       <Card className="mb-6">
-        <CardHeader icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('curriculum.structure')} description={t('curriculum.structure_hint')} />
+        <CardHeader icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('curriculum.structure')} />
         <CardBody>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

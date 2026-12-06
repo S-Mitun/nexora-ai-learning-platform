@@ -33,14 +33,14 @@ describe('search inside materials (12R)', () => {
     expect(api.get.mock.calls[0][0]).toBe('/search?q=what+is+the+turing+test&k=8');
     await userEvent.click(button);
     expect(onOpen).toHaveBeenCalledWith('m1', 11, 'original');
-    expect(screen.queryByText(/closest passages/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Closest passages/)).not.toBeInTheDocument();
   });
 
   it('says plainly when nothing clearly answers, and searches one subject when one is chosen', async () => {
     api.get.mockResolvedValue({ results: [{ ...hit, kind: 'pdf', page_from: 3, page_to: 3 }], scope: 'subject', widened: false,
                                 evidence: 'none', notes: [], terms: ['krebs'] });
     mount('krebs cycle', undefined, 's1');
-    expect(await screen.findByText(/closest passages/)).toBeInTheDocument();
+    expect(await screen.findByText(/Closest passages/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Introduction/ })).toHaveTextContent('p. 3');
     expect(api.get.mock.calls[0][0]).toContain('subject_id=s1&scope=subject');
   });
@@ -51,7 +51,7 @@ describe('search inside materials (12R)', () => {
     expect(api.get).not.toHaveBeenCalled();
     api.get.mockRejectedValueOnce(new ApiException({ code: 'SEARCH_BUSY', message: 'Search is busy' }, 503));
     mount('search strategies');
-    expect(await screen.findByText(/inside files is busy/)).toBeInTheDocument();
+    expect(await screen.findByText(/Search is busy/)).toBeInTheDocument();
   });
 
   it('never treats words as patterns when highlighting', () => {

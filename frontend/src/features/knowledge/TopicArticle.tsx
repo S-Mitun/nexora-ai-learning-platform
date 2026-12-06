@@ -130,7 +130,7 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
 
   const header = (
     <>
-    <CardHeader icon={<BookOpenText className="w-5 h-5" aria-hidden />} title={t('article.title')} description={t('article.subtitle')} />
+    <CardHeader icon={<BookOpenText className="w-5 h-5" aria-hidden />} title={t('article.title')} />
       <div className="px-6 pb-2"><LevelPicker level={level} onChange={onLevel} /></div>
     </>
   );
@@ -143,7 +143,6 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
         {header}
         <CardBody className="space-y-3 text-sm">
           {a?.status === 'failed' && <Alert tone="warning" title={t('article.failed')}>{t('article.failed_hint')}</Alert>}
-          <p className="text-nexora-text-secondary">{t('article.explain')}</p>
           <Button icon={<Sparkles className="w-4 h-4" aria-hidden />} loading={build.isPending} onClick={() => start(a?.status === 'failed')}>
             {t('level.build', { level: t(`level.${level}`) })}
           </Button>

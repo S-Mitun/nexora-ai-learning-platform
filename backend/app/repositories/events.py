@@ -26,7 +26,7 @@ async def log_event(
 
 async def timeline(
     db: SupabaseRest, *, context_id: uuid.UUID, limit: int = 20, before_id: int | None = None,
-    subject_id: uuid.UUID | None = None, event_prefix: str | None = None,
+    subject_id: uuid.UUID | None = None, event_prefix: str | None = None, between: tuple[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     params: dict[str, str] = {
         "select": EVENT_COLUMNS, "context_id": f"eq.{context_id}", "order": "id.desc", "limit": str(limit),
@@ -37,7 +37,14 @@ async def timeline(
         params["subject_id"] = f"eq.{subject_id}"
     if event_prefix:
         params["event_type"] = f"like.{event_prefix}.*"
+    if between:  # [start, end) as UTC timestamps
+        params["and"] = f"(occurred_at.gte.{between[0]},occurred_at.lt.{between[1]})"
     return await db.select("learning_events", params)
+
+
+async def calendar(db: SupabaseRest, context_id: uuid.UUID, start: str, end: str) -> dict[str, Any]:
+    """Events per day (India time) between two dates, the share of each activity group, and the years with activity."""
+    return await db.rpc("activity_calendar", {"p_context_id": str(context_id), "p_from": start, "p_to": end})
 
 
 async def summary(db: SupabaseRest, context_id: uuid.UUID, days: int = 84) -> dict[str, Any]:

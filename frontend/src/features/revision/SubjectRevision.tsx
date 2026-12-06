@@ -21,7 +21,6 @@ export function SubjectRevision({ subjectId, subjectName }: { subjectId: string;
           <Layers className="mt-0.5 h-5 w-5 text-nexora-primary" aria-hidden />
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold text-nexora-text-main">{t('revision.subject_title', { subject: subjectName })}</h2>
-            <p className="text-sm text-nexora-text-secondary">{t('revision.subject_text')}</p>
             {mine && (
               <p className="mt-1 flex flex-wrap gap-2 text-xs">
                 <Badge>{t('revision.cards_n', { count: mine.total })}</Badge>

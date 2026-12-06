@@ -284,7 +284,7 @@ export function PracticePage() {
   const topicId = params.get('topic') ?? undefined;
   return (
     <div className="space-y-4">
-      <PageHeader title={t('nav.practice')} description={t('practice.description')} />
+      <PageHeader title={t('nav.practice')} />
       <Tabs value={tab} onValueChange={(v) => setParams((p) => { p.set('tab', v); return p; }, { replace: true })}>
         <TabsList label={t('nav.practice')}>
           <TabsTrigger value="home">{t('practice.tab_home')}</TabsTrigger>

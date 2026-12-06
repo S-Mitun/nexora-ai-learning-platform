@@ -1,6 +1,7 @@
 """06R: Home overview, activity timeline paging/filters, and context events."""
 
 import uuid
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -96,3 +97,23 @@ def test_archive_and_restore_record_events(env) -> None:
 
 def test_workspace_requires_auth() -> None:
     assert client.get("/api/v1/workspace/home").status_code == 401
+
+
+def test_activity_for_one_day_uses_india_time(env) -> None:
+    r = client.get("/api/v1/workspace/activity", params={"day": "2026-12-07"}, headers=env["h"])
+    assert r.status_code == 200, r.text
+    sent = env["fake"].requests[-1].url.params
+    assert sent["and"] == "(occurred_at.gte.2026-12-06T18:30:00Z,occurred_at.lt.2026-12-07T18:30:00Z)"
+
+
+def test_calendar_for_a_year_and_for_the_last_twelve_months(env) -> None:
+    calls: list[dict] = []
+    env["fake"].rpcs["activity_calendar"] = lambda args: calls.append(args) or {
+        "daily": [{"day": "2026-12-07", "events": 3}], "groups": [{"group": "material", "events": 3}], "years": [2026]}
+    r = client.get("/api/v1/workspace/calendar", params={"year": 2025}, headers=env["h"])
+    assert r.status_code == 200, r.text
+    assert calls[-1] == {"p_context_id": env["active"], "p_from": "2025-01-01", "p_to": "2025-12-31"}
+    body = client.get("/api/v1/workspace/calendar", headers=env["h"]).json()
+    assert body["year"] is None and body["years"] == [2026] and body["groups"][0]["group"] == "material"
+    start, end = date.fromisoformat(body["from"]), date.fromisoformat(body["to"])
+    assert start.isoweekday() == 7 and 52 * 7 <= (end - start).days < 53 * 7  # starts on a Sunday, 53 weeks

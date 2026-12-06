@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,8 +41,8 @@ const jobs = {
 };
 const inbox = {
   unread: 1,
-  items: [{ id: 'n1', kind: 'off_topic', title: '“Cricket rules” doesn’t look related to your subjects', body: 'It explains a sport.',
-    link: '/materials?open=m9', data: { material_id: 'm9', move_to: { context_id: 'ctx2', title: 'Hobbies' } }, read_at: null,
+  items: [{ id: 'n1', kind: 'off_topic', title: 'Not related to your subjects', body: 'Cricket rules · fits “Hobbies”',
+    link: '/materials?open=m9', data: { material_id: 'm9', move_to: { context_id: 'ctx2', title: 'Hobbies' }, file: 'Cricket rules' }, read_at: null,
     created_at: '2026-11-18T10:05:00Z' }],
 };
 const contexts = [{ id: 'ctx', title: 'IT · Sem 4', is_active: true, archived_at: null },
@@ -106,14 +106,15 @@ describe('10R background work', () => {
     mount('/materials');
     const bell = await screen.findByRole('button', { name: 'Notifications (1 unread)' });
     await userEvent.click(bell);
-    await userEvent.click(await screen.findByText(/doesn’t look related to your subjects/));
+    expect(within(await screen.findByRole('menu')).getByText('Cricket rules')).toBeInTheDocument();  // short: what happened, then which file
+    await userEvent.click(await screen.findByText('Not related to your subjects'));
     await waitFor(() => expect(calls.some((c) => c.url.includes('/notifications/n1/read'))).toBe(true));
-    expect(await screen.findByText('This material does not look related to your subjects')).toBeInTheDocument();
+    expect(await screen.findByText('Not related to your subjects?')).toBeInTheDocument();
   });
 
   it('an off-topic material can be kept or moved to the workspace Nexora suggests', async () => {
     mount('/materials?open=m9');
-    expect(await screen.findByText('This material does not look related to your subjects')).toBeInTheDocument();
+    expect(await screen.findByText('Not related to your subjects?')).toBeInTheDocument();
     expect(screen.getByText(/It explains a sport, not your engineering subjects/)).toBeInTheDocument();
     const move = await screen.findByRole('button', { name: 'Move to Hobbies' });
     await userEvent.click(move);

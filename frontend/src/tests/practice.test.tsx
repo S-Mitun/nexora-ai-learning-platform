@@ -119,7 +119,7 @@ describe('Practice hub', () => {
     expect(post.body).toMatchObject({ subject_id: 's1', level: 'easy', count: 5, types: ['true_false'], time_limit_min: null });
     expect(await screen.findByText('Which structure is last in, first out?')).toBeInTheDocument();
     expect(screen.getByText('2 new questions, 0 from your bank.')).toBeInTheDocument();
-  });
+  }, 15_000);  // many clicks: slower than 5 s when the whole suite runs at once
 
   it('starts with the subject you are working in (your latest activity)', async () => {
     home.recent_activity = [{ id: 1, event_type: 'note.generated', subject_id: 's1', subject_name: 'Data Structures',

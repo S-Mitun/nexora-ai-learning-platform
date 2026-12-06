@@ -61,11 +61,9 @@ async def check_relevance(db: Any, storage: Any, job: dict[str, Any], progress: 
     material = await materials_repo.get_material(db, material_id)
     if result.get("status") == "quarantined" and material:
         move = result.get("move_to")
-        body = result.get("reason") or "It does not match your subjects."
-        if move:
-            body += f" It fits your “{move.get('title')}” workspace better."
-        await notify(db, "off_topic", f"“{material['title']}” doesn’t look related to your subjects", body,
-                     f"/materials?open={material_id}", {"material_id": str(material_id), "move_to": move})
+        body = material["title"] + (f" · fits “{move.get('title')}”" if move else "")
+        await notify(db, "off_topic", "Not related to your subjects", body, f"/materials?open={material_id}",
+                     {"material_id": str(material_id), "move_to": move, "file": material["title"]})
     elif result.get("status") in ("accepted", "kept") and material and material.get("link_mode") != "manual":
         await queue.enqueue(db, "suggest_links", {"material_id": str(material_id)}, dedupe=f"links:{material_id}")
     return result
@@ -87,9 +85,10 @@ async def suggest_links(db: Any, storage: Any, job: dict[str, Any], progress: qu
 
     await request_retag(db, str(material_id))
     if summary.get("suggested"):
-        await notify(db, "links_ready", f"Nexora found {summary['suggested']} topic(s) in “{material['title']}”",
-                     "Confirm the ones that are right.",
-                     f"/materials?open={material_id}", {"material_id": str(material_id)})
+        count = summary["suggested"]
+        await notify(db, "links_ready", f"{count} topic{'' if count == 1 else 's'} to confirm", material["title"],
+                     f"/materials?open={material_id}",
+                     {"material_id": str(material_id), "count": count, "file": material["title"]})
     return summary
 
 

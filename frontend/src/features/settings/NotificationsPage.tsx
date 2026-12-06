@@ -28,7 +28,7 @@ export function NotificationsPage() {
   });
   return (
     <Card>
-      <CardHeader icon={<Bell className="h-5 w-5" aria-hidden />} title={t('notify.title')} description={t('notify.text')} />
+      <CardHeader icon={<Bell className="h-5 w-5" aria-hidden />} title={t('notify.title')} />
       <CardBody className="space-y-4">
         <label className="flex items-center gap-3 text-sm">
           <Switch checked={form.reminders_enabled} onCheckedChange={(v) => set({ reminders_enabled: v })} label={t('notify.enabled')} />

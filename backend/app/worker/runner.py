@@ -28,12 +28,12 @@ SWEEP_SECONDS = 1800.0  # look for passages without a vector in the active space
 HEARTBEAT_SECONDS = 45.0
 # What the student reads when a job gives up (the technical error stays in the job record for support)
 FAILED_TEXT = {
-    "read_document": "A file could not be read. Open it in Materials and press Read again.",
-    "check_relevance": "Nexora could not check whether a file fits your subjects. Press Read again to retry.",
-    "suggest_links": "Topics for a file could not be found right now. Use Find topics in this file later.",
-    "build_article": "A topic article could not be written right now. Open the topic to try again.",
-    "render_original": "The exact view of a file could not be made. The quick preview is shown instead.",
-    "export_link_labels": "Your link decisions could not be saved for training.",
+    "read_document": "A file could not be read. Try Read again.",
+    "check_relevance": "Subject check failed. Try Read again.",
+    "suggest_links": "Topic search failed. Try again later.",
+    "build_article": "Article not written. Open the topic to retry.",
+    "render_original": "Exact view failed. Quick preview shown.",
+    "export_link_labels": "Link decisions not saved.",
 }
 
 
@@ -97,8 +97,8 @@ class Worker:
             again = await queue.fail(self.service, job, f"{type(exc).__name__}: {exc}")
             if not again:
                 with contextlib.suppress(Exception):
-                    await notify(db, "job_failed", "Something could not be finished",
-                                 FAILED_TEXT.get(job["kind"], "A background step stopped after several tries."),
+                    await notify(db, "job_failed", "A task failed",
+                                 FAILED_TEXT.get(job["kind"], "Stopped after several tries."),
                                  None, {"job_id": job["id"]})
         finally:
             await stop_heart()

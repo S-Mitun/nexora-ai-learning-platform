@@ -55,96 +55,118 @@ export function groupRepeats(events: WorkspaceEvent[]): { event: WorkspaceEvent;
   return out;
 }
 
-export function ActivityList({ events, limit }: { events: WorkspaceEvent[]; limit?: number }) {
+export function ActivityList({ events, limit, byDay = false }: { events: WorkspaceEvent[]; limit?: number; byDay?: boolean }) {
   const text = useEventText();
   const { i18n } = useTranslation();
   const rows = groupRepeats(events).slice(0, limit ?? Infinity);
+  const dayLabel = (iso: string) => new Date(`${istDay(new Date(iso))}T00:00:00Z`)
+    .toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   return (
     <ol className="divide-y divide-nexora-border">
-      {rows.map(({ event: e, count }) => {
+      {rows.map(({ event: e, count }, i) => {
         const Icon = eventIcon(e.event_type);
+        const newDay = byDay && (i === 0 || istDay(new Date(rows[i - 1].event.occurred_at)) !== istDay(new Date(e.occurred_at)));
         return (
-          <li key={e.id} className="flex items-start gap-3 py-3">
-            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-nexora-surface-secondary text-nexora-primary">
-              <Icon className="w-4 h-4" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-nexora-text-main">{text(e)}{count > 1 && <span className="ml-1 text-xs text-nexora-text-secondary">×{count}</span>}</p>
-              <p className="text-xs text-nexora-text-secondary">
-                <time dateTime={e.occurred_at} title={new Date(e.occurred_at).toLocaleString(i18n.language)}>
-                  {relativeTime(e.occurred_at, i18n.language)}
-                </time>
-                {e.subject_name && <> · {e.subject_name}</>}
-              </p>
-            </div>
-          </li>
+          <Fragment key={e.id}>
+            {newDay && (
+              <li className="pt-4 pb-1 text-xs font-semibold text-nexora-text-secondary first:pt-0">{dayLabel(e.occurred_at)}</li>
+            )}
+            <li className="flex items-start gap-3 py-3">
+              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-nexora-surface-secondary text-nexora-primary">
+                <Icon className="w-4 h-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-nexora-text-main">{text(e)}{count > 1 && <span className="ml-1 text-xs text-nexora-text-secondary">×{count}</span>}</p>
+                <p className="text-xs text-nexora-text-secondary">
+                  <time dateTime={e.occurred_at} title={new Date(e.occurred_at).toLocaleString(i18n.language)}>
+                    {relativeTime(e.occurred_at, i18n.language)}
+                  </time>
+                  {e.subject_name && <> · {e.subject_name}</>}
+                </p>
+              </div>
+            </li>
+          </Fragment>
         );
       })}
     </ol>
   );
 }
 
-function istDay(date: Date): string {
+export function istDay(date: Date): string {
   // Days are bucketed in India Standard Time on the server; mirror that here.
   return new Date(date.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
+const addDays = (key: string, n: number) => {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const weekday = (key: string) => new Date(`${key}T00:00:00Z`).getUTCDay();
+
 /**
- * Contribution calendar in the style of GitHub: one column per week (Sunday → Saturday), the last 53 weeks,
- * month labels on top, Mon/Wed/Fri on the left, a count per day on hover, colour by quartile of real activity,
- * plus streaks. Built only from recorded learning events — empty days stay empty.
+ * Contribution calendar in the style of GitHub: one column per week (Sunday to Saturday), month labels on top,
+ * Mon/Wed/Fri on the left, a count per day on hover, colour by quartile of real activity, plus streaks.
+ * Shows one calendar year (`from`/`to`) or, by default, the last 53 weeks. Built only from recorded learning
+ * events, so empty days stay empty. With `onSelect`, a day can be picked to filter the timeline.
  */
-export function ActivityHeatmap({ daily, weeks = 53 }: { daily: { day: string; events: number }[]; weeks?: number }) {
+export function ActivityHeatmap({ daily, from, to, year = null, selected, onSelect }: {
+  daily: { day: string; events: number }[]; from?: string; to?: string; year?: number | null;
+  selected?: string | null; onSelect?: (day: string | null) => void;
+}) {
   const { t, i18n } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
   const data = useMemo(() => {
     const counts = new Map(daily.map((d) => [d.day, d.events]));
     const todayKey = istDay(new Date());
-    const today = new Date(`${todayKey}T00:00:00Z`);
-    const start = new Date(today);
-    start.setUTCDate(today.getUTCDate() - today.getUTCDay() - (weeks - 1) * 7); // Sunday, `weeks` weeks ago
-    const columns: { day: string; events: number; future: boolean; date: Date }[][] = [];
-    for (let w = 0; w < weeks; w += 1) {
-      const col = [];
-      for (let d = 0; d < 7; d += 1) {
-        const date = new Date(start);
-        date.setUTCDate(start.getUTCDate() + w * 7 + d);
-        const key = date.toISOString().slice(0, 10);
-        col.push({ day: key, events: counts.get(key) ?? 0, future: key > todayKey, date });
-      }
-      columns.push(col);
+    const toKey = to ?? todayKey;
+    const fromKey = from ?? addDays(todayKey, -weekday(todayKey) - 52 * 7);
+    const startKey = addDays(fromKey, -weekday(fromKey));  // the Sunday on or before the first day
+    const endKey = addDays(toKey, 6 - weekday(toKey));     // the Saturday on or after the last day
+    const columns: { day: string; events: number; hidden: boolean; date: Date }[][] = [];
+    for (let key = startKey; key <= endKey; key = addDays(key, 7)) {
+      columns.push([0, 1, 2, 3, 4, 5, 6].map((d) => {
+        const day = addDays(key, d);
+        return { day, events: counts.get(day) ?? 0, hidden: day < fromKey || day > toKey || day > todayKey,
+          date: new Date(`${day}T00:00:00Z`) };
+      }));
     }
     const months: { col: number; label: string }[] = [];
     columns.forEach((col, i) => {
-      const first = col.find((c) => c.date.getUTCDate() === 1);
+      const first = col.find((c) => c.date.getUTCDate() === 1 && c.day >= fromKey && c.day <= toKey);
       if (first || i === 0) {
-        const label = (first ?? col[0]).date.toLocaleDateString(i18n.language, { month: 'short', timeZone: 'UTC' });
+        const label = (first ?? col.find((c) => c.day >= fromKey) ?? col[0]).date
+          .toLocaleDateString(i18n.language, { month: 'short', timeZone: 'UTC' });
         if (!months.length || i - months[months.length - 1].col >= 3) months.push({ col: i, label });
+        else if (first) months[months.length - 1] = { col: i, label };  // a real 1st of the month wins over a partial start
       }
     });
     // Colour levels by quartiles of the non-zero days (as GitHub does), so one busy day doesn't wash out the rest.
     const nonZero = daily.map((d) => d.events).filter((n) => n > 0).sort((a, b) => a - b);
     const q = (p: number) => nonZero[Math.min(nonZero.length - 1, Math.floor(p * nonZero.length))] ?? 1;
     const cuts = [q(0.25), q(0.5), q(0.75)];
-    const flat = columns.flat().filter((c) => !c.future);
+    const flat = columns.flat().filter((c) => !c.hidden);
     const total = flat.reduce((s, c) => s + c.events, 0);
     let longest = 0;
     let run = 0;
     for (const c of flat) { run = c.events > 0 ? run + 1 : 0; longest = Math.max(longest, run); }
     let current = 0;
-    for (let i = flat.length - 1; i >= 0; i -= 1) {
-      if (flat[i].events > 0) current += 1;
-      else if (i === flat.length - 1) continue; // today without activity yet doesn't break the streak
-      else break;
+    if (toKey >= todayKey) {
+      for (let i = flat.length - 1; i >= 0; i -= 1) {
+        if (flat[i].events > 0) current += 1;
+        else if (i === flat.length - 1) continue; // today without activity yet doesn't break the streak
+        else break;
+      }
     }
-    const best = flat.reduce((b, c) => (c.events > b.events ? c : b), { day: '', events: 0, future: false, date: today });
-    return { columns, months, cuts, total, longest, current, best, activeDays: flat.filter((c) => c.events > 0).length };
-  }, [daily, weeks, i18n.language]);
+    const best = flat.reduce((b, c) => (c.events > b.events ? c : b), { day: '', events: 0, hidden: false, date: new Date() });
+    return { columns, months, cuts, total, longest, current, showCurrent: toKey >= todayKey, best, todayKey,
+      activeDays: flat.filter((c) => c.events > 0).length };
+  }, [daily, from, to, i18n.language]);
 
   useEffect(() => {
     // Like GitHub, start scrolled to the most recent weeks on narrow screens.
     if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
-  }, [data.columns.length]);
+  }, [data.columns.length, from]);
 
   const level = (n: number) => (n === 0 ? 0 : n >= data.best.events ? 4 : n <= data.cuts[0] ? 1 : n <= data.cuts[1] ? 2 : n <= data.cuts[2] ? 3 : 4);
   const shades = ['bg-nexora-surface-secondary', 'bg-[#BBD6F2]', 'bg-[#8AB8E6]', 'bg-[#4F8ED3]', 'bg-nexora-primary'];
@@ -153,13 +175,16 @@ export function ActivityHeatmap({ daily, weeks = 53 }: { daily: { day: string; e
   const fmt = (d: Date) => d.toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const weekdayLabel = (i: number) =>
     [1, 3, 5].includes(i) ? new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(i18n.language, { weekday: 'short', timeZone: 'UTC' }) : '';
+  const pick = (day: string) => onSelect?.(selected === day ? null : day);
 
   return (
     <figure className="min-w-0 max-w-full">
-      <p className="mb-3 text-sm text-nexora-text-main">{t('progress.year_total', { count: data.total })}</p>
-      <div ref={scroller} className="overflow-x-auto pb-1">
+      <p className="mb-3 text-sm text-nexora-text-main">
+        {year ? t('progress.year_total_in', { count: data.total, year }) : t('progress.year_total', { count: data.total })}
+      </p>
+      <div ref={scroller} className="overflow-x-auto p-0.5 pb-1">
         <div className="inline-grid" style={{ gridTemplateColumns: `2rem repeat(${data.columns.length}, ${cell}px)`, columnGap: gap, rowGap: gap }}
-             role="grid" aria-label={t('progress.heatmap_label', { count: data.total, weeks })}>
+             role="grid" aria-label={t('progress.heatmap_label', { count: data.total, weeks: data.columns.length })}>
           <span className="sticky left-0 z-10 bg-white" />
           {data.columns.map((_, i) => {
             const m = data.months.find((x) => x.col === i);
@@ -173,9 +198,15 @@ export function ActivityHeatmap({ daily, weeks = 53 }: { daily: { day: string; e
                 const c = col[row];
                 const label = c.events === 0 ? t('progress.no_activity_on', { date: fmt(c.date) })
                   : t('progress.activity_on', { count: c.events, date: fmt(c.date) });
-                return c.future ? <span key={c.day} /> : (
+                return c.hidden ? <span key={c.day} /> : (
                   <span key={c.day} role="gridcell" aria-label={label} title={label}
-                        className={cn('rounded-[2px] outline-1 -outline-offset-1 outline-black/5', shades[level(c.events)])}
+                        aria-selected={onSelect ? selected === c.day : undefined} tabIndex={onSelect ? 0 : undefined}
+                        onClick={onSelect ? () => pick(c.day) : undefined}
+                        onKeyDown={onSelect ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(c.day); } } : undefined}
+                        className={cn('rounded-[2px] outline-1 -outline-offset-1 outline-black/5', shades[level(c.events)],
+                          onSelect && 'cursor-pointer focus-visible:outline-2 focus-visible:outline-nexora-text-main',
+                          c.day === data.todayKey && 'outline-nexora-primary',
+                          selected === c.day && 'outline-2 outline-offset-0 outline-nexora-text-main')}
                         style={{ width: cell, height: cell }} />
                 );
               })}
@@ -186,7 +217,7 @@ export function ActivityHeatmap({ daily, weeks = 53 }: { daily: { day: string; e
       <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] text-nexora-text-secondary">
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <span>{t('progress.active_days_year', { count: data.activeDays })}</span>
-          <span>{t('progress.current_streak', { count: data.current })}</span>
+          {data.showCurrent && <span>{t('progress.current_streak', { count: data.current })}</span>}
           <span>{t('progress.longest_streak', { count: data.longest })}</span>
           {data.best.events > 0 && <span>{t('progress.best_day', { count: data.best.events, date: fmt(data.best.date) })}</span>}
         </span>
@@ -197,5 +228,36 @@ export function ActivityHeatmap({ daily, weeks = 53 }: { daily: { day: string; e
         </span>
       </figcaption>
     </figure>
+  );
+}
+
+/** What the activity was spent on, as GitHub's "Activity overview": one bar per group, largest first. */
+export function ActivityOverview({ groups, onPick }: { groups: { group: string; events: number }[]; onPick?: (group: string) => void }) {
+  const { t } = useTranslation();
+  const total = groups.reduce((s, g) => s + g.events, 0);
+  if (!total) return null;
+  return (
+    <section className="mt-6" aria-labelledby="activity-overview">
+      <h3 id="activity-overview" className="mb-2 text-sm font-semibold text-nexora-text-main">{t('progress.overview')}</h3>
+      <ul className="space-y-1.5">
+        {groups.map((g) => {
+          const Icon = eventIcon(g.group);
+          const pct = Math.round((g.events / total) * 100);
+          return (
+            <li key={g.group}>
+              <button type="button" onClick={() => onPick?.(g.group)} disabled={!onPick}
+                      className="grid w-full grid-cols-[1.25rem_8rem_1fr_3.5rem] items-center gap-2 rounded-md px-1 py-1 text-left text-xs hover:bg-nexora-surface-secondary disabled:hover:bg-transparent">
+                <Icon className="h-4 w-4 text-nexora-primary" aria-hidden />
+                <span className="truncate text-nexora-text-main">{t(`progress.group_${g.group}`, { defaultValue: g.group })}</span>
+                <span className="h-2 rounded-full bg-nexora-surface-secondary">
+                  <span className="block h-2 rounded-full bg-nexora-primary" style={{ width: `${Math.max(pct, 2)}%` }} />
+                </span>
+                <span className="text-right tabular-nums text-nexora-text-secondary">{g.events} · {pct}%</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

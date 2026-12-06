@@ -180,7 +180,7 @@ function Difficult({ onStart }: { onStart: (s: Session) => void }) {
   if (hard.error || !hard.data) return <ErrorState error={hard.error} onRetry={() => void hard.refetch()} />;
   return (
     <Card>
-      <CardHeader title={t('revision.tab_difficult')} description={t('revision.difficult_text')}
+      <CardHeader title={t('revision.tab_difficult')}
         action={hard.data.cards.length > 0 ? <Button size="sm" onClick={() => onStart({ mode: 'difficult' })}>{t('revision.start_difficult')}</Button> : undefined} />
       <CardBody>
         {hard.data.cards.length === 0 ? <p className="text-sm text-nexora-text-secondary">{t('revision.no_difficult')}</p> : (
@@ -204,9 +204,9 @@ function Schedule() {
     tip: t('revision.due_on', { count: f.due, date: i === 0 ? t('revision.today_label') : day(f.date) }) }));
   return (
     <Card>
-      <CardHeader title={t('revision.tab_schedule')} description={t('revision.schedule_text')} />
+      <CardHeader title={t('revision.tab_schedule')} />
       <CardBody className="space-y-4">
-        <Bars rows={rows} label={t('revision.schedule_text')} highlightFirst />
+        <Bars rows={rows} label={t('revision.tab_schedule')} highlightFirst />
         <ol className="grid gap-2 text-sm sm:grid-cols-7">
           {stats.data.forecast.map((f, i) => (
             <li key={f.date} className={`rounded-lg border p-2 ${i === 0 ? 'border-nexora-primary' : 'border-nexora-border'}`}>
@@ -319,7 +319,7 @@ export function RevisionPage() {
   const setTab = (value: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', value); return n; }, { replace: true });
   return (
     <>
-      <PageHeader title={t('nav.revision')} description={t('revision.description')} />
+      <PageHeader title={t('nav.revision')} />
       {session ? (
         <ReviewSession subjectId={session.subject} topicId={session.topic} mode={session.mode} onClose={() => setSession(null)} />
       ) : (

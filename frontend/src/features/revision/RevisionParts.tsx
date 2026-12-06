@@ -180,7 +180,7 @@ export function MakeCards({ subjectId: fixedSubject, topicId: initialTopic, comp
   };
   return (
     <Card>
-      {!compact && <CardHeader title={t('revision.make_title')} description={t('revision.make_text')} />}
+      {!compact && <CardHeader title={t('revision.make_title')} />}
       <CardBody className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
           {!fixedSubject && (

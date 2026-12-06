@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +18,7 @@ from app.repositories import events as events_repo
 from app.services.academics import shape_context
 
 router = APIRouter(prefix="/workspace")
+IST = timezone(timedelta(hours=5, minutes=30))  # days are counted in India time, as in workspace_summary
 
 EVENT_GROUPS = (
     "context",
@@ -110,12 +111,33 @@ async def activity(
     before: int | None = Query(default=None, ge=1, description="Return events older than this event id"),
     subject_id: UUID | None = None,
     group: str | None = Query(default=None, description="Event group, e.g. context, material, chat"),
+    day: date | None = Query(default=None, description="Only this day (India time), as the calendar shows it"),
 ) -> dict[str, Any]:
     if group is not None and group not in EVENT_GROUPS:
         raise AppError("INVALID_FILTER", f"Unknown activity group '{group}'.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     ctx = await _active_context(db)
+    between = None
+    if day is not None:
+        start = datetime(day.year, day.month, day.day, tzinfo=IST).astimezone(UTC)
+        between = (start.strftime("%Y-%m-%dT%H:%M:%SZ"), (start + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     rows = await events_repo.timeline(
-        db, context_id=UUID(ctx["id"]), limit=limit + 1, before_id=before, subject_id=subject_id, event_prefix=group
+        db, context_id=UUID(ctx["id"]), limit=limit + 1, before_id=before, subject_id=subject_id, event_prefix=group,
+        between=between,
     )
     items = [shape_event(r) for r in rows[:limit]]
     return {"items": items, "next_before": items[-1]["id"] if len(rows) > limit and items else None}
+
+
+@router.get("/calendar", summary="Contribution calendar: activity per day, by group, for a year or the last 12 months")
+async def calendar(
+    _: CurrentUser, db: UserDB,
+    year: int | None = Query(default=None, ge=2000, le=2100, description="Calendar year; omit for 12 months"),
+) -> dict[str, Any]:
+    ctx = await _active_context(db)
+    if year is None:
+        end = datetime.now(IST).date()
+        start = end - timedelta(days=end.isoweekday() % 7 + 52 * 7)  # 53 week columns, Sunday first, like GitHub
+    else:
+        start, end = date(year, 1, 1), date(year, 12, 31)
+    data = await events_repo.calendar(db, UUID(ctx["id"]), start.isoformat(), end.isoformat())
+    return {"from": start.isoformat(), "to": end.isoformat(), "year": year, **(data or {})}

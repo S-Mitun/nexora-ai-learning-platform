@@ -14,8 +14,7 @@ export function MappingVerificationCard() {
   const overview = useMaterialsOverview();
   return (
     <Card>
-      <CardHeader icon={<ListChecks className="w-5 h-5" aria-hidden />} title={t('curriculum.verification')}
-                  description={t('curriculum.verification_hint')} />
+      <CardHeader icon={<ListChecks className="w-5 h-5" aria-hidden />} title={t('curriculum.verification')} />
       <CardBody className="pt-2 space-y-2 text-sm">
         {overview.isLoading ? <Skeleton className="h-12" /> : (
           <>
@@ -35,7 +34,7 @@ export function CoverageCard() {
   const [subject, setSubject] = useFocusSubject();
   return (
     <Card>
-      <CardHeader icon={<Target className="w-5 h-5" aria-hidden />} title={t('curriculum.coverage')} description={t('curriculum.coverage_hint')}
+      <CardHeader icon={<Target className="w-5 h-5" aria-hidden />} title={t('curriculum.coverage')}
                   action={<Select aria-label={t('materials.filter_subject')} className="w-56" value={subject} onChange={(e) => setSubject(e.target.value)}>
                     {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </Select>} />
@@ -67,7 +66,7 @@ export function CompareCard() {
 
   return (
     <Card>
-      <CardHeader icon={<GitCompareArrows className="w-5 h-5" aria-hidden />} title={t('curriculum.compare')} description={t('curriculum.compare_hint')} />
+      <CardHeader icon={<GitCompareArrows className="w-5 h-5" aria-hidden />} title={t('curriculum.compare')} />
       <CardBody className="space-y-4">
         {withVersions.length === 0 ? <p className="text-sm text-nexora-text-secondary">{t('curriculum.compare_need_two')}</p> : (
           <>

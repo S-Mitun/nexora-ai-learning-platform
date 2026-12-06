@@ -31,7 +31,7 @@ function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
   return (
     <div className="space-y-6">
       <UploadPanel subjects={subjects.data?.subjects ?? []} defaultSubject={subjectId} />
-      <Card><CardHeader title={t('materials.by_topic_title')} description={t('materials.by_topic_hint')} />
+      <Card><CardHeader title={t('materials.by_topic_title')} />
         <CardBody><CoverageTree subjectId={subjectId} onOpen={(id, page) => setOpen({ id, page })} /></CardBody></Card>
       <MaterialPanel materialId={open?.id ?? null} page={open?.page} onClose={() => setOpen(null)} />
     </div>
@@ -80,7 +80,6 @@ function OverviewTab({ detail }: { detail: SubjectDetail }) {
             <>
               <ProgressBar value={syl.completed_count} max={Math.max(1, syl.topic_count)} label={t('subject.progress')} />
               <p className="text-sm">{t('subjects.completed_of', { done: syl.completed_count, total: syl.topic_count })}</p>
-              <p className="text-xs text-nexora-text-secondary">{t('subject.progress_hint')}</p>
             </>
           ) : <p className="text-sm text-nexora-text-secondary">{t('subjects.no_syllabus_text')}</p>}
         </CardBody>
@@ -97,7 +96,7 @@ function SyllabusDetailsCard({ extras }: { extras: SyllabusExtras }) {
   if (empty) return null;
   return (
     <Card>
-      <CardHeader icon={<BookOpen className="w-5 h-5" aria-hidden />} title={t('details.title')} description={t('details.subtitle')} />
+      <CardHeader icon={<BookOpen className="w-5 h-5" aria-hidden />} title={t('details.title')} />
       <CardBody className="pt-2"><SyllabusDetails extras={extras} /></CardBody>
     </Card>
   );
@@ -131,7 +130,7 @@ function SyllabusTab({ detail }: { detail: SubjectDetail }) {
     const v = detail.syllabus?.version;
     return (
       <Card>
-        <CardHeader title={t('subject.edit_syllabus')} description={t('subject.edit_syllabus_hint')} />
+        <CardHeader title={t('subject.edit_syllabus')} />
         <CardBody className="space-y-4">
           <SyllabusEditor units={editing.units} onChange={(units) => setEditing({ ...editing, units })}
                           outcomes={editing.outcomes} onOutcomesChange={(outcomes) => setEditing({ ...editing, outcomes })}

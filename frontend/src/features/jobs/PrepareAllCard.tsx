@@ -19,7 +19,7 @@ export function PrepareAllCard() {
   const left = pending.data?.jobs?.length ?? 0;
   return (
     <Card>
-      <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('prepare.title')} description={t('prepare.text')} />
+      <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('prepare.title')} />
       <CardBody className="flex flex-wrap items-center gap-3">
         <Button loading={prepare.isPending} onClick={() => prepare.mutate({}, {
           onSuccess: (r) => notify({ kind: 'success', title: r.queued ? t('prepare.queued', { queued: r.queued, ready: r.already_ready }) : t('prepare.none') }),

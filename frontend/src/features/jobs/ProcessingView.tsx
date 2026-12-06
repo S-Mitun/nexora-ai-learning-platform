@@ -63,7 +63,6 @@ export function ProcessingView({ titles }: { titles: Record<string, string> }) {
   return (
     <Card>
       <CardBody className="space-y-3">
-        <p className="text-sm text-nexora-text-secondary">{t('jobs.purpose')}</p>
         {jobs.isLoading && <Skeleton className="h-32" />}
         {jobs.isError && <ErrorState error={jobs.error} onRetry={() => void jobs.refetch()} />}
         {jobs.data && (!jobs.data.jobs?.length ? <EmptyState title={t('jobs.empty')} /> : (

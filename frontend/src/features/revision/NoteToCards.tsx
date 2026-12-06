@@ -26,7 +26,7 @@ export function NoteToCards({ noteId, disabled }: { noteId: string; disabled?: b
     <>
       <Button size="sm" variant="ghost" icon={<Layers className="h-3.5 w-3.5" aria-hidden />} disabled={disabled}
               onClick={() => { setMade(null); setError(null); setOpen(true); }}>{t('revision.from_note')}</Button>
-      <Dialog open={open} onOpenChange={setOpen} title={t('revision.from_note')} description={t('revision.from_note_text')}
+      <Dialog open={open} onOpenChange={setOpen} title={t('revision.from_note')}
         footer={made
           ? <Link to={`/revision?tab=cards&note=${noteId}`} className={buttonClass('primary')}>{t('revision.tab_cards')}</Link>
           : <>

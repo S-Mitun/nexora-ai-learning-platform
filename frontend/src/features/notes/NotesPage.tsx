@@ -54,7 +54,7 @@ function GenerateDialog({ open, onOpenChange, subjectId, onMade }: {
     onError: (err) => notify({ kind: 'error', title: t('notes.gen_title'), description: (err as Error).message }),
   });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={t('notes.gen_title')} description={t('notes.gen_text')}
+    <Dialog open={open} onOpenChange={onOpenChange} title={t('notes.gen_title')}
             footer={<Button onClick={make} loading={generate.isPending} disabled={!subject}>{t('notes.make')}</Button>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-xs font-medium text-nexora-text-secondary">{t('notes.subject')}
@@ -295,7 +295,7 @@ export function NotesPage() {
   });
   return (
     <>
-      <PageHeader title={t('nav.notes')} description={t('notes.description')}
+      <PageHeader title={t('nav.notes')}
                   actions={<div className="no-print flex flex-wrap gap-2">
                     <Button variant="secondary" icon={<StickyNote className="h-4 w-4" aria-hidden />} onClick={() => start(true)}>{t('notes.quick')}</Button>
                     <Button variant="secondary" icon={<NotebookPen className="h-4 w-4" aria-hidden />} onClick={() => start(false)}>{t('notes.new')}</Button>
@@ -320,7 +320,6 @@ export function NotesPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-nexora-text-secondary" aria-hidden />
               <Input aria-label={t('notes.search')} placeholder={t('notes.search')} className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            {debounced.trim() && <p className="text-xs text-nexora-text-secondary">{t('notes.search_hint')}</p>}
             {notes.isLoading && <Skeleton className="h-32" />}
             {notes.data && notes.data.notes.length === 0 && (
               <EmptyState icon={<NotebookPen className="h-6 w-6" aria-hidden />} title={t('notes.empty_title')} description={t('notes.empty_text')} />

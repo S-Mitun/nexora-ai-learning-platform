@@ -27,7 +27,7 @@ function AddSubjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     });
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={t('subjects.add')} description={t('subjects.add_hint')}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={t('subjects.add')}>
       <form onSubmit={submit} className="space-y-4">
         <Field label={t('subjects.name')}>{(p) => <Input {...p} required maxLength={160} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <Field label={t('subjects.code')} hint={t('subjects.code_hint')}>
@@ -54,7 +54,7 @@ export function SubjectsPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.subjects')} description={t('subjects.description')}
+      <PageHeader title={t('nav.subjects')}
                   actions={<>
                     <Button variant="secondary" onClick={() => setShowArchived((v) => !v)}>
                       {showArchived ? t('subjects.hide_archived') : t('subjects.show_archived')}

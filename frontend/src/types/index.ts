@@ -151,6 +151,16 @@ export interface ActivityPage {
   next_before: number | null;
 }
 
+/** Contribution calendar: one year, or the last 53 weeks when `year` is null. Days are India time. */
+export interface ActivityCalendar {
+  from: string;
+  to: string;
+  year: number | null;
+  daily: { day: string; events: number }[];
+  groups: { group: string; events: number }[];
+  years: number[];
+}
+
 // ---------------------------------------------------------------- 07R curriculum
 export type TopicStatus = 'not_started' | 'in_progress' | 'completed';
 

@@ -277,7 +277,7 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
       .toEqual({ question: 'What is the Turing test?', replace: true }));
     await userEvent.click(await screen.findByRole('button', { name: 'Edit question' }));
     expect(screen.getByLabelText('Ask a question…')).toHaveValue('What is the Turing test?');
-    expect(screen.getByText(/Sending replaces its answer/)).toBeInTheDocument();
+    expect(screen.getByText('Editing your last question.')).toBeInTheDocument();
     const box = screen.getByLabelText('Ask a question…');
     await userEvent.clear(box);
     await userEvent.type(box, 'What is the Turing test in simple words?{Enter}');
@@ -322,7 +322,7 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
   it('in "From my materials only" offers no starter for a subject with nothing uploaded, and says why', async () => {
     stocked = 0;
     mount('/assistant');
-    expect(await screen.findByText(/This subject has no files yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No files yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Upload materials' })).toHaveAttribute('href', '/materials');
     expect(screen.queryByRole('button', { name: /Explain the main ideas/ })).toBeNull();
   });

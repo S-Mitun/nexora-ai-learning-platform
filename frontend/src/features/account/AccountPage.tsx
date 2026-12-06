@@ -59,7 +59,6 @@ function ProfileForm({ me }: { me: MeWithContext }) {
       </div>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-nexora-text-main">{t('settings_ai.title')}</legend>
-        <p className="text-xs text-nexora-text-secondary">{t('settings_ai.hint')}</p>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label={t('settings_ai.level')}>
             {(p) => (

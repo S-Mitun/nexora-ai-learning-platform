@@ -50,9 +50,12 @@ const home = {
 };
 
 let activityCalls: string[] = [];
+let calendarCalls: string[] = [];
+const todayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 function mount(path: string) {
   activityCalls = [];
+  calendarCalls = [];
   vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
     let body: unknown = [];
     if (url.endsWith('/users/me')) body = me;
@@ -61,7 +64,14 @@ function mount(path: string) {
     else if (url.endsWith('/notes/overview')) body = { total: 5, ai: 2, mine: 3, last_at: null,
       subjects: [{ subject_id: 's2', notes: 4, last_at: null }, { subject_id: null, notes: 1, last_at: null }] };
     else if (url.endsWith('/workspace/home')) body = home;
-    else if (url.includes('/workspace/activity')) {
+    else if (url.includes('/workspace/calendar')) {
+      calendarCalls.push(url);
+      body = url.includes('year=2025')
+        ? { from: '2025-01-01', to: '2025-12-31', year: 2025, daily: [{ day: '2025-03-04', events: 2 }],
+          groups: [{ group: 'note', events: 2 }], years: [todayIst.slice(0, 4), 2025].map(Number) }
+        : { from: '2025-01-01', to: todayIst, year: null, daily: [{ day: todayIst, events: 1 }],
+          groups: [{ group: 'material', events: 3 }, { group: 'chat', events: 1 }], years: [Number(todayIst.slice(0, 4)), 2025] };
+    } else if (url.includes('/workspace/activity')) {
       activityCalls.push(url);
       body = url.includes('before=') ? { items: [event(3, 'context.activated')], next_before: null }
         : { items: [event(5), event(4, 'context.archived')], next_before: 4 };
@@ -123,7 +133,7 @@ describe('My Learning — academic command centre', () => {
     expect(screen.getByText('Data Structures')).toBeInTheDocument();
     expect(screen.getByText('2 subjects in this context')).toBeInTheDocument();
     expect(screen.getByText('Academic history')).toBeInTheDocument();
-    expect(await screen.findByText('3 materials · 1 not linked to topics yet')).toBeInTheDocument();
+    expect(await screen.findByText('3 materials · 1 not linked')).toBeInTheDocument();
     expect(await screen.findByText('5 notes · 2 AI or saved · 3 yours')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Operating Systems' })).toHaveAttribute('href', '/subjects/s2?tab=notes');
     expect(screen.getByText(/Not in a subject/)).toHaveTextContent('Not in a subject: 1');
@@ -132,17 +142,34 @@ describe('My Learning — academic command centre', () => {
   });
 });
 
-describe('Progress — learning activity', () => {
+describe('Progress: learning activity', () => {
   it('pages through the timeline and filters by activity type', async () => {
     mount('/progress');
     expect(await screen.findByText('Archived "B.E. / B.Tech · IT · Semester 3"')).toBeInTheDocument();
-    expect(screen.getByRole('grid', { name: '1 recorded activities in the last 53 weeks' })).toBeInTheDocument();
-    expect(screen.getByText('1 learning activity in the last year')).toBeInTheDocument();
+    expect(await screen.findByText('1 learning activity in the last year')).toBeInTheDocument();
     expect(screen.getAllByRole('gridcell', { name: /^1 activity on / })).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('Switched to "B.E. / B.Tech · IT · Semester 3"')).toBeInTheDocument();
     expect(activityCalls.some((u) => u.includes('before=4'))).toBe(true);
     await userEvent.selectOptions(screen.getByLabelText('Activity type'), 'context');
     expect(activityCalls.some((u) => u.includes('group=context'))).toBe(true);
+  });
+
+  it('works like a GitHub calendar: pick a day, pick a year, see what the time went on', async () => {
+    mount('/progress');
+    expect(await screen.findByText('Activity overview')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Materials\s*3 · 75%/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('gridcell', { name: /^1 activity on / }));
+    expect(activityCalls.some((u) => u.includes(`day=${todayIst}`))).toBe(true);
+    expect(screen.getByRole('heading', { name: /^Activity on / })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(screen.getByRole('heading', { name: 'Learning activity' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '2025' }));
+    expect(await screen.findByText('2 activities in 2025')).toBeInTheDocument();
+    expect(calendarCalls.some((u) => u.includes('year=2025'))).toBe(true);
+    expect(screen.getAllByRole('gridcell')).toHaveLength(365);
+    expect(screen.queryByText(/Current streak/)).not.toBeInTheDocument();  // a past year has no current streak
   });
 });

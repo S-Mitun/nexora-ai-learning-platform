@@ -228,7 +228,8 @@ def test_relevance_quarantine_notifies_and_acceptance_queues_links(monkeypatch) 
     for m in (m1, m2):
         run(handlers.check_relevance(db, None, {"target": {"material_id": m}}, progress))
     [note] = fake.tables["notifications"].values()
-    assert note["kind"] == "off_topic" and "Cricket rules" in note["title"] and "Hobbies" in note["body"]
+    assert note["kind"] == "off_topic" and note["title"] == "Not related to your subjects"
+    assert "Cricket rules" in note["body"] and "Hobbies" in note["body"] and note["data"]["file"] == "Cricket rules"
     assert note["data"]["material_id"] == m1 and note["link"] == f"/materials?open={m1}"
     queued = [j for j in fake.tables["processing_jobs"].values() if j.get("kind")]
     assert [(j["kind"], j["target"]) for j in queued] == [("suggest_links", {"material_id": m2})]

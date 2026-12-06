@@ -132,7 +132,7 @@ describe('Topic knowledge page', () => {
     expect(screen.getByRole('link', { name: 'read the text' })).toHaveAttribute('href', '/materials?open=mat2&page=5&view=read');
     expect(screen.getByText('Covers part of it')).toBeInTheDocument();
     expect(screen.getByText('Suggested. Confirm?')).toBeInTheDocument();
-    expect(screen.getByText('1 suggestion(s) waiting for your OK')).toBeInTheDocument();
+    expect(screen.getByText('1 to confirm')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
     expect(screen.getByText('slide 4-9')).toBeInTheDocument();
     expect(screen.getByText('Implementation of BFS and DFS algorithms')).toBeInTheDocument();

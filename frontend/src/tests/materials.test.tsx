@@ -141,7 +141,7 @@ describe('Materials hub', () => {
     detail = { material: material('m3', 'Old notes', { deleted_at: '2026-11-16T11:00:00Z' }), versions: [version], mappings: [], history: [] };
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     mount('/materials?open=m3');
-    expect(await screen.findByText(/This material is in Trash/)).toBeInTheDocument();
+    expect(await screen.findByText('In Trash. Restore it to use it.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     expect(calls.some((c) => c.url.includes('/permanent'))).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));

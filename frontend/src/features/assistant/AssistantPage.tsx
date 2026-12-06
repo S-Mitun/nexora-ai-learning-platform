@@ -507,7 +507,7 @@ export function AssistantPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.assistant')} description={t('assistant.description')} />
+      <PageHeader title={t('nav.assistant')} />
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
         {chats.isLoading ? <Skeleton className="h-40" /> : (
           <ChatList chats={chats.data?.chats ?? []} current={chatId} onPick={(id) => setParams({ chat: id })}
@@ -519,8 +519,7 @@ export function AssistantPage() {
             {chatId && chat.isLoading && <Skeleton className="h-32" />}
             {!messages.length && !live && !(chatId && chat.isLoading) && (
               <div className="space-y-4">
-                <EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t('assistant.empty_title')}
-                            description={t('assistant.empty_text')} />
+                <EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t('assistant.empty_title')} />
                 {noMaterialsHint && (
                   <p className="mx-auto max-w-xl text-center text-sm text-nexora-text-secondary">
                     {t('assistant.starter_no_materials')}{' '}

@@ -69,7 +69,7 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
 
   return (
     <Card>
-      {!compact && <CardHeader title={t('practice.new_title')} description={t('practice.new_text')} />}
+      {!compact && <CardHeader title={t('practice.new_title')} />}
       <CardBody className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
           {!fixedSubject && (

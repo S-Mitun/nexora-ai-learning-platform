@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-12-07 · 16R follow-up: short, plain in-app text in en/ta/te, no em or en dashes (440 + 123 tests). Next: 17R Virtual Labs (plan first)_
+_Last updated: 2026-12-07 · 16R follow-up 2: one-line notifications, fewer help lines, GitHub style Progress calendar (year, day, overview, live) (442 + 124 tests). Next: 17R Virtual Labs part 1 (foundation)_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
