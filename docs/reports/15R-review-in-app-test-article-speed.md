@@ -1,6 +1,6 @@
 # 15R review — a full in-app test as a student (Networking and Communication) and faster topic articles
 
-_Date: 2026-12-06 · Branch `feature/nexora-development` · Follows the 15R review request_
+_Date: 2026-12-06 · Branch `feature/nexora-development` · Follows the 15R review request (part 1) and "fix the remaining limitations too" (part 2)_
 
 ## In plain words
 You asked for two things:
@@ -20,7 +20,11 @@ The student test found **eleven real problems, all fixed and checked again in th
 - Practice wrote questions about the syllabus document itself, such as "how many lab periods?".
 - A correct written answer scored 0 because of how the marker quoted it.
 
-Smaller gaps that are not fixed yet are listed under *Limitations*.
+The smaller gaps part 1 found were fixed in **part 2** (section 3).
+- Answers when Groq is used up now start in about 3 s.
+- Strict mode says when a subject has no materials.
+- Forms start with your subject.
+- The official-list lookup finds the whole semester.
 
 ## 1. Topic articles: ready in 10–15 s
 
@@ -146,36 +150,83 @@ The UI wait message now says "about 15 seconds" in English, Tamil and Telugu.
   - the activity sentence.
 - Updated: the topic-page wait message test now expects "about 15 seconds".
 
+**Part 2**
+- Backend:
+  - `app/providers/limits.py` (new);
+  - `llm.py`, `groq_services.py` (a used-up allowance is remembered);
+  - `gemini.py` (streaming);
+  - `assistant/service.py` (no-materials message);
+  - `services/syllabus_lookup.py` (table headings);
+  - `curriculum/parser.py` (Case Study titles);
+  - `api/v1/academics.py` (regulation on create);
+  - `tests/conftest.py` (fresh limits per test).
+- Frontend:
+  - `features/assistant/AssistantPage.tsx`, `i18n/assistant.ts` (starters, hint);
+  - `features/materials/hooks.ts` (list refresh);
+  - `features/workspace/hooks.ts` (`useCurrentSubjectId`);
+  - `features/notes/NotesPage.tsx`, `features/practice/NewTest.tsx` (your subject first);
+  - `features/academics/OnboardingPage.tsx` (review, regulation).
+- Database: `supabase/migrations/20261206190000_15rr_case_study_titles.sql`.
+
+## 3. Part 2 — the limitations from part 1, fixed
+After part 1 you asked to fix the gaps it listed. All nine are fixed and checked in the app.
+
+| Limitation | What changed | Checked live |
+|---|---|---|
+| **Groq's free daily limit made first words slow (about 15 s)** | (1) Gemini now **streams** its answer (`streamGenerateContent`, server-sent events), so the words show as they are written. Before, they arrived all at once at the end. (2) When a Groq model answers "daily limit reached, try again in 21 min", Nexora **remembers it until then** and skips it at once (`providers/limits.py`). Before, every step paid one wasted round trip per model, and the web search waited out its 5 s budget. Short per-minute waits are still waited for. | Gemini alone: first words in 2.5 s, complete in 3.3 s. Assistant with a Groq model used up: first words in **2.6 s** on the server (was about 6 s), complete in 6.3 s |
+| **"From my materials only" with no materials answered only "not found"** | When the chat's subject, or a subject named in the question, has no materials at all, the answer now says so: "You have no materials for **Probability and Statistics** yet…", pointing to **Materials** and **Answer from world knowledge** (en/ta/te). The starter questions in this mode now come from a subject that has materials. If no subject has any, a short hint links to *Upload materials*. | Starters now about Networking and Communication; a Probability and Statistics question gets the new message in 3.6 s |
+| **The Materials list kept showing "Not linked yet"** | While an upload from the last 15 minutes is still being read or linked, the list asks again every 4 s, then stops by itself. | unit test of when it asks |
+| **The AI notes dialog and Practice form didn't preselect your subject** | Both start with the subject you are working in: the subject of your latest activity, the same one Home's *Resume* uses. | both showed *Networking and Communication* |
+| **Vague "Case Study" topic titles** | "Case Study: …", "Mini project: …", "Example: …" now keep the whole phrase as the topic title. A small data migration renamed the two topics already saved. | the topic page shows "Case Study: IP address planning and subnetting for an organization" |
+| **The live syllabus lookup found 1 subject** | The official Anna University PDF prints its semester table heading as `\| Semester \| – IV \|`, with table bars between the words. The heading search now allows those bars, so it reads the semester's table instead of only the first detailed syllabus. | the same official PDF now gives **6 subjects with codes**: MA25C13 Probability and Statistics, IT25401, CS25C13, CS25C09, CS25C11, Skill Development Course II (was 1) |
+| **The onboarding review didn't show the semester** | The review step now shows the semester, year or class, and the stream and regulation when given. | onboarding test |
+| **The regulation wasn't saved from onboarding** | The regulation you type is sent and saved with the workspace; your own value comes before the catalog's. | API and onboarding tests |
+| **An old unfinished test of syllabus questions** | Deleted with the app's own *Delete test* button, after checking it was the syllabus test from part 1. Its questions stay in the bank and are never reused (part 1 fix). | no unfinished tests left |
+
+Note on the lookup: 25CYC02 *Networking and Communication* is not in the official Anna University B.Tech IT
+R2025 Semester IV list, so the lookup does not suggest it. The subject you added stays as it is.
+
 ## Database
-No schema changes. Test rows made during the in-app test are real student activity in your account and were kept:
+- Part 1: no changes.
+- Part 2: `supabase/migrations/20261206190000_15rr_case_study_titles.sql`.
+  - It renames top-level topics called only "Case Study" (or "Mini project", "Example" …) that have exactly one
+    subtopic.
+  - It changed 2 rows, both yours; nothing was deleted.
+  - Advisors: nothing new. Leaked-password protection needs a paid plan, which you declined. The "unused index"
+    notes are informational.
+
+Test rows made during the in-app test are real student activity in your account and were kept:
 - the Semester 4 context, the syllabus and the material;
 - one note;
-- the practice tests.
+- the finished practice tests.
+
+The one unfinished syllabus-question test was deleted, as described above.
 
 ## Tests and checks
-| Check | Result |
-|---|---|
-| Backend `pytest -q` | **411 passed** |
-| Backend `ruff check .` | clean |
-| Frontend `npm test` | **111 passed** (20 files) |
-| Frontend typecheck, lint | clean |
-| Frontend build | built (the existing large-chunk warning only) |
-| In-app (signed in, live nexora-dev) | every hub above, timings measured on the server and in the database |
+| Check | Part 1 | Part 2 |
+|---|---|---|
+| Backend `pytest -q` | 411 passed | **417 passed** |
+| Backend `ruff check .` | clean | clean |
+| Frontend `npm test` | 111 passed | **114 passed** (20 files) |
+| Frontend typecheck, lint | clean | clean |
+| Frontend build | built (the existing large-chunk warning only) | built |
+| In-app (signed in, live nexora-dev) | every hub, timings measured | each fix above |
 
-## Limitations (found, not fixed in this review)
-- **Groq's free daily limit** still runs out on heavy days. Nexora now moves to Gemini Flash-Lite at once, and
-  answers stay correct, but the first words come later (about 15 s instead of about 3 s).
-- **"From my materials only" with no teaching materials** answers "Not found". This is the strict mode you
-  chose; the *Answer from world knowledge* button is the way out.
-- **The Materials list showed "Not linked yet"** after the link was made, until the page was reloaded.
-- **Small gaps:**
-  - the AI notes dialog and the Practice form do not preselect the subject you are working in;
-  - "Case Study" topic titles from the syllabus are vague;
-  - the live syllabus lookup found only 1 subject for this semester;
-  - the onboarding review does not show the semester;
-  - the regulation is not saved from onboarding (it was set from the syllabus).
-- **The old test** with syllabus questions is still in your *Unfinished tests*. You can delete it, or leave it;
-  it will not be reused.
+New tests in part 2:
+- Gemini streaming, including skipping a busy model;
+- a used-up daily allowance is skipped without asking again;
+- the "no materials for this subject" message;
+- starters and the hint in strict mode;
+- the Materials list refresh rule;
+- Practice starts with your subject;
+- Case Study titles;
+- the table heading in the lookup;
+- the regulation saved from onboarding and shown in the review.
+
+## Limitations
+- Groq's free daily allowance still runs out on heavy days. Answers then come from Gemini Flash-Lite, which is
+  free, streamed, and starts within about 3 s.
+- Onboarding screens are in English only, as before; the rest of the app is translated.
 
 ## What you can do
 - Nothing is required.

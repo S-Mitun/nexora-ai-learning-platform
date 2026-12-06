@@ -15,6 +15,7 @@ vi.mock('../lib/api', async (importOriginal) => ({ ...(await importOriginal<type
 import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
 import { ApiException } from '../lib/api';
 import i18n from '../i18n';
+import { settling } from '../features/materials/hooks';
 
 const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
 const me = {
@@ -146,5 +147,20 @@ describe('Materials hub', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.url.includes('/materials/m3/permanent?confirm=DELETE'))).toBe(true));
     expect(confirm).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Materials list — fresh uploads update by themselves', () => {
+  it('asks again while a recent upload is read and linked, then stops', () => {
+    const now = Date.parse('2026-11-16T10:01:00Z');  // one minute after the fixture's upload
+    const m = (extra = {}) => material('m1', 'Notes', extra) as unknown as Parameters<typeof settling>[0];
+    expect(settling(m(), now)).toBe(true);                                   // uploaded, being read
+    expect(settling(m({ status: 'processing' }), now)).toBe(true);
+    expect(settling(m({ status: 'ready' }), now)).toBe(true);                // ready, links not suggested yet
+    expect(settling(m({ status: 'ready', mappings: { verified: 0, suggested: 1, needs_review: 0, rejected: 0 } }), now)).toBe(false);
+    expect(settling(m({ status: 'ready', link_mode: 'manual' }), now)).toBe(false);
+    expect(settling(m({ status: 'failed' }), now)).toBe(false);
+    expect(settling(m({ deleted_at: '2026-11-16T10:00:30Z' }), now)).toBe(false);
+    expect(settling(m(), now + 20 * 60_000)).toBe(false);                    // old uploads never keep it asking
   });
 });

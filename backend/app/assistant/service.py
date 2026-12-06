@@ -37,6 +37,7 @@ from app.documents.chunking import sha
 from app.providers.base import ChatMessage, ProviderError
 from app.rag import pack, retrieve, web, wiki
 from app.repositories import events
+from app.repositories import knowledge as knowledge_repo
 
 logger = logging.getLogger("nexora.assistant")
 
@@ -80,6 +81,17 @@ TEXT = {
         "te": "ఇది మీ సామగ్రిలో దొరకలేదు. వేరే పదాలతో అడగండి లేదా వేరే సబ్జెక్టు లేదా ఫైల్ ఎంచుకోండి — లేదా వికీపీడియా, "
               "వెబ్ మరియు ట్యూటర్ సొంత జ్ఞానం నుండి పూర్తి సమాధానం కోసం **ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
     },
+    "no_materials": {
+        "en": "You have no materials for **{subject}** yet, so there is nothing to answer from in *From my materials "
+              "only*. Upload your notes, slides or textbook for it in **Materials** — or tap **Answer from world "
+              "knowledge** for a full answer from Wikipedia, the web and the tutor's own knowledge.",
+        "ta": "**{subject}** க்கு இன்னும் உங்கள் பொருட்கள் எதுவும் இல்லை, எனவே *என் பொருட்களிலிருந்து மட்டும்* என்ற "
+              "நிலையில் பதில் தர எதுவும் இல்லை. அதற்கான குறிப்புகள், ஸ்லைடுகள் அல்லது பாடநூலை **பொருட்கள்** இல் "
+              "பதிவேற்றுங்கள் — அல்லது முழுப் பதிலுக்கு **உலக அறிவிலிருந்து பதில்** என்பதைத் தட்டுங்கள்.",
+        "te": "**{subject}** కోసం మీ సామగ్రి ఇంకా ఏదీ లేదు, కాబట్టి *నా సామగ్రి నుండి మాత్రమే* విధానంలో సమాధానం "
+              "ఇవ్వడానికి ఏమీ లేదు. దాని నోట్స్, స్లైడ్‌లు లేదా పాఠ్యపుస్తకాన్ని **సామగ్రి** లో అప్‌లోడ్ చేయండి — లేదా "
+              "పూర్తి సమాధానం కోసం **ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
+    },
     "blocked": {
         "en": "I can't help with that one. Ask me anything about your subjects or the world.",
         "ta": "இதற்கு என்னால் உதவ முடியாது. உங்கள் பாடங்கள் அல்லது உலகம் பற்றி எதையும் என்னிடம் கேளுங்கள்.",
@@ -95,6 +107,28 @@ TEXT = {
 
 def _say(key: str, lang: str) -> str:
     return TEXT[key].get(lang) or TEXT[key]["en"]
+
+
+async def _empty_subject(db: Any, session: dict[str, Any], question: str) -> str | None:
+    """The subject this question is about when the student has no materials for it (None otherwise): the chat's
+    focus subject, else a subject named in the question. Then "not found" can say why — found 2026-12-06: a starter
+    question about Probability and Statistics, a subject with nothing uploaded, only got "couldn't find this"."""
+    if session.get("material_ids") or session.get("topic_id"):
+        return None  # chosen files or a topic: the plain "not found" is right
+    subjects = await db.select("subjects", {"select": "id,name", "context_id": f"eq.{session.get('context_id')}",
+                                            "archived_at": "is.null"}) if session.get("context_id") else []
+    asked = " ".join(question.lower().split())
+    target = next((s for s in subjects if s["id"] == session.get("subject_id")), None) or max(
+        (s for s in subjects if s.get("name") and s["name"].lower() in asked), key=lambda s: len(s["name"]),
+        default=None)
+    if target is None or await knowledge_repo.subject_materials(db, target["id"]):
+        return None
+    return target["name"]
+
+
+async def _not_found(db: Any, session: dict[str, Any], question: str, lang: str) -> str:
+    subject = await _empty_subject(db, session, question)
+    return _say("no_materials", lang).format(subject=subject) if subject else _say("none", lang)
 
 
 def asked_with(session: dict[str, Any], found: dict[str, Any] | None) -> dict[str, Any]:
@@ -439,7 +473,8 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         base = {"session_id": sid, "role": "assistant", "evidence": found["evidence"], "scope": found["scope"],
                 "question": standalone[:1000], "asked_with": asked_with(session, found)}
         if mode == "grounded" and found["evidence"] == "none":
-            saved = await chat_repo.add_message(db, {**base, "grounding": "none", "content": _say("none", lang)})
+            saved = await chat_repo.add_message(db, {**base, "grounding": "none",
+                                                     "content": await _not_found(db, session, question, lang)})
             await _touch(db, session, question)
             yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
             return
@@ -506,7 +541,8 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         yield {"event": "sources", "data": {"sources": shown, "evidence": found["evidence"], "scope": found["scope"],
                                             "widened": found["widened"]}}
         if mode == "grounded" and not sources:
-            saved = await chat_repo.add_message(db, {**base, "grounding": "none", "content": _say("none", lang)})
+            saved = await chat_repo.add_message(db, {**base, "grounding": "none",
+                                                     "content": await _not_found(db, session, question, lang)})
             await _touch(db, session, question)
             yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
             return

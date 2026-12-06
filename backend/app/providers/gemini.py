@@ -11,6 +11,8 @@ Embeddings stay in providers/embeddings.py (one active embedding space at a time
 from __future__ import annotations
 
 import base64
+import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
@@ -166,6 +168,73 @@ class GeminiText:
             timeout=timeout,
         )
 
+    async def stream(
+        self,
+        prompt: str,
+        *,
+        system: str | None = None,
+        temperature: float = 0.2,
+        max_tokens: int = 4096,
+        timeout: float | None = None,
+    ) -> AsyncIterator[str]:
+        """Text as it is written (`streamGenerateContent`, server-sent events), so the first words show in about a
+        second instead of after the whole answer. A busy model is skipped for the next one only before it has
+        written anything — never half an answer from one model continued by another."""
+        if not self._key:
+            raise ProviderUnavailable(NAME, "GEMINI_API_KEY is not set")
+        body: dict[str, Any] = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+        }
+        if system:
+            body["systemInstruction"] = {"parts": [{"text": system}]}
+        last: ProviderError | None = None
+        for model in (self.model, *self.fallback_models):
+            emitted = False
+            try:
+                async for piece in self._stream_call(model, self._with_thinking(body, model), timeout):
+                    emitted = True
+                    yield piece
+                return
+            except ProviderError as exc:
+                if emitted or (not exc.retryable and "HTTP 404" not in str(exc)):
+                    raise
+                last = exc
+        raise last or ProviderError(NAME, "no model available")
+
+    async def _stream_call(self, model: str, body: dict[str, Any], timeout: float | None) -> AsyncIterator[str]:
+        url = f"{self._base}/models/{model}:streamGenerateContent"
+        try:
+            async with pooled(timeout=timeout or self._timeout, transport=self._transport) as client, client.stream(
+                "POST", url, params={"alt": "sse"}, json=body, headers={"x-goog-api-key": self._key}
+            ) as response:
+                if response.status_code >= 300:
+                    await response.aread()
+                    try:
+                        message = response.json().get("error", {}).get("message", "")
+                    except ValueError:
+                        message = response.text[:200]
+                    retryable = response.status_code in (408, 429) or response.status_code >= 500
+                    raise ProviderError(NAME, f"{model}: HTTP {response.status_code}: {message[:200]}",
+                                        retryable=retryable)
+                async for line in response.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    try:
+                        chunk = json.loads(line[5:].strip())
+                    except json.JSONDecodeError:
+                        continue
+                    for candidate in (chunk.get("candidates") or [])[:1]:
+                        for part in candidate.get("content", {}).get("parts", []):
+                            if part.get("text") and not part.get("thought"):
+                                yield part["text"]
+        except httpx.TimeoutException as exc:
+            err = ProviderError(NAME, f"{model}: no answer within {timeout or self._timeout:.0f} s")
+            err.timed_out = True
+            raise err from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError(NAME, f"transport error: {exc}") from exc
+
     async def read_document(
         self,
         data: bytes,
@@ -182,9 +251,9 @@ class GeminiText:
 
 
 class GeminiChat:
-    """GeminiText used as a chat model (`complete` only, no streaming): a free fallback for JSON tasks such as practice
-    questions when the Groq models' free allowance is used up. Gemini's flash models have their own, larger free
-    allowance; thinking tokens count against the output limit, so some headroom is added."""
+    """GeminiText used as a chat model (`complete` and streamed `stream`): a free fallback for the assistant, notes and
+    JSON tasks such as practice questions when the Groq models' free allowance is used up. Gemini's flash models have
+    their own, larger free allowance; thinking tokens count against the output limit, so some headroom is added."""
 
     name = NAME
 
@@ -198,16 +267,23 @@ class GeminiChat:
 
     async def complete(self, messages: Any, *, temperature: float = 0.2, max_tokens: int = 1024,
                        json_mode: bool = False, fast: bool = False) -> LLMResult:
-        system = "\n\n".join(m.content for m in messages if m.role == "system") or None
-        prompt = "\n\n".join(m.content if m.role == "user" else f"{m.role.upper()}: {m.content}"
-                             for m in messages if m.role != "system")
+        system, prompt = self._prompt(messages)
         text = await self.text.generate(prompt, system=system, json_mode=json_mode, temperature=temperature,
                                         max_tokens=max_tokens + 1024, timeout=90.0)
         return LLMResult(text=text, model=self.text.model, provider=NAME)
 
     async def stream(self, messages: Any, *, temperature: float = 0.2, max_tokens: int = 1024,
-                     fast: bool = False, **_: Any):
-        """For callers that stream (the assistant, notes): the whole answer as one piece — flash-lite writes it in a
-        few seconds, so a student whose Groq allowance is used up still gets an answer instead of "busy"."""
-        result = await self.complete(messages, temperature=temperature, max_tokens=max_tokens, fast=fast)
-        yield result.text
+                     fast: bool = False, **_: Any) -> AsyncIterator[str]:
+        """For callers that stream (the assistant, notes): the answer as Gemini writes it, so a student whose Groq
+        allowance is used up still sees the first words in about a second."""
+        system, prompt = self._prompt(messages)
+        async for piece in self.text.stream(prompt, system=system, temperature=temperature,
+                                            max_tokens=max_tokens + 1024, timeout=90.0):
+            yield piece
+
+    @staticmethod
+    def _prompt(messages: Any) -> tuple[str | None, str]:
+        system = "\n\n".join(m.content for m in messages if m.role == "system") or None
+        prompt = "\n\n".join(m.content if m.role == "user" else f"{m.role.upper()}: {m.content}"
+                             for m in messages if m.role != "system")
+        return system, prompt

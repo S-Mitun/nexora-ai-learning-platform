@@ -11,6 +11,7 @@ import { cn } from '../../lib/cn';
 import { LANGUAGES } from '../../i18n';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { relativeTime } from '../workspace/activity';
+import { useCurrentSubjectId } from '../workspace/hooks';
 import type { ChatSource, Language, Note, NoteFormat } from '../../types';
 import { useNote, useNoteActions, useNotes, useNoteVersions } from './hooks';
 
@@ -44,7 +45,9 @@ function GenerateDialog({ open, onOpenChange, subjectId, onMade }: {
   const [format, setFormat] = useState<NoteFormat>('revision');
   const [language, setLanguage] = useState<Language>((['ta', 'te'].includes(i18n.language) ? i18n.language : 'en') as Language);
   const topics = useTopics(subject);
-  useEffect(() => { if (open) { setSubject(subjectId); setTopic(''); } }, [open, subjectId]);
+  const current = useCurrentSubjectId();
+  const start = subjectId || current;  // the list's subject filter, else the subject you are working in
+  useEffect(() => { if (open) { setSubject(start); setTopic(''); } }, [open, start]);
   const make = () => generate.mutate({ subject_id: subject || null, topic_id: topic || null, format, language }, {
     onSuccess: (data) => { onOpenChange(false); onMade(data.note.id); },
     onError: (err) => notify({ kind: 'error', title: t('notes.gen_title'), description: (err as Error).message }),

@@ -757,3 +757,27 @@ def test_wikipedia_passages_keep_its_order_are_cached_and_respect_its_rate_limit
     wiki._CACHE.clear()
     monkeypatch.setattr(wiki, "_PAUSED_UNTIL", 10**12)  # Wikipedia asked us to wait
     assert run(wiki.wiki_sources("What is merge sort?")) == [] and len(calls) == 2
+
+
+def test_not_found_says_when_the_subject_has_no_materials(monkeypatch) -> None:
+    """Found 2026-12-06: a starter question about a subject with nothing uploaded only got "couldn't find this"."""
+    class Subjects:
+        async def select(self, table, params):
+            assert table == "subjects" and params["context_id"] == "eq.ctx"
+            return [{"id": "ps", "name": "Probability and Statistics"}, {"id": "nc", "name": "Networking and Communication"}]
+
+    async def materials(db, subject_id):
+        return [{"id": "m1"}] if subject_id == "nc" else []
+
+    monkeypatch.setattr(service.knowledge_repo, "subject_materials", materials)
+    db, chat = Subjects(), {"context_id": "ctx"}
+    said = run(service._not_found(db, chat, "Explain the main ideas of Probability and Statistics simply", "en"))
+    assert "no materials for **Probability and Statistics**" in said and "Answer from world knowledge" in said
+    # the chat's focus subject counts even when the question does not name it; Tamil wording
+    said = run(service._not_found(db, {**chat, "subject_id": "ps"}, "what is variance?", "ta"))
+    assert "**Probability and Statistics**" in said and "பொருட்கள்" in said
+    # a subject with materials, no subject at all, or chosen files: the plain "not found"
+    plain = service._say("none", "en")
+    assert run(service._not_found(db, {**chat, "subject_id": "nc"}, "what is variance?", "en")) == plain
+    assert run(service._not_found(db, chat, "what is variance?", "en")) == plain
+    assert run(service._not_found(db, {**chat, "material_ids": ["m1"]}, "Probability and Statistics?", "en")) == plain

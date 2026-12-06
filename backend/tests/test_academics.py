@@ -150,6 +150,13 @@ def test_the_workspace_records_the_regulation_of_its_official_list(env) -> None:
     assert r.json()["regulation"] == "R25"
 
 
+def test_the_regulation_the_student_typed_is_saved(env) -> None:
+    """Found 2026-12-06: a regulation typed during onboarding (Anna University "R2025") was not saved."""
+    r = client.post("/api/v1/academics/contexts", json=valid_body(regulation=" R2025 "), headers=env["headers"])
+    assert r.status_code == 201, r.text
+    assert r.json()["regulation"] == "R2025"
+
+
 def test_an_exam_paper_must_belong_to_the_chosen_exam(env) -> None:
     r = client.post("/api/v1/academics/contexts", json=valid_body(department_id=GATE_CS, catalog_subject_ids=[]),
                     headers=env["headers"])

@@ -39,7 +39,9 @@ export const assistantStrings = {
       related: 'Ask next', regenerate: 'Regenerate', edit: 'Edit question', editing: 'Editing your last question — sending replaces its answer.',
       cancel_edit: 'Cancel', stopped: 'Stopped — partly written', web: 'web', more_sources: '+{{count}} more', fewer_sources: 'Show fewer',
       try_asking: 'Try asking', starter_explain: 'Explain the main ideas of {{subject}} simply', starter_exam: 'What are the most important exam questions in {{subject}}?',
-      starter_compare: 'Make a comparison table of the key terms in {{subject}}'
+      starter_compare: 'Make a comparison table of the key terms in {{subject}}',
+      starter_no_materials: 'From my materials only answers from files you uploaded, and this subject has none yet. Upload notes, slides or a textbook — or change Next answer to world knowledge.',
+      upload_materials: 'Upload materials'
     },
     settings_ai: {
       title: 'AI preferences', hint: 'Defaults for new chats. You can change them in any chat.',
@@ -85,7 +87,9 @@ export const assistantStrings = {
       related: 'அடுத்துக் கேளுங்கள்', regenerate: 'மீண்டும் உருவாக்கு', edit: 'கேள்வியைத் திருத்து', editing: 'உங்கள் கடைசிக் கேள்வியைத் திருத்துகிறீர்கள் — அனுப்பினால் அதன் பதில் மாற்றப்படும்.',
       cancel_edit: 'ரத்து', stopped: 'நிறுத்தப்பட்டது — பகுதியாக எழுதப்பட்டது', web: 'இணையம்', more_sources: '+{{count}} மேலும்', fewer_sources: 'குறைவாகக் காட்டு',
       try_asking: 'இப்படிக் கேட்டுப் பாருங்கள்', starter_explain: '{{subject}} இன் முக்கியக் கருத்துகளை எளிமையாக விளக்கு', starter_exam: '{{subject}} இல் மிக முக்கியமான தேர்வுக் கேள்விகள் எவை?',
-      starter_compare: '{{subject}} இன் முக்கியச் சொற்களுக்கு ஒப்பீட்டு அட்டவணை தயாரி'
+      starter_compare: '{{subject}} இன் முக்கியச் சொற்களுக்கு ஒப்பீட்டு அட்டவணை தயாரி',
+      starter_no_materials: 'என் பொருட்களிலிருந்து மட்டும் என்பது நீங்கள் பதிவேற்றிய கோப்புகளிலிருந்து மட்டுமே பதில் தரும்; இந்தப் பாடத்துக்கு இன்னும் எதுவும் இல்லை. குறிப்புகள், ஸ்லைடுகள் அல்லது பாடநூலைப் பதிவேற்றுங்கள் — அல்லது அடுத்த பதிலை உலக அறிவுக்கு மாற்றுங்கள்.',
+      upload_materials: 'பொருட்களைப் பதிவேற்று'
     },
     settings_ai: {
       title: 'AI விருப்பங்கள்', hint: 'புதிய உரையாடல்களுக்கான இயல்புநிலைகள். எந்த உரையாடலிலும் மாற்றலாம்.',
@@ -131,7 +135,9 @@ export const assistantStrings = {
       related: 'తర్వాత అడగండి', regenerate: 'మళ్లీ రూపొందించండి', edit: 'ప్రశ్నను మార్చండి', editing: 'మీ చివరి ప్రశ్నను మారుస్తున్నారు — పంపితే దాని సమాధానం మారుతుంది.',
       cancel_edit: 'రద్దు', stopped: 'ఆపబడింది — కొంత మాత్రమే రాయబడింది', web: 'వెబ్', more_sources: '+{{count}} ఇంకా', fewer_sources: 'తక్కువ చూపించు',
       try_asking: 'ఇలా అడిగి చూడండి', starter_explain: '{{subject}} లోని ముఖ్య భావనలను సరళంగా వివరించండి', starter_exam: '{{subject}}లో అతి ముఖ్యమైన పరీక్ష ప్రశ్నలు ఏవి?',
-      starter_compare: '{{subject}} లోని ముఖ్య పదాలకు పోలిక పట్టిక తయారు చేయండి'
+      starter_compare: '{{subject}} లోని ముఖ్య పదాలకు పోలిక పట్టిక తయారు చేయండి',
+      starter_no_materials: 'నా సామగ్రి నుండి మాత్రమే అనేది మీరు అప్‌లోడ్ చేసిన ఫైళ్ల నుండే సమాధానం ఇస్తుంది; ఈ సబ్జెక్టుకు ఇంకా ఏమీ లేవు. నోట్స్, స్లైడ్‌లు లేదా పాఠ్యపుస్తకాన్ని అప్‌లోడ్ చేయండి — లేదా తదుపరి సమాధానాన్ని ప్రపంచ జ్ఞానానికి మార్చండి.',
+      upload_materials: 'సామగ్రిని అప్‌లోడ్ చేయండి'
     },
     settings_ai: {
       title: 'AI ప్రాధాన్యతలు', hint: 'కొత్త చాట్‌లకు డిఫాల్ట్‌లు. ఏ చాట్‌లోనైనా మార్చవచ్చు.',

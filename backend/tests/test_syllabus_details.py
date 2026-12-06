@@ -162,6 +162,18 @@ def test_a_syllabus_uploaded_as_a_material_is_recognised() -> None:
     assert not is_syllabus_document([])
 
 
+def test_a_case_study_keeps_its_whole_title() -> None:
+    """Found 2026-12-06: "Case Study: IP address planning …" became a topic called only "Case Study"."""
+    topics = split_topics("Data privacy, Case Study: Impact of 5G and Edge Computing on future networks. "
+                          "Mini project: Chat server, File transfer tool")
+    assert [(t.title, t.subtopics) for t in topics] == [
+        ("Data privacy", []),
+        ("Case Study: Impact of 5G and Edge Computing on future networks", []),
+        ("Mini project: Chat server", []),
+        ("Mini project: File transfer tool", []),
+    ]
+
+
 def test_label_pairs_and_introductions_start_new_topics() -> None:
     topics = split_topics(
         "Switching techniques: Circuit and Packet switching, IPv4 and IPv6 addressing, Subnetting, Routing "

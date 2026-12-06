@@ -53,6 +53,10 @@ TOTAL_RE = re.compile(  # "TOTAL: 45 PERIODS", "TOTAL PERIODS (Theory): 30", "TO
 )
 INLINE_NUMBER_RE = re.compile(r"\s+(?=(\d{1,2})\s*[.)]\s+[A-Z])")
 TRAILING_HEADING_RE = re.compile(r"\s+(?:COURSE\s+CONTENTS?|SYLLABUS|CONTENTS?)\s*:?\s*$")
+# "Case Study: IP address planning and subnetting" — a generic label names what kind of activity follows, not a topic;
+# the whole phrase is the topic title (alone, "Case Study" told the student nothing; 2026-12-06 in-app test).
+GENERIC_LABEL_RE = re.compile(r"^(?:case\s+stud(?:y|ies)|mini[\s-]?projects?|projects?|examples?|illustrations?|"
+                              r"activit(?:y|ies)|demonstrations?|demos?)$", re.IGNORECASE)
 PAIR_RE = re.compile(r"^\S+(?:\s\S+){0,3}\s+and\s+\S+(?:\s\S+){0,3}$", re.IGNORECASE)
 INTRO_RE = re.compile(r"^(?:An?\s+)?(?:Introduction|Overview|Basics|Fundamentals)\s+(?:to|of)\s", re.IGNORECASE)
 TOOLS_RE = re.compile(r"^\s*(?:AI\s+|Software\s+|Lab\s+)?Tools?(?:\s+used)?\s*[:\-–]\s*(.+)$", re.IGNORECASE)
@@ -291,7 +295,10 @@ def split_topics(body: str) -> list[ParsedTopic]:
                     intro = next((k for k, x in enumerate(items) if k and INTRO_RE.match(x) and len(x.split()) >= 4),
                                  len(items))
                     items, after = items[:intro], items[intro:]
-                    if len(items) >= 2 and PAIR_RE.match(items[0]) and any(len(x.split()) >= 3 for x in items[1:]):
+                    if GENERIC_LABEL_RE.match(label.strip()):
+                        for item in items:
+                            add(f"{label.strip()}: {item}")
+                    elif len(items) >= 2 and PAIR_RE.match(items[0]) and any(len(x.split()) >= 3 for x in items[1:]):
                         add(label, [items[0]])
                         for item in items[1:]:
                             add(item)

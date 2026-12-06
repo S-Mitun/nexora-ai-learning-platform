@@ -9,7 +9,7 @@ import { useToast } from '../../components/ui/toast';
 import { cn } from '../../lib/cn';
 import { LANGUAGES } from '../../i18n';
 import { useSubject, useSubjects } from '../subjects/hooks';
-import { useLibrary } from '../materials/hooks';
+import { useLibrary, useMaterialsOverview } from '../materials/hooks';
 import { MaterialPanel } from '../materials/MaterialPanel';
 import { relativeTime } from '../workspace/activity';
 import { useMeContext } from '../academics/hooks';
@@ -405,6 +405,7 @@ export function AssistantPage() {
   const me = useMeContext();
   const chats = useChats();
   const subjects = useSubjects();
+  const overview = useMaterialsOverview();
   const chatId = params.get('chat');
   const chat = useChat(chatId);
   const { create, update } = useChatActions();
@@ -493,8 +494,16 @@ export function AssistantPage() {
   };
   const openSource: Open = (id, page) => setOpen({ id, page });
   const busy = Boolean(live?.step);
-  const starters = (subjects.data?.subjects ?? []).filter((s) => !focus.subject_id || s.id === focus.subject_id).slice(0, 1)
-    .flatMap((s) => ['starter_explain', 'starter_exam', 'starter_compare'].map((k) => t(`assistant.${k}`, { subject: s.name })));
+  // In "From my materials only" the starters come from a subject that has materials — a question about a subject with
+  // nothing uploaded could only answer "not found" (found in the 2026-12-06 in-app test).
+  const strict = (focus.mode ?? 'grounded') === 'grounded';
+  const stocked = new Set((overview.data?.subjects ?? []).filter((s) => s.materials > 0).map((s) => s.subject_id));
+  const pool = (subjects.data?.subjects ?? []).filter((s) => !focus.subject_id || s.id === focus.subject_id);
+  const starterSubject = strict ? pool.find((s) => stocked.has(s.id)) : pool[0];
+  const starters = starterSubject
+    ? ['starter_explain', 'starter_exam', 'starter_compare'].map((k) => t(`assistant.${k}`, { subject: starterSubject.name }))
+    : [];
+  const noMaterialsHint = strict && !starterSubject && overview.data !== undefined && pool.length > 0;
 
   return (
     <>
@@ -512,6 +521,12 @@ export function AssistantPage() {
               <div className="space-y-4">
                 <EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t('assistant.empty_title')}
                             description={t('assistant.empty_text')} />
+                {noMaterialsHint && (
+                  <p className="mx-auto max-w-xl text-center text-sm text-nexora-text-secondary">
+                    {t('assistant.starter_no_materials')}{' '}
+                    <Link to="/materials" className="font-medium text-nexora-primary underline">{t('assistant.upload_materials')}</Link>
+                  </p>
+                )}
                 {starters.length > 0 && (
                   <div className="mx-auto max-w-xl">
                     <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-nexora-text-secondary">{t('assistant.try_asking')}</h3>

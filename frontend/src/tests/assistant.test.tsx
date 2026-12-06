@@ -31,6 +31,7 @@ let messages: unknown[] = [];
 let chats: unknown[] = [];
 let calls: { url: string; method: string; body: unknown }[] = [];
 let stream = '';
+let stocked = 1;  // materials the AI subject has (the materials overview)
 
 const sse = (...events: [string, unknown][]) => events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
 
@@ -51,6 +52,8 @@ function mount(path: string) {
     else if (p.endsWith('/assistant/chats/c1') && method === 'PATCH') out = { chat: { ...chat, ...body } };
     else if (p.endsWith('/assistant/chats/c1') && method === 'DELETE') { chats = []; return new Response(null, { status: 204 }); }
     else if (p.endsWith('/notes/from-answer')) out = { note: { id: 'n9' } };
+    else if (p.endsWith('/materials/overview')) out = { total: stocked, unmapped: 0, no_subject: 0, needs_review: 0,
+      subjects: [{ subject_id: subjects.subjects[0].id, name: subjects.subjects[0].name, materials: stocked, unmapped: 0 }] };
     else if (p.includes('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, subjects: [] } };
     return new Response(JSON.stringify(out), { status: 200 });
   }));
@@ -63,6 +66,7 @@ function mount(path: string) {
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  stocked = 1;
   await i18n.changeLanguage('en');
   channel.on.mockReturnValue(channel);
   channel.subscribe.mockReturnValue(channel);
@@ -313,5 +317,13 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Explain the main ideas of Artificial Intelligence simply' }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/ask'))?.body)
       .toEqual({ question: 'Explain the main ideas of Artificial Intelligence simply', replace: false }));
+  });
+
+  it('in "From my materials only" offers no starter for a subject with nothing uploaded, and says why', async () => {
+    stocked = 0;
+    mount('/assistant');
+    expect(await screen.findByText(/this subject has none yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upload materials' })).toHaveAttribute('href', '/materials');
+    expect(screen.queryByRole('button', { name: /Explain the main ideas/ })).toBeNull();
   });
 });

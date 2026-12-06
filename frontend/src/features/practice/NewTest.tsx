@@ -1,5 +1,5 @@
 /** "New test": subject → unit → topic, level (or "Right for me"), number, types, optional time limit, language. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, CardBody, CardHeader, Field, Select } from '../../components/ui/primitives';
@@ -8,6 +8,7 @@ import { ApiException } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import type { PracticeLevel, QuestionType } from '../../types';
 import { useSubject, useSubjects } from '../subjects/hooks';
+import { useCurrentSubjectId } from '../workspace/hooks';
 import { usePracticeActions } from './hooks';
 
 const LEVELS: PracticeLevel[] = ['easy', 'moderate', 'difficult', 'advanced'];
@@ -36,6 +37,12 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { if (fixedSubject) setSubjectId(fixedSubject); }, [fixedSubject]);
+  // Nothing given: start with the subject the student is working in, unless they already chose one.
+  const current = useCurrentSubjectId();
+  const chosen = useRef(false);
+  useEffect(() => {
+    if (!chosen.current && !fixedSubject && !initialSubject && current) setSubjectId((s) => s || current);
+  }, [current, fixedSubject, initialSubject]);
   useEffect(() => { // a topic given from outside (e.g. "Practise this topic") picks its unit
     if (!initialTopic || !detail.data?.syllabus) return;
     const unit = detail.data.syllabus.units.find((u) => u.topics.some((tp) => tp.id === initialTopic));
@@ -67,7 +74,7 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
         <div className="grid gap-3 sm:grid-cols-3">
           {!fixedSubject && (
             <Field label={t('practice.subject')}>{(p) => (
-              <Select {...p} value={subjectId} onChange={(e) => { setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
+              <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
                 <option value="">{t('practice.choose_subject')}</option>
                 {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>

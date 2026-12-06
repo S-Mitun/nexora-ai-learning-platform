@@ -56,6 +56,7 @@ class ContextCreate(BaseModel):
     stream: str | None = Field(default=None, max_length=60)
     term: int | None = Field(default=None, ge=1, le=20)
     institution: str | None = Field(default=None, max_length=160)
+    regulation: str | None = Field(default=None, max_length=60)  # as the student typed it ("R2025", "2024 scheme")
     catalog_subject_ids: list[UUID] = Field(default_factory=list, max_length=60)
     custom_subjects: list[str] = Field(default_factory=list, max_length=60)
 
@@ -161,7 +162,8 @@ async def create_context(body: ContextCreate, _: CurrentUser, db: UserDB) -> dic
         "p_catalog_subject_ids": [str(s) for s in body.catalog_subject_ids],
         "p_custom_subjects": body.custom_subjects,
     })
-    regulation = await service.regulation_of(db, picked)
+    # the student's own regulation first (they know which one they were admitted under), else the catalog's
+    regulation = (body.regulation or "").strip() or await service.regulation_of(db, picked)
     if regulation:  # e.g. JNTUH R25: shown with the workspace, so the student sees which syllabus it follows
         await repo.update_context(db, UUID(created["id"]), {"regulation": regulation})
     return service.shape_context(await _context_or_404(db, UUID(created["id"])))

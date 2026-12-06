@@ -127,6 +127,15 @@ describe('Onboarding — official 2026-27 subject lists', () => {
     await userEvent.click(screen.getByRole('button', { name: /Add 1 ticked subject/ }));
     expect(screen.getByRole('button', { name: 'Remove Data Structures' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove Digital Logic Design' })).toBeNull();
+    // the review shows the semester and the regulation, and the regulation is saved with the workspace
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const review = screen.getByText('Regulation').closest('dl')!;
+    expect(within(review).getByText('Semester').nextSibling).toHaveTextContent('3');
+    expect(within(review).getByText('R23')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/academics/contexts'))).toBeTruthy());
+    expect((calls.find((c) => c.url.endsWith('/academics/contexts'))!.body as Record<string, unknown>).regulation).toBe('R23');
   });
 
   it('says plainly when the online search is busy', async () => {

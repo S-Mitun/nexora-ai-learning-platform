@@ -21,7 +21,21 @@ export function useLibrary(view: LibraryView, subjectId?: string, q?: string) {
     // an empty search is the same list as no search (one request, one cache entry)
     queryKey: materialKeys.list({ view, subjectId, q: q?.trim() || undefined }),
     queryFn: () => api.get<{ items: Material[]; overview: MaterialsOverview }>(`/materials?${params.toString()}`),
+    refetchInterval: (query) => (query.state.data?.items.some(settling) ? SETTLE_POLL_MS : false),
   });
+}
+
+const SETTLE_POLL_MS = 4000;
+
+/** A new upload is read, checked and linked in the background over a minute or two. Until then the list asks again
+ * every few seconds — before, it kept showing "Uploaded · Not linked yet" until a reload (2026-12-06 in-app test).
+ * Only recent uploads count, so a file whose processing never finishes does not keep the page asking for ever. */
+export function settling(m: Material, now = Date.now()): boolean {
+  const age = now - Date.parse(m.created_at);
+  if (m.deleted_at || !(age < 15 * 60_000)) return false;
+  if (m.status === 'uploaded' || m.status === 'processing') return true;
+  const linked = Object.values(m.mappings ?? {}).some((n) => n > 0);  // suggested, to review or confirmed
+  return m.status === 'ready' && !linked && m.link_mode !== 'manual' && age < 3 * 60_000;  // link suggestions coming
 }
 
 export interface InsideHit {

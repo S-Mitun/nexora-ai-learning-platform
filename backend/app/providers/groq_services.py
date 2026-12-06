@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 
+from app.providers import limits
 from app.providers.base import ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
@@ -49,7 +50,7 @@ class Moderation:
     rationale: str
 
 
-def _error(response: httpx.Response) -> ProviderError:
+def _error(response: httpx.Response, model: str | None = None) -> ProviderError:
     try:
         err = response.json().get("error", {})
         message = err.get("message") if isinstance(err, dict) else str(err)
@@ -63,12 +64,11 @@ def _error(response: httpx.Response) -> ProviderError:
         )
     retryable = response.status_code in (408, 429) or response.status_code >= 500
     error = ProviderError(NAME, f"HTTP {response.status_code}: {message}", retryable=retryable)
-    if response.status_code == 429:  # tokens-per-minute limit: Groq says how long to wait
-        hint = re.search(r"try again in (?:(\d+)m)?([\d.]+)(ms|s)", message or "")
+    if response.status_code == 429:  # Groq says how long to wait; a used-up daily allowance is remembered
+        wait = limits.note(model, message)
         header = response.headers.get("retry-after")
-        if hint:
-            minutes, value, unit = hint.groups()
-            error.retry_after = int(minutes or 0) * 60 + float(value) / (1000 if unit == "ms" else 1)
+        if wait is not None:
+            error.retry_after = wait
         elif header and header.replace(".", "", 1).isdigit():
             error.retry_after = float(header)
         else:
@@ -119,13 +119,15 @@ class GroqServices:
                       timeout=self._timeout, transport=self._transport)
 
     async def _post(self, path: str, **kwargs: Any) -> httpx.Response:
+        model = (kwargs.get("json") or kwargs.get("data") or {}).get("model")
+        limits.check(NAME, model)
         try:
             async with self._client() as client:
                 response = await client.post(path, **kwargs)
         except httpx.HTTPError as exc:
             raise ProviderError(NAME, f"transport error: {type(exc).__name__} {exc}".strip()) from exc
         if response.status_code >= 300:
-            raise _error(response)
+            raise _error(response, model)
         return response
 
     async def _chat(self, body: dict[str, Any]) -> dict[str, Any]:

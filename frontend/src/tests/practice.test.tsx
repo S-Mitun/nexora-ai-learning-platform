@@ -121,6 +121,17 @@ describe('Practice hub', () => {
     expect(screen.getByText('2 new questions, 0 from your bank.')).toBeInTheDocument();
   });
 
+  it('starts with the subject you are working in (your latest activity)', async () => {
+    home.recent_activity = [{ id: 1, event_type: 'note.generated', subject_id: 's1', subject_name: 'Data Structures',
+      entity_type: 'note', entity_id: 'n1', payload: { title: 'Summary' }, occurred_at: new Date().toISOString() }] as never[];
+    try {
+      mount('/practice');
+      await waitFor(async () => expect(await screen.findByLabelText('Subject')).toHaveValue('s1'));
+    } finally {
+      home.recent_activity = [];
+    }
+  });
+
   it('saves answers as you go, then shows the marked results with the right answer and source', async () => {
     const user = userEvent.setup();
     mount('/practice/set1');

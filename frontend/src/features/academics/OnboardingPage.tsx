@@ -182,6 +182,7 @@ export function OnboardingPage() {
         stream: effectiveStream || null,
         term: term === '' ? null : term,
         institution: institution.trim() || null,
+        regulation: regulation.trim() || null,
         catalog_subject_ids: Array.from(picked),
         custom_subjects: custom,
       });
@@ -441,6 +442,11 @@ export function OnboardingPage() {
                 <div><dt className="text-nexora-text-secondary">Level</dt><dd>{levelObj?.name}</dd></div>
                 <div><dt className="text-nexora-text-secondary">Board / University</dt><dd>{curriculum?.name ?? (customCurriculum || '—')}</dd></div>
                 <div><dt className="text-nexora-text-secondary">Programme</dt><dd>{programme?.name}{department ? ` — ${department.name}` : ''}</dd></div>
+                {term !== '' && programme && TERM_LABEL[programme.term_kind] && (
+                  <div><dt className="text-nexora-text-secondary">{TERM_LABEL[programme.term_kind]}</dt><dd>{term}</dd></div>
+                )}
+                {effectiveStream && <div><dt className="text-nexora-text-secondary">Stream</dt><dd>{effectiveStream}</dd></div>}
+                {regulation.trim() && <div><dt className="text-nexora-text-secondary">Regulation</dt><dd>{regulation.trim()}</dd></div>}
                 <div><dt className="text-nexora-text-secondary">Subjects</dt><dd>{picked.size + custom.length}</dd></div>
               </dl>
             </div>

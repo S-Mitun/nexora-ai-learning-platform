@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from app.providers import limits
 from app.providers.base import ChatMessage, LLMResult, ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
@@ -19,14 +20,17 @@ def _payload_messages(messages: Sequence[ChatMessage]) -> list[dict[str, str]]:
     return [{"role": m.role, "content": m.content} for m in messages]
 
 
-def _status_error(provider: str, response: httpx.Response) -> ProviderError:
+def _status_error(provider: str, response: httpx.Response, model: str | None = None) -> ProviderError:
     retryable = response.status_code in (408, 409, 429) or response.status_code >= 500
     try:
         detail = response.json().get("error", {})
         message = detail.get("message") if isinstance(detail, dict) else str(detail)
     except (ValueError, AttributeError):
         message = response.text[:200]
-    return ProviderError(provider, f"HTTP {response.status_code}: {message}", retryable=retryable)
+    error = ProviderError(provider, f"HTTP {response.status_code}: {message}", retryable=retryable)
+    if response.status_code == 429:  # a used-up daily allowance is skipped at once until it is free again
+        error.retry_after = limits.note(model, message)
+    return error
 
 
 class GroqLLM:
@@ -96,13 +100,14 @@ class GroqLLM:
     ) -> LLMResult:
         body = self._body(messages, temperature=temperature, max_tokens=max_tokens,
                           fast=fast, stream=False, json_mode=json_mode)
+        limits.check(self.name, body["model"])
         try:
             async with self._client() as client:
                 response = await client.post("/chat/completions", json=body)
         except httpx.HTTPError as exc:
             raise ProviderError(self.name, f"transport error: {exc}") from exc
         if response.status_code != 200:
-            raise _status_error(self.name, response)
+            raise _status_error(self.name, response, body["model"])
         data = response.json()
         usage = data.get("usage") or {}
         return LLMResult(
@@ -121,13 +126,14 @@ class GroqLLM:
     ) -> AsyncIterator[str]:
         body = self._body(messages, temperature=temperature, max_tokens=max_tokens,
                           fast=fast, stream=True)
+        limits.check(self.name, body["model"])
         try:
             async with self._client() as client, client.stream(
                 "POST", "/chat/completions", json=body
             ) as response:
                 if response.status_code != 200:
                     await response.aread()
-                    raise _status_error(self.name, response)
+                    raise _status_error(self.name, response, body["model"])
                 async for line in response.aiter_lines():
                     if not line.startswith("data:"):
                         continue

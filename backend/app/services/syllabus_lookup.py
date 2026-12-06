@@ -112,11 +112,14 @@ def term_heading(req: dict[str, Any]) -> re.Pattern[str] | None:
     if n is None:
         return None
     r = ROMAN[n]
+    # A heading read from a PDF table comes with cell bars between its words: "| Semester | – IV |" (Anna University
+    # R2025 course structure; before, only the detailed syllabus "SEMESTER IV" matched and 1 of 6 subjects was found).
+    gap = r"[\s|]*"
     if "sem" in str(req.get("term")).lower():
         year, half = ROMAN[(n + 1) // 2], ROMAN[2 - n % 2]
-        return re.compile(rf"\b{year}\s*year\s*[-–,]?\s*{half}\s*sem|\bsemester\s*[-–:]?\s*(?:{r}|{n})\b|"
-                          rf"\b(?:{r}|{n}(?:st|nd|rd|th)?)\s*semester\b", re.IGNORECASE)
-    return re.compile(rf"\b(?:class|grade|std\.?|standard|year)\s*[-–:]?\s*(?:{r}|{n})\b", re.IGNORECASE)
+        return re.compile(rf"\b{year}{gap}year{gap}[-–,]?{gap}{half}{gap}sem|\bsemester{gap}[-–:]?{gap}(?:{r}|{n})\b|"
+                          rf"\b(?:{r}|{n}(?:st|nd|rd|th)?){gap}semester\b", re.IGNORECASE)
+    return re.compile(rf"\b(?:class|grade|std\.?|standard|year){gap}[-–:]?{gap}(?:{r}|{n})\b", re.IGNORECASE)
 
 
 def excerpt(text: str, req: dict[str, Any]) -> str:

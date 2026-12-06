@@ -143,3 +143,15 @@ def test_a_semester_is_found_however_the_syllabus_prints_it() -> None:
     assert "Automata Theory" not in lookup.excerpt(jntu, {"term": "Semester 3"})[:200]
     assert lookup.term_meaning({"term": "Semester 6"}) == \
         "Semester 6 (also written Semester VI, or III Year II Semester)"
+
+
+def test_a_semester_heading_inside_a_pdf_table_is_found() -> None:
+    """Found 2026-12-06: the Anna University R2025 course table prints "| Semester | – IV |"; only the later detailed
+    syllabus "SEMESTER IV" matched, so 1 of the semester's 6 subjects was found."""
+    filler = "Programme outcomes and rules. " * 300
+    table = ("| | | | | Semester | – IV | | | |\n| 1. | MA25C13 | Probability and Statistics | T |\n"
+             "| 5. | CS25C11 | Operating | Systems | LIT |\n| | | | Semester | – | V | | |\n| 1. | CS25C10 | Computer Networks |")
+    text = filler + table + filler + "SEMESTER IV\n\nMA25C13\n\nProbability and Statistics\n" + filler
+    part = lookup.excerpt(text, {"term": "Semester 4"})
+    assert part.startswith("Semester | – IV") and "Operating | Systems" in part
+    assert not lookup.term_heading({"term": "Semester 5"}).search("| Semester | – IV |")  # IV is not V

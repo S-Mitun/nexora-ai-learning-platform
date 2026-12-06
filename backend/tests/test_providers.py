@@ -101,7 +101,7 @@ async def test_fallback_does_not_mask_non_retryable_errors() -> None:
 
 async def test_a_busy_groq_falls_back_to_gemini_before_local_ollama() -> None:
     """Found 2026-12-06: with Groq's per-minute limit used up, the assistant fell through to Ollama (not running) and
-    the student only saw "busy". Gemini flash-lite now answers in between — as one piece for streaming callers."""
+    the student only saw "busy". Gemini flash-lite now answers in between, streamed as it writes."""
     from app.providers.gemini import GeminiChat
     from app.providers.registry import _with_gemini
 
@@ -110,6 +110,10 @@ async def test_a_busy_groq_falls_back_to_gemini_before_local_ollama() -> None:
 
         async def generate(self, prompt, **kwargs):
             return "Gemini answer"
+
+        async def stream(self, prompt, **kwargs):
+            yield "Gemini "
+            yield "answer"
 
     busy = groq(lambda r: httpx.Response(429, json={"error": {"message": "rate limit"}}))
     ollama = OllamaLLM(base_url="http://ollama", model="m",
@@ -123,6 +127,61 @@ async def test_a_busy_groq_falls_back_to_gemini_before_local_ollama() -> None:
         configured = False
 
     assert _with_gemini(None, Off()) is None
+
+
+async def test_gemini_streams_as_it_writes_and_skips_a_busy_model() -> None:
+    """When Groq is used up the answer comes from Gemini: streamed, so the first words show at once (not after the
+    whole answer, which took ~15 s to first words in the 2026-12-06 in-app test)."""
+    from app.providers.gemini import GeminiText
+
+    seen: list[str] = []
+    sse = ('data: {"candidates":[{"content":{"parts":[{"text":"thinking…","thought":true}]}}]}\n\n'
+           'data: {"candidates":[{"content":{"parts":[{"text":"V "}]}}]}\n\n'
+           'data: {"candidates":[{"content":{"parts":[{"text":"= IR"}]},"finishReason":"STOP"}]}\n\n')
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(f"{request.url.path.rsplit('/', 1)[-1]}?{request.url.query.decode()}")
+        if "gemini-a" in request.url.path:
+            return httpx.Response(429, json={"error": {"message": "busy"}})
+        return httpx.Response(200, text=sse)
+
+    text = GeminiText("key", model="gemini-a", fallback_models=("gemini-b",), transport=httpx.MockTransport(handler))
+    assert [p async for p in text.stream("Ohm?", system="be brief")] == ["V ", "= IR"]
+    assert seen == ["gemini-a:streamGenerateContent?alt=sse", "gemini-b:streamGenerateContent?alt=sse"]
+
+    bad = GeminiText("key", model="m", fallback_models=(),
+                     transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"error": {"message": "no"}})))
+    with pytest.raises(ProviderError):
+        [p async for p in bad.stream("x")]
+
+
+async def test_a_used_up_daily_allowance_is_skipped_without_asking_again() -> None:
+    from app.providers import limits
+    from app.providers.groq_services import GroqServices
+
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content)["model"])
+        wait = "5m55.536s" if "120b" in calls[-1] else "2.5s"  # daily allowance vs per-minute limit
+        return httpx.Response(429, json={"error": {"message": f"Rate limit reached. Please try again in {wait}."}})
+
+    llm = groq(handler)
+    for _ in range(3):
+        with pytest.raises(ProviderError) as info:
+            await llm.complete(MSGS)
+        assert info.value.retryable and info.value.retry_after > 300
+    assert calls == ["openai/gpt-oss-120b"]  # asked once; then skipped at once until it is free again
+    for _ in range(2):  # a per-minute limit is short: still asked (callers wait and retry)
+        with pytest.raises(ProviderError):
+            await llm.complete(MSGS, fast=True)
+    assert calls.count("openai/gpt-oss-20b") == 2
+    # the other Groq services share the record (same model, same allowance)
+    services = GroqServices("gsk", transport=httpx.MockTransport(handler))
+    with pytest.raises(ProviderError):
+        await services.chat_json("openai/gpt-oss-120b", "s", "p")
+    assert calls.count("openai/gpt-oss-120b") == 1
+    assert limits.wait_seconds("try again in 1h2m3.5s") == 3723.5 and limits.wait_seconds("nothing") is None
 
 
 async def test_ollama_stream_ndjson() -> None:
