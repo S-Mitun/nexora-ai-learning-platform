@@ -80,7 +80,8 @@ def best_passages(question: str, pages: list[dict[str, Any]], k: int = 4) -> lis
         score = sum(idf[t] * (v * 2.2) / (v + 1.2 * (0.25 + 0.75 * length / avg)) for t, v in c.items() if v)
         if score <= 0:
             continue
-        scored.append((score, -order, {"title": page.get("title") or domain(page["url"]), "url": page["url"],
+        title = " ".join(str(page.get("title") or "").split())[:200] or domain(page["url"])
+        scored.append((score, -order, {"title": title, "url": page["url"],
                                        "text": text}))
     scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
     out: list[dict[str, Any]] = []
@@ -105,15 +106,12 @@ async def web_sources(groq: Any, question: str, *, k: int = 4) -> list[dict[str,
         _CACHE.move_to_end(key)
         return [dict(p) for p in _CACHE[key][1]]
     found: dict[str, Any] = {}
-    # the free tier limits tokens per minute per model; the second model has its own allowance
-    for model in (getattr(groq, "tools_model", None), getattr(groq, "reasoning_model", None)):
-        try:
-            found = await groq.browse(question, instructions=INSTRUCTIONS, model=model)
-            break
-        except ProviderError as exc:
-            logger.info("web search with %s unavailable: %s", model, exc)
-            if not exc.retryable:
-                break
+    # only the tools model: the pages it reads cost thousands of tokens, and on the free tier the answer model's
+    # per-minute allowance must stay free for writing the answer (Wikipedia covers the question meanwhile)
+    try:
+        found = await groq.browse(question, instructions=INSTRUCTIONS, model=getattr(groq, "tools_model", None))
+    except ProviderError as exc:
+        logger.info("web search unavailable: %s", exc)
     if not found:
         return []
     chosen = best_passages(question, found.get("pages") or [], k=k)

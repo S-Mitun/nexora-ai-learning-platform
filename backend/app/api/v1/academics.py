@@ -11,9 +11,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.deps import CurrentUser, UserDB
 from app.core.errors import AppError
+from app.providers.registry import get_groq_services, get_llm
 from app.repositories import academics as repo
 from app.repositories import events as events_repo
 from app.services import academics as service
+from app.services import syllabus_lookup
 
 router = APIRouter(prefix="/academics")
 prefs_router = APIRouter(prefix="/users/me")
@@ -104,15 +106,36 @@ async def get_catalog(_: CurrentUser, db: UserDB) -> dict[str, list[dict[str, An
     return await repo.catalog(db)
 
 
-@router.get("/catalog/subjects", summary="Suggested subjects for a programme/department/term/stream")
+@router.get("/catalog/subjects",
+            summary="The official 2026-27 subjects for a board/university/exam, programme, department, term, stream")
 async def get_catalog_subjects(
     _: CurrentUser, db: UserDB,
     programme_id: UUID,
+    curriculum_id: UUID | None = None,
     department_id: UUID | None = None,
     stream: str | None = Query(default=None, max_length=60),
     term: int | None = Query(default=None, ge=1, le=20),
-) -> list[dict[str, Any]]:
-    return await service.suggested_subjects(db, programme_id, department_id, stream, term)
+) -> dict[str, Any]:
+    return await service.suggested_subjects(db, programme_id, curriculum_id, department_id, stream, term)
+
+
+class LookupIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    curriculum: str = Field(min_length=2, max_length=120)
+    programme: str | None = Field(default=None, max_length=120)
+    department: str | None = Field(default=None, max_length=120)
+    stream: str | None = Field(default=None, max_length=60)
+    term: str | None = Field(default=None, max_length=40)
+    regulation: str | None = Field(default=None, max_length=40)
+
+
+@router.post("/catalog/lookup", summary="Find the official subject list on the web (student confirms before use)")
+async def lookup_subjects(body: LookupIn, user: CurrentUser) -> dict[str, Any]:
+    if not syllabus_lookup.allow(str(user.id)):
+        raise AppError("LOOKUP_LIMIT", "You have looked up many syllabi in a short time. Please try again in an hour.",
+                       status.HTTP_429_TOO_MANY_REQUESTS)
+    return await syllabus_lookup.lookup(get_groq_services(), get_llm(), body.model_dump())
 
 
 # ----------------------------------------------------------------- contexts
@@ -124,7 +147,7 @@ async def list_contexts(_: CurrentUser, db: UserDB) -> list[dict[str, Any]]:
 @router.post("/contexts", response_model=ContextOut, status_code=status.HTTP_201_CREATED,
              summary="Create a context with its subjects and make it active (also completes onboarding)")
 async def create_context(body: ContextCreate, _: CurrentUser, db: UserDB) -> dict[str, Any]:
-    await service.validate_new_context(db, body)
+    picked = await service.validate_new_context(db, body)
     created = await repo.create_context(db, {
         "p_level_code": body.level_code,
         "p_title": body.title.strip(),
@@ -138,6 +161,9 @@ async def create_context(body: ContextCreate, _: CurrentUser, db: UserDB) -> dic
         "p_catalog_subject_ids": [str(s) for s in body.catalog_subject_ids],
         "p_custom_subjects": body.custom_subjects,
     })
+    regulation = await service.regulation_of(db, picked)
+    if regulation:  # e.g. JNTUH R25: shown with the workspace, so the student sees which syllabus it follows
+        await repo.update_context(db, UUID(created["id"]), {"regulation": regulation})
     return service.shape_context(await _context_or_404(db, UUID(created["id"])))
 
 

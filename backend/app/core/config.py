@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
     GROQ_MODEL: str = "openai/gpt-oss-120b"
     GROQ_FAST_MODEL: str = "openai/gpt-oss-20b"
+    # Backup answer model (its own free per-minute and daily allowance) when both gpt-oss models are rate-limited.
+    GROQ_BACKUP_MODEL: str | None = "qwen/qwen3.8-27b"
     # Model ids verified live against GET /models on 2026-11-17 (retired: llama-3.x, llama-4, llama-guard, compound).
     GROQ_VISION_MODEL: str = "qwen/qwen3.8-27b"  # image understanding / OCR
     GROQ_SAFETY_MODEL: str = "openai/gpt-oss-safeguard-20b"  # policy-based content moderation

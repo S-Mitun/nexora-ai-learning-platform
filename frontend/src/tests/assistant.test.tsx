@@ -108,7 +108,7 @@ describe('AI Study Assistant', () => {
     ];
     mount('/assistant?chat=c1');
     expect(await screen.findByText('Not found in your materials')).toBeInTheDocument();
-    expect(screen.getByText('Not from your materials (web / general knowledge)')).toBeInTheDocument();
+    expect(screen.getByText('World knowledge (not from your materials)')).toBeInTheDocument();
   });
 
   it('opens focused on a topic when coming from a topic page', async () => {
@@ -209,7 +209,7 @@ describe('AI Study Assistant — open references (13R-K)', () => {
       evidence: 'none', scope: 'library', question: 'x', sources: [wiki], created_at: '' }];
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     mount('/assistant?chat=c1');
-    expect(await screen.findByText('Not from your materials (web / general knowledge)')).toBeInTheDocument();
+    expect(await screen.findByText('World knowledge (not from your materials)')).toBeInTheDocument();
     const chip = screen.getAllByRole('button', { name: /Photosynthesis · Wikipedia/ })[0];
     await userEvent.click(chip);
     expect(open).toHaveBeenCalledWith('https://en.wikipedia.org/wiki/Photosynthesis', '_blank', 'noopener,noreferrer');
@@ -292,6 +292,19 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
     expect(screen.getByText('Your materials + other sources')).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('button', { name: /Turing test · plato.stanford.edu/ })[0]);
     expect(open).toHaveBeenCalledWith('https://plato.stanford.edu/entries/turing-test/', '_blank', 'noopener,noreferrer');
+  });
+
+  it('answers from world knowledge in one click when your materials do not cover the question', async () => {
+    chats = [chat];
+    messages = answered({ grounding: 'none', sources: [], content: 'I couldn’t find this in your materials.' });
+    stream = sse(['done', { message: { id: 'a2' } }]);
+    mount('/assistant?chat=c1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Answer from world knowledge' }));
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/ask')).at(-1)?.body)
+      .toEqual({ question: 'What is the Turing test?', replace: true }));
+    const patch = calls.findIndex((c) => c.method === 'PATCH');
+    expect(calls[patch].body).toEqual({ mode: 'learning' });
+    expect(patch).toBeLessThan(calls.findIndex((c) => c.url.endsWith('/ask')));  // the chat is switched first
   });
 
   it('suggests starter questions for your subject in a new chat', async () => {

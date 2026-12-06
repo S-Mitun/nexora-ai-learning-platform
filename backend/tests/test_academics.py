@@ -13,7 +13,10 @@ client = TestClient(app, base_url="http://127.0.0.1")
 
 UG, BE, CSE, ECE = "ug", str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
 SCHOOL_HS = str(uuid.uuid4())
-S_DS, S_ECE, S_SEM1, S_SEM3 = (str(uuid.uuid4()) for _ in range(4))
+S_DS, S_ECE, S_SEM1, S_SEM3, S_OLD, S_LANG = (str(uuid.uuid4()) for _ in range(6))
+JNTUH, GATE, CBSE = (str(uuid.uuid4()) for _ in range(3))
+GATE_CS = str(uuid.uuid4())
+S_ACC, S_PHY, S_ENG = (str(uuid.uuid4()) for _ in range(3))
 NOW = "2026-11-16T10:00:00+00:00"
 
 
@@ -30,17 +33,43 @@ def env():
         SCHOOL_HS: {"id": SCHOOL_HS, "code": "SCHOOL_HIGHER_SEC", "level_code": "school", "name": "Classes 11–12",
                     "term_kind": "class", "term_min": 11, "term_max": 12, "streams": ["Commerce"]},
     }
-    fake.tables["departments"] = {CSE: {"id": CSE, "programme_id": BE, "code": "CSE", "name": "CSE"},
-                                  ECE: {"id": ECE, "programme_id": str(uuid.uuid4()), "code": "ECE", "name": "ECE"}}
+    fake.tables["curricula"] = {JNTUH: {"id": JNTUH, "code": "JNTUH", "level_code": "ug", "name": "JNTU Hyderabad"},
+                                GATE: {"id": GATE, "code": "GATE", "level_code": "competitive", "name": "GATE"},
+                                CBSE: {"id": CBSE, "code": "CBSE", "level_code": "school", "name": "CBSE"}}
+    fake.tables["departments"] = {
+        CSE: {"id": CSE, "programme_id": BE, "curriculum_id": None, "code": "CSE", "name": "CSE"},
+        ECE: {"id": ECE, "programme_id": str(uuid.uuid4()), "curriculum_id": None, "code": "ECE", "name": "ECE"},
+        GATE_CS: {"id": GATE_CS, "programme_id": BE, "curriculum_id": GATE, "code": "GATE_CS", "name": "CS"},
+    }
+    fake.tables["catalog_sources"] = {
+        "jntuh_r25_cse": {"id": "jntuh_r25_cse", "title": "JNTUH B.Tech CSE R25 course structure",
+                          "url": "https://jntuh.ac.in/r25.pdf", "academic_year": "2025-26", "regulation": "R25",
+                          "verified_on": "2026-12-06", "note": None},
+        "cbse_senior_2027": {"id": "cbse_senior_2027", "title": "CBSE Senior Secondary curriculum 2026-27",
+                             "url": "https://cbseacademic.nic.in/x.pdf", "academic_year": "2026-27",
+                             "regulation": None, "verified_on": "2026-12-06", "note": None},
+    }
+
+    def subject(sid, name, *, curriculum=JNTUH, programme=BE, department=None, term=(None, None), kind="core",
+                source="jntuh_r25_cse", retired=None, stream=None):
+        return {"id": sid, "curriculum_id": curriculum, "programme_id": programme, "department_id": department,
+                "stream": stream, "term_from": term[0], "term_to": term[1], "name": name, "code": None,
+                "kind": kind, "source_id": source, "retired_at": retired}
+
     fake.tables["catalog_subjects"] = {
-        S_SEM1: {"id": S_SEM1, "programme_id": BE, "department_id": None, "stream": None, "term_from": 1,
-                 "term_to": 1, "name": "Engineering Physics", "code": None},
-        S_SEM3: {"id": S_SEM3, "programme_id": BE, "department_id": CSE, "stream": None, "term_from": 3,
-                 "term_to": 3, "name": "Data Structures", "code": None},
-        S_DS: {"id": S_DS, "programme_id": BE, "department_id": CSE, "stream": None, "term_from": 5,
-               "term_to": 8, "name": "Deep Learning", "code": None},
-        S_ECE: {"id": S_ECE, "programme_id": str(uuid.uuid4()), "department_id": None, "stream": None,
-                "term_from": None, "term_to": None, "name": "Signals", "code": None},
+        S_SEM1: subject(S_SEM1, "Engineering Physics", term=(1, 1)),
+        S_SEM3: subject(S_SEM3, "Data Structures", department=CSE, term=(3, 3)),
+        S_DS: subject(S_DS, "Deep Learning", department=CSE, term=(5, 8)),
+        S_LANG: subject(S_LANG, "Cloud Computing", department=CSE, term=(5, 5), kind="elective"),
+        S_OLD: subject(S_OLD, "Old unsourced subject", curriculum=None, department=CSE, term=(5, 5), source=None,
+                       retired="2026-12-06T00:00:00+00:00"),
+        S_ECE: subject(S_ECE, "Signals", programme=str(uuid.uuid4())),
+        S_ACC: subject(S_ACC, "Accountancy", curriculum=CBSE, programme=SCHOOL_HS, term=(11, 12), kind="elective",
+                       source="cbse_senior_2027"),
+        S_PHY: subject(S_PHY, "Physics", curriculum=CBSE, programme=SCHOOL_HS, term=(11, 12), kind="elective",
+                       source="cbse_senior_2027"),
+        S_ENG: subject(S_ENG, "English Core", curriculum=CBSE, programme=SCHOOL_HS, term=(11, 12), kind="language",
+                       source="cbse_senior_2027"),
     }
     calls: list[dict] = []
 
@@ -70,7 +99,8 @@ def env():
 
 
 def valid_body(**overrides) -> dict:
-    body = {"level_code": "ug", "title": "B.E. CSE · Semester 5", "programme_id": BE, "department_id": CSE,
+    body = {"level_code": "ug", "title": "B.E. CSE · Semester 5", "curriculum_id": JNTUH, "programme_id": BE,
+            "department_id": CSE,
             "term": 5, "catalog_subject_ids": [S_DS], "custom_subjects": ["  Compiler Lab  "]}
     body.update(overrides)
     return body
@@ -88,11 +118,42 @@ def test_subject_applicability_rules() -> None:
     assert not subject_applies(commerce, department_id=None, stream="Science (PCM)", term=12)
 
 
-def test_suggested_subjects_follow_department_and_term(env) -> None:
+def test_suggested_subjects_are_the_official_list_for_the_board_department_and_term(env) -> None:
     r = client.get("/api/v1/academics/catalog/subjects",
-                   params={"programme_id": BE, "department_id": CSE, "term": 5}, headers=env["headers"])
+                   params={"programme_id": BE, "curriculum_id": JNTUH, "department_id": CSE, "term": 5},
+                   headers=env["headers"])
     assert r.status_code == 200
-    assert [s["name"] for s in r.json()] == ["Deep Learning"]
+    body = r.json()
+    # core first and ticked; electives offered unticked; retired (unsourced) suggestions never shown
+    assert [(s["name"], s["kind"], s["preselect"]) for s in body["subjects"]] == [
+        ("Deep Learning", "core", True), ("Cloud Computing", "elective", False)]
+    assert [(x["id"], x["regulation"]) for x in body["sources"]] == [("jntuh_r25_cse", "R25")]
+
+
+def test_no_board_means_no_suggestions(env) -> None:
+    r = client.get("/api/v1/academics/catalog/subjects", params={"programme_id": BE, "department_id": CSE, "term": 5},
+                   headers=env["headers"])
+    assert r.json() == {"subjects": [], "sources": []}
+
+
+def test_a_stream_ticks_its_own_subjects(env) -> None:
+    r = client.get("/api/v1/academics/catalog/subjects",
+                   params={"programme_id": SCHOOL_HS, "curriculum_id": CBSE, "stream": "Commerce", "term": 11},
+                   headers=env["headers"])
+    ticked = {s["name"]: s["preselect"] for s in r.json()["subjects"]}
+    assert ticked == {"English Core": True, "Accountancy": True, "Physics": False}
+
+
+def test_the_workspace_records_the_regulation_of_its_official_list(env) -> None:
+    r = client.post("/api/v1/academics/contexts", json=valid_body(), headers=env["headers"])
+    assert r.status_code == 201, r.text
+    assert r.json()["regulation"] == "R25"
+
+
+def test_an_exam_paper_must_belong_to_the_chosen_exam(env) -> None:
+    r = client.post("/api/v1/academics/contexts", json=valid_body(department_id=GATE_CS, catalog_subject_ids=[]),
+                    headers=env["headers"])
+    assert r.status_code == 422 and "another exam" in r.json()["error"]["message"]
 
 
 def test_create_context_calls_rpc_with_clean_arguments(env) -> None:
@@ -112,6 +173,9 @@ def test_create_context_calls_rpc_with_clean_arguments(env) -> None:
         ({"department_id": ECE}, "department does not belong"),
         ({"term": 9}, "Term must be between 1 and 8"),
         ({"catalog_subject_ids": [S_ECE]}, "not part of this programme"),
+        ({"catalog_subject_ids": [S_OLD]}, "not part of this programme"),  # retired suggestions cannot be picked
+        ({"catalog_subject_ids": [S_ACC]}, "not part of this programme"),  # another board's list
+        ({"curriculum_id": None}, "require a board"),
         ({"level_code": "phd"}, "Unknown education level"),
     ],
 )

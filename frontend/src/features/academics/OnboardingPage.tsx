@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronLeft, GraduationCap, Plus, X } from 'lucide-react';
+import { Check, ChevronLeft, ExternalLink, Globe, GraduationCap, Plus, Search, X } from 'lucide-react';
 import { api } from '../../lib/api';
-import type { Language, LearningPreferences } from '../../types';
+import type { CatalogSource, CatalogSubject, Language, LearningPreferences } from '../../types';
 import { Notice, PrimaryButton } from '../auth/AuthLayout';
-import { useCatalog, useCatalogSubjects, useCreateContext, useMeContext, useSavePreferences } from './hooks';
+import { useCatalog, useCatalogSubjects, useCreateContext, useMeContext, useSavePreferences, useSyllabusLookup } from './hooks';
 import { PreferenceToggles } from './PreferenceToggles';
 
 const STEPS = ['Level', 'Board / University', 'Programme', 'Subjects', 'Language & learning style', 'Review'] as const;
@@ -13,6 +13,35 @@ const LANGS: { value: Language; label: string }[] = [
   { value: 'en', label: 'English' }, { value: 'ta', label: 'தமிழ் (Tamil)' }, { value: 'te', label: 'తెలుగు (Telugu)' },
 ];
 const select = 'mt-1 w-full rounded-lg border border-nexora-border bg-nexora-surface-subtle px-3 py-2 text-sm';
+const GROUPS: { kind: CatalogSubject['kind']; title: string; hint: string }[] = [
+  { kind: 'core', title: 'Core subjects', hint: 'Part of the official scheme — ticked for you.' },
+  { kind: 'language', title: 'Languages', hint: 'Tick the languages you study.' },
+  { kind: 'elective', title: 'Electives and optional subjects', hint: 'Tick the ones you chose.' },
+];
+
+/** Where the suggested list comes from: the official document, its year and regulation, and when it was checked. */
+function SourceLine({ sources }: { sources: CatalogSource[] }) {
+  if (!sources.length) return null;
+  return (
+    <div className="rounded-xl bg-nexora-surface-subtle px-4 py-3 text-xs text-nexora-text-secondary space-y-1">
+      {sources.map((s) => (
+        <p key={s.id}>
+          Official list:{' '}
+          <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-nexora-primary hover:underline">
+            {s.title}<ExternalLink className="ml-0.5 inline h-3 w-3" aria-hidden />
+          </a>
+          {s.academic_year && <> · {s.academic_year}</>}
+          {s.regulation && <> · regulation <strong>{s.regulation}</strong></>}
+          {' '}· checked {s.verified_on}
+          {s.note && <span className="block">{s.note}</span>}
+        </p>
+      ))}
+      {sources.some((s) => s.regulation) && (
+        <p>Admitted under an older regulation? Use <strong>Find the official list online</strong> below with your regulation.</p>
+      )}
+    </div>
+  );
+}
 
 function Choice({ selected, onClick, title, hint }: { selected: boolean; onClick: () => void; title: string; hint?: string }) {
   return (
@@ -71,7 +100,9 @@ export function OnboardingPage() {
   }, [data, level]);
   const programmes = data?.programmes.filter((p) => p.level_code === level) ?? [];
   const programme = programmes.find((p) => p.id === programmeId);
-  const departments = data?.departments.filter((d) => d.programme_id === programmeId) ?? [];
+  // exam papers / groups (GATE CS, TNPSC Group 4 …) belong to one exam: shown only for that exam
+  const departments = data?.departments.filter((d) => d.programme_id === programmeId
+    && (!d.curriculum_id || d.curriculum_id === curriculumId)) ?? [];
   const department = departments.find((d) => d.id === departmentId);
   const curriculum = data?.curricula.find((c) => c.id === curriculumId);
   const examStream = programme?.code === 'EXAM_PREP' && curriculum?.kind === 'exam' ? curriculum.code : '';
@@ -79,15 +110,34 @@ export function OnboardingPage() {
 
   const suggestions = useCatalogSubjects({
     programme_id: programmeId || undefined,
+    curriculum_id: curriculumId || undefined,
     department_id: departmentId || undefined,
     stream: effectiveStream || undefined,
     term: term === '' ? undefined : term,
   });
 
-  // Pre-select every suggestion whenever the programme selection changes.
+  // Core subjects of the official list are ticked; languages and electives are the student's choice.
   useEffect(() => {
-    if (suggestions.data) setPicked(new Set(suggestions.data.map((s) => s.id)));
+    if (suggestions.data) setPicked(new Set(suggestions.data.subjects.filter((s) => s.preselect).map((s) => s.id)));
   }, [suggestions.data]);
+  const subjects = suggestions.data?.subjects ?? [];
+
+  const lookup = useSyllabusLookup();
+  const [regulation, setRegulation] = useState('');
+  const [found, setFound] = useState<Set<string>>(new Set());
+  useEffect(() => { lookup.reset(); setFound(new Set()); }, [curriculumId, customCurriculum, programmeId, departmentId, stream, term]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const findOnline = () => {
+    const termLabel = term !== '' && programme && TERM_LABEL[programme.term_kind] ? `${TERM_LABEL[programme.term_kind]} ${term}` : undefined;
+    lookup.mutate({
+      curriculum: curriculum?.name ?? customCurriculum.trim(), programme: programme?.name, department: department?.name,
+      stream: effectiveStream || undefined, term: termLabel, regulation: regulation.trim() || undefined,
+    }, { onSuccess: (r) => setFound(new Set(r.subjects.map((x) => x.name))) });
+  };
+  const addFound = () => {
+    const names = (lookup.data?.subjects ?? []).filter((x) => found.has(x.name)).map((x) => x.name);
+    setCustom([...custom, ...names.filter((n) => !custom.includes(n) && !subjects.some((s) => s.name === n))]);
+    lookup.reset();
+  };
 
   useEffect(() => {
     const parts = [programme?.name ?? levelObj?.name];
@@ -235,26 +285,105 @@ export function OnboardingPage() {
 
           {step === 3 && (
             <div className="space-y-4">
-              <p className="text-sm text-nexora-text-secondary">
-                Suggested subjects for your selection. Untick anything you don’t study and add your own.
-              </p>
-              {suggestions.isLoading && <p className="text-sm" role="status">Loading suggestions…</p>}
-              <div className="grid sm:grid-cols-2 gap-2">
-                {suggestions.data?.map((s) => (
-                  <label key={s.id} className="flex items-center gap-2 rounded-lg border border-nexora-border px-3 py-2 text-sm">
-                    <input type="checkbox" className="accent-[#2F6DB5]" checked={picked.has(s.id)}
-                           onChange={() => {
-                             const next = new Set(picked);
-                             if (next.has(s.id)) next.delete(s.id); else next.add(s.id);
-                             setPicked(next);
-                           }} />
-                    {s.name}
-                  </label>
-                ))}
-              </div>
-              {suggestions.data?.length === 0 && (
-                <p className="text-sm text-nexora-text-secondary">No suggestions for this combination — add your subjects below.</p>
+              {suggestions.isLoading && <p className="text-sm" role="status">Loading the official subject list…</p>}
+              {subjects.length > 0 && (
+                <>
+                  <p className="text-sm text-nexora-text-secondary">
+                    The official 2026-27 subjects for your choice. Core subjects are ticked — tick your languages and
+                    electives, untick anything you don’t study, and add your own.
+                  </p>
+                  {GROUPS.map((g) => {
+                    const group = subjects.filter((x) => x.kind === g.kind);
+                    if (!group.length) return null;
+                    return (
+                      <fieldset key={g.kind} className="space-y-2">
+                        <legend className="text-sm font-medium text-nexora-text-main">
+                          {g.title} <span className="font-normal text-xs text-nexora-text-secondary">— {g.hint}</span>
+                        </legend>
+                        <div className="grid sm:grid-cols-2 gap-2">
+                          {group.map((x) => (
+                            <label key={x.id} className="flex items-center gap-2 rounded-lg border border-nexora-border px-3 py-2 text-sm">
+                              <input type="checkbox" className="accent-[#2F6DB5]" checked={picked.has(x.id)}
+                                     onChange={() => {
+                                       const next = new Set(picked);
+                                       if (next.has(x.id)) next.delete(x.id); else next.add(x.id);
+                                       setPicked(next);
+                                     }} />
+                              <span>{x.name}{x.code && <span className="ml-1 text-xs text-nexora-text-secondary">{x.code}</span>}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    );
+                  })}
+                  <SourceLine sources={suggestions.data?.sources ?? []} />
+                </>
               )}
+              {suggestions.data && subjects.length === 0 && (
+                <p className="text-sm text-nexora-text-secondary">
+                  Nexora has no checked 2026-27 list for this choice yet. Find the official list online, or add your
+                  subjects below.
+                </p>
+              )}
+
+              <div className="rounded-xl border border-nexora-border p-4 space-y-3">
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="block flex-1 min-w-[12rem] text-sm font-medium text-nexora-text-main">
+                    Regulation / syllabus year (optional)
+                    <input className={select} value={regulation} maxLength={40} placeholder="e.g. R22, 2024 scheme"
+                           onChange={(e) => setRegulation(e.target.value)} />
+                  </label>
+                  <button type="button" onClick={findOnline} disabled={lookup.isPending || !(curriculum || customCurriculum.trim())}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-nexora-primary px-3 py-2 text-sm text-nexora-primary disabled:opacity-50">
+                    <Search className="w-4 h-4" aria-hidden />
+                    {lookup.isPending ? 'Searching official sites…' : 'Find the official list online'}
+                  </button>
+                </div>
+                <p className="text-xs text-nexora-text-secondary">
+                  Nexora reads the official syllabus on the web and shows only subject names printed there. Check them
+                  before adding.
+                </p>
+                {lookup.isError && <Notice kind="error">{(lookup.error as Error).message}</Notice>}
+                {lookup.data?.status === 'unavailable' && (
+                  <Notice kind="info">Online search is busy right now (free daily limit). Please try again later, or add your subjects below.</Notice>
+                )}
+                {lookup.data?.status === 'not_found' && (
+                  <Notice kind="info">No subject list for this choice was found on the pages read. Add your subjects below.</Notice>
+                )}
+                {lookup.data?.status === 'found' && (
+                  <div className="space-y-2" aria-label="Subjects found online">
+                    {lookup.data.sources[0] && (
+                      <p className="flex flex-wrap items-center gap-1 text-xs text-nexora-text-secondary">
+                        <Globe className="w-3 h-3" aria-hidden />
+                        <a href={lookup.data.sources[0].url} target="_blank" rel="noopener noreferrer" className="text-nexora-primary hover:underline">
+                          {lookup.data.sources[0].title}
+                        </a>
+                        {lookup.data.sources[0].official
+                          ? <span className="rounded-full bg-nexora-surface-highlight px-2">official site</span>
+                          : <span className="rounded-full bg-amber-100 px-2 text-amber-800">not an official site — check carefully</span>}
+                      </p>
+                    )}
+                    <div className="grid sm:grid-cols-2 gap-2">
+                      {lookup.data.subjects.map((x) => (
+                        <label key={x.name} className="flex items-center gap-2 rounded-lg border border-dashed border-nexora-border px-3 py-2 text-sm">
+                          <input type="checkbox" className="accent-[#2F6DB5]" checked={found.has(x.name)}
+                                 onChange={() => {
+                                   const next = new Set(found);
+                                   if (next.has(x.name)) next.delete(x.name); else next.add(x.name);
+                                   setFound(next);
+                                 }} />
+                          <span>{x.name}{x.code && <span className="ml-1 text-xs text-nexora-text-secondary">{x.code}</span>}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <button type="button" onClick={addFound} disabled={found.size === 0}
+                            className="inline-flex items-center gap-1 rounded-lg bg-nexora-primary px-3 py-2 text-sm text-white disabled:opacity-50">
+                      <Plus className="w-4 h-4" aria-hidden /> Add {found.size} ticked subject{found.size === 1 ? '' : 's'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div className="flex gap-2">
                 <input className={select} placeholder="Add a subject (e.g. Compiler Design Lab)" value={customInput}
                        maxLength={160} onChange={(e) => setCustomInput(e.target.value)}

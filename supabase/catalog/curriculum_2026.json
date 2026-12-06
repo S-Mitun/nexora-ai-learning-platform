@@ -1,0 +1,3659 @@
+{
+ "about": "Nexora curriculum catalog 2026-27: only lists read from the official documents named in 'sources' (verified_on). Anything else is found by the live official-syllabus lookup and confirmed by the student.",
+ "sources": {
+  "jntuh_r25_cse": {
+   "title": "JNTUH B.Tech Computer Science and Engineering — Course Structure & Syllabus (R25), applicable from AY 2025-26 batch",
+   "url": "https://jntuh.ac.in/uploads/academics/R25B.TECH.CSECourseStructure.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R25",
+   "verified_on": "2026-12-06"
+  },
+  "jntuh_r25_it": {
+   "title": "JNTUH B.Tech Information Technology — Course Structure & Syllabus (R25), applicable from AY 2025-26 batch",
+   "url": "https://jntuh.ac.in/uploads/academics/R25B.TECH.ITCourseStructure.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R25",
+   "verified_on": "2026-12-06"
+  },
+  "jntuh_r25_aids": {
+   "title": "JNTUH B.Tech Artificial Intelligence and Data Science — Course Structure & Syllabus (R25), applicable from AY 2025-26 batch",
+   "url": "https://jntuh.ac.in/uploads/academics/R25B.TECH.AIDSCourseStructure.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R25",
+   "verified_on": "2026-12-06"
+  },
+  "jntuh_r25_ece": {
+   "title": "JNTUH B.Tech Electronics and Communication Engineering — Course Structure & Syllabus (R25), applicable from AY 2025-26 batch",
+   "url": "https://jntuh.ac.in/uploads/academics/R25B.TECH.ECECourseStructure.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R25",
+   "verified_on": "2026-12-06"
+  },
+  "jntuh_r25_eee": {
+   "title": "JNTUH B.Tech Electrical and Electronics Engineering — Course Structure & Syllabus (R25), applicable from AY 2025-26 batch",
+   "url": "https://jntuh.ac.in/uploads/academics/R25B.TECH.EEECourseStructure.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R25",
+   "verified_on": "2026-12-06"
+  },
+  "jntuh_r25_mech": {
+   "title": "JNTUH B.Tech Mechanical Engineering — Course Structure & Syllabus (R25), applicable from AY 2025-26 batch",
+   "url": "https://jntuh.ac.in/uploads/academics/R25B.TECH.MECHANICALENGINEERINGCourseStructure.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R25",
+   "verified_on": "2026-12-06"
+  },
+  "jntuh_r25_civil": {
+   "title": "JNTUH B.Tech Civil Engineering — Course Structure & Syllabus (R25), applicable from AY 2025-26 batch",
+   "url": "https://jntuh.ac.in/uploads/academics/R25B.TECH.CIVILENGINEERINGCourseStructure.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R25",
+   "verified_on": "2026-12-06"
+  },
+  "anna_r2025_cse": {
+   "title": "Anna University B.E. Computer Science and Engineering — Regulations 2025 (Revised 1, 2026), with effect from AY 2026-27 (non-autonomous affiliated institutions)",
+   "url": "https://cac.annauniv.edu/aidetails/afug_2025_fu%20-%20revision/CSIE/BE%20CSE.pdf",
+   "academic_year": "2026-27",
+   "regulation": "R2025",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027": {
+   "title": "GATE 2027 — Exam papers and syllabus (IIT Madras, organising institute)",
+   "url": "https://gate2027.iitm.ac.in/exam_papers_and_syllabus",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ae": {
+   "title": "GATE 2027 syllabus — AE Aerospace Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/AE_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ag": {
+   "title": "GATE 2027 syllabus — AG Agricultural Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/AG_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ar": {
+   "title": "GATE 2027 syllabus — AR Architecture and Planning (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/AR_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_bm": {
+   "title": "GATE 2027 syllabus — BM Biomedical Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/BM_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_bt": {
+   "title": "GATE 2027 syllabus — BT Biotechnology (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/BT_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ce": {
+   "title": "GATE 2027 syllabus — CE Civil Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CE_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ch": {
+   "title": "GATE 2027 syllabus — CH Chemical Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CH_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_cs": {
+   "title": "GATE 2027 syllabus — CS Computer Science & Information Technology (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CS_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_cy": {
+   "title": "GATE 2027 syllabus — CY Chemistry (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CY_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_da": {
+   "title": "GATE 2027 syllabus — DA Data Science & Artificial Intelligence (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/DA_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ec": {
+   "title": "GATE 2027 syllabus — EC Electronics & Communication Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/EC_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ee": {
+   "title": "GATE 2027 syllabus — EE Electrical Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/EE_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_es": {
+   "title": "GATE 2027 syllabus — ES Environmental Science & Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/ES_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ey": {
+   "title": "GATE 2027 syllabus — EY Ecology and Evolution (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/EY_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ge": {
+   "title": "GATE 2027 syllabus — GE Geomatics Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/GE_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_gg": {
+   "title": "GATE 2027 syllabus — GG Geology & Geophysics (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/GG_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_in": {
+   "title": "GATE 2027 syllabus — IN Instrumentation Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/IN_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ma": {
+   "title": "GATE 2027 syllabus — MA Mathematics (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/MA_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_me": {
+   "title": "GATE 2027 syllabus — ME Mechanical Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/ME_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_mn": {
+   "title": "GATE 2027 syllabus — MN Mining Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/MN_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_mt": {
+   "title": "GATE 2027 syllabus — MT Metallurgical Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/MT_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_nm": {
+   "title": "GATE 2027 syllabus — NM Naval Architecture & Marine Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/NM_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_pe": {
+   "title": "GATE 2027 syllabus — PE Petroleum Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/PE_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ph": {
+   "title": "GATE 2027 syllabus — PH Physics (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/PH_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_pi": {
+   "title": "GATE 2027 syllabus — PI Production & Industrial Engineering (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/PI_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_ra": {
+   "title": "GATE 2027 syllabus — RA Robotics & Automation (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/RA_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_st": {
+   "title": "GATE 2027 syllabus — ST Statistics (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/ST_GATE2027_Syllabus.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_xe": {
+   "title": "GATE 2027 syllabus — XE Engineering Sciences (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/exam_papers_and_syllabus",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_xh": {
+   "title": "GATE 2027 syllabus — XH Humanities & Social Sciences (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/exam_papers_and_syllabus",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "gate2027_xl": {
+   "title": "GATE 2027 syllabus — XL Life Sciences (IIT Madras)",
+   "url": "https://gate2027.iitm.ac.in/exam_papers_and_syllabus",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "neet_ug_2026": {
+   "title": "NEET (UG) syllabus — NMC (UGMEB) notice of 22-12-2025 for academic session 2026-27, published by NTA",
+   "url": "https://nta.ac.in/Download/Notice/Notice_20260108180635.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06",
+   "note": "Latest official NEET syllabus; NMC had not published a separate 2027 syllabus when checked."
+  },
+  "tnpsc": {
+   "title": "TNPSC — Syllabus (Group 4 and Group 2/2A)",
+   "url": "https://www.tnpsc.gov.in/English/syllabus.html",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "cbse_2027_page": {
+   "title": "CBSE Curriculum 2026-27 — subjects by class (cbseacademic.nic.in)",
+   "url": "https://cbseacademic.nic.in/curriculum_2027.html",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "cbse_senior_2027": {
+   "title": "CBSE Senior Secondary Curriculum 2026-27 — Scheme of Studies, list of subjects",
+   "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Curriculum_SecP2_2026-27.pdf",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "ap_ssc_2027": {
+   "title": "BSE Andhra Pradesh — SSC March 2027 subject-wise model papers (subjects examined)",
+   "url": "https://bse.ap.gov.in/SUBJECT_WISE_MODEL_PAPER_27.htm",
+   "academic_year": "2026-27",
+   "verified_on": "2026-12-06"
+  },
+  "cisce_icse_2028": {
+   "title": "CISCE — ICSE Year 2028 Regulations for Examination (Classes 9–10, 2026-28)",
+   "url": "https://cisce.org/wp-content/uploads/2026/01/1.-Regulations.pdf",
+   "academic_year": "2026-27",
+   "regulation": "ICSE 2028",
+   "verified_on": "2026-12-06",
+   "note": "Group I + Mathematics and Science (CISCE: 'normally' taken) are pre-ticked; Science is examined as Physics, Chemistry and Biology."
+  }
+ },
+ "entries": [
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Matrices and Calculus"
+    },
+    {
+     "name": "Engineering Chemistry"
+    },
+    {
+     "name": "English for Skill Enhancement"
+    },
+    {
+     "name": "Electronic Devices and Circuits"
+    },
+    {
+     "name": "Programming for Problem Solving"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Ordinary Differential Equations and Vector Calculus"
+    },
+    {
+     "name": "Advanced Engineering Physics"
+    },
+    {
+     "name": "Computer Aided Engineering Graphics"
+    },
+    {
+     "name": "Basic Electrical Engineering"
+    },
+    {
+     "name": "Data Structures"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Discrete Mathematics"
+    },
+    {
+     "name": "Computer Organization and Architecture"
+    },
+    {
+     "name": "Object Oriented Programming through java"
+    },
+    {
+     "name": "Software Engineering"
+    },
+    {
+     "name": "Data Base Management Systems"
+    },
+    {
+     "name": "Innovation and Entrepreneurship"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Computer oriented Statistical Methods"
+    },
+    {
+     "name": "Operating Systems"
+    },
+    {
+     "name": "Algorithm design and Analysis"
+    },
+    {
+     "name": "Computer Networks"
+    },
+    {
+     "name": "Machine Learning"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Automata Theory and Compiler Design"
+    },
+    {
+     "name": "Artificial Intelligence"
+    },
+    {
+     "name": "DevOps"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Cryptography and Networks Security"
+    },
+    {
+     "name": "Deep Learning"
+    },
+    {
+     "name": "Business Economics and Financial Analysis"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Natural Language Processing"
+    },
+    {
+     "name": "Cyber Security"
+    },
+    {
+     "name": "Fundamentals of Management"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 8,
+   "term_to": 8,
+   "source": "jntuh_r25_cse",
+   "subjects": [
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Matrices and Calculus"
+    },
+    {
+     "name": "Advanced Engineering Physics"
+    },
+    {
+     "name": "Engineering Graphics and Computer Aided Drafting"
+    },
+    {
+     "name": "Basic Electrical Engineering"
+    },
+    {
+     "name": "Programming for Problem Solving"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Ordinary Differential Equations and Vector Calculus"
+    },
+    {
+     "name": "Engineering Chemistry"
+    },
+    {
+     "name": "English for Skill Enhancement"
+    },
+    {
+     "name": "Electronic Devices and Circuits"
+    },
+    {
+     "name": "Data Structures"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Mathematical and Statistical Foundation"
+    },
+    {
+     "name": "JAVA Programming"
+    },
+    {
+     "name": "Operating Systems"
+    },
+    {
+     "name": "Computer Organization and Microprocessor"
+    },
+    {
+     "name": "Introduction to IoT"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Discrete Mathematics"
+    },
+    {
+     "name": "Data Communications and Computer Networks"
+    },
+    {
+     "name": "Database Management Systems"
+    },
+    {
+     "name": "Web Programming"
+    },
+    {
+     "name": "Formal Languages and Automata Theory"
+    },
+    {
+     "name": "Innovation and Entrepreneurship"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Software Engineering"
+    },
+    {
+     "name": "Machine Learning"
+    },
+    {
+     "name": "Algorithm Design and Analysis"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Compiler Design"
+    },
+    {
+     "name": "Deep Learning"
+    },
+    {
+     "name": "Business Economics and Financial Analysis"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Information Security"
+    },
+    {
+     "name": "Natural Language Processing"
+    },
+    {
+     "name": "Fundamentals of Management"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "IT",
+   "term_from": 8,
+   "term_to": 8,
+   "source": "jntuh_r25_it",
+   "subjects": [
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Matrices and Calculus"
+    },
+    {
+     "name": "Advanced Engineering Physics"
+    },
+    {
+     "name": "Computer Aided Engineering Graphics"
+    },
+    {
+     "name": "Basic Electrical Engineering"
+    },
+    {
+     "name": "Programming for Problem Solving"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Ordinary Differential Equations and Vector Calculus"
+    },
+    {
+     "name": "Engineering Chemistry"
+    },
+    {
+     "name": "English for Skill Enhancement"
+    },
+    {
+     "name": "Electronic Devices and Circuits"
+    },
+    {
+     "name": "Data Structures"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Mathematical and Statistical Foundations"
+    },
+    {
+     "name": "Computer Organization and Architecture"
+    },
+    {
+     "name": "Object Oriented Programming through java"
+    },
+    {
+     "name": "Software Engineering"
+    },
+    {
+     "name": "Data Base Management Systems"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Discrete Mathematics"
+    },
+    {
+     "name": "Operating Systems"
+    },
+    {
+     "name": "Algorithm Design and Analysis"
+    },
+    {
+     "name": "Computer Networks"
+    },
+    {
+     "name": "Machine Learning"
+    },
+    {
+     "name": "Innovation and Entrepreneurship"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Introduction to Data Science"
+    },
+    {
+     "name": "Big Data Technologies"
+    },
+    {
+     "name": "Artificial Intelligence"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Data Mining"
+    },
+    {
+     "name": "Deep Learning"
+    },
+    {
+     "name": "Business Economics and Financial Analysis"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Generative AI"
+    },
+    {
+     "name": "Data Engineering"
+    },
+    {
+     "name": "Fundamentals of Management for Engineers"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "AIDS",
+   "term_from": 8,
+   "term_to": 8,
+   "source": "jntuh_r25_aids",
+   "subjects": [
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Matrices and Calculus"
+    },
+    {
+     "name": "Physics"
+    },
+    {
+     "name": "C Programming"
+    },
+    {
+     "name": "Computer Aided Engineering Graphics"
+    },
+    {
+     "name": "Basic Electrical Engineering"
+    },
+    {
+     "name": "English for Skill Enhancement"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Ordinary Differential Equations and Vector Calculus"
+    },
+    {
+     "name": "Chemistry"
+    },
+    {
+     "name": "Python Programming"
+    },
+    {
+     "name": "Data Structures"
+    },
+    {
+     "name": "Network Analysis and Synthesis"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Probability Theory and Stochastic Processes"
+    },
+    {
+     "name": "Signals and Systems"
+    },
+    {
+     "name": "Electronic Devices and Circuits"
+    },
+    {
+     "name": "Digital Logic Design"
+    },
+    {
+     "name": "Control Systems"
+    },
+    {
+     "name": "Innovation and Entrepreneurship"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Mathematics - III"
+    },
+    {
+     "name": "Electromagnetic Fields and Transmission Lines"
+    },
+    {
+     "name": "Analog and Digital Communications"
+    },
+    {
+     "name": "Electronic Circuit Analysis"
+    },
+    {
+     "name": "Linear and Digital IC Applications"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Digital Signal Processing"
+    },
+    {
+     "name": "RISC and Microcontroller architectures"
+    },
+    {
+     "name": "CMOS VLSI Design"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Antenna Design and Wave Propagation"
+    },
+    {
+     "name": "IoT Architectures and Protocols"
+    },
+    {
+     "name": "Fundamentals of Management for Engineers",
+     "kind": "elective"
+    },
+    {
+     "name": "Business Economics and Financial Analysis",
+     "kind": "elective"
+    },
+    {
+     "name": "Organisational Behaviour",
+     "kind": "elective"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Microwave and Optical Communications"
+    },
+    {
+     "name": "Embedded System Design"
+    },
+    {
+     "name": "Fundamentals of Management for Engineers",
+     "kind": "elective"
+    },
+    {
+     "name": "Business Economics and Financial Analysis",
+     "kind": "elective"
+    },
+    {
+     "name": "Organisational Behaviour",
+     "kind": "elective"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "ECE",
+   "term_from": 8,
+   "term_to": 8,
+   "source": "jntuh_r25_ece",
+   "subjects": [
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Matrices and Calculus"
+    },
+    {
+     "name": "Physics"
+    },
+    {
+     "name": "C Programming"
+    },
+    {
+     "name": "Computer Aided Engineering Graphics"
+    },
+    {
+     "name": "Electrical Circuits - I"
+    },
+    {
+     "name": "English for Skill Enhancement"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Ordinary Differential Equations and Vector Calculus"
+    },
+    {
+     "name": "Engineering Chemistry"
+    },
+    {
+     "name": "Python Programming"
+    },
+    {
+     "name": "Data Structures"
+    },
+    {
+     "name": "Electrical Circuits - II"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Electromagnetic fields"
+    },
+    {
+     "name": "Electrical Machines - I"
+    },
+    {
+     "name": "Electronic Devices and Circuits"
+    },
+    {
+     "name": "Power Systems - I"
+    },
+    {
+     "name": "Electrical Measurements and Sensors"
+    },
+    {
+     "name": "Innovation and Entrepreneurship"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Numerical Methods and Complex Variables"
+    },
+    {
+     "name": "Electrical Machines - II"
+    },
+    {
+     "name": "Power Systems - II"
+    },
+    {
+     "name": "Digital Electronics"
+    },
+    {
+     "name": "Control Systems"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Power Electronics"
+    },
+    {
+     "name": "Microprocessors and Microcontrollers"
+    },
+    {
+     "name": "Power System Protection"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Power System Operation and Control"
+    },
+    {
+     "name": "Signals and Systems"
+    },
+    {
+     "name": "Fundamentals of Management",
+     "kind": "elective"
+    },
+    {
+     "name": "Business Economics and Financial Analysis",
+     "kind": "elective"
+    },
+    {
+     "name": "Organisational Behaviour",
+     "kind": "elective"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Power Electronics for Renewable Energy Systems"
+    },
+    {
+     "name": "Hybrid Electric Vehicles"
+    },
+    {
+     "name": "Fundamentals of Management",
+     "kind": "elective"
+    },
+    {
+     "name": "Business Economics and Financial Analysis",
+     "kind": "elective"
+    },
+    {
+     "name": "Organisational Behaviour",
+     "kind": "elective"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "EEE",
+   "term_from": 8,
+   "term_to": 8,
+   "source": "jntuh_r25_eee",
+   "subjects": [
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Matrices and Calculus"
+    },
+    {
+     "name": "Advanced Engineering Physics"
+    },
+    {
+     "name": "C Programming and Data Structures"
+    },
+    {
+     "name": "Engineering Mechanics"
+    },
+    {
+     "name": "English for Skill Enhancement"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Ordinary Differential Equations and Vector Calculus"
+    },
+    {
+     "name": "Applied Chemistry"
+    },
+    {
+     "name": "Python Programming"
+    },
+    {
+     "name": "Elements of Electrical and Electronics Engineering"
+    },
+    {
+     "name": "Thermodynamics"
+    },
+    {
+     "name": "Engineering Graphics and Computer Aided Drafting"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Probability, Statistics and Complex Variables"
+    },
+    {
+     "name": "Mechanics of Solids"
+    },
+    {
+     "name": "Material Science and Metallurgy"
+    },
+    {
+     "name": "Production Technology"
+    },
+    {
+     "name": "Fluid Mechanics and Hydraulic Machines"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Kinematics of Machinery"
+    },
+    {
+     "name": "Thermal Engineering - I"
+    },
+    {
+     "name": "Design of Machine Elements"
+    },
+    {
+     "name": "Instrumentation and Control Systems"
+    },
+    {
+     "name": "Operations Research"
+    },
+    {
+     "name": "Innovation and Entrepreneurship"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Design of Transmission Elements"
+    },
+    {
+     "name": "Thermal Engineering - II"
+    },
+    {
+     "name": "Metrology and Machine Tools"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Dynamics of Machinery"
+    },
+    {
+     "name": "Heat Transfer"
+    },
+    {
+     "name": "Business Economics and Financial Analysis"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Finite Element Methods"
+    },
+    {
+     "name": "Robotics and Automation"
+    },
+    {
+     "name": "Industrial Engineering and Management"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "MECH",
+   "term_from": 8,
+   "term_to": 8,
+   "source": "jntuh_r25_mech",
+   "subjects": [
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Matrices and Calculus"
+    },
+    {
+     "name": "Advanced Engineering Physics"
+    },
+    {
+     "name": "C Programming and Data Structures",
+     "kind": "elective"
+    },
+    {
+     "name": "Programming for Problem Solving",
+     "kind": "elective"
+    },
+    {
+     "name": "Computer Aided Engineering Graphics"
+    },
+    {
+     "name": "English for Skill Enhancement"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Ordinary Differential Equations and Vector Calculus"
+    },
+    {
+     "name": "Applied Chemistry"
+    },
+    {
+     "name": "Python Programming"
+    },
+    {
+     "name": "Basic Electrical and Electronics Engineering"
+    },
+    {
+     "name": "Building Planning and Construction"
+    },
+    {
+     "name": "Engineering Mechanics"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Probability and Statistics"
+    },
+    {
+     "name": "Building Materials and Concrete Technology"
+    },
+    {
+     "name": "Strength of Materials"
+    },
+    {
+     "name": "Surveying and Geomatics"
+    },
+    {
+     "name": "Fluid Mechanics"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Structural Mechanics"
+    },
+    {
+     "name": "Water Resources and Irrigation Engineering"
+    },
+    {
+     "name": "Hydraulics & Hydraulic Machinery"
+    },
+    {
+     "name": "Theory of Structures"
+    },
+    {
+     "name": "Engineering Geology"
+    },
+    {
+     "name": "Innovation and Entrepreneurship"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Environmental Engineering"
+    },
+    {
+     "name": "Design of Reinforced Concrete Members"
+    },
+    {
+     "name": "Transportation Engineering"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Geotechnical Engineering"
+    },
+    {
+     "name": "Design of Steel Structures"
+    },
+    {
+     "name": "Business Economics and Financial Analysis"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Estimation Quantity Surveying & Valuation"
+    },
+    {
+     "name": "Foundation Engineering"
+    },
+    {
+     "name": "Fundamentals of Management"
+    },
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "JNTUH",
+   "programme": "BE_BTECH",
+   "department": "CIVIL",
+   "term_from": 8,
+   "term_to": 8,
+   "source": "jntuh_r25_civil",
+   "subjects": [
+    {
+     "name": "Professional Elective",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "ANNA_UNIV",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 1,
+   "term_to": 1,
+   "source": "anna_r2025_cse",
+   "subjects": [
+    {
+     "name": "Applied Calculus",
+     "code": "MA25C01"
+    },
+    {
+     "name": "English Essentials - I",
+     "code": "EN25C01"
+    },
+    {
+     "name": "Heritage of Tamils",
+     "code": "UC25H01"
+    },
+    {
+     "name": "Applied Physics - I",
+     "code": "PH25C01"
+    },
+    {
+     "name": "Applied Chemistry - I",
+     "code": "CY25C01"
+    },
+    {
+     "name": "Computer Programming: C",
+     "code": "CS25C01"
+    },
+    {
+     "name": "Essentials of Computing",
+     "code": "CS25C03"
+    }
+   ]
+  },
+  {
+   "curriculum": "ANNA_UNIV",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 2,
+   "term_to": 2,
+   "source": "anna_r2025_cse",
+   "subjects": [
+    {
+     "name": "Linear Algebra",
+     "code": "MA25C02"
+    },
+    {
+     "name": "Basic Electrical and Electronics Engineering",
+     "code": "EE25C01"
+    },
+    {
+     "name": "Digital Principles and Computer Organization",
+     "code": "CS25C06"
+    },
+    {
+     "name": "Tamils and Technology",
+     "code": "UC25H02"
+    },
+    {
+     "name": "Applied Physics (CSIE) - II",
+     "code": "PH25C03"
+    },
+    {
+     "name": "Object Oriented Programming",
+     "code": "CS25C07"
+    },
+    {
+     "name": "English Essentials - II",
+     "code": "EN25C02"
+    }
+   ]
+  },
+  {
+   "curriculum": "ANNA_UNIV",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 3,
+   "term_to": 3,
+   "source": "anna_r2025_cse",
+   "subjects": [
+    {
+     "name": "Discrete Mathematics",
+     "code": "MA25C14"
+    },
+    {
+     "name": "Operating Systems",
+     "code": "CS25C11"
+    },
+    {
+     "name": "Object Oriented Software Engineering",
+     "code": "CS25C10"
+    },
+    {
+     "name": "Data Structures",
+     "code": "CS25C08"
+    },
+    {
+     "name": "Java Programming",
+     "code": "CS25C09"
+    }
+   ]
+  },
+  {
+   "curriculum": "ANNA_UNIV",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 4,
+   "term_to": 4,
+   "source": "anna_r2025_cse",
+   "subjects": [
+    {
+     "name": "Probability and Statistics",
+     "code": "MA25C13"
+    },
+    {
+     "name": "Algorithms",
+     "code": "CS25C12"
+    },
+    {
+     "name": "Theory of Computation",
+     "code": "CS25C14"
+    },
+    {
+     "name": "Standards in Computer Science",
+     "code": "CS25C15"
+    },
+    {
+     "name": "Python for Data Science",
+     "code": "AD25201"
+    },
+    {
+     "name": "Database Management Systems",
+     "code": "CS25C13"
+    }
+   ]
+  },
+  {
+   "curriculum": "ANNA_UNIV",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 5,
+   "term_to": 5,
+   "source": "anna_r2025_cse",
+   "subjects": [
+    {
+     "name": "Computer Networks"
+    },
+    {
+     "name": "Compiler Design"
+    },
+    {
+     "name": "Programme Elective",
+     "kind": "elective"
+    },
+    {
+     "name": "Cryptography and Cyber Security"
+    },
+    {
+     "name": "Artificial Intelligence and Machine Learning"
+    },
+    {
+     "name": "Full stack Development"
+    }
+   ]
+  },
+  {
+   "curriculum": "ANNA_UNIV",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 6,
+   "term_to": 6,
+   "source": "anna_r2025_cse",
+   "subjects": [
+    {
+     "name": "Large Language Models"
+    },
+    {
+     "name": "Programme Elective",
+     "kind": "elective"
+    },
+    {
+     "name": "Deep Learning"
+    }
+   ]
+  },
+  {
+   "curriculum": "ANNA_UNIV",
+   "programme": "BE_BTECH",
+   "department": "CSE",
+   "term_from": 7,
+   "term_to": 7,
+   "source": "anna_r2025_cse",
+   "subjects": [
+    {
+     "name": "Climate Change and Sustainability"
+    },
+    {
+     "name": "Programme Elective",
+     "kind": "elective"
+    },
+    {
+     "name": "Engineering Entrepreneurship Development"
+    },
+    {
+     "name": "Ethical Hacking and Penetration Testing"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_AE",
+   "source": "gate2027_ae",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Flight Mechanics & Space Dynamics"
+    },
+    {
+     "name": "Aerodynamics"
+    },
+    {
+     "name": "Structures"
+    },
+    {
+     "name": "Propulsion"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_AG",
+   "source": "gate2027_ag",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Farm Machinery"
+    },
+    {
+     "name": "Farm Power"
+    },
+    {
+     "name": "Soil and Water Conservation Engineering"
+    },
+    {
+     "name": "Irrigation and Drainage Engineering"
+    },
+    {
+     "name": "Agricultural Process Engineering"
+    },
+    {
+     "name": "Dairy and Food Engineering"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_AR",
+   "source": "gate2027_ar",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Design and Graphics"
+    },
+    {
+     "name": "Environmental Planning and Landscape"
+    },
+    {
+     "name": "Urban Design and Conservation"
+    },
+    {
+     "name": "Town Planning, Housing and Real Estate Development"
+    },
+    {
+     "name": "History and Theory of Architecture",
+     "kind": "elective"
+    },
+    {
+     "name": "Climatology and Environmentally Responsive Design",
+     "kind": "elective"
+    },
+    {
+     "name": "Building Construction, Materials, and Structural Systems",
+     "kind": "elective"
+    },
+    {
+     "name": "Building Services",
+     "kind": "elective"
+    },
+    {
+     "name": "Computer Applications in Architecture",
+     "kind": "elective"
+    },
+    {
+     "name": "Project Management and Professional Practice",
+     "kind": "elective"
+    },
+    {
+     "name": "Planning History, Theory and Techniques",
+     "kind": "elective"
+    },
+    {
+     "name": "Planning Policy and Practice",
+     "kind": "elective"
+    },
+    {
+     "name": "Infrastructure, Services and Utilities",
+     "kind": "elective"
+    },
+    {
+     "name": "Urban Land Use and Transportation",
+     "kind": "elective"
+    },
+    {
+     "name": "Data Analysis, Remote Sensing and Geo-informatics",
+     "kind": "elective"
+    },
+    {
+     "name": "Project Implementation and Financing",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_BM",
+   "source": "gate2027_bm",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Electrical Circuits"
+    },
+    {
+     "name": "Signals and Systems"
+    },
+    {
+     "name": "Analog and Digital Electronics"
+    },
+    {
+     "name": "Measurements and Control Systems"
+    },
+    {
+     "name": "Sensors and Bioinstrumentation"
+    },
+    {
+     "name": "Mammalian Cell Biology, Human Anatomy and Physiology"
+    },
+    {
+     "name": "Medical Imaging Systems"
+    },
+    {
+     "name": "Biomechanics"
+    },
+    {
+     "name": "Biomaterials and Tissue Engineering"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_BT",
+   "source": "gate2027_bt",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "General Biology"
+    },
+    {
+     "name": "Genetics, Cellular and Molecular Biology"
+    },
+    {
+     "name": "Fundamentals of Biological Engineering"
+    },
+    {
+     "name": "Plant, Animal and Microbial Biotechnology"
+    },
+    {
+     "name": "Recombinant DNA technology and Other Tools in Biotechnology"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_CE",
+   "source": "gate2027_ce",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Structural Engineering"
+    },
+    {
+     "name": "Geotechnical Engineering"
+    },
+    {
+     "name": "Water Resources Engineering"
+    },
+    {
+     "name": "Environmental Engineering"
+    },
+    {
+     "name": "Transportation Engineering"
+    },
+    {
+     "name": "Geomatics Engineering"
+    },
+    {
+     "name": "Construction Materials and Management"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_CH",
+   "source": "gate2027_ch",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Process Calculations"
+    },
+    {
+     "name": "Thermodynamics"
+    },
+    {
+     "name": "Fluid Mechanics and Mechanical Operations"
+    },
+    {
+     "name": "Heat Transfer"
+    },
+    {
+     "name": "Mass Transfer"
+    },
+    {
+     "name": "Chemical Reaction Engineering"
+    },
+    {
+     "name": "Instrumentation and Process Control"
+    },
+    {
+     "name": "Plant Design and Economics"
+    },
+    {
+     "name": "Chemical Technology"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_CS",
+   "source": "gate2027_cs",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Digital Logic"
+    },
+    {
+     "name": "Computer Organization and Architecture"
+    },
+    {
+     "name": "Programming and Data Structures"
+    },
+    {
+     "name": "Algorithms"
+    },
+    {
+     "name": "Theory of Computation"
+    },
+    {
+     "name": "Compiler Design"
+    },
+    {
+     "name": "Operating System"
+    },
+    {
+     "name": "Databases"
+    },
+    {
+     "name": "Computer Networks"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_CY",
+   "source": "gate2027_cy",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Physical Chemistry"
+    },
+    {
+     "name": "Inorganic Chemistry"
+    },
+    {
+     "name": "Organic Chemistry"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_DA",
+   "source": "gate2027_da",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Probability and Statistics"
+    },
+    {
+     "name": "Linear Algebra"
+    },
+    {
+     "name": "Calculus and Optimization"
+    },
+    {
+     "name": "Programming, Data Structures and Algorithms"
+    },
+    {
+     "name": "Database Management and Warehousing"
+    },
+    {
+     "name": "Machine Learning"
+    },
+    {
+     "name": "AI"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_EC",
+   "source": "gate2027_ec",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Networks, Signals and Systems"
+    },
+    {
+     "name": "Electronic Devices"
+    },
+    {
+     "name": "Analog Circuits"
+    },
+    {
+     "name": "Digital Circuits"
+    },
+    {
+     "name": "Control Systems"
+    },
+    {
+     "name": "Communications"
+    },
+    {
+     "name": "Electromagnetics"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_EE",
+   "source": "gate2027_ee",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Electric circuits"
+    },
+    {
+     "name": "Electromagnetic Fields"
+    },
+    {
+     "name": "Signals and Systems"
+    },
+    {
+     "name": "Electrical Machines"
+    },
+    {
+     "name": "Power Systems"
+    },
+    {
+     "name": "Control Systems"
+    },
+    {
+     "name": "Electrical and Electronic Measurements"
+    },
+    {
+     "name": "Analog and Digital Electronics"
+    },
+    {
+     "name": "Power Electronics"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_ES",
+   "source": "gate2027_es",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Mathematics Foundation"
+    },
+    {
+     "name": "Environmental Chemistry"
+    },
+    {
+     "name": "Environmental Microbiology"
+    },
+    {
+     "name": "Water Resources and Environmental Hydraulics"
+    },
+    {
+     "name": "Water & Wastewater Treatment and Management"
+    },
+    {
+     "name": "Air and Noise Pollution"
+    },
+    {
+     "name": "Solid and Hazardous Waste Management"
+    },
+    {
+     "name": "Global and Regional Environmental Issues"
+    },
+    {
+     "name": "Environmental Management and Sustainable Development"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_EY",
+   "source": "gate2027_ey",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Ecology"
+    },
+    {
+     "name": "Evolution"
+    },
+    {
+     "name": "Mathematics and Quantitative Ecology"
+    },
+    {
+     "name": "Behavioural Ecology"
+    },
+    {
+     "name": "Applied Ecology & Evolution"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_GE",
+   "source": "gate2027_ge",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Common Section"
+    },
+    {
+     "name": "Surveying and Mapping",
+     "kind": "elective"
+    },
+    {
+     "name": "Image Processing and Analysis",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_GG",
+   "source": "gate2027_gg",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Common Section"
+    },
+    {
+     "name": "Advanced topics in Geology",
+     "kind": "elective"
+    },
+    {
+     "name": "Advanced topics in Geophysics",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_IN",
+   "source": "gate2027_in",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Electricity and Magnetism"
+    },
+    {
+     "name": "Electrical Circuits and Machines"
+    },
+    {
+     "name": "Signals and Systems"
+    },
+    {
+     "name": "Control Systems"
+    },
+    {
+     "name": "Analog Electronics"
+    },
+    {
+     "name": "Digital Electronics"
+    },
+    {
+     "name": "Measurements"
+    },
+    {
+     "name": "Sensors and Industrial Instrumentation"
+    },
+    {
+     "name": "Communication and Optical Instrumentation"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_MA",
+   "source": "gate2027_ma",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Calculus"
+    },
+    {
+     "name": "Linear Algebra"
+    },
+    {
+     "name": "Real Analysis"
+    },
+    {
+     "name": "Complex Analysis"
+    },
+    {
+     "name": "Ordinary Differential Equations"
+    },
+    {
+     "name": "Algebra"
+    },
+    {
+     "name": "Functional Analysis"
+    },
+    {
+     "name": "Numerical Analysis"
+    },
+    {
+     "name": "Partial Differential Equations"
+    },
+    {
+     "name": "Topology"
+    },
+    {
+     "name": "Linear Programming"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_ME",
+   "source": "gate2027_me",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Applied Mechanics and Design"
+    },
+    {
+     "name": "Fluid Mechanics and Thermal Sciences"
+    },
+    {
+     "name": "Materials, Manufacturing and Industrial Engineering"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_MN",
+   "source": "gate2027_mn",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Mining Geology, Mine Development and Surveying"
+    },
+    {
+     "name": "Geomechanics and Ground Control"
+    },
+    {
+     "name": "Mining Methods and Machinery"
+    },
+    {
+     "name": "Surface Environment, Mine Ventilation and Underground Hazards"
+    },
+    {
+     "name": "Mineral Economics, Mine Planning, Systems Engineering"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_MT",
+   "source": "gate2027_mt",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Metallurgical Thermodynamics"
+    },
+    {
+     "name": "Transport Phenomena and Rate Processes"
+    },
+    {
+     "name": "Mineral Processing and Extractive Metallurgy"
+    },
+    {
+     "name": "Physical Metallurgy"
+    },
+    {
+     "name": "Mechanical Behaviour of Materials"
+    },
+    {
+     "name": "Manufacturing Processes"
+    },
+    {
+     "name": "Materials Science and Non-Metallic Materials"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_NM",
+   "source": "gate2027_nm",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Applied Mechanics and Structures"
+    },
+    {
+     "name": "Fluid Mechanics and Marine Hydrodynamics"
+    },
+    {
+     "name": "Naval Architecture and Ocean Engineering"
+    },
+    {
+     "name": "Thermodynamics and Marine Engineering"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_PE",
+   "source": "gate2027_pe",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Petroleum Exploration"
+    },
+    {
+     "name": "Oil and Gas Well Drilling Technology"
+    },
+    {
+     "name": "Reservoir Engineering"
+    },
+    {
+     "name": "Petroleum Production Operations"
+    },
+    {
+     "name": "Offshore Drilling and Production Practices"
+    },
+    {
+     "name": "Petroleum Formation Evaluation"
+    },
+    {
+     "name": "Oil and Gas Well Testing"
+    },
+    {
+     "name": "Health Safety and Environment in Petroleum Industry"
+    },
+    {
+     "name": "Enhanced Oil Recovery Techniques"
+    },
+    {
+     "name": "Latest Trends in Petroleum Engineering"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_PH",
+   "source": "gate2027_ph",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Measurements and Error Analysis"
+    },
+    {
+     "name": "Mathematical Physics"
+    },
+    {
+     "name": "Classical Mechanics"
+    },
+    {
+     "name": "Thermodynamics and Statistical Mechanics"
+    },
+    {
+     "name": "Electromagnetic theory"
+    },
+    {
+     "name": "Optical Physics"
+    },
+    {
+     "name": "Quantum Mechanics"
+    },
+    {
+     "name": "Atomic and Molecular Physics"
+    },
+    {
+     "name": "Solid State Physics"
+    },
+    {
+     "name": "Nuclear and Particle Physics"
+    },
+    {
+     "name": "Electronics"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_PI",
+   "source": "gate2027_pi",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "General Engineering"
+    },
+    {
+     "name": "Manufacturing Processes I"
+    },
+    {
+     "name": "Manufacturing Processes II"
+    },
+    {
+     "name": "Quality and Reliability"
+    },
+    {
+     "name": "Industrial Engineering"
+    },
+    {
+     "name": "Operations research and Operations management"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_RA",
+   "source": "gate2027_ra",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Basics of Mechatronics"
+    },
+    {
+     "name": "Principles of Robotics and Automation"
+    },
+    {
+     "name": "Analog Circuits and Embedded Systems",
+     "kind": "elective"
+    },
+    {
+     "name": "Signals and Systems",
+     "kind": "elective"
+    },
+    {
+     "name": "Control Systems",
+     "kind": "elective"
+    },
+    {
+     "name": "Mechanics of Materials",
+     "kind": "elective"
+    },
+    {
+     "name": "Kinematics and Dynamics",
+     "kind": "elective"
+    },
+    {
+     "name": "Machine Design and Computer Integrated Manufacturing",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_ST",
+   "source": "gate2027_st",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Calculus"
+    },
+    {
+     "name": "Matrix Theory"
+    },
+    {
+     "name": "Probability"
+    },
+    {
+     "name": "Standard Univariate Distributions"
+    },
+    {
+     "name": "Joint Distributions"
+    },
+    {
+     "name": "Convergence of Random Variables"
+    },
+    {
+     "name": "Stochastic Processes"
+    },
+    {
+     "name": "Estimation"
+    },
+    {
+     "name": "Testing of Hypotheses"
+    },
+    {
+     "name": "Non-parametric Statistics"
+    },
+    {
+     "name": "Multivariate Analysis"
+    },
+    {
+     "name": "Regression Analysis"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_XE",
+   "source": "gate2027_xe",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Engineering Mathematics"
+    },
+    {
+     "name": "Fluid Mechanics",
+     "kind": "elective"
+    },
+    {
+     "name": "Materials Science",
+     "kind": "elective"
+    },
+    {
+     "name": "Solid Mechanics",
+     "kind": "elective"
+    },
+    {
+     "name": "Thermodynamics",
+     "kind": "elective"
+    },
+    {
+     "name": "Polymer Science and Engineering",
+     "kind": "elective"
+    },
+    {
+     "name": "Food Technology",
+     "kind": "elective"
+    },
+    {
+     "name": "Atmospheric and Oceanic Sciences",
+     "kind": "elective"
+    },
+    {
+     "name": "Energy Science",
+     "kind": "elective"
+    },
+    {
+     "name": "Textile Engineering & Fibre Science",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_XH",
+   "source": "gate2027_xh",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Reasoning and Comprehension"
+    },
+    {
+     "name": "Economics",
+     "kind": "elective"
+    },
+    {
+     "name": "English",
+     "kind": "elective"
+    },
+    {
+     "name": "Linguistics",
+     "kind": "elective"
+    },
+    {
+     "name": "Philosophy",
+     "kind": "elective"
+    },
+    {
+     "name": "Psychology",
+     "kind": "elective"
+    },
+    {
+     "name": "Sociology",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "GATE",
+   "programme": "EXAM_PREP",
+   "department": "GATE_XL",
+   "source": "gate2027_xl",
+   "subjects": [
+    {
+     "name": "General Aptitude"
+    },
+    {
+     "name": "Chemistry"
+    },
+    {
+     "name": "Biochemistry",
+     "kind": "elective"
+    },
+    {
+     "name": "Botany",
+     "kind": "elective"
+    },
+    {
+     "name": "Microbiology",
+     "kind": "elective"
+    },
+    {
+     "name": "Zoology",
+     "kind": "elective"
+    },
+    {
+     "name": "Food Technology",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "NEET",
+   "programme": "EXAM_PREP",
+   "source": "neet_ug_2026",
+   "subjects": [
+    {
+     "name": "Physics"
+    },
+    {
+     "name": "Chemistry"
+    },
+    {
+     "name": "Biology"
+    }
+   ]
+  },
+  {
+   "curriculum": "TNPSC",
+   "programme": "EXAM_PREP",
+   "department": "TNPSC_G4",
+   "source": "tnpsc",
+   "subjects": [
+    {
+     "name": "Tamil Eligibility-cum-Scoring Test"
+    },
+    {
+     "name": "Aptitude and Mental Ability"
+    },
+    {
+     "name": "General Studies"
+    },
+    {
+     "name": "General English (for differently abled candidates only)",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "TNPSC",
+   "programme": "EXAM_PREP",
+   "department": "TNPSC_G2",
+   "source": "tnpsc",
+   "subjects": [
+    {
+     "name": "General Tamil",
+     "kind": "language"
+    },
+    {
+     "name": "General English",
+     "kind": "language"
+    },
+    {
+     "name": "Aptitude and Mental Ability"
+    },
+    {
+     "name": "General Studies"
+    },
+    {
+     "name": "Tamil Eligibility Test"
+    },
+    {
+     "name": "General Intelligence and Reasoning",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "CBSE",
+   "programme": "SCHOOL_SECONDARY",
+   "term_from": 9,
+   "term_to": 9,
+   "source": "cbse_2027_page",
+   "subjects": [
+    {
+     "name": "Mathematics"
+    },
+    {
+     "name": "Science"
+    },
+    {
+     "name": "Social Science"
+    },
+    {
+     "name": "Mathematics at Advanced Level",
+     "kind": "elective"
+    },
+    {
+     "name": "Science at Advanced Level",
+     "kind": "elective"
+    },
+    {
+     "name": "English",
+     "kind": "language"
+    },
+    {
+     "name": "Hindi",
+     "kind": "language"
+    },
+    {
+     "name": "Sanskrit",
+     "kind": "language"
+    },
+    {
+     "name": "Urdu",
+     "kind": "language"
+    },
+    {
+     "name": "Tamil",
+     "kind": "language"
+    },
+    {
+     "name": "Physical Education & Well Being",
+     "kind": "elective"
+    },
+    {
+     "name": "Art Education",
+     "kind": "elective"
+    },
+    {
+     "name": "Computer Applications",
+     "kind": "elective"
+    },
+    {
+     "name": "Information Technology",
+     "kind": "elective"
+    },
+    {
+     "name": "Artificial Intelligence",
+     "kind": "elective"
+    },
+    {
+     "name": "Data Science",
+     "kind": "elective"
+    },
+    {
+     "name": "Home Science",
+     "kind": "elective"
+    },
+    {
+     "name": "Elements of Business",
+     "kind": "elective"
+    },
+    {
+     "name": "Elements of Book Keeping & Accountancy",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "CBSE",
+   "programme": "SCHOOL_SECONDARY",
+   "term_from": 10,
+   "term_to": 10,
+   "source": "cbse_2027_page",
+   "subjects": [
+    {
+     "name": "Mathematics"
+    },
+    {
+     "name": "Science"
+    },
+    {
+     "name": "Social Science"
+    },
+    {
+     "name": "English - Language and Literature",
+     "kind": "language"
+    },
+    {
+     "name": "English Communicative",
+     "kind": "language"
+    },
+    {
+     "name": "Hindi Course-A",
+     "kind": "language"
+    },
+    {
+     "name": "Hindi Course-B",
+     "kind": "language"
+    },
+    {
+     "name": "Computer Applications",
+     "kind": "elective"
+    },
+    {
+     "name": "Home Science",
+     "kind": "elective"
+    },
+    {
+     "name": "Painting",
+     "kind": "elective"
+    },
+    {
+     "name": "Elements of Business",
+     "kind": "elective"
+    },
+    {
+     "name": "Elements of Book Keeping and Accountancy",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "CBSE",
+   "programme": "SCHOOL_HIGHER_SEC",
+   "term_from": 11,
+   "term_to": 12,
+   "source": "cbse_senior_2027",
+   "subjects": [
+    {
+     "name": "English Elective",
+     "code": "001",
+     "kind": "language"
+    },
+    {
+     "name": "English Core",
+     "code": "301",
+     "kind": "language"
+    },
+    {
+     "name": "Hindi Elective",
+     "code": "002",
+     "kind": "language"
+    },
+    {
+     "name": "Hindi Core",
+     "code": "302",
+     "kind": "language"
+    },
+    {
+     "name": "Urdu Elective",
+     "code": "003",
+     "kind": "language"
+    },
+    {
+     "name": "Urdu Core",
+     "code": "303",
+     "kind": "language"
+    },
+    {
+     "name": "Sanskrit Elective",
+     "code": "022",
+     "kind": "language"
+    },
+    {
+     "name": "Sanskrit Core",
+     "code": "322",
+     "kind": "language"
+    },
+    {
+     "name": "History",
+     "code": "027",
+     "kind": "elective"
+    },
+    {
+     "name": "Political Science",
+     "code": "028",
+     "kind": "elective"
+    },
+    {
+     "name": "Geography",
+     "code": "029",
+     "kind": "elective"
+    },
+    {
+     "name": "Economics",
+     "code": "030",
+     "kind": "elective"
+    },
+    {
+     "name": "Carnatic Music Vocal",
+     "code": "031",
+     "kind": "elective"
+    },
+    {
+     "name": "Carnatic Music (Melodic Ins.)",
+     "code": "032",
+     "kind": "elective"
+    },
+    {
+     "name": "Carnatic Per. Ins. Mridangam",
+     "code": "033",
+     "kind": "elective"
+    },
+    {
+     "name": "Hindustani Music Vocal",
+     "code": "034",
+     "kind": "elective"
+    },
+    {
+     "name": "Hindustani Music Mel. Ins.",
+     "code": "035",
+     "kind": "elective"
+    },
+    {
+     "name": "Hindustani Per. Ins.",
+     "code": "036",
+     "kind": "elective"
+    },
+    {
+     "name": "Psychology",
+     "code": "037",
+     "kind": "elective"
+    },
+    {
+     "name": "Sociology",
+     "code": "039",
+     "kind": "elective"
+    },
+    {
+     "name": "Mathematics",
+     "code": "041",
+     "kind": "elective"
+    },
+    {
+     "name": "Applied Mathematics",
+     "code": "241",
+     "kind": "elective"
+    },
+    {
+     "name": "Physics",
+     "code": "042",
+     "kind": "elective"
+    },
+    {
+     "name": "Chemistry",
+     "code": "043",
+     "kind": "elective"
+    },
+    {
+     "name": "Biology",
+     "code": "044",
+     "kind": "elective"
+    },
+    {
+     "name": "Biotechnology",
+     "code": "045",
+     "kind": "elective"
+    },
+    {
+     "name": "Engineering Graphics",
+     "code": "046",
+     "kind": "elective"
+    },
+    {
+     "name": "Physical Education",
+     "code": "048",
+     "kind": "elective"
+    },
+    {
+     "name": "Painting",
+     "code": "049",
+     "kind": "elective"
+    },
+    {
+     "name": "Graphics",
+     "code": "050",
+     "kind": "elective"
+    },
+    {
+     "name": "Sculpture",
+     "code": "051",
+     "kind": "elective"
+    },
+    {
+     "name": "Applied/Commercial Art",
+     "code": "052",
+     "kind": "elective"
+    },
+    {
+     "name": "Business Studies",
+     "code": "054",
+     "kind": "elective"
+    },
+    {
+     "name": "Accountancy",
+     "code": "055",
+     "kind": "elective"
+    },
+    {
+     "name": "Kathak-Dance",
+     "code": "056",
+     "kind": "elective"
+    },
+    {
+     "name": "Bharatnatyam Dance",
+     "code": "057",
+     "kind": "elective"
+    },
+    {
+     "name": "Kuchipudi-Dance",
+     "code": "058",
+     "kind": "elective"
+    },
+    {
+     "name": "Odissi - Dance",
+     "code": "059",
+     "kind": "elective"
+    },
+    {
+     "name": "Manipuri - Dance",
+     "code": "060",
+     "kind": "elective"
+    },
+    {
+     "name": "Kathakali - Dance",
+     "code": "061",
+     "kind": "elective"
+    },
+    {
+     "name": "Home Science",
+     "code": "064",
+     "kind": "elective"
+    },
+    {
+     "name": "Informatics Practices",
+     "code": "065",
+     "kind": "elective"
+    },
+    {
+     "name": "Computer Science",
+     "code": "083",
+     "kind": "elective"
+    },
+    {
+     "name": "Entrepreneurship",
+     "code": "066",
+     "kind": "elective"
+    },
+    {
+     "name": "Knowledge Tradition and Practices of India",
+     "code": "073",
+     "kind": "elective"
+    },
+    {
+     "name": "Legal Studies",
+     "code": "074",
+     "kind": "elective"
+    },
+    {
+     "name": "National Cadet Corps (NCC)",
+     "code": "076",
+     "kind": "elective"
+    }
+   ]
+  },
+  {
+   "curriculum": "AP_STATE",
+   "programme": "SCHOOL_SECONDARY",
+   "term_from": 10,
+   "term_to": 10,
+   "source": "ap_ssc_2027",
+   "subjects": [
+    {
+     "name": "Telugu",
+     "kind": "language"
+    },
+    {
+     "name": "Hindi",
+     "kind": "language"
+    },
+    {
+     "name": "English"
+    },
+    {
+     "name": "Mathematics"
+    },
+    {
+     "name": "Physical Science"
+    },
+    {
+     "name": "Biological Science"
+    },
+    {
+     "name": "Social Studies"
+    }
+   ]
+  },
+  {
+   "curriculum": "ICSE",
+   "programme": "SCHOOL_SECONDARY",
+   "term_from": 9,
+   "term_to": 10,
+   "source": "cisce_icse_2028",
+   "subjects": [
+    {
+     "name": "English"
+    },
+    {
+     "name": "History, Civics and Geography"
+    },
+    {
+     "name": "Mathematics"
+    },
+    {
+     "name": "Physics"
+    },
+    {
+     "name": "Chemistry"
+    },
+    {
+     "name": "Biology"
+    },
+    {
+     "name": "Ao Naga",
+     "kind": "language"
+    },
+    {
+     "name": "Assamese",
+     "kind": "language"
+    },
+    {
+     "name": "Bengali",
+     "kind": "language"
+    },
+    {
+     "name": "Dzongkha",
+     "kind": "language"
+    },
+    {
+     "name": "Garo",
+     "kind": "language"
+    },
+    {
+     "name": "Gujarati",
+     "kind": "language"
+    },
+    {
+     "name": "Hindi",
+     "kind": "language"
+    },
+    {
+     "name": "Kannada",
+     "kind": "language"
+    },
+    {
+     "name": "Khasi",
+     "kind": "language"
+    },
+    {
+     "name": "Kashmiri",
+     "kind": "language"
+    },
+    {
+     "name": "Kokborok",
+     "kind": "language"
+    },
+    {
+     "name": "Lepcha",
+     "kind": "language"
+    },
+    {
+     "name": "Malayalam",
+     "kind": "language"
+    },
+    {
+     "name": "Marathi",
+     "kind": "language"
+    },
+    {
+     "name": "Manipuri",
+     "kind": "language"
+    },
+    {
+     "name": "Mizo",
+     "kind": "language"
+    },
+    {
+     "name": "Nepali",
+     "kind": "language"
+    },
+    {
+     "name": "Odia",
+     "kind": "language"
+    },
+    {
+     "name": "Punjabi",
+     "kind": "language"
+    },
+    {
+     "name": "Sanskrit",
+     "kind": "language"
+    },
+    {
+     "name": "Tamil",
+     "kind": "language"
+    },
+    {
+     "name": "Tangkhul",
+     "kind": "language"
+    },
+    {
+     "name": "Telugu",
+     "kind": "language"
+    },
+    {
+     "name": "Tenyidie",
+     "kind": "language"
+    },
+    {
+     "name": "Urdu",
+     "kind": "language"
+    },
+    {
+     "name": "Bhutia",
+     "kind": "language"
+    },
+    {
+     "name": "French",
+     "kind": "language"
+    },
+    {
+     "name": "German",
+     "kind": "language"
+    },
+    {
+     "name": "Spanish",
+     "kind": "language"
+    },
+    {
+     "name": "Economics",
+     "kind": "elective"
+    },
+    {
+     "name": "Commercial Studies",
+     "kind": "elective"
+    },
+    {
+     "name": "Environmental Science",
+     "kind": "elective"
+    },
+    {
+     "name": "Computer Application",
+     "kind": "elective"
+    },
+    {
+     "name": "Economic Application",
+     "kind": "elective"
+    },
+    {
+     "name": "Commercial Application",
+     "kind": "elective"
+    },
+    {
+     "name": "Art",
+     "kind": "elective"
+    },
+    {
+     "name": "Performing Arts",
+     "kind": "elective"
+    },
+    {
+     "name": "Home Science",
+     "kind": "elective"
+    },
+    {
+     "name": "Cookery",
+     "kind": "elective"
+    },
+    {
+     "name": "Fashion Designing",
+     "kind": "elective"
+    },
+    {
+     "name": "Physical Education",
+     "kind": "elective"
+    },
+    {
+     "name": "Yoga",
+     "kind": "elective"
+    },
+    {
+     "name": "Technical Drawing Applications",
+     "kind": "elective"
+    },
+    {
+     "name": "Environmental Application",
+     "kind": "elective"
+    },
+    {
+     "name": "Mass Media & Communication",
+     "kind": "elective"
+    },
+    {
+     "name": "Hospitality Management",
+     "kind": "elective"
+    },
+    {
+     "name": "Robotics and Artificial Intelligence",
+     "kind": "elective"
+    },
+    {
+     "name": "Assistant Beauty Therapist",
+     "kind": "elective"
+    },
+    {
+     "name": "Assistant Hair Stylist",
+     "kind": "elective"
+    },
+    {
+     "name": "Basic Data Entry Operator",
+     "kind": "elective"
+    },
+    {
+     "name": "Dietic Aide",
+     "kind": "elective"
+    },
+    {
+     "name": "Cashier",
+     "kind": "elective"
+    },
+    {
+     "name": "Early Years Physical Activity Facilitator",
+     "kind": "elective"
+    },
+    {
+     "name": "Auto Service Technician",
+     "kind": "elective"
+    }
+   ]
+  }
+ ]
+}

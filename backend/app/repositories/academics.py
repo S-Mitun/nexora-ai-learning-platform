@@ -23,7 +23,8 @@ async def catalog(db: SupabaseRest) -> dict[str, list[dict[str, Any]]]:
         "programmes": await db.select(
             "programmes", {"select": "id,code,level_code,name,term_kind,term_min,term_max,streams", "order": "name"}
         ),
-        "departments": await db.select("departments", {"select": "id,programme_id,code,name", "order": "name"}),
+        "departments": await db.select("departments", {"select": "id,programme_id,curriculum_id,code,name",
+                                                       "order": "name"}),
     }
 
 
@@ -43,12 +44,26 @@ async def get_curriculum(db: SupabaseRest, curriculum_id: uuid.UUID) -> dict[str
     return await db.select_one("curricula", {"select": "*", "id": f"eq.{curriculum_id}"})
 
 
-async def programme_subjects(db: SupabaseRest, programme_id: uuid.UUID) -> list[dict[str, Any]]:
+async def programme_subjects(db: SupabaseRest, programme_id: uuid.UUID,
+                             curriculum_id: uuid.UUID | None) -> list[dict[str, Any]]:
+    """The current (not retired) official subjects of one board/university/exam for a programme (14R review)."""
+    if curriculum_id is None:
+        return []
     return await db.select(
         "catalog_subjects",
-        {"select": "id,programme_id,department_id,stream,term_from,term_to,name,code",
-         "programme_id": f"eq.{programme_id}", "order": "term_from.nullsfirst,name"},
+        {"select": "id,programme_id,department_id,stream,term_from,term_to,name,code,kind,source_id",
+         "programme_id": f"eq.{programme_id}", "curriculum_id": f"eq.{curriculum_id}", "retired_at": "is.null",
+         "order": "term_from.nullsfirst,name"},
     )
+
+
+async def catalog_sources(db: SupabaseRest, ids: list[str]) -> list[dict[str, Any]]:
+    """The official documents the given subjects were read from."""
+    if not ids:
+        return []
+    return await db.select("catalog_sources", {
+        "select": "id,title,url,academic_year,regulation,verified_on,note",
+        "id": f"in.({','.join(sorted(set(ids)))})", "order": "title"})
 
 
 # ----------------------------------------------------------------- contexts

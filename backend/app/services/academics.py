@@ -30,21 +30,47 @@ def subject_applies(subject: dict[str, Any], *, department_id: str | None, strea
     return True
 
 
-async def suggested_subjects(db: SupabaseRest, programme_id: uuid.UUID, department_id: uuid.UUID | None,
-                             stream: str | None, term: int | None) -> list[dict[str, Any]]:
-    rows = await repo.programme_subjects(db, programme_id)
+# Classes 11–12: the subjects a stream is made of (CBSE scheme of studies); they are ticked for the student, every
+# other subject of the official list stays one click away.
+STREAM_SUBJECTS = {
+    "Science (PCM)": {"English Core", "Physics", "Chemistry", "Mathematics"},
+    "Science (PCB)": {"English Core", "Physics", "Chemistry", "Biology"},
+    "Commerce": {"English Core", "Accountancy", "Business Studies", "Economics"},
+    "Arts / Humanities": {"English Core", "History", "Political Science", "Geography"},
+}
+KIND_ORDER = {"core": 0, "language": 1, "elective": 2}
+
+
+def preselected(row: dict[str, Any], stream: str | None) -> bool:
+    """Core subjects are part of every student's scheme; languages and electives are the student's choice."""
+    if stream in STREAM_SUBJECTS:
+        return row["name"] in STREAM_SUBJECTS[stream]
+    return (row.get("kind") or "core") == "core"
+
+
+async def suggested_subjects(db: SupabaseRest, programme_id: uuid.UUID, curriculum_id: uuid.UUID | None,
+                             department_id: uuid.UUID | None, stream: str | None,
+                             term: int | None) -> dict[str, Any]:
+    """The official subject list for this board/university/exam, programme, department, stream and term, with the
+    documents it was read from. Nothing is suggested without a verified list (the live lookup covers the rest)."""
+    rows = await repo.programme_subjects(db, programme_id, curriculum_id)
     dep = str(department_id) if department_id else None
     seen: set[str] = set()
-    out: list[dict[str, Any]] = []
+    picked: list[dict[str, Any]] = []
     for row in rows:
         if subject_applies(row, department_id=dep, stream=stream, term=term) and row["name"] not in seen:
             seen.add(row["name"])
-            out.append(row)
-    return out
+            picked.append(row)
+    picked.sort(key=lambda r: KIND_ORDER.get(r.get("kind") or "core", 3))  # stable: alphabetical within a group
+    subjects = [{"id": r["id"], "name": r["name"], "code": r.get("code"), "kind": r.get("kind") or "core",
+                 "preselect": preselected(r, stream), "source_id": r.get("source_id")} for r in picked]
+    sources = await repo.catalog_sources(db, [s["source_id"] for s in subjects if s["source_id"]])
+    return {"subjects": subjects, "sources": sources}
 
 
-async def validate_new_context(db: SupabaseRest, body: Any) -> None:
-    """Reject combinations the catalog says are impossible (wrong level, foreign department, term range…)."""
+async def validate_new_context(db: SupabaseRest, body: Any) -> list[dict[str, Any]]:
+    """Reject combinations the catalog says are impossible (wrong level, foreign department, term range…).
+    Returns the catalog subjects the student picked."""
     if await repo.get_level(db, body.level_code) is None:
         raise _invalid("Unknown education level.")
     if body.curriculum_id and await repo.get_curriculum(db, body.curriculum_id) is None:
@@ -64,12 +90,25 @@ async def validate_new_context(db: SupabaseRest, body: Any) -> None:
         department = await repo.get_department(db, body.department_id)
         if department is None or programme is None or department["programme_id"] != programme["id"]:
             raise _invalid("The department does not belong to the selected programme.")
-    if body.catalog_subject_ids:
-        if programme is None:
-            raise _invalid("Catalog subjects require a programme.")
-        allowed = {row["id"] for row in await repo.programme_subjects(db, body.programme_id)}
-        if any(str(sid) not in allowed for sid in body.catalog_subject_ids):
-            raise _invalid("Some selected subjects are not part of this programme.")
+        if department.get("curriculum_id") and str(department["curriculum_id"]) != str(body.curriculum_id):
+            raise _invalid("This paper / group belongs to another exam.")
+    if not body.catalog_subject_ids:
+        return []
+    if programme is None:
+        raise _invalid("Catalog subjects require a programme.")
+    if not body.curriculum_id:
+        raise _invalid("Catalog subjects require a board, university or exam.")
+    allowed = {row["id"]: row for row in await repo.programme_subjects(db, body.programme_id, body.curriculum_id)}
+    if any(str(sid) not in allowed for sid in body.catalog_subject_ids):
+        raise _invalid("Some selected subjects are not part of this programme.")
+    return [allowed[str(sid)] for sid in body.catalog_subject_ids]
+
+
+async def regulation_of(db: SupabaseRest, picked: list[dict[str, Any]]) -> str | None:
+    """The regulation / syllabus year the picked subjects come from, when they all come from one (e.g. 'R25')."""
+    sources = await repo.catalog_sources(db, [r["source_id"] for r in picked if r.get("source_id")])
+    regulations = {s["regulation"] for s in sources if s.get("regulation")}
+    return regulations.pop() if len(regulations) == 1 else None
 
 
 def shape_context(row: dict[str, Any]) -> dict[str, Any]:

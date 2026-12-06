@@ -19,7 +19,7 @@ def _secret(value: Any) -> str | None:
 
 
 def build_llm(settings: Settings) -> FallbackLLM | None:
-    """Groq first (if configured), Ollama as local fallback."""
+    """Groq first (if configured): gpt-oss, then a backup model with its own free allowance; Ollama last (local)."""
     chain: list[GroqLLM | OllamaLLM] = []
     groq = GroqLLM(
         _secret(settings.GROQ_API_KEY),
@@ -32,6 +32,10 @@ def build_llm(settings: Settings) -> FallbackLLM | None:
     if settings.LLM_PROVIDER == "groq":
         if groq.configured:
             chain.append(groq)
+            if settings.GROQ_BACKUP_MODEL:
+                chain.append(GroqLLM(_secret(settings.GROQ_API_KEY), model=settings.GROQ_BACKUP_MODEL,
+                                     fast_model=settings.GROQ_BACKUP_MODEL, base_url=settings.GROQ_BASE_URL,
+                                     timeout=settings.LLM_TIMEOUT_SECONDS))
         chain.append(ollama)
     elif settings.LLM_PROVIDER == "ollama":
         chain.append(ollama)

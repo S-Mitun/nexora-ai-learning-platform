@@ -61,16 +61,30 @@ export interface CatalogProgramme {
   id: string; code: string; level_code: string; name: string;
   term_kind: 'class' | 'semester' | 'year' | 'none'; term_min: number | null; term_max: number | null; streams: string[];
 }
-export interface CatalogDepartment { id: string; programme_id: string; code: string; name: string }
+export interface CatalogDepartment { id: string; programme_id: string; curriculum_id: string | null; code: string; name: string }
 export interface Catalog {
   levels: CatalogLevel[];
   curricula: CatalogCurriculum[];
   programmes: CatalogProgramme[];
   departments: CatalogDepartment[];
 }
+/** One subject of an official 2026-27 list (14R review): core subjects are pre-ticked, the rest are the student's choice. */
 export interface CatalogSubject {
-  id: string; programme_id: string; department_id: string | null; stream: string | null;
-  term_from: number | null; term_to: number | null; name: string; code: string | null;
+  id: string; name: string; code: string | null; kind: 'core' | 'language' | 'elective'; preselect: boolean;
+  source_id: string | null;
+}
+/** The official document a list was read from. */
+export interface CatalogSource {
+  id: string; title: string; url: string; academic_year: string | null; regulation: string | null;
+  verified_on: string; note: string | null;
+}
+export interface CatalogSubjects { subjects: CatalogSubject[]; sources: CatalogSource[] }
+/** A live lookup of an official subject list on the web: only names printed on the page it read. */
+export interface SyllabusLookup {
+  status: 'found' | 'not_found' | 'unavailable';
+  subjects: { name: string; code: string }[];
+  sources: { title: string; url: string; official: boolean }[];
+  target: string;
 }
 
 export interface AcademicContext {

@@ -11,7 +11,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 3 | Subjects | 🟡 | 07R, 08R | scoped tabs fill as each hub ships (13R–19R, 21R) |
 | 4 | Curriculum & Syllabus | 🟡 | 07R, 08R, 09R-B, 10R | ✅ automatic suggestions (09R-B) · Prepare every topic (10R) · files re-checked when a syllabus changes (10R fix) |
 | 5 | Materials | 🟡 | 08R, 09R, 10R, 11R | ✅ processing view, relevance guard, notifications (10R) · passages ready for search by meaning (11R) · search inside your files: words + meaning, pages shown, opens at the page (12R) |
-| 6 | AI Study Assistant | 🟡 | 13R | ✅ chats, focus (subject/topic/files), grounded vs learning mode, levels, en/ta/te, streamed cited answers opening the page, sources panel · Save to notes 14R · practice 15R · voice 20R · open sources (Wikipedia/arXiv) cited in Learning mode ✅ 13R-K · search-chatbot rebuild ✅ 14R-R: sources first, Materials + web (cited web pages), Ask next, stop/regenerate/edit, ta/te streaming, ≈3 s to first words |
+| 6 | AI Study Assistant | 🟡 | 13R | ✅ chats, focus (subject/topic/files), grounded vs learning mode, levels, en/ta/te, streamed cited answers opening the page, sources panel · Save to notes 14R · practice 15R · voice 20R · open sources (Wikipedia/arXiv) cited in Learning mode ✅ 13R-K · search-chatbot rebuild ✅ 14R-R: sources first, Materials + web (cited web pages), Ask next, stop/regenerate/edit, ta/te streaming, ≈3 s to first words · world knowledge ✅ 14R-R: Materials + world knowledge (default), Wikipedia + web cited, "Answer from world knowledge" from strict mode |
 | 7 | Notes | 🟡 | 14R | ✅ my notes, quick note, AI notes (7 formats, cited, en/ta/te), saved answers, versions, export .md/PDF, subject tab, tables, search by words + meaning, My Learning card, diagrams (sanitised Mermaid) ✅ 14R · revision cards 16R |
 | 8 | Practice | ⬜ | — | 15R |
 | 9 | Revision | ⬜ | — | 16R |
@@ -39,7 +39,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 ### 2 · My Learning — "Academic command centre"
 | Section | Status |
 |---|---|
-| Academic profile (institution, programme, department, semester, university, regulation) | ✅ |
+| Academic profile (institution, programme, department, semester, university, regulation) | ✅ · official 2026-27 subject lists with source + regulation, live official-syllabus lookup ✅ 14R-R |
 | Academic structure (semester-wise) | 🟡 current semester's subjects ✅; previous semesters via Academic history; grouped semester view carried forward → 22R |
 | My subjects | ✅ cards → subject workspaces, with syllabus progress |
 | Curriculum overview | ✅ subjects with a syllabus, topics completed |

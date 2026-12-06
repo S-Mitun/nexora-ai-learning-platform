@@ -79,6 +79,8 @@ class GroqLLM:
             body["response_format"] = {"type": "json_object"}
         if self._reasoning_effort and "gpt-oss" in model:
             body["reasoning_effort"] = self._reasoning_effort
+        elif "qwen3" in model:  # answer at once: no hidden thinking before the first word
+            body["reasoning_effort"] = "none"
         return body
 
     async def list_models(self) -> list[str]:

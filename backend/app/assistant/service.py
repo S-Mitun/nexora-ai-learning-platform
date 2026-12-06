@@ -7,7 +7,8 @@ Everything that does not depend on an earlier step runs at the same time:
 * **Follow-ups** ("and its disadvantages?") are rewritten into a stand-alone question only when the message looks
   like a follow-up (short, or refers back) — a full question is searched as it is, saving an AI call.
 * **Search** — 12R retrieval within the chat's focus (files → topic → subject → library, active workspace only).
-  *Materials + web* mode also searches the web (Groq browser search) and the open references at the same time.
+  *Materials + world knowledge* mode also searches Wikipedia (free, ≈ 1 s), the web (Groq browser search) and the
+  open references at the same time; the answer waits for each only up to its time budget, then goes on.
 * **Evidence** — in *From my materials* mode, no evidence means no AI call at all: an honest "not found".
 * **Sources** — passages numbered S1, S2 …, screened for hidden instructions (prompt-guard, cached), given as data.
 * **Answer** — streamed from Groq (gpt-oss-120b → faster model when rate-limited). Tamil/Telugu: each finished
@@ -34,7 +35,7 @@ from app.assistant import citations, prompts
 from app.assistant import repo as chat_repo
 from app.documents.chunking import sha
 from app.providers.base import ChatMessage, ProviderError
-from app.rag import pack, retrieve, web
+from app.rag import pack, retrieve, web, wiki
 from app.repositories import events
 
 logger = logging.getLogger("nexora.assistant")
@@ -43,6 +44,8 @@ DAILY_QUESTIONS = 150
 HISTORY_MESSAGES = 8  # the last four exchanges travel with a follow-up
 TRANSLATE_PARALLEL = 3  # Tamil/Telugu paragraphs translated at once while the answer is still being written
 RELATED_TIMEOUT = 6.0
+WORLD_BUDGET = 4.0  # seconds (from the start of the search) the answer waits for Wikipedia
+WEB_BUDGET = 5.0  # … and for the live web search; a slower search finishes in the background and is cached
 REWRITE_BUDGET = 1.5
 _FOLLOW_UP = re.compile(
     r"^(and|but|so|also|then|why|how about|what about|what if|more|explain (it|this|that|more)|give (an )?example)\b|"
@@ -68,17 +71,19 @@ def script_language(text: str) -> str | None:
 
 TEXT = {
     "none": {
-        "en": "I couldn't find this in your materials. Try other words, choose another subject or file, or switch to "
-              "**Learning mode** for a general explanation.",
-        "ta": "இது உங்கள் பொருட்களில் கிடைக்கவில்லை. வேறு சொற்களில் கேளுங்கள், வேறு பாடம் அல்லது கோப்பைத் தேர்ந்தெடுங்கள், "
-              "அல்லது பொது விளக்கத்திற்கு **கற்றல் முறைக்கு** மாறுங்கள்.",
-        "te": "ఇది మీ సామగ్రిలో దొరకలేదు. వేరే పదాలతో అడగండి, వేరే సబ్జెక్టు లేదా ఫైల్ ఎంచుకోండి, లేదా సాధారణ వివరణ కోసం "
-              "**లెర్నింగ్ మోడ్‌**కి మారండి.",
+        "en": "I couldn't find this in your materials. Try other words or another subject or file — or tap "
+              "**Answer from world knowledge** to get a full answer from Wikipedia, the web and the tutor's own "
+              "knowledge.",
+        "ta": "இது உங்கள் பொருட்களில் கிடைக்கவில்லை. வேறு சொற்களில் கேளுங்கள் அல்லது வேறு பாடம் அல்லது கோப்பைத் "
+              "தேர்ந்தெடுங்கள் — அல்லது விக்கிப்பீடியா, இணையம் மற்றும் ஆசிரியரின் சொந்த அறிவிலிருந்து முழுப் பதிலுக்கு "
+              "**உலக அறிவிலிருந்து பதில்** என்பதைத் தட்டுங்கள்.",
+        "te": "ఇది మీ సామగ్రిలో దొరకలేదు. వేరే పదాలతో అడగండి లేదా వేరే సబ్జెక్టు లేదా ఫైల్ ఎంచుకోండి — లేదా వికీపీడియా, "
+              "వెబ్ మరియు ట్యూటర్ సొంత జ్ఞానం నుండి పూర్తి సమాధానం కోసం **ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
     },
     "blocked": {
-        "en": "I can only help with studying. Please ask about your subjects or materials.",
-        "ta": "படிப்பு தொடர்பான கேள்விகளுக்கு மட்டுமே என்னால் உதவ முடியும். உங்கள் பாடங்கள் அல்லது பொருட்களைப் பற்றிக் கேளுங்கள்.",
-        "te": "నేను చదువుకు సంబంధించిన విషయాల్లో మాత్రమే సహాయం చేయగలను. మీ సబ్జెక్టులు లేదా సామగ్రి గురించి అడగండి.",
+        "en": "I can't help with that one. Ask me anything about your subjects or the world.",
+        "ta": "இதற்கு என்னால் உதவ முடியாது. உங்கள் பாடங்கள் அல்லது உலகம் பற்றி எதையும் என்னிடம் கேளுங்கள்.",
+        "te": "దీనికి నేను సహాయం చేయలేను. మీ సబ్జెక్టులు లేదా ప్రపంచం గురించి ఏదైనా నన్ను అడగండి.",
     },
     "error": {
         "en": "The assistant is busy right now. Please ask again in a minute.",
@@ -322,6 +327,33 @@ class Translator:
             task.cancel()
 
 
+def _result(task: asyncio.Task[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """A finished world-knowledge search's passages; [] if it is still running, was cancelled or failed."""
+    if not task.done() or task.cancelled():
+        return []
+    if task.exception() is not None:
+        logger.info("world knowledge search failed: %s", task.exception())
+        return []
+    return task.result()
+
+
+async def _english(sarvam: Any, text: str, script: str) -> str:
+    """The question in English (for searching English materials and English Wikipedia); "" when unavailable."""
+    try:
+        return await sarvam.translate(text, source=script, target="en-IN")
+    except ProviderError as exc:
+        logger.info("question translation skipped: %s", exc)
+        return ""
+
+
+async def _wiki(question: str, english_task: asyncio.Task[str] | None) -> list[dict[str, Any]]:
+    english = None
+    if english_task is not None:
+        with contextlib.suppress(asyncio.TimeoutError):
+            english = await asyncio.wait_for(asyncio.shield(english_task), 2.0)
+    return await wiki.wiki_sources(question, english=english)
+
+
 async def _drop_last_turn(db: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Regenerate / edit: the last question and its answer are replaced by the new turn."""
     last_user = max((i for i, m in enumerate(rows) if m["role"] == "user"), default=None)
@@ -369,21 +401,24 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         standalone = await condense(llm, history, question) if follow_up else question
         clock.mark("understood")
         yield {"event": "status", "data": {"step": "searching"}}
-        web_task = asyncio.create_task(web.web_sources(groq, standalone)) if mode == "learning" else None
-        if web_task is not None:
-            pending.append(web_task)
+        script = script_language(standalone)
+        english_task = (asyncio.create_task(_english(sarvam, standalone, script))
+                        if script and getattr(sarvam, "configured", False) else None)
+        web_task = world_task = None
+        search_started = time.monotonic()
+        if mode == "learning":  # world knowledge is searched while the materials are
+            web_task = asyncio.create_task(web.web_sources(groq, standalone, k=3))
+            world_task = asyncio.create_task(_wiki(standalone, english_task))
+            pending += [web_task, world_task]
+        if english_task is not None:
+            pending.append(english_task)
         focus_args = {"k": 8, "topic_id": session.get("topic_id"), "subject_id": session.get("subject_id"),
                       "material_ids": session.get("material_ids") or None, "scope": "auto",
                       "context_id": session.get("context_id")}  # a chat always searches its own workspace
         found = await retrieve.retrieve(db, standalone, **focus_args)
-        script = script_language(standalone)
-        if found["evidence"] == "none" and script and getattr(sarvam, "configured", False):
+        if found["evidence"] == "none" and english_task is not None:
             # a Tamil/Telugu question about English materials: search once more with the question in English
-            try:
-                english = await sarvam.translate(standalone, source=script, target="en-IN")
-            except ProviderError as exc:
-                logger.info("question translation skipped: %s", exc)
-                english = ""
+            english = await english_task
             if english.strip():
                 again = await retrieve.retrieve(db, english, **focus_args)
                 if again["evidence"] != "none":
@@ -421,6 +456,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
             return group
 
         found_web: list[dict[str, Any]] = []
+        world_screened: asyncio.Task[list[dict[str, Any]]] | None = None
         opens_screened: asyncio.Task[list[dict[str, Any]]] | None = None
         if mode == "learning":  # open references and web pages: cited as such, never as your materials
             try:
@@ -433,21 +469,38 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                  "source": o["source"], "page_from": None, "page_to": None, "text": o["text"][:1600],
                  "chunk_ids": [o["chunk_id"]]} for o in opens]))
             pending.append(opens_screened)
+            known = {o["url"] for o in opens if o.get("url")}
+            if world_task is not None:  # Wikipedia: ≈ 1 s, so it is nearly always ready by now
+                await asyncio.wait({world_task}, timeout=max(0.0, search_started + WORLD_BUDGET - time.monotonic()))
+                world = _result(world_task)
+                clock.mark("world")
+                world_screened = asyncio.create_task(_screened(groq, [  # screened while the web is searched
+                    {"kind": "open", "material_id": None, "title": w["title"], "url": w["url"],
+                     "license": wiki.LICENSE, "source": "Wikipedia", "page_from": None, "page_to": None,
+                     "text": w["text"], "chunk_ids": [w["url"] + "#" + sha(w["text"])[:8]]}
+                    for w in world if w["url"] not in known]))
+                pending.append(world_screened)
             if web_task is not None:
                 if not web_task.done():  # show what is already found while the web is searched
-                    early = numbered([dict(s) for s in await mine_screened + await opens_screened])
+                    early = numbered([dict(s) for s in await mine_screened + await opens_screened
+                                      + (await world_screened if world_screened else [])])
                     if early:
                         yield {"event": "sources", "data": {
                             "sources": [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in early],
                             "evidence": found["evidence"], "scope": found["scope"], "widened": found["widened"]}}
                     yield {"event": "status", "data": {"step": "searching_web"}}
-                found_web = [{"kind": "web", "material_id": None, "title": w["title"], "url": w["url"],
-                              "source": web.domain(w["url"]), "page_from": None, "page_to": None,
-                              "text": w["text"], "chunk_ids": [w["url"]]} for w in await web_task]
+                    await asyncio.wait({web_task}, timeout=max(0.0, search_started + WEB_BUDGET - time.monotonic()))
+                if web_task.done():
+                    found_web = [{"kind": "web", "material_id": None, "title": w["title"], "url": w["url"],
+                                  "source": web.domain(w["url"]), "page_from": None, "page_to": None,
+                                  "text": w["text"], "chunk_ids": [w["url"]]} for w in _result(web_task)]
+                else:  # too slow this time: the answer goes on; the search finishes and is cached for next time
+                    pending.remove(web_task)
+                    logger.info("web search over its %ss budget; answering without it", WEB_BUDGET)
                 clock.mark("web")
         clock.mark("packed")
         sources = numbered(await mine_screened + (await opens_screened if opens_screened else [])
-                           + await _screened(groq, found_web))
+                           + (await world_screened if world_screened else []) + await _screened(groq, found_web))
         clock.mark("screened")
         shown = [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in sources]
         yield {"event": "sources", "data": {"sources": shown, "evidence": found["evidence"], "scope": found["scope"],
@@ -458,7 +511,8 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
             yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
             return
 
-        messages = [ChatMessage("system", prompts.system_prompt(mode, session.get("level") or "detailed"))]
+        messages = [ChatMessage("system", prompts.system_prompt(mode, session.get("level") or "detailed",
+                                                         has_materials=bool(mine)))]
         for m in history[-HISTORY_MESSAGES:]:
             messages.append(ChatMessage("user" if m["role"] == "user" else "assistant", _plain(m["content"])))
         messages.append(ChatMessage("user", prompts.user_prompt(question if standalone == question else

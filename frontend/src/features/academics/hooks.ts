@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import type {
-  AcademicContext, Catalog, CatalogSubject, LearningPreferences, MeWithContext,
+  AcademicContext, Catalog, CatalogSubjects, LearningPreferences, MeWithContext, SyllabusLookup,
 } from '../../types';
 
 export const keys = {
@@ -19,7 +19,7 @@ export const useCatalog = () =>
   useQuery({ queryKey: keys.catalog, queryFn: () => api.get<Catalog>('/academics/catalog'), staleTime: 3_600_000 });
 
 export function useCatalogSubjects(params: {
-  programme_id?: string; department_id?: string; stream?: string; term?: number;
+  programme_id?: string; curriculum_id?: string; department_id?: string; stream?: string; term?: number;
 }) {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
@@ -27,10 +27,17 @@ export function useCatalogSubjects(params: {
   });
   return useQuery({
     queryKey: keys.subjects(params),
-    queryFn: () => api.get<CatalogSubject[]>(`/academics/catalog/subjects?${search.toString()}`),
+    queryFn: () => api.get<CatalogSubjects>(`/academics/catalog/subjects?${search.toString()}`),
     enabled: Boolean(params.programme_id),
   });
 }
+
+/** Find the official subject list on the web (for anything without a verified list); the student ticks what applies. */
+export const useSyllabusLookup = () =>
+  useMutation({
+    mutationFn: (body: { curriculum: string; programme?: string; department?: string; stream?: string;
+      term?: string; regulation?: string }) => api.post<SyllabusLookup>('/academics/catalog/lookup', body),
+  });
 
 export const useContexts = () =>
   useQuery({ queryKey: keys.contexts, queryFn: () => api.get<AcademicContext[]>('/academics/contexts') });

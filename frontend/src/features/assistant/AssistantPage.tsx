@@ -286,9 +286,9 @@ function Related({ questions, onAsk }: { questions: string[]; onAsk: (q: string)
   );
 }
 
-function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegenerate }: {
+function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegenerate, onWorld }: {
   m: ChatMessageRow; onOpen: Open; selected: boolean; onSelect: () => void; describe: Describe;
-  last: boolean; onAsk: (q: string) => void; onRegenerate?: () => void;
+  last: boolean; onAsk: (q: string) => void; onRegenerate?: () => void; onWorld?: () => void;
 }) {
   const { t } = useTranslation();
   const where = useWhere();
@@ -342,6 +342,11 @@ function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegene
       <CiteContext.Provider value={cite}>
         <Markdown text={m.content} className="text-sm text-nexora-text-main" />
       </CiteContext.Provider>
+      {last && onWorld && g === 'none' && (
+        <Button size="sm" className="mt-3" onClick={(e) => { e.stopPropagation(); onWorld(); }}>
+          <Globe className="mr-1.5 h-4 w-4" aria-hidden />{t('assistant.world')}
+        </Button>
+      )}
       {last && onRegenerate && (
         <div className="mt-2 flex">
           <button type="button" className="text-xs text-nexora-text-secondary hover:text-nexora-text-main"
@@ -426,7 +431,7 @@ export function AssistantPage() {
     setDraft({
       subject_id: params.get('subject') || null, topic_id: params.get('topic') || null,
       material_ids: params.get('material') ? [params.get('material') as string] : [],
-      mode: profile.ai_mode ?? 'grounded', level: profile.ai_level ?? 'detailed', language: profile.ai_language ?? 'en',
+      mode: profile.ai_mode ?? 'learning', level: profile.ai_level ?? 'detailed', language: profile.ai_language ?? 'en',
     });
   }, [chatId, profile, params]);
   useEffect(() => { if (chatId) started.current = null; }, [chatId]);
@@ -530,7 +535,12 @@ export function AssistantPage() {
               <Answer key={m.id} m={m} onOpen={openSource} selected={m.id === selected} onSelect={() => setSelected(m.id)}
                       describe={describe} last={m.id === lastAnswer?.id && !live}
                       onAsk={(q) => void send(q)}
-                      onRegenerate={lastQuestion && !busy ? () => void send(lastQuestion.content, true) : undefined} />
+                      onRegenerate={lastQuestion && !busy ? () => void send(lastQuestion.content, true) : undefined}
+                      onWorld={lastQuestion && !busy && focus.mode !== 'learning' && chat.data ? () => {
+                        // a materials-only chat that found nothing: switch it to world knowledge and ask again
+                        update.mutate({ id: chat.data!.chat.id, mode: 'learning' },
+                          { onSuccess: () => void send(lastQuestion.content, true) });
+                      } : undefined} />
             ))}
             {live && <LiveAnswer live={live} onOpen={openSource} />}
             <div ref={bottom} />

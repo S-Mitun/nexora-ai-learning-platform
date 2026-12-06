@@ -124,8 +124,15 @@ def env(monkeypatch):
         return {"results": found["results"], "evidence": found["evidence"], "scope": "library", "widened": False,
                 "tried": ["library"], "terms": [], "notes": [], "space": "s"}
 
+    world: list[dict] = []
+
+    async def fake_wiki(question, *, english=None, k=4):  # no network in tests: Wikipedia is given per test
+        return [dict(w) for w in world]
+
     monkeypatch.setattr(service.retrieve, "retrieve", fake_retrieve)
-    return {"fake": fake, "db": as_student(fake), "sid": sid, "ctx": ctx, "found": found, "searched": searched}
+    monkeypatch.setattr(service.wiki, "wiki_sources", fake_wiki)
+    return {"fake": fake, "db": as_student(fake), "sid": sid, "ctx": ctx, "found": found, "searched": searched,
+            "world": world}
 
 
 def ask(env, question="What is an agent?", *, llm=None, groq=None, sarvam=None, replace=False, **session):
@@ -647,3 +654,106 @@ def test_a_slow_follow_up_rewrite_never_holds_the_answer_up(env, monkeypatch) ->
     ask(env, "what abilities does it need?", llm=SlowRewrite())
     assert time.perf_counter() - start < 1.0
     assert env["searched"][-1] == "What is the Turing test? — what abilities does it need?"
+
+
+# ------------------------------------------------------------------------------------------------- world knowledge (14R review)
+CANBERRA = {"title": "Canberra — Wikipedia", "url": "https://en.wikipedia.org/wiki/Canberra",
+            "text": "Canberra is the capital city of Australia."}
+
+
+def test_any_question_is_answered_from_world_knowledge_when_the_materials_do_not_cover_it(env, monkeypatch) -> None:
+    async def no_open(db, found, k=3):
+        return []
+
+    monkeypatch.setattr(service.retrieve, "open_passages", no_open)
+    env["found"].update(evidence="none")
+    env["world"].append(CANBERRA)
+    llm = FakeLLM("Canberra is the capital of Australia [S1].")
+    events = ask(env, "What is the capital of Australia?", llm=llm, mode="learning")
+    done = events[-1]["data"]["message"]
+    assert done["grounding"] == "general" and done["content"].startswith("Canberra")
+    first = done["sources"][0]
+    assert (first["kind"], first["source"], first["license"]) == ("open", "Wikipedia", "CC BY-SA 4.0")
+    assert first["cited"] and first["url"] == CANBERRA["url"]
+    system, prompt = llm.streamed[0][0].content, llm.streamed[0][-1].content
+    assert "do not use a 'Beyond your materials' heading" in system and "Today is " in system
+    assert 'kind="open"' in prompt
+
+
+def test_answers_that_use_the_materials_keep_the_beyond_your_materials_part(env) -> None:
+    env["world"].append(CANBERRA)
+    llm = FakeLLM("An agent perceives and acts [S1].")
+    ask(env, llm=llm, mode="learning")
+    system = llm.streamed[0][0].content
+    assert "base the answer on them first" in system and "'### Beyond your materials'" in system
+
+
+def test_a_slow_web_search_does_not_hold_the_answer_up(env, monkeypatch) -> None:
+    release = asyncio.Event()
+
+    async def slow_web(groq, question, k=4):
+        await release.wait()
+        return [{"title": "Late page", "url": "https://late.example.org", "text": "late"}]
+
+    async def no_open(db, found, k=3):
+        return []
+
+    monkeypatch.setattr(service.web, "web_sources", slow_web)
+    monkeypatch.setattr(service.retrieve, "open_passages", no_open)
+    monkeypatch.setattr(service, "WEB_BUDGET", 0.2)
+    env["world"].append(CANBERRA)
+    events = ask(env, "What is the capital of Australia?", llm=FakeLLM("Canberra [S2]."), mode="learning")
+    done = events[-1]["data"]["message"]
+    assert [s["kind"] for s in done["sources"]][1:] == ["open"]  # the material passage and Wikipedia, no web
+    assert "searching_web" in [e["data"].get("step") for e in events if e["event"] == "status"]
+
+
+def test_a_failing_world_search_never_breaks_the_answer(env, monkeypatch) -> None:
+    async def broken(question, *, english=None, k=4):
+        raise RuntimeError("network down")
+
+    monkeypatch.setattr(service.wiki, "wiki_sources", broken)
+    events = ask(env, llm=FakeLLM("An agent perceives and acts [S1]."), mode="learning")
+    assert events[-1]["event"] == "done" and events[-1]["data"]["message"]["grounding"] in ("materials", "mixed")
+
+
+def test_grounded_mode_still_answers_only_from_the_materials(env) -> None:
+    env["found"].update(evidence="none")
+    env["world"].append(CANBERRA)
+    done = ask(env, "What is the capital of Australia?")[-1]["data"]["message"]
+    assert done["grounding"] == "none" and "Answer from world knowledge" in done["content"]
+
+
+def test_wikipedia_search_words_and_languages() -> None:
+    from app.rag import wiki
+
+    assert wiki.search_text("Explain Dijkstra algorithm") == "dijkstra algorithm"
+    assert wiki.searches("What is GDP?") == [("en", "gdp"), ("en", "What is GDP?")]
+    assert wiki.searches("ஒளிச்சேர்க்கை என்றால் என்ன?", "What is photosynthesis?") ==         [("ta", "ஒளிச்சேர்க்கை"), ("en", "photosynthesis")]
+
+
+def test_wikipedia_passages_keep_its_order_are_cached_and_respect_its_rate_limit(monkeypatch) -> None:
+    from app.rag import wiki
+
+    calls: list[tuple[str, str]] = []
+    pages = [{"title": "Merge sort — Wikipedia", "url": "https://en.wikipedia.org/wiki/Merge_sort",
+              "text": " ".join(["Merge sort is a divide and conquer sorting algorithm with n log n time."] * 4)},
+             {"title": "Gardening — Wikipedia", "url": "https://en.wikipedia.org/wiki/Gardening",
+              "text": " ".join(["Gardening is the practice of growing plants in a garden."] * 4)},
+             {"title": "Sorting algorithm — Wikipedia", "url": "https://en.wikipedia.org/wiki/Sorting_algorithm",
+              "text": " ".join(["A sorting algorithm puts elements of a list into an order; merge sort is one."] * 4)}]
+
+    async def fake_search(client, lang, query):
+        calls.append((lang, query))
+        return pages
+
+    monkeypatch.setattr(wiki, "_search", fake_search)
+    wiki._CACHE.clear()
+    found = run(wiki.wiki_sources("What is merge sort?"))
+    assert [p["title"] for p in found] == ["Merge sort — Wikipedia", "Sorting algorithm — Wikipedia"]
+    assert len(calls) == 2  # key words, then the question as asked — one request at a time
+    run(wiki.wiki_sources("what is  MERGE sort?"))
+    assert len(calls) == 2  # the same question again: remembered, no request
+    wiki._CACHE.clear()
+    monkeypatch.setattr(wiki, "_PAUSED_UNTIL", 10**12)  # Wikipedia asked us to wait
+    assert run(wiki.wiki_sources("What is merge sort?")) == [] and len(calls) == 2

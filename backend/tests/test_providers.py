@@ -165,7 +165,10 @@ def test_registry_selection_and_status_has_no_secrets() -> None:
 
     keyed = Settings(_env_file=None, GROQ_API_KEY=SecretStr("gsk_secretvalue123"),
                      GEMINI_API_KEY=SecretStr("AIza_secretvalue"))
-    assert [p.name for p in build_llm(keyed).providers] == ["groq", "ollama"]
+    chain = build_llm(keyed).providers
+    assert [p.name for p in chain] == ["groq", "groq", "ollama"]  # gpt-oss, the backup model, local Ollama
+    assert chain[1].model == "qwen/qwen3.8-27b"
+    assert chain[1]._body([], temperature=0, max_tokens=5, fast=False, stream=True)["reasoning_effort"] == "none"
     # 11R: the offline model is the default even with a Gemini key; Gemini only when chosen explicitly
     assert build_embeddings(keyed).name == "local"
     chosen = Settings(_env_file=None, GEMINI_API_KEY=SecretStr("AIza_secretvalue"), EMBEDDING_PROVIDER="gemini")
