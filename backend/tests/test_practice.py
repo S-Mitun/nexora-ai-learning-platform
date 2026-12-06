@@ -144,6 +144,20 @@ def test_written_answers_earn_marks_only_for_words_the_student_wrote() -> None:
     assert run(grade.written(llm, WRITTEN, ""))[0] == 0
 
 
+def test_a_quote_joined_with_dots_still_earns_its_marks() -> None:
+    # found in the in-app test: a right answer scored 0 because the marker quoted "A ... B" from two places
+    answer = "A stack is last in first out. You add with push, and you take the top item off with pop."
+    llm = GraderLLM({"points": [{"index": 0, "awarded": 2, "quote": "last in first out"},
+                                {"index": 1, "awarded": 2, "quote": "add with push ... take the top item off with pop"}],
+                     "feedback": "Well done."})
+    score, fb = run(grade.written(llm, WRITTEN, answer))
+    assert score == 1.0 and [p["awarded"] for p in fb["points"]] == [2, 2]
+    # every piece must still be the student's own words, and whole words ("pop" is not inside "popular")
+    for bad in ("add with push … then peek at the top", "push … popul"):
+        llm = GraderLLM({"points": [{"index": 1, "awarded": 2, "quote": bad}], "feedback": ""})
+        assert run(grade.written(llm, WRITTEN, answer))[1]["points"][1]["awarded"] == 0
+
+
 # ----------------------------------------------------------------- IRT level
 def test_ability_follows_the_answers_and_picks_the_next_level() -> None:
     easy_b, a = irt.prior("easy")
@@ -205,6 +219,88 @@ def test_a_question_whose_key_a_second_model_does_not_reach_is_dropped() -> None
     assert run(generate.solve_check(llm, [q1, q2], [{"ref": "S1", "text": SRC["S1"], "page_from": 1,
                                                      "page_to": 1}])) == [True, False]
     assert run(generate.solve_check(GraderLLM(ProviderError("g", "busy")), [q1], [])) == [None]
+
+
+def test_a_mere_mention_in_the_materials_adds_open_references(monkeypatch) -> None:
+    """Found 2026-12-06: with only the syllabus uploaded, a Subnetting test asked what the syllabus lists."""
+    mention = [{"ref": "S1", "kind": "material", "material_id": "m1", "title": "25CYC02 syllabus",
+                "text": "Switching techniques: Circuit and Packet switching, Subnetting, Routing concepts: RIP, OSPF",
+                "chunk_ids": ["c1"], "page_from": 1, "page_to": 1}]
+    hit = {"chunk_id": "c1", "material_id": "m1", "page_from": 1, "page_to": 1}
+
+    async def retrieve(db, about, **kw):
+        return {"evidence": strength, "results": [hit]}
+
+    async def no_levels(db, hits):
+        return {}
+
+    async def packed(db, hits, budget):
+        return [dict(s) for s in mention]
+
+    async def same(groq, sources):
+        return sources
+
+    async def wiki_sources(about, k):
+        return [{"title": "Subnet", "url": "https://en.wikipedia.org/wiki/Subnet", "license": "CC BY-SA 4.0",
+                 "source": "Wikipedia", "text": "A subnet is a logical subdivision of an IP network. " * 40}]
+
+    class Pages:  # material m1's pages: a teaching chapter, or the course syllabus
+        text = "Subnetting divides one IP network into smaller networks. " * 30
+
+        async def select(self, table, params):
+            assert table == "material_pages" and params["material_id"] == "in.(m1)"
+            return [{"material_id": "m1", "material_version_id": "v1", "page_no": 1, "text": self.text}]
+
+    monkeypatch.setattr(generate.retrieve, "retrieve", retrieve)
+    monkeypatch.setattr(generate, "page_levels", no_levels)
+    monkeypatch.setattr(generate.pack, "pack", packed)
+    monkeypatch.setattr(generate.assistant, "screen", same)
+    monkeypatch.setattr(generate.wiki, "wiki_sources", wiki_sources)
+    db = Pages()
+    strength = "some"
+    got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
+                                      groq=None))
+    assert [(s["ref"], s["kind"]) for s in got["sources"]] == [("S1", "material"), ("S2", "open")]
+    assert got["grounding"] == "material" and got["hits"] == [hit]
+    assert "never about the course document" in generate.GEN_RULES
+
+    # Strong evidence with real text to teach from: the student's own pages only.
+    strength = "strong"
+    mention[0]["text"] = "Subnetting divides one IP network into smaller networks. " * 40
+    got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
+                                      groq=None))
+    assert [s["kind"] for s in got["sources"]] == ["material"]
+
+    # The material is the course syllabus: never a source for questions, however strong the match.
+    db.text = ("COURSE OBJECTIVES 1. Apply network layer concepts. MODULE III NETWORK LAYER 6 Subnetting, Routing "
+               "concepts: RIP, OSPF. TOTAL PERIODS (Lab): 30. L T P C 2 0 2 3. COURSE OUTCOMES CO 3 Apply subnetting.")
+    got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
+                                      groq=None))
+    assert [(s["ref"], s["kind"]) for s in got["sources"]] == [("S1", "open")] and got["grounding"] == "general"
+
+    # The open passages the topic's article was written from come first (richer than one fresh search).
+    class WithArticle(Pages):
+        async def select_one(self, table, params):
+            assert table == "topic_sources"
+            return {"wiki": [{"kind": "wikipedia", "title": f"Subnet {n}", "url": f"https://w/{n}",
+                              "license": "CC BY-SA 4.0", "text": "Subnet passage. " * 50} for n in range(8)]}
+
+    db = WithArticle()
+    db.text = Pages.text
+    strength = "some"
+    got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id=str(uuid.uuid4()),
+                                      subject_id="s", groq=None))
+    titles = [s["title"] for s in got["sources"] if s["kind"] == "open"]
+    assert titles == [f"Subnet {n}" for n in range(generate.TOPIC_PASSAGES)]
+
+    # Bank questions written from the syllabus before this fix are not reused in new tests.
+    bank = [{"id": "q1", "sources": [{"material_id": "m1"}]}, {"id": "q2", "sources": [{"title": "Subnet"}]}]
+    db = Pages()
+    db.text = ("COURSE OBJECTIVES 1. Apply network layer concepts. MODULE III NETWORK LAYER 6 Subnetting. "
+               "TOTAL PERIODS (Lab): 30. L T P C 2 0 2 3. COURSE OUTCOMES CO 3 Apply subnetting.")
+    assert run(generate.about_course_document(db, bank)) == {"q1"}
+    db.text = Pages.text  # a teaching chapter: its questions stay
+    assert run(generate.about_course_document(db, bank)) == set()
 
 
 # ----------------------------------------------------------------- the practice API

@@ -260,8 +260,10 @@ async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, An
                                                                     else None)
         pool = await repo.bank(db, ctx["id"], subject_id=subject_id, topic_ids=topic_ids, level=level)
         answered = {a["question_id"] for a in await repo.graded_answers(db)}
-        reused = [q for q in pool if q["id"] not in answered and (not wanted or q["type"] in wanted)
-                  and q["language"] == body.language][: body.count]
+        fresh = [q for q in pool if q["id"] not in answered and (not wanted or q["type"] in wanted)
+                 and q["language"] == body.language]
+        outline = await generate.about_course_document(db, fresh)
+        reused = [q for q in fresh if q["id"] not in outline][: body.count]
     made: dict[str, Any] = {"questions": [], "grounding": "material", "level_match": "exact", "rejected": {}}
     need = body.count - len(reused)
     if need > 0:

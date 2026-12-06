@@ -210,17 +210,30 @@ def _pdf(data: bytes) -> ExtractedText:
 
 def _docx(data: bytes) -> ExtractedText:
     from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
 
     document = Document(io.BytesIO(data))
-    lines = [p.text for p in document.paragraphs]
-    for table in document.tables:
+    lines: list[str] = []
+
+    def table_rows(table: Table) -> None:
         for row in table.rows:
             cells: list[str] = []
-            for cell in row.cells:  # merged cells repeat; keep each text once
-                text = cell.text.strip()
+            for cell in row.cells:  # merged cells repeat; keep each text once, one line per row
+                text = " ".join(cell.text.split())
                 if text and (not cells or cells[-1] != text):
                     cells.append(text)
             lines.append(" ".join(cells))
+
+    # Paragraphs and tables in the order they appear: many syllabi put the course header (code, title, L T P C)
+    # in a table above the units — read after the paragraphs, the units lost their course (found 2026-12-06,
+    # Anna University R2025 25CYC02).
+    for element in document.element.body.iterchildren():
+        tag = element.tag.rsplit("}", 1)[-1]
+        if tag == "p":
+            lines.append(Paragraph(element, document).text)
+        elif tag == "tbl":
+            table_rows(Table(element, document))
     return ExtractedText(text="\n".join(lines), kind="docx")
 
 

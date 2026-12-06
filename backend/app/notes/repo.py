@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 NOTE_LIST = "id,context_id,subject_id,topic_id,title,kind,format,language,pinned,created_at,updated_at"
@@ -36,9 +37,21 @@ async def list_notes(db: Any, context_id: str, *, subject_id: str | None = None,
         params["and"] = "(" + ",".join(f"or(title.ilike.*{w}*,body.ilike.*{w}*)" for w in words) + ")"
     rows = await db.select("notes", params)
     for r in rows:  # the list shows a snippet, not the whole body
-        body = " ".join((r.pop("body", "") or "").split())
-        r["snippet"] = body[:200]
+        r["snippet"] = plain_snippet(r.pop("body", "") or "")
     return rows
+
+
+MARKUP_RE = re.compile(
+    r"```[a-z]*|^\s{0,3}#{1,6}\s+|^\s*(?:[-*•]|\d+[.)])\s+|\*\*|__|`|\[(?:[MWRAS]\d+[,; ]*)+\]"
+    r"|^\s*\|?[-:| ]{3,}\|?\s*$",
+    re.MULTILINE,
+)
+
+
+def plain_snippet(body: str, limit: int = 200) -> str:
+    """The note's first words as plain text: no "#", "**", list markers, code fences or [S1] citation marks."""
+    text = MARKUP_RE.sub(" ", body).replace("|", " ")
+    return " ".join(text.split())[:limit]
 
 
 async def get_note(db: Any, note_id: str) -> dict[str, Any] | None:

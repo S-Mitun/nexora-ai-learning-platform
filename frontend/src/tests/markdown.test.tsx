@@ -67,4 +67,37 @@ describe('Markdown tables (14R comparison notes)', () => {
     expect(within(table).getByText('BFS').tagName).toBe('STRONG');
     expect(screen.getByText('After.')).toBeInTheDocument();
   });
+
+  it('keeps a code block inside a list item whole and in its place (worked subnetting steps)', () => {
+    const text = [
+      '3. **Find the network address**  ',
+      '   - Write the IP address in binary:',
+      '',
+      '     ```',
+      '     192. 168. 10. 75',
+      '     11000000. 10101000. 00001010. 01001011',
+      '     ```',
+      '',
+      '   - Apply the mask:',
+      '',
+      '     ```',
+      '     11000000. 10101000. 00001010. 01000000',
+      '     ```',
+      '',
+      '   - Convert back to decimal → **192.168.10.64**.',
+      '4. **Determine the broadcast address**',
+    ].join('\n');
+    const { container } = render(<Markdown text={text} />);
+    const blocks = [...container.querySelectorAll('pre')].map((p) => p.textContent);
+    expect(blocks).toEqual(['192. 168. 10. 75\n11000000. 10101000. 00001010. 01001011', '11000000. 10101000. 00001010. 01000000']);
+    expect(container.textContent).not.toContain('```');
+    const list = container.querySelector('ol')!;
+    expect(list.getAttribute('start')).toBe('3'); // never "192" from a line of the code
+    expect(list.children).toHaveLength(2);
+    // in order: the step, its code, the next step, its code, the conclusion
+    const firstItem = list.children[0].textContent ?? '';
+    expect(firstItem.indexOf('Write the IP')).toBeLessThan(firstItem.indexOf('192. 168'));
+    expect(firstItem.indexOf('01001011')).toBeLessThan(firstItem.indexOf('Apply the mask'));
+    expect(firstItem.indexOf('01000000')).toBeLessThan(firstItem.indexOf('Convert back'));
+  });
 });

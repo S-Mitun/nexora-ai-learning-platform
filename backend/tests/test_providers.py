@@ -99,6 +99,32 @@ async def test_fallback_does_not_mask_non_retryable_errors() -> None:
         await FallbackLLM([primary, ollama]).complete(MSGS)
 
 
+async def test_a_busy_groq_falls_back_to_gemini_before_local_ollama() -> None:
+    """Found 2026-12-06: with Groq's per-minute limit used up, the assistant fell through to Ollama (not running) and
+    the student only saw "busy". Gemini flash-lite now answers in between — as one piece for streaming callers."""
+    from app.providers.gemini import GeminiChat
+    from app.providers.registry import _with_gemini
+
+    class Flash:
+        configured, model = True, "gemini-3.5-flash-lite"
+
+        async def generate(self, prompt, **kwargs):
+            return "Gemini answer"
+
+    busy = groq(lambda r: httpx.Response(429, json={"error": {"message": "rate limit"}}))
+    ollama = OllamaLLM(base_url="http://ollama", model="m",
+                       transport=httpx.MockTransport(lambda r: httpx.Response(500, text="no")))
+    chain = _with_gemini(FallbackLLM([busy, ollama]), Flash())
+    assert [p.name for p in chain.providers] == ["groq", "gemini", "ollama"]
+    assert "".join([p async for p in chain.stream(MSGS)]) == "Gemini answer"
+    assert isinstance(chain.providers[1], GeminiChat)
+
+    class Off(Flash):
+        configured = False
+
+    assert _with_gemini(None, Off()) is None
+
+
 async def test_ollama_stream_ndjson() -> None:
     lines = "\n".join(json.dumps(x) for x in [
         {"message": {"content": "Hel"}, "done": False},

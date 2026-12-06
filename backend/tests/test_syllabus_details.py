@@ -93,6 +93,101 @@ def test_run_on_label_lists_become_separate_topics() -> None:
     ]
 
 
+def _header_table_docx() -> bytes:
+    """A Word syllabus shaped like Anna University R2025 25CYC02: the course header is a table above the units."""
+    import io
+
+    from docx import Document
+
+    doc = Document()
+    table = doc.add_table(rows=2, cols=4)
+    for r, ltpc in enumerate(("L T P C", "2 0 2 3")):
+        table.cell(r, 0).text, table.cell(r, 1).text = "25CYC02", "SDG: 4,9,8,11"
+        table.cell(r, 2).text, table.cell(r, 3).text = "NETWORKING AND COMMUNICATION", ltpc
+    for line in (
+        "COURSE OBJECTIVES",
+        "1. Understand fundamentals of data communication. 2. Analyze transmission media and MAC protocols. "
+        "3. Apply network layer concepts. COURSE CONTENTS:",
+        "MODULE I FUNDAMENTALS OF NETWORKING 6",
+        "Data Communication concepts – Network criteria – The OSI Reference Model",
+        "MODULE II NETWORK LAYER 6",
+        "Switching techniques: Circuit and Packet switching, IPv4 and IPv6 addressing, Subnetting, Routing "
+        "concepts: RIP, OSPF. Introduction to Software Defined Networking (SDN), Case Study: IP address planning",
+        "MODULE III APPLICATION LAYER 6",
+        "Network security basics: Securing web applications, Mobile security, Data privacy, Introduction to "
+        "Network Automation using Python",
+        "TOTAL PERIODS (Theory): 30",
+        "List of Experiments:",
+        "1. Demonstrate network tools such as Ping. 2. Build simple LANs using simulator",
+        "3. Simulate a wireless network",
+        "TOTAL PERIODS (Lab): 30",
+        "COURSE OUTCOMES",
+        "CO 1 Explain data communication fundamentals. [U]",
+        "CO 2 Apply IP addressing and subnetting. [AP]",
+        "CO 3 Analyze TCP and UDP operations and QoS. [A]",
+    ):
+        doc.add_paragraph(line)
+    out = io.BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+def test_word_header_table_is_read_in_document_order() -> None:
+    text = extract_syllabus_text(_header_table_docx()).text
+    assert text.index("NETWORKING AND COMMUNICATION") < text.index("MODULE I")
+    assert "25CYC02 SDG: 4,9,8,11 NETWORKING AND COMMUNICATION 2 0 2 3" in text  # one line per row, no repeats
+
+    (course,) = parse_syllabus(text).courses
+    assert (course.course_code, course.course_title) == ("25CYC02", "NETWORKING AND COMMUNICATION")
+    assert (course.lecture, course.practical, course.credits) == (2, 2, 3.0)
+    assert (course.theory_hours, course.practical_hours) == (30, 30)  # "(Theory)" / "(Lab)" totals
+    assert [u.title for u in course.units] == ["FUNDAMENTALS OF NETWORKING", "NETWORK LAYER", "APPLICATION LAYER"]
+    # Inline "1. … 2. … 3. …" lists split, and the trailing "COURSE CONTENTS:" heading is dropped.
+    assert len(course.objectives) == 3 and course.objectives[-1].endswith("network layer concepts.")
+    assert len(course.practicals) == 3
+    # "[U]" brackets as well as "(U)"; beside "AP" (Apply) a bare "A" is Analyse.
+    assert [o.level for o in course.outcomes] == ["U", "AP", "AN"]
+
+
+def test_a_syllabus_uploaded_as_a_material_is_recognised() -> None:
+    from app.curriculum.detect import is_syllabus_document
+
+    outline = extract_syllabus_text(_header_table_docx()).text
+    assert is_syllabus_document([outline])
+    chapter = ("Subnetting divides one IP network into smaller networks. A /27 prefix leaves 5 host bits, so each "
+               "subnet has 32 addresses and 30 usable hosts. Example: 192.168.10.75/27 is in 192.168.10.64. ") * 20
+    assert not is_syllabus_document([chapter])
+    # Lecture slides that open with the course outcomes and units are still teaching material (long document).
+    assert not is_syllabus_document([outline] + [chapter] * 10)
+    assert not is_syllabus_document([])
+
+
+def test_label_pairs_and_introductions_start_new_topics() -> None:
+    topics = split_topics(
+        "Switching techniques: Circuit and Packet switching, IPv4 and IPv6 addressing, Subnetting, Routing "
+        "concepts: RIP, OSPF. Introduction to Software Defined Networking (SDN)"
+    )
+    assert [(t.title, t.subtopics) for t in topics] == [
+        ("Switching techniques", ["Circuit and Packet switching"]),
+        ("IPv4 and IPv6 addressing", []),
+        ("Subnetting", []),
+        ("Routing concepts", ["RIP", "OSPF"]),
+        ("Introduction to Software Defined Networking (SDN)", []),
+    ]
+    security = split_topics(
+        "Network security basics: Securing web applications, Mobile security, Data privacy, Introduction to "
+        "Network Automation using Python"
+    )
+    assert [(t.title, t.subtopics) for t in security] == [
+        ("Network security basics", ["Securing web applications", "Mobile security", "Data privacy"]),
+        ("Introduction to Network Automation using Python", []),
+    ]
+    # An ordinary label list is unchanged.
+    assert [t.subtopics for t in split_topics("Indexing: B+ Tree and Hashing, Bitmaps")] == [
+        ["B+ Tree and Hashing", "Bitmaps"]
+    ]
+
+
 def test_ordinary_ltpc_line_is_not_a_unit() -> None:
     course = parse_syllabus("DATABASE MANAGEMENT SYSTEMS 3 0 0 3\nUNIT I BASICS 9\nKeys - Joins\n").courses[0]
     assert [u.title for u in course.units] == ["BASICS"]

@@ -84,6 +84,20 @@ def get_gemini_text() -> GeminiText:
     return build_gemini_text(get_settings())
 
 
+def build_gemini_fast(settings: Settings) -> GeminiText:
+    """The quick writer for topic articles: flash-lite models first (an article in ~6-19 s), full flash last."""
+    return GeminiText(
+        _secret(settings.GEMINI_API_KEY), model=settings.GEMINI_FAST_MODEL, base_url=settings.GEMINI_BASE_URL,
+        fallback_models=("gemini-3.1-flash-lite", "gemini-flash-lite-latest", settings.GEMINI_TEXT_MODEL),
+        timeout=30.0,
+    )
+
+
+@lru_cache
+def get_gemini_fast() -> GeminiText:
+    return build_gemini_fast(get_settings())
+
+
 def build_groq_services(settings: Settings) -> GroqServices:
     return GroqServices(
         _secret(settings.GROQ_API_KEY),
@@ -232,16 +246,10 @@ def capabilities(settings: Settings) -> list[dict[str, Any]]:
     ]
 
 
-@lru_cache
-def get_llm() -> FallbackLLM | None:
-    return build_llm(get_settings())
-
-
-@lru_cache
-def get_practice_llm() -> FallbackLLM | None:
-    """The chain for practice questions and grading (JSON, no streaming): the Groq models, then Gemini's free flash
-    models (their own, larger allowance), then local Ollama."""
-    base, gemini = get_llm(), get_gemini_text()
+def _with_gemini(base: FallbackLLM | None, gemini: GeminiText) -> FallbackLLM | None:
+    """Gemini (its own free allowance) after the online models and before local Ollama, which is usually not
+    running — found 2026-12-06: with Groq's per-minute limit used up by article builds, the assistant fell through
+    to Ollama and the student only saw "busy"."""
     if not gemini.configured:
         return base
     chat = GeminiChat(gemini)
@@ -250,6 +258,19 @@ def get_practice_llm() -> FallbackLLM | None:
     online = [p for p in base.providers if p.name != "ollama"]
     local = [p for p in base.providers if p.name == "ollama"]
     return FallbackLLM([*online, chat, *local])  # type: ignore[list-item]
+
+
+@lru_cache
+def get_llm() -> FallbackLLM | None:
+    """Groq's models, then Gemini flash-lite (a few seconds), then local Ollama."""
+    return _with_gemini(build_llm(get_settings()), get_gemini_fast())
+
+
+@lru_cache
+def get_practice_llm() -> FallbackLLM | None:
+    """The chain for practice questions and grading (JSON, no streaming): the Groq models, Gemini flash-lite, then
+    Gemini's larger flash model, then local Ollama."""
+    return _with_gemini(get_llm(), get_gemini_text())
 
 
 @lru_cache

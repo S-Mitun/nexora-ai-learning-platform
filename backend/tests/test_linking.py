@@ -95,6 +95,51 @@ def setup(monkeypatch, probs, outline, verdicts):
     return groq
 
 
+def test_a_daily_groq_limit_is_not_waited_for_gemini_answers(monkeypatch) -> None:
+    """Found 2026-12-06: with Groq's daily allowance used up, linking slept and retried for minutes."""
+    import app.providers.registry as registry
+    from app.providers.base import ProviderError
+
+    class Limited:
+        configured = True
+
+        async def chat_json(self, model, system, prompt, **kw):
+            err = ProviderError("groq", "HTTP 429: tokens per day")
+            err.retry_after = 600.0
+            raise err
+
+    class Flash:
+        configured = True
+        calls = []
+
+        async def generate(self, prompt, **kw):
+            self.calls.append(kw)
+            return '{"verdict": "teaches", "pages": [2]}'
+
+    slept = []
+
+    async def no_sleep(s):
+        slept.append(s)
+
+    monkeypatch.setattr(registry, "get_groq_services", lambda: Limited())
+    monkeypatch.setattr(registry, "get_gemini_fast", lambda: Flash())
+    monkeypatch.setattr(linking.asyncio, "sleep", no_sleep)
+    data = run(linking._groq_json("system", "prompt", ["big", "small"], max_tokens=300))
+    assert data == {"verdict": "teaches", "pages": [2]}
+    assert slept == [] and Flash.calls[0]["json_mode"] is True and Flash.calls[0]["temperature"] == 0.0
+
+    # A short per-minute limit is still waited out once before Gemini is asked.
+    class Minute(Limited):
+        async def chat_json(self, model, system, prompt, **kw):
+            err = ProviderError("groq", "HTTP 429: tokens per minute")
+            err.retry_after = 4.0
+            raise err
+
+    monkeypatch.setattr(registry, "get_groq_services", lambda: Minute())
+    assert run(linking._groq_json("system", "prompt", ["big"], max_tokens=300))["verdict"] == "teaches"
+    assert slept == [5.0]
+
+
 def test_sections_teach_partial_claims_are_checked_and_mentions_are_dropped(monkeypatch) -> None:
     probs = np.zeros((6, 5))
     probs[1:3, 0] = 0.9  # the scorer agrees on the introduction

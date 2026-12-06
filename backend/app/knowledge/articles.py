@@ -25,7 +25,7 @@ from typing import Any
 
 from app.knowledge import wikipedia
 from app.providers.base import ChatMessage, ProviderError
-from app.providers.registry import get_gemini_text, get_groq_services, get_llm, get_sarvam
+from app.providers.registry import get_gemini_fast, get_groq_services, get_llm, get_sarvam
 from app.repositories import knowledge as repo
 from app.services.knowledge import terms
 
@@ -565,7 +565,7 @@ async def write_groq(
                         waits.append(exc.retry_after)
             # every model is at its limit. Speed first (an article should be readable in ~15 s): when Gemini can
             # write instead, stop here at once (write_fast hands over); otherwise wait as Groq asks (twice)
-            if len(waits) < len(order) or round_ == 2 or get_gemini_text().configured:
+            if len(waits) < len(order) or round_ == 2 or get_gemini_fast().configured:
                 break
             await asyncio.sleep(min(max(waits) + 1.0, 60.0))
         raise ProviderError("knowledge", "the fast writers are busy (rate limit) — " + " | ".join(attempts[-3:]),
@@ -590,10 +590,12 @@ SCHEMA_A = _half_schema(["summary", "sections"])
 SCHEMA_B = _half_schema(
     ["parts", "key_terms", "worked_example", "misconceptions", "applications", "check_questions", "from_your_materials"]
 )
-ADVANCED_TIMEOUT = 300.0  # per half and model; both halves run at the same time
-# Measured 2026-11-17: "high" thinking used up the whole output budget (answer cut off); "medium" reasons more than
-# "low" and finished a half in ~30 s.
+DEEP_TIMEOUT = 40.0  # per half and model; both halves run at the same time
+# Measured 2026-12-06 on this key (both halves at once): flash-lite wrote a DIFFICULT article in 9.6 s and an ADVANCED
+# one ("medium" thinking) in 10.6-18.6 s; full flash took 63 s and then answered "high demand" (503). The student
+# asked for every article within 10-15 s and never more than 30 s, so the deep writers are flash-lite first.
 ADVANCED_THINKING = "medium"
+DEEP_MAX_TOKENS = 16000
 
 
 async def _gemini_json(gemini: Any, prompt: str, schema: dict[str, Any], *, max_tokens: int, thinking: str,
@@ -612,10 +614,10 @@ async def _gemini_json(gemini: Any, prompt: str, schema: dict[str, Any], *, max_
 async def write_gemini(
     ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers=None
 ) -> tuple[dict, dict, list]:
-    """DIFFICULT and ADVANCED: Gemini with every passage (long input and output, schema-constrained JSON).
-    ADVANCED is the heavy workload: more passages, research abstracts, deeper (medium) thinking, written as
-    two halves at once."""
-    gemini = get_gemini_text()
+    """DIFFICULT and ADVANCED: Gemini (flash-lite first) with every passage (long input and output, schema-constrained
+    JSON). ADVANCED is the heavy workload: more passages, research abstracts, deeper (medium) thinking, written as
+    two halves at once (~10-20 s)."""
+    gemini = get_gemini_fast()
     if not gemini.configured:
         raise ProviderError("knowledge", "Gemini is not configured", retryable=False)
     level = ctx.get("difficulty", "difficult")
@@ -633,7 +635,8 @@ async def write_gemini(
         sec, part = "is 300-500 words", "is 350-550 words"
     prompt_a = _prompt(ctx, sources, QUICK_A % (keys, sec))
     prompt_b = _prompt(ctx, sources, QUICK_B % part)
-    heavy = {"max_tokens": 32000, "thinking": ADVANCED_THINKING if advanced else "low", "timeout": ADVANCED_TIMEOUT}
+    heavy = {"max_tokens": DEEP_MAX_TOKENS, "thinking": ADVANCED_THINKING if advanced else "low",
+             "timeout": DEEP_TIMEOUT}
     a, b = await asyncio.gather(
         _gemini_json(gemini, prompt_a, SCHEMA_A, **heavy),
         _gemini_json(gemini, prompt_b, SCHEMA_B, **heavy),
@@ -680,6 +683,7 @@ def mappings_hash(mappings: list[dict[str, Any]]) -> str:
 
 # ------------------------------------------------------------------------------------------- translation
 TRANSLATABLE = ("summary",)
+TRANSLATE_AT_ONCE = 6  # Sarvam requests in flight per article
 
 
 async def translate_article(content: dict[str, Any], target: str) -> dict[str, Any]:
@@ -694,22 +698,24 @@ async def translate_article(content: dict[str, Any], target: str) -> dict[str, A
         return await translate_keeping_citations(text, plain)
 
     out = json.loads(json.dumps(content))
-    out["summary"] = await tr(out["summary"])
+    # every text field at once (a few at a time for Sarvam's rate limit) — one after another took minutes
+    slots: list[tuple[Any, Any]] = [(out, "summary")]
     for group in ("sections", "parts"):
-        for item in out[group]:
-            item["title"] = await tr(item["title"])
-            item["markdown"] = await tr(item["markdown"])
-    for k in out["key_terms"]:
-        k["definition"] = await tr(k["definition"])
+        slots += [(item, key) for item in out[group] for key in ("title", "markdown")]
+    slots += [(k, "definition") for k in out["key_terms"]]
     if out.get("worked_example"):
-        out["worked_example"]["markdown"] = await tr(out["worked_example"]["markdown"])
-    for m in out["misconceptions"]:
-        m["mistake"], m["correction"] = await tr(m["mistake"]), await tr(m["correction"])
-    out["applications"] = [await tr(a) for a in out["applications"]]
-    for q in out["check_questions"]:
-        q["question"], q["answer"] = await tr(q["question"]), await tr(q["answer"])
-    for f in out["from_your_materials"]:
-        f["takeaway"] = await tr(f["takeaway"])
+        slots.append((out["worked_example"], "markdown"))
+    slots += [(m, key) for m in out["misconceptions"] for key in ("mistake", "correction")]
+    slots += [(out["applications"], i) for i in range(len(out["applications"]))]
+    slots += [(q, key) for q in out["check_questions"] for key in ("question", "answer")]
+    slots += [(f, "takeaway") for f in out["from_your_materials"]]
+    gate = asyncio.Semaphore(TRANSLATE_AT_ONCE)
+
+    async def one(holder: Any, key: Any) -> None:
+        async with gate:
+            holder[key] = await tr(holder[key])
+
+    await asyncio.gather(*(one(h, k) for h, k in slots))
     return out
 
 
@@ -759,23 +765,23 @@ def now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-QUICK_GEMINI_TIMEOUT = 45.0
-QUICK_FALLBACK_DEPTH = ("150-250 words", "130-220 words")  # (each section, each part) — readable in ~15 s
+QUICK_GEMINI_TIMEOUT = 20.0  # flash-lite writes the quick article in ~6 s (measured 2026-12-06)
+GROQ_BUDGET = 14.0  # Groq's three writers normally finish in ~8 s; slower than this → flash-lite instead
 
 
 async def write_gemini_quick(
     ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers=None
 ) -> tuple[dict, dict, list]:
-    """The quick article when every Groq writer is at its free-tier limit: Gemini writes the same compact article in
-    two halves at once (its own free allowance), instead of the student waiting for Groq's limits to refill."""
-    gemini = get_gemini_text()
+    """The quick article when every Groq writer is at its free-tier limit: Gemini flash-lite writes the same article
+    in two halves at once (its own free allowance, ~6 s), instead of the student waiting for Groq's limits to refill."""
+    gemini = get_gemini_fast()
     if not gemini.configured:
         raise ProviderError("knowledge", "Gemini is not configured", retryable=False)
     level = ctx.get("difficulty", "moderate")
     linked = sum(1 for m in materials if m.get("linked"))
     sources = _number(materials[: 6 if linked else 4], wiki[: 3 if linked else 5], (papers or [])[:2], limit_chars=800,
                       material_chars=PASSAGE_CHARS if linked else 800)
-    sec, part = QUICK_FALLBACK_DEPTH  # a little shorter than Groq's: Gemini's time grows with what it writes
+    sec, part = GROQ_DEPTH[level]  # the same depth as Groq's: flash-lite is fast enough
     keys = ", ".join(SECTION_KEYS)
     quick = {"max_tokens": 7000, "thinking": "low", "timeout": QUICK_GEMINI_TIMEOUT}
     a, b = await asyncio.gather(
@@ -789,12 +795,15 @@ async def write_gemini_quick(
 async def write_fast(
     ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]], papers=None
 ) -> tuple[dict, dict, list]:
-    """Groq's three writers; when all of them are at their free-tier limits, Gemini's quick writer at once."""
+    """Groq's three writers (~8 s); when they are at their free-tier limits, fail, or take longer than GROQ_BUDGET,
+    Gemini flash-lite's quick writer (~6 s) at once — so an article is readable in ~10-15 s and never waits on a
+    rate limit."""
     try:
-        return await write_groq(ctx, materials, wiki, papers)
-    except ProviderError as exc:
-        if "busy" not in str(exc) or not get_gemini_text().configured:
+        return await asyncio.wait_for(write_groq(ctx, materials, wiki, papers), GROQ_BUDGET)
+    except (ProviderError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
+        if not get_gemini_fast().configured:
             raise
-        logger.info("Groq writers busy; Gemini writes the quick article")
+        reason = "slow" if isinstance(exc, TimeoutError) else "busy" if "busy" in str(exc) else "failed"
+        logger.info("Groq writers %s; Gemini writes the quick article", reason)
         raw, models, sources = await write_gemini_quick(ctx, materials, wiki, papers)
-        return raw, {**models, "groq_busy": True}, sources
+        return raw, {**models, "groq_busy": True, "groq_reason": reason}, sources

@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+import time
 import uuid
 
 import httpx
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 
 import app.api.v1.knowledge as knowledge_api
 from app.knowledge import articles as engine
-from app.knowledge import wikipedia
+from app.knowledge import service, wikipedia
 from app.knowledge.material_text import extract_pages
 from app.main import app
 from app.services.knowledge import terms
@@ -223,12 +224,12 @@ def test_advanced_is_written_as_two_gemini_halves_at_once(monkeypatch) -> None:
                 return '{"summary": "S", "sections": [{"key": "proofs", "title": "Proof", "markdown": "QED", "sources": ["R1"]}]}'
             return '{"parts": [{"title": "BFS", "markdown": "Queue", "sources": []}], "key_terms": [], "misconceptions": [], "applications": [], "check_questions": []}'
 
-    monkeypatch.setattr(engine, "get_gemini_text", lambda: FakeGemini())
+    monkeypatch.setattr(engine, "get_gemini_fast", lambda: FakeGemini())
     ctx = {"subject": "AI", "course_code": None, "level": "undergraduate", "unit_number": 2, "unit_title": "Search",
            "topic": "BFS", "subtopics": [], "siblings": [], "outcomes": [], "difficulty": "advanced"}
     papers = [{"kind": "paper", "title": "On BFS", "url": "u", "license": "CC0", "published": "2025", "authors": [], "text": "t"}]
     raw, models, sources = run(engine.write_gemini(ctx, [], [], papers))
-    assert len(calls) == 2 and all(c[0] == engine.ADVANCED_THINKING and c[1] == engine.ADVANCED_TIMEOUT for c in calls)
+    assert len(calls) == 2 and all(c[0] == engine.ADVANCED_THINKING and c[1] == engine.DEEP_TIMEOUT for c in calls)
     assert {tuple(c[2]) for c in calls} == {("sections", "summary"), tuple(sorted(engine.SCHEMA_B["properties"]))}
     assert raw["sections"][0]["key"] == "proofs" and raw["parts"][0]["title"] == "BFS" and models["halves"] == 2
     assert sources[0]["id"] == "R1"
@@ -255,7 +256,7 @@ def test_a_gemini_timeout_goes_straight_to_the_compact_version(monkeypatch) -> N
     monkeypatch.setattr(service.engine, "write_gemini", slow)
     monkeypatch.setattr(service.engine, "write_groq", compact)
     monkeypatch.setattr(service.asyncio, "sleep", no_sleep)
-    monkeypatch.setattr(service, "get_gemini_text", lambda: type("G", (), {"configured": True})())
+    monkeypatch.setattr(service, "get_gemini_fast", lambda: type("G", (), {"configured": True})())
     raw, models, _ = run(service._write({"difficulty": "advanced"}, [], [], []))
     assert tries == [1] and slept == [] and models["depth"] == "compact" and "480 s" in models["deep_error"]
 
@@ -340,13 +341,72 @@ def test_difficult_shows_a_quick_version_first_then_the_full_gemini_one(monkeypa
     monkeypatch.setattr(service, "_store_english", store)
     monkeypatch.setattr(service, "_check_level", same)
     monkeypatch.setattr(service.repo, "get_article", none)
-    monkeypatch.setattr(service, "get_gemini_text", lambda: type("G", (), {"configured": True})())
+    monkeypatch.setattr(service, "get_gemini_fast", lambda: type("G", (), {"configured": True})())
     run(service.generate(None, None, uuid.uuid4(), "en-IN", "difficult"))
     assert stored == [("quick", True, "groq"), ("full", False, "gemini")]
 
     stored.clear()
     run(service.generate(None, None, uuid.uuid4(), "en-IN", "moderate"))
     assert stored == [("quick", False, "groq")]  # Easy/Moderate: the Groq article is the article
+
+    # The full-depth writer starts beside the quick one, not after it: the deep article is ready in ~30 s, not
+    # quick + deep one after the other (found 2026-12-06: Advanced finished at 39 s).
+    order = []
+
+    async def quick_slow(ctx, m, w, p):
+        order.append("quick starts")
+        await asyncio.sleep(0.05)
+        order.append("quick done")
+        return {"summary": "quick"}, {"writer": "groq", "depth": "compact"}, []
+
+    async def deep_logged(ctx, m, w, p):
+        order.append("deep starts")
+        return {"summary": "full"}, {"writer": "gemini", "depth": "deep"}, []
+
+    monkeypatch.setattr(service.engine, "write_groq", quick_slow)
+    monkeypatch.setattr(service, "_write_deep", deep_logged)
+    stored.clear()
+    run(service.generate(None, None, uuid.uuid4(), "en-IN", "advanced"))
+    assert order.index("deep starts") < order.index("quick done")
+    assert stored == [("quick", True, "groq"), ("full", False, "gemini")]
+
+
+def test_research_papers_never_hold_up_the_article(monkeypatch) -> None:
+    from app.knowledge import arxiv, service
+
+    async def no_cache(db, topic_id):
+        return None
+
+    async def endless(topic, subject):
+        await asyncio.sleep(60)
+
+    async def wiki(*a, **k):
+        return []
+
+    async def screened(passages):
+        return []
+
+    monkeypatch.setattr(service.repo, "get_sources", no_cache)
+    monkeypatch.setattr(service.engine, "paper_passages", endless)
+    monkeypatch.setattr(service.engine, "wikipedia_passages", wiki)
+    monkeypatch.setattr(service.engine, "screen_passages", screened)
+    monkeypatch.setattr(service, "PAPERS_BUDGET", 0.05)
+    ctx = {"topic": "OSI", "subtopics": [], "subject": "Networks", "unit_title": "U1"}
+    data = {"pages": [], "mappings": [], "titles": {}, "topic_terms": set()}
+    start = time.perf_counter()
+    materials, wiki_found, papers = run(service.gather_sources(None, uuid.uuid4(), ctx, data, "advanced"))
+    assert papers == [] and time.perf_counter() - start < 2
+
+    # Framing words are not searched: arXiv needs every word, so "The …" would find nothing.
+    seen = {}
+
+    class Client:
+        async def get(self, url, params):
+            seen.update(params)
+            return type("R", (), {"status_code": 500, "text": ""})()
+
+    run(arxiv.search("The OSI Reference Model", "Networking and Communication", client=Client()))
+    assert "all:The" not in seen["search_query"] and "all:OSI" in seen["search_query"]
 
 
 def test_open_sources_are_cached_per_topic_and_reused_by_every_level(monkeypatch) -> None:
@@ -464,6 +524,64 @@ def test_rate_limited_writers_wait_as_groq_asks_and_then_succeed(monkeypatch) ->
            "topic": "BFS", "subtopics": [], "siblings": [], "outcomes": [], "difficulty": "easy"}
     raw, models, _ = run(engine.write_groq(ctx, [], []))
     assert raw["summary"] == "S" and slept and all(abs(s - 8.5) < 1e-6 for s in slept)  # waited 7.5 s + 1 s
+
+
+@pytest.mark.parametrize("groq_problem", ["slow", "busy", "broken"])
+def test_the_quick_article_never_waits_for_groq(monkeypatch, groq_problem) -> None:
+    """Readable in ~10-15 s: when Groq is slow, at its limit or failing, Gemini flash-lite writes the article at once."""
+    from app.providers.base import ProviderError
+
+    async def groq(ctx, materials, wiki, papers=None):
+        if groq_problem == "slow":
+            await asyncio.sleep(5)
+        raise ProviderError("knowledge", "the fast writers are busy (rate limit)" if groq_problem == "busy" else "boom")
+
+    async def quick(ctx, materials, wiki, papers=None):
+        return {"summary": "from flash-lite"}, {"writer": "gemini", "model": "gemini-3.5-flash-lite"}, []
+
+    monkeypatch.setattr(engine, "GROQ_BUDGET", 0.05)
+    monkeypatch.setattr(engine, "write_groq", groq)
+    monkeypatch.setattr(engine, "write_gemini_quick", quick)
+    monkeypatch.setattr(engine, "get_gemini_fast", lambda: type("G", (), {"configured": True})())
+    started = time.perf_counter()
+    raw, models, _ = run(engine.write_fast({"difficulty": "moderate"}, [], []))
+    assert raw["summary"] == "from flash-lite" and models["groq_busy"] is True
+    assert models["groq_reason"] == {"slow": "slow", "busy": "busy", "broken": "failed"}[groq_problem]
+    assert time.perf_counter() - started < 1.0  # never waits for the slow writer
+
+
+def test_translation_does_every_field_at_once(monkeypatch) -> None:
+    active, peak = [0], [0]
+
+    class Sarvam:
+        translate_model = "fake"
+
+        async def translate_long(self, text, source, target):
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+            await asyncio.sleep(0.01)
+            active[0] -= 1
+            return f"<{target}>{text}"
+
+    monkeypatch.setattr(engine, "get_sarvam", lambda: Sarvam())
+    content = {"summary": "Sum", "sections": [{"title": "T", "markdown": "M"}], "parts": [{"title": "P", "markdown": "Q"}],
+               "key_terms": [{"term": "k", "definition": "D"}], "worked_example": {"title": "W", "markdown": "E"},
+               "misconceptions": [{"mistake": "X", "correction": "Y"}], "applications": ["A1", "A2"],
+               "check_questions": [{"question": "Q1", "answer": "R1"}], "from_your_materials": [{"takeaway": "F"}]}
+    out = run(engine.translate_article(content, "ta-IN"))
+    assert out["summary"].startswith("<ta-IN>") and out["applications"][1].startswith("<ta-IN>")
+    assert out["check_questions"][0]["answer"].startswith("<ta-IN>") and out["key_terms"][0]["term"] == "k"
+    assert 1 < peak[0] <= engine.TRANSLATE_AT_ONCE and content["summary"] == "Sum"
+
+
+def test_article_writers_use_the_fast_gemini_models() -> None:
+    from app.core.config import Settings
+    from app.providers.registry import build_gemini_fast
+
+    fast = build_gemini_fast(Settings(GEMINI_API_KEY="test"))
+    assert "flash-lite" in fast.model and all("pro" not in m for m in fast.fallback_models)
+    assert engine.QUICK_GEMINI_TIMEOUT <= 20 and engine.DEEP_TIMEOUT <= 45 and engine.GROQ_BUDGET <= 15
+    assert service.DEEP_RETRY_WAITS == (3,)
 
 
 def test_groq_429_reads_how_long_to_wait() -> None:

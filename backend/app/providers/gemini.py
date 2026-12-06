@@ -204,3 +204,10 @@ class GeminiChat:
         text = await self.text.generate(prompt, system=system, json_mode=json_mode, temperature=temperature,
                                         max_tokens=max_tokens + 1024, timeout=90.0)
         return LLMResult(text=text, model=self.text.model, provider=NAME)
+
+    async def stream(self, messages: Any, *, temperature: float = 0.2, max_tokens: int = 1024,
+                     fast: bool = False, **_: Any):
+        """For callers that stream (the assistant, notes): the whole answer as one piece — flash-lite writes it in a
+        few seconds, so a student whose Groq allowance is used up still gets an answer instead of "busy"."""
+        result = await self.complete(messages, temperature=temperature, max_tokens=max_tokens, fast=fast)
+        yield result.text

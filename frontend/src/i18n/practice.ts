@@ -54,6 +54,7 @@ export const practiceStrings = {
       subject_title: 'Practice for {{subject}}', subject_text: 'Make a test for the whole subject, a unit or a topic.',
       topic_practice: 'Practise this topic', home_unfinished: 'Unfinished practice',
     },
+    events: { practice_completed: 'Finished a test: “{{title}}” — {{score}} / {{max}}' },
   },
   ta: {
     practice: {
@@ -109,6 +110,7 @@ export const practiceStrings = {
       subject_title: '{{subject}} பயிற்சி', subject_text: 'முழுப் பாடம், ஓர் அலகு அல்லது ஒரு தலைப்புக்குத் தேர்வை உருவாக்குங்கள்.',
       topic_practice: 'இந்தத் தலைப்பைப் பயிற்சி செய்', home_unfinished: 'முடிக்காத பயிற்சி',
     },
+    events: { practice_completed: 'தேர்வு முடிந்தது: “{{title}}” — {{score}} / {{max}}' },
   },
   te: {
     practice: {
@@ -164,5 +166,6 @@ export const practiceStrings = {
       subject_title: '{{subject}} సాధన', subject_text: 'మొత్తం విషయం, ఒక యూనిట్ లేదా ఒక అంశానికి పరీక్షను తయారు చేయండి.',
       topic_practice: 'ఈ అంశాన్ని సాధన చేయి', home_unfinished: 'పూర్తి కాని సాధన',
     },
+    events: { practice_completed: 'పరీక్ష పూర్తయింది: “{{title}}” — {{score}} / {{max}}' },
   },
 } as const;

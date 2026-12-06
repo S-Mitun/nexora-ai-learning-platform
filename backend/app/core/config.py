@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     GEMINI_TEXT_MODEL: str = "gemini-3.8-flash"  # long-context generation + native PDF reading
+    # Topic articles: measured 2026-12-06 on this key — flash-lite writes a whole article in 6-19 s, flash in 35-70 s
+    GEMINI_FAST_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_EMBEDDING_DIM: int = 768
     LOCAL_EMBEDDING_MODEL: str = "intfloat/multilingual-e5-small"
     LOCAL_EMBEDDING_DIM: int = 384

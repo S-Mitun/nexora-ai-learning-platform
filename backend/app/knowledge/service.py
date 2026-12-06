@@ -11,11 +11,12 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from app.curriculum import detect
 from app.knowledge import articles as engine
 from app.knowledge import claims
 from app.ml.level import distance, get_level_model
 from app.providers.base import ProviderError
-from app.providers.registry import get_gemini_text, get_groq_services, get_sarvam
+from app.providers.registry import get_gemini_fast, get_groq_services, get_sarvam
 from app.repositories import curriculum as curriculum_repo
 from app.repositories import knowledge as repo
 from app.repositories import materials as materials_repo
@@ -60,17 +61,16 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
         items=items,
         mappings=mappings,
     )
-    context = await db.select_one(
-        "academic_contexts", {"select": "level_code,title", "id": f"eq.{subject['context_id']}"}
+    context, materials = await asyncio.gather(
+        db.select_one("academic_contexts", {"select": "level_code,title", "id": f"eq.{subject['context_id']}"}),
+        repo.subject_materials(db, subject["id"]),
     )
-    materials = await repo.subject_materials(db, subject["id"])
     known = {m["id"] for m in materials}
-    for m in mappings:  # linked materials may belong to another subject of the same context
-        if m["material_id"] not in known:
-            extra = await materials_repo.get_material(db, uuid.UUID(m["material_id"]))
-            if extra and not extra.get("deleted_at"):
-                materials.append({**extra, "current": extra.get("current")})
-                known.add(m["material_id"])
+    # Linked materials may belong to another subject of the same context — fetched together, not one by one.
+    others = list(dict.fromkeys(m["material_id"] for m in mappings if m["material_id"] not in known))
+    for extra in await asyncio.gather(*(materials_repo.get_material(db, uuid.UUID(i)) for i in others)):
+        if extra and not extra.get("deleted_at"):
+            materials.append({**extra, "current": extra.get("current")})
     async def ready(material: dict[str, Any]) -> None:
         if (material.get("current") or {}).get("id") and "storage_path" not in material["current"]:
             versions = await materials_repo.versions(db, uuid.UUID(material["id"]))
@@ -81,6 +81,13 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
     await asyncio.gather(*(ready(m) for m in materials[:15]))  # all at once: an article should be readable in ~15 s
     version_ids = [m["current"]["id"] for m in materials if (m.get("current") or {}).get("id")]
     pages = await repo.pages_for_versions(db, version_ids)
+    # A syllabus uploaded as a material names topics without teaching them: the article is not written from it.
+    by_version: dict[str, list[str]] = {}
+    for p in pages:
+        by_version.setdefault(p.get("material_version_id") or "", []).append(p.get("text") or "")
+    outlines = {v for v, texts in by_version.items() if detect.is_syllabus_document(texts)}
+    if outlines:
+        pages = [p for p in pages if (p.get("material_version_id") or "") not in outlines]
     main = view["parent"]["title"] if view["parent"] else view["topic"]["title"]
     topic_terms = set(terms(" ".join([view["topic"]["title"], main, *(s["title"] for s in view["subtopics"])])))
     return {
@@ -147,9 +154,11 @@ def keep_open_passages(passages: list[dict[str, Any]]) -> None:
 
 
 async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, level: str = "moderate") -> None:
-    """Background job for one difficulty level. EASY/MODERATE: Groq (seconds). DIFFICULT/ADVANCED: Gemini with every
-    passage (ADVANCED adds research papers and deeper thinking), retried when Gemini is busy, with a compact Groq
-    version as the fallback. Non-English articles are translated by Sarvam. Failures are stored, never raised."""
+    """Background job for one difficulty level. Every level is readable in ~10-15 s (Groq's three writers, or Gemini
+    flash-lite when Groq is at its limit). For DIFFICULT/ADVANCED, flash-lite writes the full-depth version (every
+    passage; ADVANCED adds research papers and deeper thinking) at the same time, and it replaces the quick version
+    as soon as it is ready — finished within ~30 s.
+    Non-English articles are translated by Sarvam (all pieces at once). Failures are stored, never raised."""
     try:
         data = await load(db, storage, topic_id)
         if data is None:
@@ -166,45 +175,16 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
             return
         materials, wiki, papers = await gather_sources(db, topic_id, ctx, data, level)
         keep_open_passages([*wiki, *(papers or [])])
-        deep = level in ("difficult", "advanced") and get_gemini_text().configured
-        # 1) readable in ~15 s: three Groq writers at once, saved straight away with the citations that pass the
-        #    instant checks. Everything slower happens after the student can already read it.
-        raw, models, sources = await engine.write_fast(ctx, materials, wiki, papers)
-        english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": deep, "deep_worker": BOOT_ID},
-                                       sources, digest, links,
-                                       level)
-        if language != "en-IN":
-            await _store_translation(db, topic_id, language, english, digest, level)
-        if not deep:
-            # 2) the level check (rewrites only when the article reads two levels away), then the AI-judged citations
-            checked, models2, sources2 = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
-            if models2.get("level_check", {}).get("rewritten"):
-                english = await _store_english(db, topic_id, ctx, checked, {**models2, "deepening": False},
-                                               sources2, digest, links, level)
-                if language != "en-IN":
-                    await _store_translation(db, topic_id, language, english, digest, level)
-            elif models2.get("level_check"):
-                current = await repo.get_article(db, topic_id, "en-IN", level)
-                await repo.finish_article(db, topic_id, "en-IN", {"models": {
-                    **((current or {}).get("models") or {}), "level_check": models2["level_check"]}}, level)
-            await finish_checks(db, topic_id, level)
-            return
-        # 2) DIFFICULT / ADVANCED: Gemini writes the full-depth article in the background and replaces the quick one
+        deep = level in ("difficult", "advanced") and get_gemini_fast().configured
+        # DIFFICULT / ADVANCED: the full-depth writer starts now, beside the quick one — not after it — so the deep
+        # article is finished within ~30 s of the click instead of quick + deep one after the other.
+        deep_task = asyncio.create_task(_write_deep(ctx, materials, wiki, papers)) if deep else None
         try:
-            raw, models, sources = await _write_deep(ctx, materials, wiki, papers)
-        except (ProviderError, json.JSONDecodeError, ValueError) as exc:
-            await repo.finish_article(db, topic_id, "en-IN", {"models": {**english["models"], "deepening": False,
-                                                                         "deep_error": str(exc)[:200]}}, level)
-            if language != "en-IN":
-                await repo.finish_article(db, topic_id, language, {"models": {**english["models"], "deepening": False,
-                                                                              "deep_error": str(exc)[:200]}}, level)
-            return
-        raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
-        english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": False}, sources, digest, links,
-                                       level)
-        if language != "en-IN":
-            await _store_translation(db, topic_id, language, english, digest, level)
-        await finish_checks(db, topic_id, level)
+            await _quick_then_deep(db, topic_id, ctx, language, level, digest, links, materials, wiki, papers,
+                                   deep_task)
+        finally:
+            if deep_task is not None and not deep_task.done():
+                deep_task.cancel()
     except Exception as exc:  # noqa: BLE001 — the page shows the reason and offers a retry
         logger.warning("topic article failed: %s", exc)
         message = re.sub(r"org_[A-Za-z0-9]+", "org_…", str(exc))[:480]  # no account ids stored
@@ -222,8 +202,53 @@ async def generate(db: Any, storage: Any, topic_id: uuid.UUID, language: str, le
             logger.exception("could not record the article failure")
 
 
-DEEP_RETRY_WAITS = (60, 120)  # Gemini "high demand" spikes are usually short
+async def _quick_then_deep(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], language: str, level: str, digest: str,
+                           links: str, materials: list[dict[str, Any]], wiki: list[dict[str, Any]],
+                           papers: list[dict[str, Any]], deep_task: asyncio.Task | None) -> None:
+    deep = deep_task is not None
+    # 1) readable in ~15 s: three Groq writers at once, saved straight away with the citations that pass the
+    #    instant checks. Everything slower happens after the student can already read it.
+    raw, models, sources = await engine.write_fast(ctx, materials, wiki, papers)
+    english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": deep, "deep_worker": BOOT_ID},
+                                   sources, digest, links,
+                                   level)
+    if language != "en-IN":
+        await _store_translation(db, topic_id, language, english, digest, level)
+    if not deep:
+        # 2) the level check (rewrites only when the article reads two levels away), then the AI-judged citations
+        checked, models2, sources2 = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
+        if models2.get("level_check", {}).get("rewritten"):
+            english = await _store_english(db, topic_id, ctx, checked, {**models2, "deepening": False},
+                                           sources2, digest, links, level)
+            if language != "en-IN":
+                await _store_translation(db, topic_id, language, english, digest, level)
+        elif models2.get("level_check"):
+            current = await repo.get_article(db, topic_id, "en-IN", level)
+            await repo.finish_article(db, topic_id, "en-IN", {"models": {
+                **((current or {}).get("models") or {}), "level_check": models2["level_check"]}}, level)
+        await finish_checks(db, topic_id, level)
+        return
+    # 2) DIFFICULT / ADVANCED: the full-depth article (already being written) replaces the quick one
+    try:
+        raw, models, sources = await deep_task  # started beside the quick writer
+    except (ProviderError, json.JSONDecodeError, ValueError) as exc:
+        await repo.finish_article(db, topic_id, "en-IN", {"models": {**english["models"], "deepening": False,
+                                                                     "deep_error": str(exc)[:200]}}, level)
+        if language != "en-IN":
+            await repo.finish_article(db, topic_id, language, {"models": {**english["models"], "deepening": False,
+                                                                          "deep_error": str(exc)[:200]}}, level)
+        return
+    raw, models, sources = await _check_level(ctx, raw, models, sources, materials, wiki, papers)
+    english = await _store_english(db, topic_id, ctx, raw, {**models, "deepening": False}, sources, digest, links,
+                                   level)
+    if language != "en-IN":
+        await _store_translation(db, topic_id, language, english, digest, level)
+    await finish_checks(db, topic_id, level)
+
+
+DEEP_RETRY_WAITS = (3,)  # the writer already tries every flash-lite model in turn; one short retry, never minutes
 SOURCES_FRESH = timedelta(days=14)
+PAPERS_BUDGET = 6.0  # arXiv usually answers in 1-2 s (measured 2026-12-06)
 
 
 async def gather_sources(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], data: dict[str, Any], level: str
@@ -248,7 +273,11 @@ async def gather_sources(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], data
             return []
         if fresh and cached.get("papers"):
             return cached["papers"]
-        found = await engine.paper_passages(ctx["topic"], ctx["subject"])
+        try:  # the readable article never waits long on arXiv; a slow search is simply tried at the next build
+            found = await asyncio.wait_for(engine.paper_passages(ctx["topic"], ctx["subject"]), PAPERS_BUDGET)
+        except TimeoutError:
+            logger.info("arXiv slower than %ss; writing without papers", PAPERS_BUDGET)
+            return []
         if found:
             await repo.save_sources(db, topic_id, {"papers": found})
         return found
@@ -283,7 +312,7 @@ async def _write(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: lis
                  papers: list[dict[str, Any]]) -> tuple[dict, dict, list]:
     """One-shot writer (no quick first version): Groq for EASY/MODERATE; Gemini for DIFFICULT/ADVANCED with a compact
     Groq version, clearly labelled, when Gemini cannot help."""
-    if ctx["difficulty"] in ("easy", "moderate") or not get_gemini_text().configured:
+    if ctx["difficulty"] in ("easy", "moderate") or not get_gemini_fast().configured:
         return await engine.write_fast(ctx, materials, wiki, papers)
     try:
         return await _write_deep(ctx, materials, wiki, papers)

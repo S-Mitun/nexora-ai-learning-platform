@@ -59,7 +59,39 @@ function inline(text: string, key: string): ReactNode[] {
   return out;
 }
 
-const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+/** What sits under a list item, in order: sub-points, code blocks and plain lines. */
+type Part = { sub: string } | { code: string; lang: string } | { para: string };
+
+function codeBlock(code: string, lang: string, key: string, diagrams: boolean): ReactNode {
+  if (diagrams && lang === 'mermaid') return <MermaidDiagram key={key} code={code} />;
+  return <pre key={key} className="overflow-x-auto rounded-lg bg-nexora-surface-secondary p-3 text-xs"><code>{code}</code></pre>;
+}
+
+function itemParts(parts: Part[], key: string, diagrams: boolean): ReactNode[] {
+  const out: ReactNode[] = [];
+  let subs: string[] = [];
+  const flush = () => {
+    if (!subs.length) return;
+    const k = `${key}-u${out.length}`;
+    const items = subs;
+    out.push(
+      <ul key={k} className="mt-1 list-[circle] space-y-1 pl-5">
+        {items.map((sub, n) => <li key={n}>{inline(sub, `${k}-${n}`)}</li>)}
+      </ul>,
+    );
+    subs = [];
+  };
+  parts.forEach((part, n) => {
+    if ('sub' in part) { subs.push(part.sub); return; }
+    flush();
+    if ('code' in part) out.push(<div key={`${key}-c${n}`} className="mt-1">{codeBlock(part.code, part.lang, `${key}-cb${n}`, diagrams)}</div>);
+    else out.push(<p key={`${key}-p${n}`} className="mt-1">{inline(part.para, `${key}-p${n}`)}</p>);
+  });
+  flush();
+  return out;
+}
+
+const TABLE_RULE =/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const BULLET = /^\s*[-*•]\s+/;
 const NUMBER = /^\s*\d+[.)]\s+/;
 
@@ -76,8 +108,7 @@ export function Markdown({ text, className, diagrams = false }: { text: string; 
       i += 1;
       while (i < lines.length && !lines[i].trim().startsWith('```')) { code.push(lines[i]); i += 1; }
       i += 1;
-      if (diagrams && lang === 'mermaid') { blocks.push(<MermaidDiagram key={key} code={code.join('\n')} />); continue; }
-      blocks.push(<pre key={key} className="overflow-x-auto rounded-lg bg-nexora-surface-secondary p-3 text-xs"><code>{code.join('\n')}</code></pre>);
+      blocks.push(codeBlock(code.join('\n'), lang, key, diagrams));
       continue;
     }
     // tables: a | header | row, a |---|---| separator, then | cell | rows (comparison notes, articles, answers)
@@ -113,16 +144,31 @@ export function Markdown({ text, className, diagrams = false }: { text: string; 
       const ordered = NUMBER.test(line) && !/^\s{2,}/.test(line);
       const marker = ordered ? NUMBER : BULLET;
       const start = ordered ? Number(/\d+/.exec(line)?.[0] ?? 1) : 1;
-      const items: { text: string; subs: string[] }[] = [];
+      const items: { text: string; parts: Part[] }[] = [];
       while (i < lines.length) {
         const cur = lines[i];
         if (marker.test(cur) && !/^\s{2,}/.test(cur)) {
-          items.push({ text: cur.replace(marker, ''), subs: [] });
+          items.push({ text: cur.replace(marker, ''), parts: [] });
+        } else if (items.length && /^\s+```/.test(cur)) {
+          // a code block inside an item (worked steps: binary, commands, code) stays one block in its place — not
+          // broken into list items, where "192.168.10.75" would read as item number 192 (found 2026-12-06)
+          const indent = cur.length - cur.trimStart().length;
+          const lang = cur.trim().slice(3).trim().toLowerCase();
+          const code: string[] = [];
+          i += 1;
+          while (i < lines.length && !lines[i].trim().startsWith('```')) {
+            const own = lines[i].length - lines[i].trimStart().length;
+            code.push(lines[i].slice(Math.min(indent, own)));
+            i += 1;
+          }
+          items[items.length - 1].parts.push({ code: code.join('\n'), lang });
         } else if (items.length && /^\s{2,}\S/.test(cur)) {
           // indented under the last item: a sub-point, or a continuation of its text
           const last = items[items.length - 1];
-          if (BULLET.test(cur) || NUMBER.test(cur)) last.subs.push(cur.replace(BULLET.test(cur) ? BULLET : NUMBER, ''));
-          else if (last.subs.length) last.subs[last.subs.length - 1] += ` ${cur.trim()}`;
+          const prev = last.parts[last.parts.length - 1];
+          if (BULLET.test(cur) || NUMBER.test(cur)) last.parts.push({ sub: cur.replace(BULLET.test(cur) ? BULLET : NUMBER, '') });
+          else if (prev && 'sub' in prev) prev.sub += ` ${cur.trim()}`;
+          else if (prev) last.parts.push({ para: cur.trim() });
           else last.text += ` ${cur.trim()}`;
         } else if (!cur.trim()) {
           // a blank line between items does not end the list (generated text often spaces items out)
@@ -138,11 +184,7 @@ export function Markdown({ text, className, diagrams = false }: { text: string; 
           {items.map((it, j) => (
             <li key={j}>
               {inline(it.text, `${key}-${j}`)}
-              {it.subs.length > 0 && (
-                <ul className="mt-1 list-[circle] space-y-1 pl-5">
-                  {it.subs.map((sub, k) => <li key={k}>{inline(sub, `${key}-${j}-${k}`)}</li>)}
-                </ul>
-              )}
+              {itemParts(it.parts, `${key}-${j}`, diagrams)}
             </li>
           ))}
         </List>,

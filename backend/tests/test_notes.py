@@ -67,6 +67,16 @@ def test_lists_show_a_snippet_and_filter_by_kind(site) -> None:
     assert [n["title"] for n in api.get("/api/v1/notes?kind=ai", headers=h).json()["notes"]] == ["AI"]
 
 
+def test_the_list_snippet_is_plain_text() -> None:
+    from app.notes.repo import plain_snippet
+
+    body = ("# Summary: Networking (25CYC02)\n\n**What it is:** a core course [S1].\n\n- Item one\n1. Step `two`\n"
+            "| Term | Meaning |\n|---|---|\n| IP | address |\n```\n192.168.10.75\n```")
+    assert plain_snippet(body) == ("Summary: Networking (25CYC02) What it is: a core course . Item one Step two "
+                                   "Term Meaning IP address 192.168.10.75")
+    assert plain_snippet("A 3.5 * 2 maths note, C# and 1.5 GB") == "A 3.5 * 2 maths note, C# and 1.5 GB"
+
+
 def test_ai_notes_come_from_the_materials_or_say_what_to_upload(site, monkeypatch) -> None:
     async def write(db, **kw):
         assert kw["fmt"] == "revision" and kw["topic"]["title"] == "Agents"

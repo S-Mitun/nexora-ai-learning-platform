@@ -104,13 +104,13 @@ def _first_lines(text: str, limit: int = 160) -> str:
 
 async def _groq_json(system: str, prompt: str, models: list[str], max_tokens: int,
                      reasoning: str | None = None) -> dict[str, Any] | None:
-    """Temperature 0: the same material and syllabus give the same links every time."""
+    """Temperature 0: the same material and syllabus give the same links every time. Groq's models first; when they
+    are all at a limit, a short per-minute wait is waited out once, but a daily limit (minutes to hours) is not —
+    Gemini flash-lite (its own free allowance) answers instead (found 2026-12-06: linking sat for minutes)."""
     from app.providers.registry import get_groq_services
 
     groq = get_groq_services()
-    if not groq.configured:
-        return None
-    for round_ in range(2):
+    for round_ in range(2 if groq.configured and models else 0):
         waits: list[float] = []
         for m in models:
             try:
@@ -120,10 +120,29 @@ async def _groq_json(system: str, prompt: str, models: list[str], max_tokens: in
                 logger.info("linking call with %s failed: %s", m, exc)
                 if getattr(exc, "retry_after", None) is not None:
                     waits.append(exc.retry_after)
-        if len(waits) < len(models) or round_ == 1:
-            return None
-        await asyncio.sleep(min(max(waits) + 1.0, 60.0))  # rate limit: wait as long as Groq asks, once
-    return None
+        if len(waits) < len(models) or round_ == 1 or max(waits) > SHORT_WAIT:
+            break
+        await asyncio.sleep(max(waits) + 1.0)  # a per-minute limit: wait as long as Groq asks, once
+    return await _gemini_json(system, prompt, max_tokens)
+
+
+SHORT_WAIT = 20.0  # seconds; longer waits are Groq's daily limits
+
+
+async def _gemini_json(system: str, prompt: str, max_tokens: int) -> dict[str, Any] | None:
+    from app.providers.registry import get_gemini_fast
+
+    gemini = get_gemini_fast()
+    if not gemini.configured:
+        return None
+    try:
+        text = await gemini.generate(prompt, system=system, json_mode=True, temperature=0.0,
+                                     max_tokens=max_tokens + 1024, timeout=30.0)
+        data = json.loads(text)
+        return data if isinstance(data, dict) else None
+    except (ProviderError, json.JSONDecodeError, ValueError) as exc:
+        logger.info("linking call with Gemini failed: %s", exc)
+        return None
 
 
 def _parse_outline(data: dict[str, Any], valid: set[int], n_topics: int) -> dict[int, dict[str, Any]]:

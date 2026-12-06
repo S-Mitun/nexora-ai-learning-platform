@@ -42,13 +42,19 @@ REGULATION_RE = re.compile(
     r"\b(?:REGULATIONS?\s*[:\-]?\s*)?\bR\s?-?\s?(20\d{2})\b|\bREGULATIONS?\s*[:\-]?\s*(20\d{2})\b", re.IGNORECASE
 )
 OUTCOME_RE = re.compile(r"^\s*(CO\s?-?\s?\d{1,2})\s*[:.\-–)]?\s+(.+)$", re.IGNORECASE)
-LEVEL_TAIL_RE = re.compile(
-    r"\s*(?:\(\s*(K[1-6]|BTL\s?-?[1-6]|L[1-6]|U|AP|AN|EV|CR|R|E|C|A|Re|Un|Ap|An|Ev|Cr)\s*\)|"
+LEVEL_TAIL_RE = re.compile(  # "(K2)", "[U]", "[AP]" (Anna University R2025 prints levels in square brackets)
+    r"\s*(?:[(\[]\s*(K[1-6]|BTL\s?-?[1-6]|L[1-6]|U|AP|AN|EV|CR|R|E|C|A|Re|Un|Ap|An|Ev|Cr)\s*[)\]]|"
     r"\s(K[1-6]|BTL\s?-?[1-6]|U|AP|AN|EV|CR))\s*$"
 )
-TOTAL_RE = re.compile(
-    r"^\s*TOTAL(?:\s+(?:HOURS|PERIODS))?\s*[:=\-–]*\s*[:=]?\s*(\d{1,3})\s*(?:PERIODS|HOURS|HRS)?\b", re.IGNORECASE
+TOTAL_RE = re.compile(  # "TOTAL: 45 PERIODS", "TOTAL PERIODS (Theory): 30", "TOTAL PERIODS (Lab): 30"
+    r"^\s*TOTAL(?:\s+(?:HOURS|PERIODS))?\s*(?:\(\s*(THEORY|LAB(?:ORATORY)?|PRACTICALS?)\s*\))?"
+    r"\s*[:=\-–]*\s*[:=]?\s*(\d{1,3})\s*(?:PERIODS|HOURS|HRS)?\b",
+    re.IGNORECASE,
 )
+INLINE_NUMBER_RE = re.compile(r"\s+(?=(\d{1,2})\s*[.)]\s+[A-Z])")
+TRAILING_HEADING_RE = re.compile(r"\s+(?:COURSE\s+CONTENTS?|SYLLABUS|CONTENTS?)\s*:?\s*$")
+PAIR_RE = re.compile(r"^\S+(?:\s\S+){0,3}\s+and\s+\S+(?:\s\S+){0,3}$", re.IGNORECASE)
+INTRO_RE = re.compile(r"^(?:An?\s+)?(?:Introduction|Overview|Basics|Fundamentals)\s+(?:to|of)\s", re.IGNORECASE)
 TOOLS_RE = re.compile(r"^\s*(?:AI\s+|Software\s+|Lab\s+)?Tools?(?:\s+used)?\s*[:\-–]\s*(.+)$", re.IGNORECASE)
 NUMBERED_RE = re.compile(r"^\s*(?:\d{1,2}|[ivx]{1,4}|[a-h])\s*[.)]\s*(.+)$", re.IGNORECASE)
 URL_RE = re.compile(
@@ -277,7 +283,22 @@ def split_topics(body: str) -> list[ParsedTopic]:
                 if 0 < len(label.split()) <= 8:
                     for item in standalone:
                         add(_strip_conjunction(item))
-                    add(label, [_strip_conjunction(x) for x in _split_outside_parentheses(tail, ",")])
+                    items = [_strip_conjunction(x).strip() for x in _split_outside_parentheses(tail, ",") if x.strip()]
+                    # "Switching techniques: Circuit and Packet switching, IPv4 and IPv6 addressing, Subnetting" —
+                    # the label's own content is the pair; the longer items after it are topics of their own.
+                    # "…, Data privacy, Introduction to Network Automation using Python" — an "Introduction to …"
+                    # item (and what follows it) starts new topics too.
+                    intro = next((k for k, x in enumerate(items) if k and INTRO_RE.match(x) and len(x.split()) >= 4),
+                                 len(items))
+                    items, after = items[:intro], items[intro:]
+                    if len(items) >= 2 and PAIR_RE.match(items[0]) and any(len(x.split()) >= 3 for x in items[1:]):
+                        add(label, [items[0]])
+                        for item in items[1:]:
+                            add(item)
+                    else:
+                        add(label, items)
+                    for item in after:
+                        add(item)
                     continue
             add_plain(chunk)
     return topics[:MAX_TOPICS_PER_UNIT]
@@ -414,6 +435,24 @@ class _ListSection:
         self.numbered = False
 
     def add_line(self, line: str, *, starts_item: bool | None = None) -> None:
+        line = TRAILING_HEADING_RE.sub("", line)
+        if not line.strip():
+            return
+        lead = re.match(r"\s*(\d{1,2})\s*[.)]\s", line)
+        if lead:
+            # "1. Understand … 2. Analyse … 3. Apply …" on one line: one item each, when the numbers run in order
+            expected, starts = int(lead.group(1)) + 1, [0]
+            for cut in INLINE_NUMBER_RE.finditer(line):
+                if int(cut.group(1)) == expected:
+                    starts.append(cut.end())
+                    expected += 1
+            if len(starts) > 1:
+                for a, b in zip(starts, [*starts[1:], len(line)], strict=True):
+                    self._add(line[a:b].strip(), starts_item=True)
+                return
+        self._add(line, starts_item=starts_item)
+
+    def _add(self, line: str, *, starts_item: bool | None = None) -> None:
         m = NUMBERED_RE.match(line)
         bullet = bool(re.match(r"^\s*[•●▪‣*\uf000-\uf0ff]", line))
         if m or bullet or starts_item or not self.items or (not self.numbered and starts_item is None):
@@ -493,8 +532,8 @@ def _parse_block(header: _Header | None, lines: list[str], regulation: str | Non
         total = TOTAL_RE.match(line)
         if total:
             close_unit()
-            value = int(total.group(1))
-            if section == "practicals":
+            kind, value = (total.group(1) or "").lower(), int(total.group(2))
+            if kind.startswith(("lab", "practical")) or (not kind and section == "practicals"):
                 course.practical_hours = course.practical_hours or value
             elif course.theory_hours is None:
                 course.theory_hours = value
@@ -574,6 +613,11 @@ def _parse_block(header: _Header | None, lines: list[str], regulation: str | Non
         if level and len(o.description[: level.start()].split()) >= 4:
             o.level = (level.group(1) or level.group(2)).upper().replace(" ", "")
             o.description = clean_title(o.description[: level.start()])
+    # Where a syllabus writes Apply as "AP" (Anna University: R, U, AP, A, E, C), a bare "A" is Analyse.
+    if any(o.level == "AP" for o in course.outcomes):
+        for o in course.outcomes:
+            if o.level == "A":
+                o.level = "AN"
     course.objectives = lists["objectives"].result()
     course.practicals = lists["practicals"].result()
     for kind, name in (("textbook", "textbooks"), ("reference", "references")):

@@ -13,8 +13,8 @@ export const useTopicArticle = (topicId: string, language: ArticleLanguage, leve
     enabled: Boolean(topicId),
     refetchInterval: (query) => {
       const d = query.state.data;
-      if (d?.status === 'generating') return 3000;
-      if (d?.models?.deepening) return 8000;
+      if (d?.status === 'generating') return 1500;  // readable in ~10-15 s: show it the moment it is saved
+      if (d?.models?.deepening) return 3000;  // the full version follows ~10-20 s later
       return d?.models?.checking ? 15000 : false;  // citations still being checked (13R-K)
     },
   });

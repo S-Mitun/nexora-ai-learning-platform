@@ -19,13 +19,16 @@ import asyncio
 import json
 import logging
 import math
+import uuid
 from typing import Any
 
 from app.assistant import service as assistant
+from app.curriculum import detect
 from app.practice import grade, irt
 from app.practice import questions as qs
 from app.providers.base import ChatMessage, ProviderError
 from app.rag import pack, retrieve, wiki
+from app.repositories import knowledge as knowledge_repo
 
 logger = logging.getLogger("nexora.practice.generate")
 
@@ -67,8 +70,9 @@ GEN_RULES = (
     "copy the sentence(s) of that source that prove the answer into \"evidence\" (verbatim, 8-40 words) and give its "
     "id in \"source\" (e.g. \"S2\"). Never ask about something the sources do not say. Each question tests a "
     "different idea. Write each question as an exam question the student answers from what they learned: never "
-    "mention the sources, the passage or the text. Write in English, in clear exam language; maths in LaTeX between "
-    "$…$.\n"
+    "mention the sources, the passage or the text. Ask about the subject itself — never about the course document "
+    "(what a syllabus or course outline lists, its units, hours, credits, outcomes or books). Write in English, in "
+    "clear exam language; maths in LaTeX between $…$.\n"
     "Every question has: \"type\", \"stem\", \"level\", \"bloom\" (remember / understand / apply / analyse / "
     "evaluate / create), \"explanation\" (why the answer is right, 1-3 sentences), \"evidence\", \"source\", plus "
     "the fields of its type:\n"
@@ -125,20 +129,70 @@ async def gather_sources(db: Any, *, about: str, level: str, topic_id: str | Non
                          groq: Any) -> dict[str, Any]:
     """{sources, hits, grounding: material | general, level_match}."""
     found = await retrieve.retrieve(db, about, k=12, topic_id=topic_id, subject_id=subject_id, scope="auto")
-    if found["evidence"] != "none" and found["results"]:
-        levels = await page_levels(db, found["results"])
-        hits, match = by_level(found["results"], levels, level, 6)
-        sources = await assistant.screen(groq, await pack.pack(db, hits, budget=3000))
-        if sources:
-            return {"sources": sources, "hits": hits, "grounding": "material", "level_match": match}
-    opens = await wiki.wiki_sources(about, k=3)  # free, cited, CC BY-SA; [] when unreachable
+    outlines = await syllabus_materials(db, {h["material_id"] for h in found["results"]})
+    results = [h for h in found["results"] if h["material_id"] not in outlines]  # a syllabus is not taught from
+    mine: list[dict[str, Any]] = []
+    hits: list[dict[str, Any]] = []
+    match = "unknown"
+    if found["evidence"] != "none" and results:
+        levels = await page_levels(db, results)
+        hits, match = by_level(results, levels, level, 6)
+        mine = await assistant.screen(groq, await pack.pack(db, hits, budget=3000))
+        thin = sum(len(s["text"]) for s in mine) < THIN_MATERIAL_CHARS
+        if mine and found["evidence"] == "strong" and not thin:
+            return {"sources": mine, "hits": hits, "grounding": "material", "level_match": match}
+    # Little or nothing to teach from in the materials (e.g. only the syllabus names the topic — found 2026-12-06):
+    # open references (free, cited, CC BY-SA; [] when unreachable) join the student's passages. The topic's article
+    # already gathered them (kept 14 days) — the same passages the student reads; else a fresh search.
+    opens = await topic_open_passages(db, topic_id) or await wiki.wiki_sources(about, k=3)
     sources = [{"ref": f"S{i}", "kind": "open", "title": o.get("title"), "url": o.get("url"),
                 "license": o.get("license"), "source": o.get("source"), "text": o["text"], "chunk_ids": [o["url"]]}
-               for i, o in enumerate(opens, start=1)]
-    sources = await assistant.screen(groq, sources)
+               for i, o in enumerate(opens, start=len(mine) + 1)]
+    sources = mine + await assistant.screen(groq, sources)
     if not sources:
         raise NotEnoughMaterial(about)
-    return {"sources": sources, "hits": [], "grounding": "general", "level_match": "unknown"}
+    return {"sources": sources, "hits": hits, "grounding": "material" if mine else "general",
+            "level_match": match if mine else "unknown"}
+
+
+THIN_MATERIAL_CHARS = 1200  # less than this about the topic is a mention, not something to be tested on
+
+
+TOPIC_PASSAGES = 5
+
+
+async def topic_open_passages(db: Any, topic_id: str | None) -> list[dict[str, Any]]:
+    """The open-reference passages the topic's article was written from (Wikipedia, CC BY-SA), if any."""
+    if not topic_id:
+        return []
+    try:
+        cached = await knowledge_repo.get_sources(db, uuid.UUID(topic_id))
+    except (ValueError, TypeError):
+        return []
+    return [{**w, "source": w.get("source") or "Wikipedia"} for w in ((cached or {}).get("wiki") or [])
+            if w.get("text")][:TOPIC_PASSAGES]
+
+
+async def syllabus_materials(db: Any, material_ids: set[str]) -> set[str]:
+    """The materials among these that are a syllabus / course outline (curriculum.detect)."""
+    if not material_ids:
+        return set()
+    rows = await db.select("material_pages", {
+        "select": "material_id,material_version_id,page_no,text",
+        "material_id": f"in.({','.join(sorted(material_ids))})",
+        "page_no": f"lte.{detect.MAX_PAGES + 1}", "order": "page_no"})
+    versions: dict[tuple[str, str], list[str]] = {}
+    for r in rows:
+        versions.setdefault((r["material_id"], r.get("material_version_id") or ""), []).append(r.get("text") or "")
+    return {mid for (mid, _), texts in versions.items() if detect.is_syllabus_document(texts)}
+
+
+async def about_course_document(db: Any, questions: list[dict[str, Any]]) -> set[str]:
+    """Ids of bank questions written only from a syllabus document (made before such documents were skipped) —
+    a new test does not reuse them."""
+    cited = {q["id"]: {s["material_id"] for s in q.get("sources") or [] if s.get("material_id")} for q in questions}
+    outlines = await syllabus_materials(db, set().union(*cited.values()) if cited else set())
+    return {qid for qid, mids in cited.items() if mids and mids <= outlines}
 
 
 async def _ask(llm: Any, sources: list[dict[str, Any]], about: str, level: str, types: list[str],
@@ -318,7 +372,9 @@ async def make_questions(db: Any, *, about: str, level: str, count: int, types: 
         b, a = irt.prior(q["level"])
         rows.append({
             "type": q["type"], "level": q["level"], "bloom": q["bloom"], "stem": q["stem"], "data": q["data"],
-            "answer": q["answer"], "explanation": q["explanation"], "grounding": got["grounding"],
+            # each question says where it came from: the student's material, or an open reference ("general")
+            "answer": q["answer"], "explanation": q["explanation"],
+            "grounding": "general" if s.get("kind") == "open" else "material",
             "checked": q["checked"], "language": q.get("language", "en"), "difficulty": b, "discrimination": a,
             "fingerprint": q["fingerprint"], "topic_id": topic_id or (topics[0] if topics else None),
             "sources": [{**assistant.public_source(s, hit, True), "ref": "S1"}],

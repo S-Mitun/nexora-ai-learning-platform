@@ -232,7 +232,7 @@ describe('Topic article (core knowledge)', () => {
 
   it('builds the level being viewed by itself and shows progress while it is written', async () => {
     mount('/subjects/ai/topics/t2');
-    expect(await screen.findByText('Writing the article… about 30 seconds.')).toBeInTheDocument();
+    expect(await screen.findByText('Writing the article… about 15 seconds.')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/article'))?.body).toEqual({ language: 'en-IN', level: 'moderate', refresh: false });
   });
 
