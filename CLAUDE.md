@@ -9,6 +9,7 @@ The build follows 24 master stages (01R–24R) — see `MASTER_PROMPT_TRACKER.md
 1. `git status`, `git branch --show-current`, `git log -5 --oneline`, `git remote -v`
 2. `PROJECT_STATE.md` and `MASTER_PROMPT_TRACKER.md`
 3. The previous stage report in `docs/reports/`
+4. For 17R: `docs/plans/17R-virtual-labs-plan.md` (agreed plan). On a new laptop: `docs/HANDOVER.md`
 
 Never assume the tree is clean; preserve user changes.
 
@@ -16,7 +17,7 @@ Never assume the tree is clean; preserve user changes.
 | Item | Value |
 |---|---|
 | Repo | `D:\AIProjects\nexora-ai-learning-platform` → `S-Mitun/nexora-ai-learning-platform` |
-| Dev branch | `feature/nexora-development` (never auto-merge to `main`) |
+| Dev branch | `feature/nexora-17r-onward` for 17R to 24R (never auto-merge to `main`). 01R to 16R are finished on `feature/nexora-development` (`6d75225`); do not commit there any more |
 | Python | `D:/anaconda/envs/nexora-ai/python.exe` (3.12). System python is 3.14 — do not use it |
 | Node | v26 / npm 11 |
 | Supabase | project **nexora-dev**, ref `gvifojdlxdfquwkbhbuk` (MCP scoped in `.mcp.json`) |
@@ -46,13 +47,34 @@ Dev servers are started through the preview tool from `.claude/launch.json` — 
    - `git diff --check`, review the diff, scan for secrets.
    - Stage named paths only (no blind `git add -A` of unknown files).
    - Conventional Commit (`feat(scope): NNR …`, `fix:`, `docs:`, `security:`, `build:` …).
-   - `git push origin feature/nexora-development`, then confirm the remote hash.
+   - `git push origin feature/nexora-17r-onward`, then confirm the remote hash.
 5. Follow `docs/HUB_SPECIFICATIONS.md` (one responsibility per hub, plain-language rule) and update
    `docs/HUB_TRACKER.md`.
 6. Write `docs/reports/NNR-<slug>.md` (plain-language summary, pipeline, files, DB changes,
    tests + results, commit, push status, limitations, user actions) and update
    `PROJECT_STATE.md` + `MASTER_PROMPT_TRACKER.md`.
 7. If a stage cannot be verified, report it as incomplete — never commit it as done.
+
+## Owner's working rules (from earlier sessions, binding)
+- **Short, plain text.** Every UI string in en/ta/te is a few plain words. No em or en dashes anywhere
+  (UI, backend messages, SQL text, reports, chat replies): use `:`, `·`, or a hyphen for ranges. No AI
+  clichés (furthermore, moreover, delve, comprehensive, seamless, robust), no filler intros or
+  conclusions, no fabricated facts. AI prompts that write student text append `PLAIN_STYLE`
+  (`backend/app/core/style.py`).
+- **Four levels everywhere.** Easy / Moderate / Difficult / Advanced in every hub where it can be done,
+  for every subject, board and education level, never a demo for one subject. Pick the student's
+  material pages by their level (09R classifier tags), falling back to the nearest level.
+- **Own models** are trained for at least 5 epochs with validation loss; weights stay in `D:\NexoraData`.
+- **Reports** are written for a learner: what was built, metrics, tests. Say clearly when a download
+  happens or when the owner must do something by hand.
+- **Free services only.** The owner will not pay. Leaked password protection needs a paid Supabase plan,
+  so that advisor warning stays. Ask before any download, new package or anything billable.
+- **Supabase MCP declines destructive SQL** (DELETE, DROP). Test database behaviour inside
+  `begin … rollback` with `set local role authenticated` and `request.jwt.claims`; never leave test rows
+  in the owner's data. If something must be deleted, give the owner the exact SQL to run.
+- **Line endings.** Repo files are LF. Helper scripts read and write bytes (or `newline="\n"`);
+  run `git diff --check` before every commit.
+- **Backend has no auto reload.** Restart the backend dev server after backend edits.
 
 ## Forbidden
 - `git push --force`, `git reset --hard`, `git clean -fd`, merging to `main`, bypassing branch protection.

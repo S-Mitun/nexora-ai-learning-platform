@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-12-07 · 16R follow-up 2: one-line notifications, fewer help lines, GitHub style Progress calendar (year, day, overview, live) (442 + 124 tests). Next: 17R Virtual Labs part 1 (foundation)_
+_Last updated: 2026-12-07 · 01R to 16R finished on `feature/nexora-development` (`6d75225`). 17R to 24R continue on `feature/nexora-17r-onward` (see docs/HANDOVER.md for moving to another laptop). Next: 17R Virtual Labs part 1 (foundation), plan in docs/plans/17R-virtual-labs-plan.md_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
