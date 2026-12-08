@@ -9,7 +9,9 @@ The build follows 24 master stages (01R–24R) — see `MASTER_PROMPT_TRACKER.md
 1. `git status`, `git branch --show-current`, `git log -5 --oneline`, `git remote -v`
 2. `PROJECT_STATE.md` and `MASTER_PROMPT_TRACKER.md`
 3. The previous stage report in `docs/reports/`
-4. For 17R: `docs/plans/17R-virtual-labs-plan.md` (agreed plan). On a new laptop: `docs/HANDOVER.md`
+4. The approved order and scope: `docs/plans/upgrade-and-17R-26R-plan.md` (U1 to U5, then 17R to 26R,
+   10 hubs, 10 new features). For 17R also `docs/plans/17R-virtual-labs-plan.md`. On a new laptop:
+   `docs/HANDOVER.md`
 
 Never assume the tree is clean; preserve user changes.
 

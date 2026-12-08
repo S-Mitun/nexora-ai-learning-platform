@@ -30,14 +30,22 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 16R | Revision, flashcards & spaced repetition (FSRS: py-fsrs 6.3.4, previews = saved gaps; AI cards per level from materials / notes / labelled General, quote-checked, duplicates by core term + meaning; own cards; sessions with Again/Hard/Good/Easy; difficult concepts; schedule, history, retention stats; daily in-app reminders via pg_cron) | 14R, 15R | ✅ 2026-12-07 (440 + 123 tests; full in-app click-through on 2 subjects, 7 problems found and fixed) | `21b2c31` · `30d0efe` | [16R](docs/reports/16R-revision-fsrs.md) |
 | 16R-C | **Copy cleanup**: every UI string short and plain in en/ta/te, no em or en dashes; rule lines removed; shorter backend messages and reminder text; shared no-dash writing rule for AI text; dash-free catalogue names | 16R | ✅ 2026-12-07 (440 + 123 tests) | `docs/reports/16R-copy-cleanup.md` | |
 | 16R-N | **Short notifications + GitHub style calendar**: one-line notifications built from kind + data (en/ta/te, plurals), old rows rewritten; help lines removed from 24 pages; Progress calendar with year picker, click a day to filter the timeline (India days), activity overview by kind, live dot, day lines in the timeline | 16R-C | ✅ 2026-12-07 (442 + 124 tests; checked in the app) | `3479f67` | [16R-N](docs/reports/16R-notifications-calendar.md) |
-| 17R | Virtual laboratory & simulation framework | 05R, 07R | ⬜ | | |
-| 18R | Visual Learning hub (incl. comparison view) | 17R | ⬜ | | |
-| 19R | Mind Maps hub & knowledge graph | 12R | ⬜ | | |
+| **Upgrade pass** | Plan: [docs/plans/upgrade-and-17R-26R-plan.md](docs/plans/upgrade-and-17R-26R-plan.md) (owner approved 2026-12-08; branch `feature/nexora-17r-onward`) | | | | |
+| U1 | Safety net: GitHub Actions CI, isolation check over every user table, policy lint, no drive paths, model registry | 16R-N | ⬜ | | |
+| U2 | Hub merge: Subjects + Curriculum + Materials into Subjects, My Learning into Home; 10 hubs | U1 | ⬜ | | |
+| U3 | Search retune: tuned fusion per language, Tamil/Telugu over English files, e5 fine-tune, reranker test, answerability model | U1 | ⬜ | | |
+| U4 | Own models retrain: level model (+ Tamil/Telugu), mapping model, IRT refit, practice checker | U1 | ⬜ | | |
+| U5 | Answers, revision, free-tier limits: personal FSRS, AI budget per student, shared rate limits, answer reuse | U3 | ⬜ | | |
+| 17R | Virtual laboratory & simulation framework (+ features 1 to 3) | U1-U5 | ⬜ | | |
+| 18R | Visuals inside the Labs hub (Explore tab, incl. comparison view) | 17R | ⬜ | | |
+| 19R | Mind maps & knowledge graph inside the Pathways hub | 12R | ⬜ | | |
 | 20R | Multilingual (EN/TA/TE) & accessible learning | 13R–19R | ⬜ | | |
 | 21R | Learning analytics & mastery | 15R, 16R, 17R | ⬜ | | |
 | 22R | Learning Pathways hub, personalisation & recommendations | 19R, 21R | ⬜ | | |
 | 23R | Security, privacy, reliability & performance | all | ⬜ | | |
 | 24R | End-to-end integration, validation & release | all | ⬜ | | |
+| 25R | Derivation and numerical checker + formula sheet with unit checks (feature 9) | 17R | ⬜ | | |
+| 26R | Answer-writing coach: answers by marks for every board (feature 10) | 21R, 22R | ⬜ | | |
 
 Critical dependency chain: 03R → 04R → 07R → 08R → 09R → 10R → 11R → 12R → 13R.
 The AI assistant cannot be "complete" before extraction, chunk storage, embeddings and retrieval work.

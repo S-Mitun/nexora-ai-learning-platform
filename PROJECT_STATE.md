@@ -1,6 +1,6 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-12-07 · 01R to 16R finished on `feature/nexora-development` (`6d75225`). 17R to 24R continue on `feature/nexora-17r-onward` (see docs/HANDOVER.md for moving to another laptop). Next: 17R Virtual Labs part 1 (foundation), plan in docs/plans/17R-virtual-labs-plan.md_
+_Last updated: 2026-12-08 · 01R to 16R finished on `feature/nexora-development` (`6d75225`). Work continues on `feature/nexora-17r-onward` (see docs/HANDOVER.md for moving to another laptop). Approved order: upgrade pass U1 to U5 (retrain, tune, 10 hubs), then 17R to 24R, then 25R and 26R. Plan: docs/plans/upgrade-and-17R-26R-plan.md. Next: U1 safety net_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
