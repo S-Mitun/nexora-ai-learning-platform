@@ -32,7 +32,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 16R-N | **Short notifications + GitHub style calendar**: one-line notifications built from kind + data (en/ta/te, plurals), old rows rewritten; help lines removed from 24 pages; Progress calendar with year picker, click a day to filter the timeline (India days), activity overview by kind, live dot, day lines in the timeline | 16R-C | ✅ 2026-12-07 (442 + 124 tests; checked in the app) | `3479f67` | [16R-N](docs/reports/16R-notifications-calendar.md) |
 | **Upgrade pass** | Plan: [docs/plans/upgrade-and-17R-26R-plan.md](docs/plans/upgrade-and-17R-26R-plan.md) (owner approved 2026-12-08; branch `feature/nexora-17r-onward`) | | | | |
 | U1 | Safety net: GitHub Actions CI, isolation check over every user table, policy lint, no drive paths, model registry | 16R-N | ✅ 2026-12-10 (CI green; 0 leaks over 45 tables; 50/50 policies wrapped; 452 + 131 tests) | `5949af3` | [U1](docs/reports/U1-safety-net.md) |
-| U2 | Hub merge: Subjects + Curriculum + Materials into Subjects, My Learning into Home; 10 hubs | U1 | ⬜ | | |
+| U2 | Hub merge: Subjects + Curriculum + Materials into Subjects, My Learning into Home; 10 hubs | U1 | ✅ 2026-12-10 (10 hubs; old links redirect; ta/te gap 191 to 0; 137 + 452 tests; browser check by owner pending) | `6c58560` | [U2](docs/reports/U2-hub-merge.md) |
 | U3 | Search retune: tuned fusion per language, Tamil/Telugu over English files, e5 fine-tune, reranker test, answerability model | U1 | ⬜ | | |
 | U4 | Own models retrain: level model (+ Tamil/Telugu), mapping model, IRT refit, practice checker | U1 | ⬜ | | |
 | U5 | Answers, revision, free-tier limits: personal FSRS, AI budget per student, shared rate limits, answer reuse | U3 | ⬜ | | |
@@ -50,7 +50,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 Critical dependency chain: 03R → 04R → 07R → 08R → 09R → 10R → 11R → 12R → 13R.
 The AI assistant cannot be "complete" before extraction, chunk storage, embeddings and retrieval work.
 
-Hub responsibilities (15 hubs, no duplication): `docs/HUB_SPECIFICATIONS.md`. 06R was revised (`f1c84a4`) so Home, My Learning and Progress are distinct.
+Hub responsibilities (10 hubs since U2, merged from 15; no duplication): `docs/HUB_SPECIFICATIONS.md`. 06R was revised (`f1c84a4`) so Home, My Learning and Progress are distinct.
 
 Stage details with hub amendments: `docs/MASTER_PLAN_01R-24R.md`. Hub status: `docs/HUB_TRACKER.md`.
 
