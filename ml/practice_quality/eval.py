@@ -14,7 +14,7 @@ Cases, built from every SciQ item whose passage contains the right answer (valid
 * wrong_source — the real question and evidence, but it cites a different passage. REJECTED.
 * give_away    — the right option is padded to be much longer than the others (a classic test-writing flaw). REJECTED.
 
-Run: D:/anaconda/envs/nexora-ai/python.exe -I -X utf8 ml/practice_quality/eval.py
+Run: python -I -X utf8 ml/practice_quality/eval.py
 """
 
 from __future__ import annotations

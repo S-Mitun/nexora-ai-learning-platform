@@ -17,7 +17,7 @@ Part B — the live deck (read-only, the owner's own passages and vectors as sto
   hand-checked questions (deck_questions.json) → citation page accuracy @1/@3, and no-evidence on absent questions.
 
 Only metrics are committed (report.json). Run:
-  PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/retrieval_eval/eval.py
+  PYTHONUTF8=1 python -I ml/retrieval_eval/eval.py
 """
 
 from __future__ import annotations

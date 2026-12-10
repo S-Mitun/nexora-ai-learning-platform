@@ -15,7 +15,7 @@ appropriate links"); topic detection (is the topic in this material at all?) is 
 Baselines: meaning similarity alone, keyword coverage alone, BM25 alone (each with its own best validation threshold).
 
 Outputs: model → MAPPING_MODEL_DIR (outside git); `ml/mapping_scorer/report.json` (committed).
-Run: PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/mapping_scorer/train.py
+Run: PYTHONUTF8=1 python -I ml/mapping_scorer/train.py
 """
 
 from __future__ import annotations
@@ -30,10 +30,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+from app.core.config import settings  # noqa: E402
 from app.ml.mapping import FEATURES, clean_topic, embed, pair_features  # noqa: E402
 
-DATA = Path("D:/NexoraData/datasets/level_corpus")
-OUT = Path("D:/NexoraData/models/mapping_scorer")
+DATA = settings.data_dir / "datasets/level_corpus"
+OUT = settings.data_dir / "models/mapping_scorer"
 REPORT = Path(__file__).with_name("report.json")
 SEED = 42
 SYLLABUS_SIZES = (12, 20, 30, 44)  # real syllabi have 20-50 topics; every size is simulated

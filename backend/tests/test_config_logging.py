@@ -35,6 +35,24 @@ def test_development_defaults_are_valid() -> None:
     assert make().validate_for_environment() == []
 
 
+def test_model_dirs_follow_the_data_dir(tmp_path) -> None:
+    s = make(NEXORA_DATA_DIR=str(tmp_path))
+    assert s.data_dir == tmp_path
+    assert s.LEVEL_MODEL_DIR == (tmp_path / "models" / "level_classifier").as_posix()
+    assert s.MAPPING_MODEL_DIR == (tmp_path / "models" / "mapping_scorer").as_posix()
+    # an explicit model folder still wins
+    assert make(NEXORA_DATA_DIR=str(tmp_path), LEVEL_MODEL_DIR="/m/level").LEVEL_MODEL_DIR == "/m/level"
+
+
+def test_default_data_dir_prefers_the_folder_next_to_the_repo(tmp_path, monkeypatch) -> None:
+    from app.core import config
+
+    repo = tmp_path / "repo"
+    (tmp_path / "NexoraData").mkdir()
+    monkeypatch.setattr(config, "REPO_DIR", repo)
+    assert config.default_data_dir() == tmp_path / "NexoraData"
+
+
 @pytest.mark.parametrize(
     "secret",
     [

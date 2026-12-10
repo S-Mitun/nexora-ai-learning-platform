@@ -6,7 +6,7 @@ $ErrorActionPreference = "Continue"
 $repoRoot = Resolve-Path "$PSScriptRoot\..\.."
 $backendDir = Join-Path $repoRoot "backend"
 $frontendDir = Join-Path $repoRoot "frontend"
-$pythonExe = "D:\anaconda\envs\nexora-ai\python.exe"
+$pythonExe = if ($env:NEXORA_PYTHON) { $env:NEXORA_PYTHON } else { "D:\anaconda\envs\nexora-ai\python.exe" }
 $AllPassed = $true
 
 Write-Host "==================================================" -ForegroundColor Cyan

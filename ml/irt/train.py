@@ -22,9 +22,9 @@ Compared with theta = 0 (no personalisation) and the per-question mean.
 Exports (what Nexora uses at run time, `backend/app/practice/irt_params.json`, committed — five numbers, no weights):
   level_difficulty = the difficulty at the 12.5/37.5/62.5/87.5 % points of the trained question difficulties
   (the middle of each quarter: Easy, Moderate, Difficult, Advanced), discrimination = median a.
-Item parameters → D:/NexoraData/models/irt (outside git). Report → ml/irt/report.json (committed).
+Item parameters → <NEXORA_DATA_DIR>/models/irt (outside git). Report → ml/irt/report.json (committed).
 
-Run: D:/anaconda/envs/nexora-ai/python.exe -I -X utf8 ml/irt/train.py
+Run: python -I -X utf8 ml/irt/train.py
 """
 
 from __future__ import annotations
@@ -41,10 +41,11 @@ from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+from app.core.config import settings  # noqa: E402
 from app.practice import irt as serving  # noqa: E402
 
 DATA = ROOT / "ml/data/assistments/skill_builder_data_corrected.csv"
-OUT = Path("D:/NexoraData/models/irt")
+OUT = settings.data_dir / "models/irt"
 REPORT = Path(__file__).with_name("report.json")
 PARAMS = ROOT / "backend/app/practice/irt_params.json"
 SEED = 42

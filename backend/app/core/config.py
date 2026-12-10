@@ -18,6 +18,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
 
+LEGACY_DATA_DIR = Path("D:/NexoraData")  # the owner's first laptop
+
+
+def default_data_dir() -> Path:
+    """`NexoraData` next to the repo folder, or the first laptop's `D:/NexoraData` if only that exists."""
+    sibling = REPO_DIR.parent / "NexoraData"
+    if not sibling.exists() and LEGACY_DATA_DIR.exists():
+        return LEGACY_DATA_DIR
+    return sibling
+
+
 Environment = Literal["development", "test", "staging", "production"]
 LLMProviderName = Literal["groq", "ollama", "none"]
 EmbeddingProviderName = Literal["gemini", "local", "none"]
@@ -92,10 +103,13 @@ class Settings(BaseSettings):
     OCR_PROVIDER_ORDER: str = "sarvam,tesseract,rapidocr"  # for pages without a text layer
     TESSERACT_CMD: str | None = None
     TESSERACT_LANGS: str = "eng+tam+tel"
-    # Nexora's own trained level classifier (09R). Weights live outside git; without them level checks are skipped.
-    LEVEL_MODEL_DIR: str = "D:/NexoraData/models/level_classifier"
-    LEVEL_MODEL_V2_DIR: str = "D:/NexoraData/models/level_classifier_v2"  # fine-tuned transformer
-    MAPPING_MODEL_DIR: str = "D:/NexoraData/models/mapping_scorer"  # page ↔ topic scorer (gradient boosting)
+    # Data outside git (datasets, model weights). Empty means the default from `default_data_dir()`.
+    NEXORA_DATA_DIR: str = ""
+    # Nexora's own trained models. Weights live outside git; without them those checks are skipped.
+    # Empty means `<NEXORA_DATA_DIR>/models/<name>`.
+    LEVEL_MODEL_DIR: str = ""
+    LEVEL_MODEL_V2_DIR: str = ""  # fine-tuned transformer
+    MAPPING_MODEL_DIR: str = ""  # page and topic scorer (gradient boosting)
     # 10R background jobs: run the worker inside the API process (set false when `python -m app.worker` runs it)
     RUN_WORKER: bool = True
     # Exact view of Office files: PDF made by PowerPoint/Word (Windows) or LibreOffice (documents/convert.py)
@@ -123,9 +137,19 @@ class Settings(BaseSettings):
     def _normalise(self) -> Settings:
         if self.SUPABASE_URL:
             self.SUPABASE_URL = self.SUPABASE_URL.rstrip("/")
+        data = Path(self.NEXORA_DATA_DIR) if self.NEXORA_DATA_DIR else default_data_dir()
+        self.NEXORA_DATA_DIR = data.as_posix()
+        self.LEVEL_MODEL_DIR = self.LEVEL_MODEL_DIR or (data / "models" / "level_classifier").as_posix()
+        self.LEVEL_MODEL_V2_DIR = self.LEVEL_MODEL_V2_DIR or (data / "models" / "level_classifier_v2").as_posix()
+        self.MAPPING_MODEL_DIR = self.MAPPING_MODEL_DIR or (data / "models" / "mapping_scorer").as_posix()
         return self
 
     # --- Derived values ----------------------------------------------------------------------
+    @property
+    def data_dir(self) -> Path:
+        """Folder outside git for datasets and model weights."""
+        return Path(self.NEXORA_DATA_DIR)
+
     @property
     def supabase_configured(self) -> bool:
         return bool(self.SUPABASE_URL and self.SUPABASE_PUBLISHABLE_KEY)

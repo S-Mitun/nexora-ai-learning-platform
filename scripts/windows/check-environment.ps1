@@ -31,7 +31,7 @@ try {
 
 # 3. Check Python (nexora-ai environment)
 Write-Host "[3/5] Checking Python (nexora-ai Conda environment)... " -NoNewline
-$pythonExe = "D:\anaconda\envs\nexora-ai\python.exe"
+$pythonExe = if ($env:NEXORA_PYTHON) { $env:NEXORA_PYTHON } else { "D:\anaconda\envs\nexora-ai\python.exe" }
 if (Test-Path $pythonExe) {
     try {
         $pyVer = & $pythonExe --version
@@ -46,12 +46,13 @@ if (Test-Path $pythonExe) {
 }
 
 # 4. Check External Data Directory
-Write-Host "[4/5] Checking External Data Directory (D:\NexoraData)... " -NoNewline
-if (Test-Path "D:\NexoraData") {
-    $subdirs = Get-ChildItem "D:\NexoraData" -Directory | Measure-Object
+$dataDir = if ($env:NEXORA_DATA_DIR) { $env:NEXORA_DATA_DIR } else { "D:\NexoraData" }
+Write-Host "[4/5] Checking External Data Directory ($dataDir)... " -NoNewline
+if (Test-Path $dataDir) {
+    $subdirs = Get-ChildItem $dataDir -Directory | Measure-Object
     Write-Host "PASS (Found $($subdirs.Count) directories)" -ForegroundColor Green
 } else {
-    Write-Host "FAIL (D:\NexoraData does not exist)" -ForegroundColor Red
+    Write-Host "FAIL ($dataDir does not exist)" -ForegroundColor Red
     $ScriptFailed = $true
 }
 

@@ -10,7 +10,7 @@ Quality bar (docs/KNOWLEDGE_BASE_PLAN.md §6): >= 90% of kept citations supporte
 exist (guaranteed by construction, counted anyway).
 
 Only counts and topic titles are committed (report.json). Run:
-  PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/knowledge_eval/eval.py [--topics 4]
+  PYTHONUTF8=1 python -I ml/knowledge_eval/eval.py [--topics 4]
 """
 
 from __future__ import annotations

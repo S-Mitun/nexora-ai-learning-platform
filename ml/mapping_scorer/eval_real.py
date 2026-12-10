@@ -1,10 +1,10 @@
-"""Evaluate the mapping scorer on REAL materials labelled slide by slide (D:/NexoraData/datasets/mapping_eval/*.json).
+"""Evaluate the mapping scorer on REAL materials labelled slide by slide (data dir: datasets/mapping_eval/*.json).
 
 The real sets stay outside git (they contain the student's own slides); only the metrics are committed
 (`ml/mapping_scorer/eval_real.json`). They are never used for training — only to measure, honestly, how the trained
 model behaves on real slides, which are shorter and more fragmentary than the training passages.
 
-Run: PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/mapping_scorer/eval_real.py
+Run: PYTHONUTF8=1 python -I ml/mapping_scorer/eval_real.py
 """
 
 from __future__ import annotations
@@ -17,10 +17,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+from app.core.config import settings  # noqa: E402
 from app.ml.mapping import MappingScorer, pair_features  # noqa: E402
 
-EVAL_DIR = Path("D:/NexoraData/datasets/mapping_eval")
-MODEL = Path("D:/NexoraData/models/mapping_scorer")
+EVAL_DIR = settings.data_dir / "datasets/mapping_eval"
+MODEL = settings.data_dir / "models/mapping_scorer"
 OUT = Path(__file__).with_name("eval_real.json")
 
 

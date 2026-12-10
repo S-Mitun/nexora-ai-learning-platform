@@ -1,0 +1,115 @@
+{
+  "about": "Nexora model registry (U1). One entry per component and version. A candidate becomes champion only if it beats the champion on the frozen test split; failed candidates stay here as retired with their numbers. Weights live outside git in the data folder (NEXORA_DATA_DIR).",
+  "rules": {
+    "tuning": "dev split only",
+    "test": "frozen test split, one run per candidate",
+    "own_models": "5 or more epochs or rounds, validation loss tracked",
+    "statuses": ["champion", "candidate", "retired"]
+  },
+  "components": [
+    {
+      "component": "level_classifier",
+      "name": "MiniLM fine-tune (v2) averaged with MLP + logistic regression (v1)",
+      "version": "20261118",
+      "status": "champion",
+      "stage": "09R-B",
+      "weights": "models/level_classifier_v2 + models/level_classifier",
+      "report": "ml/level_classifier/report_v2.json",
+      "metrics": {"test_accuracy": 0.8405, "test_macro_f1": 0.815, "onestop_spearman_rho": 0.6291,
+                  "f1_moderate": 0.66, "f1_difficult": 0.71},
+      "baseline": {"name": "v1 alone", "test_macro_f1": 0.778}
+    },
+    {
+      "component": "mapping_scorer",
+      "name": "XGBoost page and topic scorer, isotonic calibration",
+      "version": "20261117",
+      "status": "champion",
+      "stage": "09R-B",
+      "weights": "models/mapping_scorer",
+      "report": "ml/mapping_scorer/report.json",
+      "metrics": {"test_page_auc": 0.9899, "test_page_ap": 0.9161, "test_page_f1": 0.8566,
+                  "real_deck_scorer_only_page_precision": 0.6, "real_deck_scorer_only_page_recall": 0.136},
+      "note": "tested on one real deck so far (ml/mapping_scorer/eval_real.json)"
+    },
+    {
+      "component": "irt",
+      "name": "Rasch 1PL (MAP, Adam) on ASSISTments 2009-10",
+      "version": "1",
+      "status": "champion",
+      "stage": "15R",
+      "weights": "models/irt",
+      "report": "ml/irt/report.json",
+      "metrics": {"test_auc": 0.7612, "test_log_loss": 0.5387, "test_brier": 0.1806, "test_ece": 0.0112},
+      "baseline": {"name": "question mean", "test_auc": 0.6748},
+      "note": "not yet refitted on Nexora answers (A11, U4)"
+    },
+    {
+      "component": "embeddings",
+      "name": "intfloat/multilingual-e5-small, 384 dims",
+      "version": "local:intfloat/multilingual-e5-small:384",
+      "status": "champion",
+      "stage": "11R",
+      "weights": "Hugging Face cache (not fine-tuned)",
+      "report": "ml/embedding_eval/report.json",
+      "metrics": {"mean_recall@5": 0.9211, "mean_mrr": 0.8124},
+      "note": "gemini-embedding-2 scored higher (MRR 0.8753) but needs the network and a free daily allowance"
+    },
+    {
+      "component": "retrieval",
+      "name": "hybrid search: meaning + pgroonga keywords, RRF k=60, MMR 0.9",
+      "version": "12R",
+      "status": "champion",
+      "stage": "12R",
+      "weights": null,
+      "report": "ml/retrieval_eval/report.json",
+      "metrics": {
+        "en": {"recall@1": 0.9333, "recall@10": 0.9833, "mrr": 0.9542},
+        "ta": {"recall@1": 0.6833, "recall@10": 0.9567, "mrr": 0.785},
+        "te": {"recall@1": 0.78, "recall@10": 0.95, "mrr": 0.8415}
+      },
+      "smoke": "ml/retrieval_eval/smoke.json.gz (30 questions, replayed in CI)"
+    },
+    {
+      "component": "evidence_gate",
+      "name": "best meaning score + 0.15 x keyword coverage",
+      "version": "12R",
+      "status": "champion",
+      "stage": "12R",
+      "weights": null,
+      "report": "ml/retrieval_eval/report.json",
+      "metrics": {"some": 0.93, "strong": 0.975, "balanced_accuracy": 0.795,
+                  "unanswerable_flagged_ta": 0.9122, "unanswerable_flagged_te": 0.6875}
+    },
+    {
+      "component": "practice_checker",
+      "name": "question checks: quote, source, key, give-away",
+      "version": "15R",
+      "status": "champion",
+      "stage": "15R",
+      "weights": null,
+      "report": "ml/practice_quality/report.json",
+      "metrics": {"good_kept": 0.9929, "broken_stopped": 0.9371}
+    },
+    {
+      "component": "claim_check",
+      "name": "topic article citation check (word overlap, then AI judge)",
+      "version": "13R-K",
+      "status": "champion",
+      "stage": "13R-K",
+      "weights": null,
+      "report": "ml/knowledge_eval/report.json",
+      "metrics": {"kept_citation_support_rate": 1.0, "independent_judged": 37}
+    },
+    {
+      "component": "reranker",
+      "name": "BAAI/bge-reranker-v2-m3",
+      "version": null,
+      "status": "candidate",
+      "stage": "U3",
+      "weights": null,
+      "report": null,
+      "metrics": {},
+      "note": "not tried yet: 1.1 GB download needs the owner's OK"
+    }
+  ]
+}

@@ -15,10 +15,10 @@ Models — run exactly as in production (same task types and "query:/passage:" p
 Metrics: recall@1/5/10 and MRR per language. `most_accurate` = best mean recall@5 (ties → MRR) among models measured on
 all three languages; `chosen` = the most accurate model that can serve a student without a daily cap (Gemini's free
 tier embeds ~1000 texts per model per day — every upload passage and every search uses one). Only metrics are committed
-(ml/embedding_eval/report.json); vectors are cached in D:/NexoraData/datasets/embedding_eval_cache.
+(ml/embedding_eval/report.json); vectors are cached in <NEXORA_DATA_DIR>/datasets/embedding_eval_cache.
 
 Gemini's free tier embeds 100 texts per minute per model: the run takes ~20 minutes; every batch is cached.
-Run: PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/embedding_eval/eval.py [--sample 300]
+Run: PYTHONUTF8=1 python -I ml/embedding_eval/eval.py [--sample 300]
 """
 
 from __future__ import annotations
@@ -36,13 +36,13 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
-from app.core.config import get_settings  # noqa: E402
+from app.core.config import get_settings, settings  # noqa: E402
 from app.documents.chunking import split_plain  # noqa: E402
 from app.providers.base import ProviderError  # noqa: E402
 from app.providers.embeddings import GeminiEmbeddings, LocalEmbeddings  # noqa: E402
 
-INDICQA = Path("D:/NexoraData/datasets/indicqa")
-CACHE = Path("D:/NexoraData/datasets/embedding_eval_cache")
+INDICQA = settings.data_dir / "datasets/indicqa"
+CACHE = settings.data_dir / "datasets/embedding_eval_cache"
 OUT = Path(__file__).with_name("report.json")
 SEED = 20261119
 NO_DAILY_CAP = {"multilingual-e5-small"}  # runs on this computer: no quota

@@ -12,10 +12,10 @@ The same topics are collected at four levels, so the classifier learns *level*, 
 Plus OneStopEnglish (Hugging Face `iastate/onestop_english`, CC BY-SA 4.0) — the same news texts rewritten at three
 reading levels — used only as an *outside check* of the ordering (never for training).
 
-Output (outside git): D:/NexoraData/datasets/level_corpus/{corpus.jsonl, onestop.parquet, data_card.json}
+Output (outside git): <NEXORA_DATA_DIR>/datasets/level_corpus/{corpus.jsonl, onestop.parquet, data_card.json}
 Requests use a generic User-Agent and carry no user data. arXiv is queried one request every 3 s (its policy).
 
-Run:  PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/level_classifier/build_corpus.py [--from-cache]
+Run:  PYTHONUTF8=1 python -I ml/level_classifier/build_corpus.py [--from-cache]
 """
 
 from __future__ import annotations
@@ -31,9 +31,10 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+from app.core.config import settings  # noqa: E402
 from app.knowledge import arxiv, wikipedia  # noqa: E402
 
-OUT = Path("D:/NexoraData/datasets/level_corpus")
+OUT = settings.data_dir / "datasets/level_corpus"
 UA = {"User-Agent": wikipedia.USER_AGENT}
 MIN_WORDS, MAX_WORDS = 60, 220
 PER_TOPIC = 3

@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path "$PSScriptRoot\..\.."
 $backendDir = Join-Path $repoRoot "backend"
-$pythonExe = "D:\anaconda\envs\nexora-ai\python.exe"
+$pythonExe = if ($env:NEXORA_PYTHON) { $env:NEXORA_PYTHON } else { "D:\anaconda\envs\nexora-ai\python.exe" }
 
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  NEXORA -- Starting FastAPI Backend Server       " -ForegroundColor Cyan

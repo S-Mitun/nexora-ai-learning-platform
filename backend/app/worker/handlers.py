@@ -6,13 +6,13 @@ import asyncio
 import json
 import logging
 import uuid
-from pathlib import Path
 from typing import Any
 
+from app.core.config import settings
 from app.worker import queue
 
 logger = logging.getLogger("nexora.worker")
-LABELS_DIR = Path("D:/NexoraData/datasets/mapping_labels")
+LABELS_DIR = settings.data_dir / "datasets" / "mapping_labels"
 
 
 class RetryLater(Exception):
@@ -117,7 +117,7 @@ async def build_article(db: Any, storage: Any, job: dict[str, Any], progress: qu
 
 async def export_link_labels(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
     """The student's link decisions → labelled (topic, page) examples for retraining the mapping scorer on real
-    materials. Saved on this computer outside git (D:/NexoraData/datasets/mapping_labels/<student>.jsonl)."""
+    materials. Saved on this computer outside git (<NEXORA_DATA_DIR>/datasets/mapping_labels/<student>.jsonl)."""
     from app.repositories import knowledge as knowledge_repo
 
     await progress.stage("collect decisions")

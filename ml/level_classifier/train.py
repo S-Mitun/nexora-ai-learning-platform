@@ -1,7 +1,7 @@
 """Train Nexora's level classifier (Easy / Moderate / Difficult / Advanced) — 09R core rule.
 
 Pipeline
-1. Corpus `D:/NexoraData/datasets/level_corpus/corpus.jsonl` (build_corpus.py). Split **by topic** 70/15/15, so the
+1. Corpus `<NEXORA_DATA_DIR>/datasets/level_corpus/corpus.jsonl` (build_corpus.py). Split **by topic** 70/15/15, so the
    test topics were never seen in training (the model must judge level, not recognise subjects).
 2. Features: 24 readability/style measures (`backend/app/ml/level.py`, shared with serving)
    + TF-IDF (words and word pairs) → truncated SVD (128 dims), fitted on the training split only; standardised.
@@ -15,7 +15,7 @@ Pipeline
    should rise from Elementary → Intermediate → Advanced (Spearman correlation).
 
 Outputs: weights → LEVEL_MODEL_DIR (outside git); `ml/level_classifier/report.json` (committed).
-Run: PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/level_classifier/train.py
+Run: PYTHONUTF8=1 python -I ml/level_classifier/train.py
 """
 
 from __future__ import annotations
@@ -30,10 +30,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+from app.core.config import settings  # noqa: E402
 from app.ml.level import FEATURE_NAMES, LEVELS, passages, readability  # noqa: E402
 
-DATA = Path("D:/NexoraData/datasets/level_corpus")
-MODEL_DIR = Path("D:/NexoraData/models/level_classifier")
+DATA = settings.data_dir / "datasets/level_corpus"
+MODEL_DIR = settings.data_dir / "models/level_classifier"
 REPORT = Path(__file__).with_name("report.json")
 SEED = 42
 HP = {"lr": 1e-3, "batch": 64, "max_epochs": 80, "min_epochs": 5, "patience": 8, "svd_dims": 128,

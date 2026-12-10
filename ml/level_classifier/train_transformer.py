@@ -8,8 +8,8 @@ AdamW (2e-5 for the transformer, 1e-3 for the head) with linear warm-up/decay; 5
 validation loss (patience 2) keeping the best epoch. Same topic split (seed 42) as train.py, so the results compare.
 Validation then decides what ships: v2 alone, or v2 averaged with v1 (train.py's model).
 
-Outputs: weights → D:/NexoraData/models/level_classifier_v2 (outside git), `report_v2.json` next to this file.
-Run: PYTHONUTF8=1 HF_HUB_OFFLINE=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/level_classifier/train_transformer.py
+Outputs: weights → <NEXORA_DATA_DIR>/models/level_classifier_v2 (outside git), `report_v2.json` next to this file.
+Run: PYTHONUTF8=1 HF_HUB_OFFLINE=1 python -I ml/level_classifier/train_transformer.py
 """
 
 from __future__ import annotations
@@ -29,11 +29,12 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(Path(__file__).parent))
 from train import DATA, SEED, split_by_topic  # noqa: E402
 
+from app.core.config import settings  # noqa: E402
 from app.ml.level import LEVELS, load, passages, readability  # noqa: E402
 
 BASE = "sentence-transformers/all-MiniLM-L6-v2"
-OUT = Path("D:/NexoraData/models/level_classifier_v2")
-V1 = Path("D:/NexoraData/models/level_classifier")
+OUT = settings.data_dir / "models/level_classifier_v2"
+V1 = settings.data_dir / "models/level_classifier"
 REPORT = Path(__file__).with_name("report_v2.json")
 HP = {"max_len": 256, "batch": 16, "lr_encoder": 2e-5, "lr_head": 1e-3, "weight_decay": 0.01, "warmup": 0.1,
       "max_epochs": 10, "min_epochs": 5, "patience": 2, "dropout": 0.2, "head": 128}

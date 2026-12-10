@@ -5,7 +5,7 @@ The same code the app runs (app.knowledge.service.generate). Topics with linked 
 check and AI-judged citations. Paced one topic at a time with a short gap, for the free AI tiers.
 
 Writes ml/knowledge_eval/build_times.json (topic titles and timings only). Run:
-  PYTHONUTF8=1 D:/anaconda/envs/nexora-ai/python.exe -I ml/knowledge_eval/build_all.py [--level moderate] [--gap 8]
+  PYTHONUTF8=1 python -I ml/knowledge_eval/build_all.py [--level moderate] [--gap 8]
 """
 
 from __future__ import annotations
