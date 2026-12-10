@@ -1,9 +1,9 @@
-/** Materials hub — "Where are all my learning resources?" (HUB_SPECIFICATIONS #5). */
+/** Files: every learning file of the student, shown as the Files tab of the Subjects hub (U2 merge of the old Materials hub). */
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpenText, Check, Eye, FolderOpen, Search, X } from 'lucide-react';
-import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { useSubjects } from '../subjects/hooks';
 import { useFocusSubject } from '../subjects/focus';
@@ -178,7 +178,8 @@ function ReviewQueue({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-export function MaterialsPage() {
+/** The Files tab. Opening a file adds `open`, `page` and `view` to the address and keeps the hub's `tab`. */
+export function FilesLibrary() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const subjects = useSubjects();
@@ -191,20 +192,21 @@ export function MaterialsPage() {
   const open = params.get('open');
   const page = params.get('page') ? Number(params.get('page')) : undefined;
   const view = params.get('view') === 'read' ? 'read' : 'original';
+  const tab = params.get('tab');
+  const keep: Record<string, string> = tab ? { tab } : {};
   const openMaterial: OpenMaterial = (id, p, v) =>
-    setParams({ open: id, ...(p ? { page: String(p) } : {}), ...(v === 'read' ? { view: 'read' } : {}) });
+    setParams({ ...keep, open: id, ...(p ? { page: String(p) } : {}), ...(v === 'read' ? { view: 'read' } : {}) });
 
   return (
     <>
-      <PageHeader title={t('nav.materials')}
-                  actions={overview.data ? <span className="text-sm text-nexora-text-secondary">
-                    {t('materials.count', { count: overview.data.overview.total })} · {t('materials.unmapped_count', { count: overview.data.overview.unmapped })}
-                  </span> : undefined} />
-      <div className="mb-6">
+      <div className="mb-6 space-y-2">
+        {overview.data && <p className="text-sm text-nexora-text-secondary" data-testid="files-count">
+          {t('materials.count', { count: overview.data.overview.total })} · {t('materials.unmapped_count', { count: overview.data.overview.unmapped })}
+        </p>}
         <UploadPanel key={focus || 'none'} subjects={subjects.data?.subjects ?? []} defaultSubject={focus} onUploaded={() => undefined} />
       </div>
       <Tabs defaultValue="all">
-        <TabsList label={t('nav.materials')}>
+        <TabsList label={t('subjects.tab_files')}>
           <TabsTrigger value="all">{t('materials.tab_all')}</TabsTrigger>
           <TabsTrigger value="subject">{t('materials.tab_subject')}</TabsTrigger>
           <TabsTrigger value="topic">{t('materials.tab_topic')}</TabsTrigger>
@@ -221,7 +223,7 @@ export function MaterialsPage() {
         <TabsContent value="processing"><ProcessingView titles={titles} /></TabsContent>
         <TabsContent value="trash"><Library view="trash" onOpen={openMaterial} /></TabsContent>
       </Tabs>
-      <MaterialPanel materialId={open} page={page} view={view} onClose={() => setParams({})} />
+      <MaterialPanel materialId={open} page={page} view={view} onClose={() => setParams(keep)} />
     </>
   );
 }

@@ -1,11 +1,11 @@
-/** Curriculum & Syllabus hub — the source of truth for every subject's syllabus (HUB_SPECIFICATIONS #4). */
+/** Syllabus: the source of truth for every subject's syllabus, shown as the Syllabus tab of the Subjects hub (U2 merge of the old Curriculum hub). */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Landmark, ListTree } from 'lucide-react';
 import { api } from '../../lib/api';
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, PageHeader, ProgressBar, Skeleton } from '../../components/ui/primitives';
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, ProgressBar, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useCurriculumOverview } from '../subjects/hooks';
 import { SyllabusImport } from './SyllabusImport';
@@ -30,9 +30,15 @@ function RegulationEditor({ contextId, value }: { contextId: string; value: stri
   );
 }
 
-export function CurriculumPage() {
+export function SyllabusOverview() {
   const { t } = useTranslation();
   const overview = useCurriculumOverview();
+  const { hash } = useLocation();
+  const ready = Boolean(overview.data);
+  // Links such as "Import syllabus" open this tab at the import card.
+  useEffect(() => {
+    if (ready && hash === '#import') document.getElementById('import')?.scrollIntoView?.({ block: 'start' });
+  }, [ready, hash]);
 
   if (overview.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-48" /><Skeleton className="h-64" /></div>;
   if (overview.isError || !overview.data) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
@@ -41,8 +47,6 @@ export function CurriculumPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.curriculum')} />
-
       <div className="grid gap-6 lg:grid-cols-3 mb-6">
         <Card className="lg:col-span-2">
           <CardHeader icon={<Landmark className="w-5 h-5" aria-hidden />} title={t('curriculum.profile')} />

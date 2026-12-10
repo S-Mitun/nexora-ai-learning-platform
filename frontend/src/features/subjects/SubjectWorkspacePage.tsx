@@ -38,7 +38,7 @@ function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
   );
 }
 
-const SCOPED_TABS = (['assistant', 'notes', 'practice', 'revision', 'labs', 'visual', 'maps'] as const)
+const SCOPED_TABS = (['assistant', 'notes', 'practice', 'revision', 'labs', 'pathways'] as const)
   .filter((key) => NAV_ITEMS.find((n) => n.key === key)?.ready);
 
 function OverviewTab({ detail }: { detail: SubjectDetail }) {
@@ -163,7 +163,7 @@ function SyllabusTab({ detail }: { detail: SubjectDetail }) {
         )}
         {!shown?.syllabus ? (
           <Card><EmptyState icon={<ListTree className="w-6 h-6" aria-hidden />} title={t('subjects.no_syllabus')} description={t('subject.no_syllabus_hint')}
-                            action={<div className="flex gap-2"><Link to="/curriculum#import" className={buttonClass('primary')}>{t('subjects.import_syllabus')}</Link>
+                            action={<div className="flex gap-2"><Link to="/subjects?tab=syllabus#import" className={buttonClass('primary')}>{t('subjects.import_syllabus')}</Link>
                               <Button variant="secondary" onClick={startEdit}>{t('subject.create_manually')}</Button></div>} /></Card>
         ) : (
           <>
@@ -259,11 +259,11 @@ export function SubjectWorkspacePage() {
       </header>
       {subject.archived_at && <Alert tone="warning" className="mb-4">{t('subject.archived_notice')}</Alert>}
 
-      <Tabs defaultValue={tabParam ?? (syllabus ? 'syllabus' : 'overview')}>
+      <Tabs defaultValue={tabParam === 'files' ? 'materials' : tabParam ?? (syllabus ? 'syllabus' : 'overview')}>
         <TabsList label={subject.name}>
           <TabsTrigger value="overview">{t('subject.tab_overview')}</TabsTrigger>
           <TabsTrigger value="syllabus">{t('subject.tab_syllabus')}</TabsTrigger>
-          <TabsTrigger value="materials">{t('nav.materials')}</TabsTrigger>
+          <TabsTrigger value="materials">{t('subjects.tab_files')}</TabsTrigger>
           {SCOPED_TABS.map((key) => <TabsTrigger key={key} value={key}>{t(`nav.${key}`)}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="overview"><OverviewTab detail={detail.data} /></TabsContent>

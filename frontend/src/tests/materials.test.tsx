@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ getSession: vi.fn(), onAuthStateChange: vi.fn(), signOut: vi.fn() }));
@@ -72,9 +72,15 @@ function mount(path: string) {
   }));
   return render(
     <AppProviders client={createQueryClient()}>
-      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><AppRoutes /></MemoryRouter>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><AppRoutes /><Where /></MemoryRouter>
     </AppProviders>,
   );
+}
+
+/** Shows the current address, so tests can check where a link or redirect lands. */
+function Where() {
+  const { pathname, search, hash } = useLocation();
+  return <output data-testid="where">{`${pathname}${search}${hash}`}</output>;
 }
 
 beforeEach(async () => {
@@ -85,6 +91,34 @@ beforeEach(async () => {
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 'jwt', user: { id: UID, email: 'a@example.com', app_metadata: {} } } } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
   detail = { material: material('m1', 'Kurose Networking'), versions: [version], mappings: [], history: [] };
+});
+
+describe('U2 merge: files live in the Files tab of Subjects', () => {
+  it('an old /materials link with a file and page opens that file in the Files tab, keeping the page', async () => {
+    mount('/materials?open=m1&page=3');
+    expect(await screen.findByText('Not linked to any topic yet.')).toBeInTheDocument();
+    expect(screen.getByTestId('where')).toHaveTextContent('/subjects?open=m1&page=3&tab=files');
+    // The open file dialog hides the page behind it from screen readers, so look behind it.
+    expect(screen.getByRole('tab', { name: 'Files', hidden: true })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('opening and closing a file keeps the Files tab', async () => {
+    mount('/subjects?tab=files');
+    await userEvent.click(await screen.findByRole('button', { name: 'View: Kurose Networking' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/subjects?tab=files&open=m1'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/subjects\?tab=files$/));
+    expect(screen.getByRole('tab', { name: 'Files' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('the Subjects hub has three tabs and the old Materials and Curriculum hubs are gone from the menu', async () => {
+    mount('/subjects');
+    expect(await screen.findByRole('tab', { name: 'My subjects' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Syllabus' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/subjects?tab=syllabus');
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(nav).queryByRole('link', { name: /Materials|Curriculum|My Learning/ })).toBeNull();
+  });
 });
 
 describe('Materials hub', () => {

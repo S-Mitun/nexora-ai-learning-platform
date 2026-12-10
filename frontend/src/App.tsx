@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import './i18n';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { forgetCache, keepCache, restoreCache } from './lib/persist';
@@ -20,13 +20,10 @@ const OnboardingPage = lazy(() => import('./features/academics/OnboardingPage').
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AccountPage = lazy(() => import('./features/account/AccountPage').then((m) => ({ default: m.AccountPage })));
 const HomePage = lazy(() => import('./features/workspace/HomePage').then((m) => ({ default: m.HomePage })));
-const MyLearningPage = lazy(() => import('./features/workspace/MyLearningPage').then((m) => ({ default: m.MyLearningPage })));
 const ProgressPage = lazy(() => import('./features/workspace/ProgressPage').then((m) => ({ default: m.ProgressPage })));
 const SubjectsPage = lazy(() => import('./features/subjects/SubjectsPage').then((m) => ({ default: m.SubjectsPage })));
 const SubjectWorkspacePage = lazy(() => import('./features/subjects/SubjectWorkspacePage').then((m) => ({ default: m.SubjectWorkspacePage })));
-const CurriculumPage = lazy(() => import('./features/curriculum/CurriculumPage').then((m) => ({ default: m.CurriculumPage })));
 const TopicPage = lazy(() => import('./features/subjects/TopicPage').then((m) => ({ default: m.TopicPage })));
-const MaterialsPage = lazy(() => import('./features/materials/MaterialsPage').then((m) => ({ default: m.MaterialsPage })));
 const AssistantPage = lazy(() => import('./features/assistant/AssistantPage').then((m) => ({ default: m.AssistantPage })));
 const NotesPage = lazy(() => import('./features/notes/NotesPage').then((m) => ({ default: m.NotesPage })));
 const PracticePage = lazy(() => import('./features/practice/PracticePage').then((m) => ({ default: m.PracticePage })));
@@ -42,13 +39,11 @@ function preloadScreens(): void {
     void import('./features/workspace/HomePage');
     void import('./features/subjects/SubjectsPage');
     void import('./features/subjects/SubjectWorkspacePage');
-    void import('./features/materials/MaterialsPage');
     void import('./features/assistant/AssistantPage');
     void import('./features/notes/NotesPage');
     void import('./features/practice/PracticePage');
     void import('./features/practice/TestPage');
     void import('./features/revision/RevisionPage');
-    void import('./features/curriculum/CurriculumPage');
     void import('./features/subjects/TopicPage');
   };
   const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -68,6 +63,18 @@ export function createQueryClient(): QueryClient {
       },
     },
   });
+}
+
+/**
+ * Old hub addresses from before the U2 merge (bookmarks, saved notifications, citation links) open the hub that now
+ * holds them, keeping every query value and the #anchor: /materials?open=x&page=3 → /subjects?tab=files&open=x&page=3.
+ */
+function MovedTo({ path, tab }: { path: string; tab?: string }) {
+  const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  if (tab) params.set('tab', tab);
+  const query = params.toString();
+  return <Navigate to={`${path}${query ? `?${query}` : ''}${hash}`} replace />;
 }
 
 function PageFallback() {
@@ -97,13 +104,15 @@ export function AppRoutes() {
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route element={<Workspace />}>
           <Route index element={<HomePage />} />
-          <Route path="/learning" element={<MyLearningPage />} />
+          <Route path="/learning" element={<MovedTo path="/" tab="learning" />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/subjects" element={<SubjectsPage />} />
           <Route path="/subjects/:subjectId" element={<SubjectWorkspacePage />} />
           <Route path="/subjects/:subjectId/topics/:topicId" element={<TopicPage />} />
-          <Route path="/curriculum" element={<CurriculumPage />} />
-          <Route path="/materials" element={<MaterialsPage />} />
+          <Route path="/curriculum" element={<MovedTo path="/subjects" tab="syllabus" />} />
+          <Route path="/materials" element={<MovedTo path="/subjects" tab="files" />} />
+          <Route path="/visual" element={<MovedTo path="/labs" />} />
+          <Route path="/maps" element={<MovedTo path="/pathways" />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/notes" element={<NotesPage />} />
           <Route path="/practice" element={<PracticePage />} />

@@ -6,6 +6,7 @@ import * as TabsPrimitive from '@radix-ui/react-tabs';
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/cn';
 
 // ---------------------------------------------------------------------------------- Dialog
@@ -13,6 +14,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   open: boolean; onOpenChange: (open: boolean) => void; title: ReactNode; description?: ReactNode;
   children?: ReactNode; footer?: ReactNode; wide?: boolean; size?: 'xl';
 }) {
+  const { t } = useTranslation();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -29,7 +31,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
                 <DialogPrimitive.Description className="mt-1 text-sm text-nexora-text-secondary">{description}</DialogPrimitive.Description>
               ) : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
             </div>
-            <DialogPrimitive.Close aria-label="Close" className="rounded-lg p-1 text-nexora-text-secondary hover:bg-nexora-surface-secondary">
+            <DialogPrimitive.Close aria-label={t('common.close')} className="rounded-lg p-1 text-nexora-text-secondary hover:bg-nexora-surface-secondary">
               <X className="w-4 h-4" aria-hidden />
             </DialogPrimitive.Close>
           </div>

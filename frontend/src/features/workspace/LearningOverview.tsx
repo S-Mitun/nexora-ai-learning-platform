@@ -1,14 +1,14 @@
 /**
- * My Learning — "Where is my complete learning environment?" (docs/HUB_SPECIFICATIONS.md #2).
- * Academic command centre: profile, structure & subjects, curriculum/materials/pathways/knowledge
- * overviews and academic history. No quick-action dashboard, no file library, no activity timeline.
+ * My learning: the "My learning" tab of Home since U2 (it was its own hub before).
+ * Academic profile, subjects, syllabus, files and notes overviews and academic history.
+ * No quick-action dashboard, no file library, no activity timeline.
  */
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArchiveRestore, FolderOpen, GraduationCap, History, Layers, ListTree, NotebookPen, Pencil, Repeat,
 } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, PageHeader, ProgressBar, Skeleton } from '../../components/ui/primitives';
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, ProgressBar, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useContextAction, useContexts } from '../academics/hooks';
 import { relativeTime } from './activity';
@@ -17,7 +17,7 @@ import { useMaterialsOverview } from '../materials/hooks';
 import { useNotesOverview } from '../notes/hooks';
 import { useRevisionOverview } from '../revision/hooks';
 
-export function MyLearningPage() {
+export function LearningOverview() {
   const { t, i18n } = useTranslation();
   const home = useHome();
   const materials = useMaterialsOverview();
@@ -45,8 +45,6 @@ export function MyLearningPage() {
 
   return (
     <>
-      <PageHeader eyebrow={c.level_name ?? undefined} title={t('nav.learning')} />
-
       {/* Academic profile */}
       <Card className="mb-6">
         <CardHeader icon={<GraduationCap className="w-5 h-5" aria-hidden />} title={t('learning.profile')}
@@ -61,7 +59,7 @@ export function MyLearningPage() {
             ))}
             <div><dt className="text-xs text-nexora-text-secondary">{t('learning.regulation')}</dt>
               <dd className="font-medium text-nexora-text-main">{c.regulation
-                || <Link to="/curriculum" className="text-xs font-normal text-nexora-primary hover:underline">{t('learning.regulation_set')}</Link>}</dd></div>
+                || <Link to="/subjects?tab=syllabus" className="text-xs font-normal text-nexora-primary hover:underline">{t('learning.regulation_set')}</Link>}</dd></div>
           </dl>
         </CardBody>
       </Card>
@@ -99,7 +97,7 @@ export function MyLearningPage() {
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 mb-6">
         <Card>
           <CardHeader icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('learning.curriculum_overview')}
-                      action={<Link to="/curriculum" className="text-sm text-nexora-primary hover:underline">{t('nav.curriculum')}</Link>} />
+                      action={<Link to="/subjects?tab=syllabus" className="text-sm text-nexora-primary hover:underline">{t('subjects.tab_syllabus')}</Link>} />
           <CardBody className="pt-2 space-y-1 text-sm">
             <p>{t('learning.coverage_line', { with: curriculum.filter((x) => x.has_syllabus).length, total: curriculum.length })}</p>
             <p className="text-nexora-text-secondary">{t('learning.coverage_topics', {
@@ -108,7 +106,7 @@ export function MyLearningPage() {
         </Card>
         <Card>
           <CardHeader icon={<FolderOpen className="w-5 h-5" aria-hidden />} title={t('learning.materials_overview')}
-                      action={<Link to="/materials" className="text-sm text-nexora-primary hover:underline">{t('nav.materials')}</Link>} />
+                      action={<Link to="/subjects?tab=files" className="text-sm text-nexora-primary hover:underline">{t('subjects.tab_files')}</Link>} />
           <CardBody className="pt-2 text-sm">
             {!materials.data ? <Skeleton className="h-12" /> : materials.data.total === 0
               ? <p className="text-nexora-text-secondary">{t('learning.materials_none')}</p> : (

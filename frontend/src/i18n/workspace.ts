@@ -1,8 +1,8 @@
-/** Strings for Home, My Learning, Progress and activity events. */
+/** Strings for Home (Today and My learning tabs), Progress and activity events. */
 export const workspaceStrings = {
   en: {
     home: {
-      greeting: 'Welcome back', greeting_named: 'Welcome back, {{name}}',
+      greeting: 'Welcome back', greeting_named: 'Welcome back, {{name}}', tab_today: 'Today', tab_learning: 'My learning',
       answers_in: 'AI answers in {{language}}',
       continue: 'Continue learning', continue_empty: 'Nothing to resume yet.',
       resume_subject: 'Resume {{subject}}', last_touched: 'last activity {{when}}',
@@ -61,7 +61,7 @@ export const workspaceStrings = {
   },
   ta: {
     home: {
-      greeting: 'மீண்டும் வருக', greeting_named: 'மீண்டும் வருக, {{name}}',
+      greeting: 'மீண்டும் வருக', greeting_named: 'மீண்டும் வருக, {{name}}', tab_today: 'இன்று', tab_learning: 'என் கற்றல்',
       answers_in: 'AI பதில்கள் {{language}} மொழியில்',
       continue: 'கற்றலைத் தொடருங்கள்', continue_empty: 'தொடர இன்னும் எதுவும் இல்லை.',
       resume_subject: '{{subject}} ஐத் தொடருங்கள்', last_touched: 'கடைசிச் செயல்பாடு {{when}}',
@@ -90,7 +90,8 @@ export const workspaceStrings = {
       regulation_pending: 'பாடத்திட்டத்தை இறக்குமதி செய்யும்போது அமைக்கப்படும்', not_set: 'அமைக்கப்படவில்லை',
       subjects: 'எனது பாடங்கள்', subjects_count: 'இந்தச் சூழலில் {{count}} பாடங்கள்', open_subject: 'பாடப் பணியிடத்தைத் திற',
       subject_not_started: 'இன்னும் தொடங்கவில்லை', subject_last: 'கடைசிச் செயல்பாடு {{when}}',
-      curriculum_overview: 'பாடத்திட்ட மேலோட்டம்',
+      curriculum_overview: 'பாடத்திட்ட மேலோட்டம்', regulation_set: 'ஒழுங்குமுறையை அமை',
+      coverage_line: '{{total}} பாடங்களில் {{with}} க்குப் பாடத்திட்டம் உள்ளது', coverage_topics: '{{total}} பாடத்திட்டத் தலைப்புகளில் {{done}} முடிந்தது',
       materials_overview: 'பொருட்கள் மேலோட்டம்',
       history: 'கல்வி வரலாறு',
       history_empty: 'இது உங்கள் ஒரே கல்விச் சூழல்.', switch: 'மாற்று', restore: 'மீட்டெடு', archived: 'காப்பகப்படுத்தப்பட்டது',
@@ -130,7 +131,7 @@ export const workspaceStrings = {
   },
   te: {
     home: {
-      greeting: 'తిరిగి స్వాగతం', greeting_named: 'తిరిగి స్వాగతం, {{name}}',
+      greeting: 'తిరిగి స్వాగతం', greeting_named: 'తిరిగి స్వాగతం, {{name}}', tab_today: 'ఈరోజు', tab_learning: 'నా అభ్యాసం',
       answers_in: 'AI సమాధానాలు {{language}}లో',
       continue: 'అభ్యాసం కొనసాగించండి', continue_empty: 'కొనసాగించడానికి ఇంకా ఏమీ లేదు.',
       resume_subject: '{{subject}} కొనసాగించండి', last_touched: 'చివరి కార్యకలాపం {{when}}',
@@ -159,7 +160,8 @@ export const workspaceStrings = {
       regulation_pending: 'మీ పాఠ్యప్రణాళికను దిగుమతి చేసినప్పుడు సెట్ అవుతుంది', not_set: 'సెట్ చేయలేదు',
       subjects: 'నా సబ్జెక్టులు', subjects_count: 'ఈ సందర్భంలో {{count}} సబ్జెక్టులు', open_subject: 'సబ్జెక్టు కార్యస్థలం తెరవండి',
       subject_not_started: 'ఇంకా ప్రారంభించలేదు', subject_last: 'చివరి కార్యకలాపం {{when}}',
-      curriculum_overview: 'పాఠ్యప్రణాళిక అవలోకనం',
+      curriculum_overview: 'పాఠ్యప్రణాళిక అవలోకనం', regulation_set: 'నిబంధన సెట్ చేయండి',
+      coverage_line: '{{total}} సబ్జెక్టుల్లో {{with}}కి పాఠ్యప్రణాళిక ఉంది', coverage_topics: '{{total}} పాఠ్యప్రణాళిక అంశాల్లో {{done}} పూర్తయ్యాయి',
       materials_overview: 'సామగ్రి అవలోకనం',
       history: 'విద్యా చరిత్ర',
       history_empty: 'ఇది మీ ఏకైక విద్యా సందర్భం.', switch: 'మార్చండి', restore: 'పునరుద్ధరించండి', archived: 'ఆర్కైవ్ చేయబడింది',

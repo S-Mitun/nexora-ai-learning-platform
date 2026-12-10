@@ -111,7 +111,7 @@ describe('Home — daily dashboard', () => {
     expect(screen.getByText('Finished “Subnetting”: 4 / 5')).toBeInTheDocument();  // not "Activity: practice.completed"
   });
 
-  it('does not duplicate My Learning or Progress (no subject catalogue, no activity calendar)', async () => {
+  it('Today does not show the My learning tab or Progress (no subject catalogue, no activity calendar)', async () => {
     mount('/');
     await screen.findByRole('heading', { name: 'Welcome back, Mitun' });
     expect(screen.queryByText('Data Structures')).not.toBeInTheDocument();
@@ -126,9 +126,17 @@ describe('Home — daily dashboard', () => {
   });
 });
 
-describe('My Learning — academic command centre', () => {
-  it('shows academic profile, subject workspaces and history, without the activity timeline', async () => {
+describe('Home: My learning tab (the old My Learning hub)', () => {
+  it('the old /learning address opens the My learning tab with links into the Subjects tabs', async () => {
     mount('/learning');
+    expect(await screen.findByText('Academic profile')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'My learning' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('link', { name: 'Syllabus' })).toHaveAttribute('href', '/subjects?tab=syllabus');
+    expect(await screen.findByRole('link', { name: 'Files' })).toHaveAttribute('href', '/subjects?tab=files');
+  });
+
+  it('shows academic profile, subject workspaces and history, without the activity timeline', async () => {
+    mount('/?tab=learning');
     expect(await screen.findByText('Academic profile')).toBeInTheDocument();
     expect(screen.getByText('Data Structures')).toBeInTheDocument();
     expect(screen.getByText('2 subjects in this context')).toBeInTheDocument();

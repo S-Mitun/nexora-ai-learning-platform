@@ -1,11 +1,27 @@
-# Hub Tracker — 15 Nexora hubs
+# Hub Tracker: 10 Nexora hubs (15 until U2)
 
 _Audit run: 2026-11-16, after 08R; updated 2026-11-17 after 09R. Updated at the end of every stage._
 _2026-12-07 (16R follow-up 2): notifications cut to one short line each; help lines removed from 24 pages; Progress calendar works like GitHub (year picker, click a day, activity overview, live). No hub status changed._
 _2026-12-07 (16R copy cleanup): every hub's help text shortened to a few plain words in en/ta/te; no em or en dashes in UI text; Notes and Revision rule lines removed. No hub status changed._
+_2026-12-10 (U2 hub merge): 15 hubs became 10. My Learning is the My learning tab of Home; Curriculum & Syllabus and Materials are the Syllabus and Files tabs of Subjects; Visual Learning goes into Labs (18R) and Mind Maps into Pathways (19R). Old addresses redirect with every query value kept. No section was lost: the section audits below keep their rows under the new places. en/ta/te complete (191 missing Tamil and 191 Telugu texts translated)._
 Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜ planned (stage)
 
 ## Summary
+| # | Hub | Status | Built in | Remaining → stage |
+|---|---|---|---|---|
+| 1 | Home (Today, My learning) | 🟡 | 06R to 08R, U2 | Today: unfinished practice ✅ 15R · due revision ✅ 16R · reminders ✅ 16R · AI next step 22R. My learning: saved knowledge ✅ 14R/16R · pathways 22R · grouped semester view 22R |
+| 2 | Subjects (My subjects, Syllabus, Files) | 🟡 | 07R to 12R, U2 | scoped tabs fill as hubs ship (17R, 19R, 21R) · past papers 21R · 30-day trash purge 23R |
+| 3 | AI Study Assistant | 🟡 | 13R, 14R-R | Explain it, teach-back and viva 20R · voice 20R |
+| 4 | Notes | 🟡 | 14R, 16R | formula sheet 25R |
+| 5 | Practice | ✅ | 15R | lab-made questions 17R · mock papers 22R · answer-writing coach 26R |
+| 6 | Revision | ✅ | 16R | memory forecast and mastery 21R |
+| 7 | Virtual Labs (Experiment, Explore) | ⬜ | | 17R labs · 18R Explore tab (old Visual Learning) · 25R checker |
+| 8 | Learning Pathways | ⬜ | | 19R mind maps (old Mind Maps) · 22R order, planner |
+| 9 | Progress | 🟡 | 06R | everything except Learning activity → 21R |
+| 10 | Settings | 🟡 | 03R to 05R, 13R, 16R | appearance 20R · security/sessions, connected accounts, data management 23R |
+
+<details><summary>Before U2: the 15-hub summary (kept for history)</summary>
+
 | # | Hub | Status | Built in | Remaining → stage |
 |---|---|---|---|---|
 | 1 | Home | 🟡 | 06R–08R | unfinished practice ✅ 15R · due revision ✅ 16R · reminders ✅ 16R (bell inbox) · AI next step 22R |
@@ -24,6 +40,8 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | 14 | Progress | 🟡 | 06R | everything except Learning activity → 21R |
 | 15 | Settings | 🟡 | 03R–05R, 13R | AI prefs ✅ 13R · notifications (revision reminders) ✅ 16R · appearance 20R · security/sessions, connected accounts, data management 23R |
 
+</details>
+
 ## Section-level audit of the hubs that exist
 ### 1 · Home — "What should I do today?"
 | Section | Status |
@@ -38,7 +56,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Activity snapshot | ✅ two real numbers + link to Progress |
 | Must-not rules | ✅ no catalogue, syllabus tree, file library or analytics (tested) |
 
-### 2 · My Learning — "Academic command centre"
+### 1b · Home, My learning tab (was the My Learning hub)
 | Section | Status |
 |---|---|
 | Academic profile (institution, programme, department, semester, university, regulation) | ✅ · official 2026-27 subject lists with source + regulation, live official-syllabus lookup ✅ 14R-R |
@@ -51,17 +69,17 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Academic history (switch/restore contexts) | ✅ |
 | Must-not rules | ✅ no quick actions, no library, no timeline (tested) |
 
-### 3 · Subjects — per-subject workspace
+### 2 · Subjects, My subjects tab and each subject workspace
 | Section | Status |
 |---|---|
 | Subject overview (code, credits, description) | ✅ |
 | Syllabus (units, topics, outcomes, versions) | ✅ |
 | Subject progress (unit/topic completion) | ✅ self-marked; practice results suggest changes you confirm ✅ 15R; 16R/21R evidence later |
-| Materials tab | ✅ upload into this subject + materials per unit/topic with pages |
-| AI Assistant · Notes · Practice · Labs · Visual · Mind maps tabs | ✅ Assistant 13R · Notes 14R · Practice 15R (test for this subject + its recent tests); Labs / Visual / Mind maps appear when built (17R–19R) |
+| Files tab (was "Materials") | ✅ upload into this subject + materials per unit/topic with pages |
+| AI Assistant · Notes · Practice · Revision · Labs · Pathways tabs | ✅ Assistant 13R · Notes 14R · Practice 15R · Revision 16R; Labs and Pathways appear when built (17R, 19R) |
 | Must-not rule (no duplicate records) | ✅ by design: tabs are filtered views of shared tables |
 
-### 4 · Curriculum & Syllabus
+### 2b · Subjects, Syllabus tab (was the Curriculum & Syllabus hub)
 | Section | Status |
 |---|---|
 | Curriculum profile (board, programme, semester, regulation) | ✅ |
@@ -74,7 +92,7 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Coverage analysis | ✅ topics with / without a confirmed material, per unit |
 | Add/edit topics | ✅ via "Edit syllabus" (creates a new version) |
 
-### 5 · Materials — "Your personal library"
+### 2c · Subjects, Files tab (was the Materials hub)
 | Section | Status |
 |---|---|
 | Upload (drag & drop, multi-file, progress, subject choice, byte-level validation, duplicate detection) | ✅ |
@@ -91,13 +109,13 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 | Trash with restore; permanent delete with confirmation | ✅ · 30-day auto purge ⬜ 23R (automatic deletion needs retention rules + your OK) |
 | Unique empty state + "How this works" | ✅ |
 
-### 14 · Progress
+### 9 · Progress
 | Section | Status |
 |---|---|
 | Learning activity (calendar, totals, filterable timeline) | ✅ |
 | Overall/subject progress, syllabus coverage, mastery, assessment/revision/lab analytics, gaps, trends | ⬜ 21R |
 
-### 15 · Settings
+### 10 · Settings
 | Section | Status |
 |---|---|
 | Personal profile | ✅ |
@@ -114,10 +132,10 @@ Legend: ✅ built and verified with real data · 🟡 partial (named gap) · ⬜
 ## Cross-hub rules (status)
 | Rule | Status |
 |---|---|
-| 1 No duplicate functionality | ✅ enforced by tests for Home / My Learning / Progress |
+| 1 No duplicate functionality | ✅ enforced by tests for Home Today / My learning / Progress |
 | 2 Shared academic context | ✅ every hub reads the one active context |
 | 3 Real backend data only | ✅ no sample data anywhere; unbuilt parts say so |
-| 4 Cross-hub navigation | 🟡 Home ↔ My Learning ↔ Subjects ↔ Curriculum ↔ Materials ↔ Progress ✅; others as hubs ship |
+| 4 Cross-hub navigation | 🟡 Home ↔ Subjects (My subjects, Syllabus, Files) ↔ Assistant ↔ Notes ↔ Practice ↔ Revision ↔ Progress ✅; old addresses redirect (U2); others as hubs ship |
 | 5 Source traceability | 🟡 materials ↔ topics with pages ✅ (08R); AI answers 13R |
 | 6 Persistence after logout/login | ✅ all data in Supabase |
 | 7 Responsive | ✅ Playwright mobile + desktop |

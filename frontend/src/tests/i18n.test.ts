@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import i18n from '../i18n';
-import gap from './i18n-gap.json';
+import gapFile from './i18n-gap.json';
+
+const gap: Record<'ta' | 'te', string[]> = gapFile;
 
 /** U1: every UI string exists in English, Tamil and Telugu, and none uses an em or en dash (owner rule). */
 type Tree = { [key: string]: string | Tree };

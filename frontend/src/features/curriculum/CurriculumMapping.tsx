@@ -8,6 +8,7 @@ import { CoverageTree } from '../materials/CoverageTree';
 import { useCompare, useMaterialsOverview } from '../materials/hooks';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { useFocusSubject } from '../subjects/focus';
+import { FILES_PATH } from '../materials/links';
 
 export function MappingVerificationCard() {
   const { t } = useTranslation();
@@ -20,7 +21,7 @@ export function MappingVerificationCard() {
           <>
             <p>{t('curriculum.verification_counts', { review: overview.data?.needs_review ?? 0, unmapped: overview.data?.unmapped ?? 0,
               total: overview.data?.total ?? 0 })}</p>
-            <Link to="/materials" className="text-nexora-primary hover:underline">{t('curriculum.open_review')}</Link>
+            <Link to={FILES_PATH} className="text-nexora-primary hover:underline">{t('curriculum.open_review')}</Link>
           </>
         )}
       </CardBody>

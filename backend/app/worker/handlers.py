@@ -62,7 +62,7 @@ async def check_relevance(db: Any, storage: Any, job: dict[str, Any], progress: 
     if result.get("status") == "quarantined" and material:
         move = result.get("move_to")
         body = material["title"] + (f" · fits “{move.get('title')}”" if move else "")
-        await notify(db, "off_topic", "Not related to your subjects", body, f"/materials?open={material_id}",
+        await notify(db, "off_topic", "Not related to your subjects", body, f"/subjects?tab=files&open={material_id}",
                      {"material_id": str(material_id), "move_to": move, "file": material["title"]})
     elif result.get("status") in ("accepted", "kept") and material and material.get("link_mode") != "manual":
         await queue.enqueue(db, "suggest_links", {"material_id": str(material_id)}, dedupe=f"links:{material_id}")
@@ -87,7 +87,7 @@ async def suggest_links(db: Any, storage: Any, job: dict[str, Any], progress: qu
     if summary.get("suggested"):
         count = summary["suggested"]
         await notify(db, "links_ready", f"{count} topic{'' if count == 1 else 's'} to confirm", material["title"],
-                     f"/materials?open={material_id}",
+                     f"/subjects?tab=files&open={material_id}",
                      {"material_id": str(material_id), "count": count, "file": material["title"]})
     return summary
 

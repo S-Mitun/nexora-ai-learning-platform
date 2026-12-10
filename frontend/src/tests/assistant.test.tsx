@@ -323,7 +323,7 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
     stocked = 0;
     mount('/assistant');
     expect(await screen.findByText(/No files yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Upload materials' })).toHaveAttribute('href', '/materials');
+    expect(screen.getByRole('link', { name: 'Upload materials' })).toHaveAttribute('href', '/subjects?tab=files');
     expect(screen.queryByRole('button', { name: /Explain the main ideas/ })).toBeNull();
   });
 });

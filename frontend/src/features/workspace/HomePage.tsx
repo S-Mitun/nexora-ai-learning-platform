@@ -1,8 +1,9 @@
 /**
- * Home — "What should I do today?" (docs/HUB_SPECIFICATIONS.md #1).
- * Action-oriented and light: no subject catalogue, no syllabus tree, no library, no full analytics.
+ * Home (docs/HUB_SPECIFICATIONS.md #1). Two tabs since U2:
+ * Today: "What should I do today?", action-oriented and light (no subject catalogue, library or full analytics).
+ * My learning: the old My Learning hub (profile, subjects, overviews, academic history), in `?tab=learning`.
  */
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowRight, Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles,
@@ -11,24 +12,27 @@ import { LANGUAGES } from '../../i18n';
 import { useMeContext } from '../academics/hooks';
 import { NAV_ITEMS } from '../../app/shell/nav';
 import { Card, CardBody, CardHeader, ErrorState, Skeleton } from '../../components/ui/primitives';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { cn } from '../../lib/cn';
 import { ActivityList, relativeTime } from './activity';
 import { useHome, useLiveWorkspace } from './hooks';
 import { useFocusSubject } from '../subjects/focus';
 import { UnfinishedPractice } from '../practice/UnfinishedPractice';
 import { DueRevision } from '../revision/DueRevision';
+import { LearningOverview } from './LearningOverview';
+import { fileLink } from '../materials/links';
 
 function istToday(): string {
   return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-const QUICK_ACTIONS = [
-  { key: 'qa_syllabus', hub: 'curriculum', icon: ListTree },
-  { key: 'qa_upload', hub: 'materials', icon: FolderUp },
+const QUICK_ACTIONS: { key: string; hub: string; to?: string; icon: typeof Bot }[] = [
+  { key: 'qa_syllabus', hub: 'subjects', to: '/subjects?tab=syllabus#import', icon: ListTree },
+  { key: 'qa_upload', hub: 'subjects', to: '/subjects?tab=files', icon: FolderUp },
   { key: 'qa_ask', hub: 'assistant', icon: Bot },
   { key: 'qa_notes', hub: 'notes', icon: NotebookPen },
   { key: 'qa_lab', hub: 'labs', icon: FlaskConical },
-] as const;
+];
 
 function QuickActions() {
   const { t } = useTranslation();
@@ -47,7 +51,7 @@ function QuickActions() {
           );
           const cls = 'flex flex-col items-center gap-1.5 rounded-xl border px-3 py-4 text-center transition-colors';
           return hub.ready ? (
-            <Link key={a.key} to={hub.path}
+            <Link key={a.key} to={a.to ?? hub.path}
                   className={cn(cls, 'border-nexora-border bg-nexora-surface-subtle text-nexora-primary hover:bg-nexora-surface-secondary')}>
               {body}
             </Link>
@@ -65,6 +69,8 @@ function QuickActions() {
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'learning' ? 'learning' : 'today';
   const me = useMeContext();
   const home = useHome();
   const [focus] = useFocusSubject();
@@ -103,7 +109,7 @@ export function HomePage() {
           to: `/subjects/${focusedIncomplete.subject_id}` }
     : missing.length > 0
       ? { title: t('home.next_syllabus_for', { subject: missing[0].name }),
-          why: t('home.next_syllabus_why_count', { count: missing.length }), to: '/curriculum#import' }
+          why: t('home.next_syllabus_why_count', { count: missing.length }), to: '/subjects?tab=syllabus#import' }
       : inProgress
         ? { title: t('home.next_finish', { subject: inProgress.name }),
             why: t('home.next_finish_why', { count: inProgress.in_progress }), to: `/subjects/${inProgress.subject_id}` }
@@ -126,6 +132,13 @@ export function HomePage() {
         </p>
       </section>
 
+      <Tabs value={tab} onValueChange={(v) => setParams(v === 'today' ? {} : { tab: v })}>
+      <TabsList label={t('nav.home')}>
+        <TabsTrigger value="today">{t('home.tab_today')}</TabsTrigger>
+        <TabsTrigger value="learning">{t('home.tab_learning')}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="learning"><LearningOverview /></TabsContent>
+      <TabsContent value="today">
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {/* Continue learning + Today */}
@@ -134,7 +147,7 @@ export function HomePage() {
               <CardHeader icon={<PlayCircle className="w-5 h-5" aria-hidden />} title={t('home.continue')} />
               <CardBody className="pt-3">
                 {lastOpened ? (
-                  <Link to={`/materials?open=${lastOpened.entity_id}${lastOpened.payload.page ? `&page=${lastOpened.payload.page}` : ''}`}
+                  <Link to={fileLink(String(lastOpened.entity_id), Number(lastOpened.payload.page) || undefined)}
                         className="group block rounded-xl border border-nexora-border bg-nexora-surface-subtle p-3 hover:bg-nexora-surface-secondary">
                     <p className="text-sm font-medium text-nexora-text-main">{t('home.resume_material', { title: String(lastOpened.payload.title ?? '') })}</p>
                     <p className="text-xs text-nexora-text-secondary">
@@ -201,6 +214,8 @@ export function HomePage() {
           </Card>
         </div>
       </div>
+      </TabsContent>
+      </Tabs>
     </>
   );
 }

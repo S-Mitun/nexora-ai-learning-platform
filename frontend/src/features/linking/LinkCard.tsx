@@ -10,6 +10,7 @@ import type { LinkEvidence, LinkStrength, MappingStatus, MaterialKind } from '..
 import { Badge, Button } from '../../components/ui/primitives';
 import { KindIcon } from '../materials/parts';
 import { useMappingActions } from '../materials/hooks';
+import { fileLink } from '../materials/links';
 
 export interface LinkView {
   mapping_id: string;
@@ -53,7 +54,7 @@ export function LinkCard({ link, heading }: { link: LinkView; heading?: string }
   const found = evidence.map((e) => e.page);
   const first = link.location_from ?? found[0];
   const confidence = link.confidence == null ? null : link.confidence >= 0.85 ? 'high' : link.confidence >= 0.6 ? 'medium' : 'low';
-  const open = (p?: number, view?: 'read') => `/materials?open=${link.material_id}${p ? `&page=${p}` : ''}${view ? `&view=${view}` : ''}`;
+  const open = (p?: number, view?: 'read') => fileLink(link.material_id, p, view);
 
   return (
     <li className="rounded-xl border border-nexora-border bg-white p-3" data-testid="link-card">

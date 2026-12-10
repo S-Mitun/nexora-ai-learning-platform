@@ -1,12 +1,18 @@
-/** Subjects hub — every subject's dedicated workspace starts here (HUB_SPECIFICATIONS #3). */
+/**
+ * Subjects hub (HUB_SPECIFICATIONS #2). Since U2 it holds the old Curriculum and Materials hubs as tabs:
+ * My subjects (each subject's workspace starts here), Syllabus (import, structure, mapping, coverage) and
+ * Files (upload, library, review, processing, trash). The tab lives in `?tab=` so links can open it.
+ */
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Archive, ArchiveRestore, Layers, ListTree, Plus } from 'lucide-react';
 import { Badge, Button, buttonClass, Card, EmptyState, ErrorState, Field, Input, PageHeader, ProgressBar, Skeleton, Textarea } from '../../components/ui/primitives';
-import { Dialog } from '../../components/ui/overlays';
+import { Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { useToast } from '../../components/ui/toast';
 import { useArchiveSubject, useCreateSubject, useSubjects } from './hooks';
+import { SyllabusOverview } from '../curriculum/SyllabusOverview';
+import { FilesLibrary } from '../materials/FilesLibrary';
 
 function AddSubjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useTranslation();
@@ -45,7 +51,7 @@ function AddSubjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   );
 }
 
-export function SubjectsPage() {
+function SubjectList() {
   const { t } = useTranslation();
   const [showArchived, setShowArchived] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -54,13 +60,12 @@ export function SubjectsPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.subjects')}
-                  actions={<>
-                    <Button variant="secondary" onClick={() => setShowArchived((v) => !v)}>
-                      {showArchived ? t('subjects.hide_archived') : t('subjects.show_archived')}
-                    </Button>
-                    <Button icon={<Plus className="w-4 h-4" aria-hidden />} onClick={() => setAdding(true)}>{t('subjects.add')}</Button>
-                  </>} />
+      <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" onClick={() => setShowArchived((v) => !v)}>
+          {showArchived ? t('subjects.hide_archived') : t('subjects.show_archived')}
+        </Button>
+        <Button icon={<Plus className="w-4 h-4" aria-hidden />} onClick={() => setAdding(true)}>{t('subjects.add')}</Button>
+      </div>
       {subjects.isLoading && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-40" />)}</div>}
       {subjects.isError && <ErrorState error={subjects.error} onRetry={() => void subjects.refetch()} />}
       {subjects.data && subjects.data.subjects.length === 0 && (
@@ -98,7 +103,7 @@ export function SubjectsPage() {
                 <div className="mt-auto flex flex-wrap gap-2 pt-4">
                   <Link to={`/subjects/${s.id}`} className={buttonClass('primary', 'sm')}>{t('subjects.open')}</Link>
                   {!has && !s.archived_at && (
-                    <Link to="/curriculum#import" className={buttonClass('secondary', 'sm')}>
+                    <Link to="/subjects?tab=syllabus#import" className={buttonClass('secondary', 'sm')}>
                       <ListTree className="w-3.5 h-3.5" aria-hidden /> {t('subjects.import_syllabus')}
                     </Link>
                   )}
@@ -114,6 +119,31 @@ export function SubjectsPage() {
         })}
       </ul>
       <AddSubjectDialog open={adding} onOpenChange={setAdding} />
+    </>
+  );
+}
+
+const HUB_TABS = ['list', 'syllabus', 'files'] as const;
+type HubTab = typeof HUB_TABS[number];
+
+export function SubjectsPage() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab');
+  const tab: HubTab = (HUB_TABS as readonly string[]).includes(asked ?? '') ? asked as HubTab : 'list';
+  return (
+    <>
+      <PageHeader title={t('nav.subjects')} />
+      <Tabs value={tab} onValueChange={(v) => setParams(v === 'list' ? {} : { tab: v })}>
+        <TabsList label={t('nav.subjects')}>
+          <TabsTrigger value="list">{t('subjects.tab_list')}</TabsTrigger>
+          <TabsTrigger value="syllabus">{t('subjects.tab_syllabus')}</TabsTrigger>
+          <TabsTrigger value="files">{t('subjects.tab_files')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="list"><SubjectList /></TabsContent>
+        <TabsContent value="syllabus"><SyllabusOverview /></TabsContent>
+        <TabsContent value="files"><FilesLibrary /></TabsContent>
+      </Tabs>
     </>
   );
 }

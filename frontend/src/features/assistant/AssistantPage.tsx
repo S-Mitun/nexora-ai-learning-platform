@@ -16,6 +16,7 @@ import { useMeContext } from '../academics/hooks';
 import type { AiLevel, AiMode, Chat, ChatMessageRow, ChatSource, Grounding, Language } from '../../types';
 import { useAsk, useChat, useChatActions, useChats, type ChatFocus, type Live } from './hooks';
 import { useNoteActions } from '../notes/hooks';
+import { FILES_PATH } from '../materials/links';
 
 const LEVELS: AiLevel[] = ['simple', 'detailed', 'technical', 'exam'];
 const MODES: AiMode[] = ['grounded', 'learning'];
@@ -523,7 +524,7 @@ export function AssistantPage() {
                 {noMaterialsHint && (
                   <p className="mx-auto max-w-xl text-center text-sm text-nexora-text-secondary">
                     {t('assistant.starter_no_materials')}{' '}
-                    <Link to="/materials" className="font-medium text-nexora-primary underline">{t('assistant.upload_materials')}</Link>
+                    <Link to={FILES_PATH} className="font-medium text-nexora-primary underline">{t('assistant.upload_materials')}</Link>
                   </p>
                 )}
                 {starters.length > 0 && (

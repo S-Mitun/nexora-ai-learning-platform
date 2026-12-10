@@ -14,7 +14,7 @@ export function ModulePage({ item }: { item: NavItem }) {
   const Icon = item.icon;
   return (
     <>
-      <PageHeader eyebrow={me.data?.active_context?.title} title={t(`nav.${item.key}`)} description={item.description} />
+      <PageHeader eyebrow={me.data?.active_context?.title} title={t(`nav.${item.key}`)} description={t(`hubs.${item.key}`, { defaultValue: item.description })} />
       <Card>
         <EmptyState
           icon={<Icon className="w-6 h-6" aria-hidden />}

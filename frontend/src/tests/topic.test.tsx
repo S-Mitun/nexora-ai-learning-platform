@@ -125,11 +125,11 @@ describe('Topic knowledge page', () => {
     mount('/subjects/ai/topics/t2');
     expect(await screen.findByRole('heading', { level: 1, name: 'Uninformed search' })).toBeInTheDocument();
     expect(screen.getByText('Topic 1 of 3 in this unit')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Search slides' })).toHaveAttribute('href', '/materials?open=mat2&page=4');
+    expect(screen.getByRole('link', { name: 'Search slides' })).toHaveAttribute('href', '/subjects?tab=files&open=mat2&page=4');
     expect(screen.getByText('Teaches it')).toBeInTheDocument();
     expect(screen.getByText(/explain BFS and DFS step by step/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'slide 5' })).toHaveAttribute('href', '/materials?open=mat2&page=5');
-    expect(screen.getByRole('link', { name: 'read the text' })).toHaveAttribute('href', '/materials?open=mat2&page=5&view=read');
+    expect(screen.getByRole('link', { name: 'slide 5' })).toHaveAttribute('href', '/subjects?tab=files&open=mat2&page=5');
+    expect(screen.getByRole('link', { name: 'read the text' })).toHaveAttribute('href', '/subjects?tab=files&open=mat2&page=5&view=read');
     expect(screen.getByText('Covers part of it')).toBeInTheDocument();
     expect(screen.getByText('Suggested. Confirm?')).toBeInTheDocument();
     expect(screen.getByText('1 to confirm')).toBeInTheDocument();
@@ -244,7 +244,7 @@ describe('Topic article (core knowledge)', () => {
     expect(screen.getByText('From 1 part(s) of your materials and 1 other source(s)')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/gemini|level model|written by/i);
     const slide = screen.getAllByRole('link', { name: /M1 · Search slides · slide 4/ })[0];
-    expect(slide).toHaveAttribute('href', '/materials?open=mat2&page=4');  // opens at the cited slide
+    expect(slide).toHaveAttribute('href', '/subjects?tab=files&open=mat2&page=4');  // opens at the cited slide
     expect(screen.getAllByRole('link', { name: /W1 · Breadth-first search/ })[0]).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Breadth-first_search');
     expect(screen.getAllByText('General knowledge').length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: 'The topic in parts' })).toBeInTheDocument();

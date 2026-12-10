@@ -741,7 +741,7 @@ Commit: `feat(maps): 19R knowledge maps and comparative learning`
 
 
 **➕ Hub amendments, 2026-11-16:**
-- Localise **all 15 hubs** (every label, empty state and help text) in en/ta/te.
+- Localise **all hubs** (10 since U2) (every label, empty state and help text) in en/ta/te.
 - **Settings › Appearance:**
   - keeps the light-blue identity;
   - adds text size, comfortable/compact density, reduced motion and stronger focus outlines;
@@ -877,7 +877,7 @@ No production deployment.
 
 
 **➕ Hub amendments, 2026-11-16:**
-- **Hub acceptance checklist:** every section of all 15 hubs in `docs/HUB_SPECIFICATIONS.md`, verified in the browser on desktop and mobile, each with its unique empty state.
+- **Hub acceptance checklist:** every section of all hubs (10 since U2) in `docs/HUB_SPECIFICATIONS.md`, verified in the browser on desktop and mobile, each with its unique empty state.
 - **Cross-hub journeys:** material → topic → assistant → note → practice → revision → progress; state persists after logout/login.
 - Final "no duplicate functionality" review.
 

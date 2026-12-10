@@ -116,7 +116,7 @@ describe('Subject workspace', () => {
     expect(screen.getByRole('tab', { name: 'Practice' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Notes' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'AI Study Assistant' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Materials' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Files' })).toBeInTheDocument();
   });
 });
 

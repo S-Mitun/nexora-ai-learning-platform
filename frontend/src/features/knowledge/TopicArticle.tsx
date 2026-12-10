@@ -13,6 +13,7 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, Skeleton } from '../.
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
 import { useBuildArticle, useTopicArticle } from './hooks';
+import { fileLink } from '../materials/links';
 
 
 /** "Deck · slides 11–14" / "Book · page 42" for a material source. */
@@ -32,7 +33,7 @@ function SourceChips({ ids, sources }: { ids: string[]; sources: ArticleSource[]
         const label = s.kind === 'material' ? whereIn(s, t)
           : s.kind === 'paper' ? `${t('article.paper')}: ${s.title}${s.published ? ` (${s.published.slice(0, 4)})` : ''}` : s.title;
         return s.kind === 'material' ? (
-          <Link key={id} to={`/materials?open=${s.material_id}${s.page ? `&page=${s.page}` : ''}`}
+          <Link key={id} to={fileLink(s.material_id, s.page)}
                 className="rounded-full bg-[#E7F4EC] px-2 py-0.5 text-[11px] text-[#1F6B3B] hover:underline" title={s.excerpt}>
             {id} · {label}
           </Link>
@@ -177,7 +178,7 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
     onCite: (ref: string) => {
       const s = byId[ref];
       if (!s) return;
-      if (s.kind === 'material') navigate(`/materials?open=${s.material_id}${s.page ? `&page=${s.page}` : ''}`);
+      if (s.kind === 'material') navigate(fileLink(s.material_id, s.page));
       else if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer');
     },
   };

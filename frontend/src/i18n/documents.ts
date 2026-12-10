@@ -74,6 +74,7 @@ export const documentStrings = {
     },
   },
   ta: {
+    viewer: { view: 'காண்', slide_of: 'ஸ்லைடு {{n}} / {{count}}', failed: 'இந்தக் கோப்பை இங்கே காட்ட முடியவில்லை.' },
     links: { find_pages: 'என் பொருட்களில் பக்கங்களைக் கண்டறி', why: 'இணைப்பின் காரணம்:', confirm: 'உறுதிசெய்', not_this: 'இது அல்ல', status_verified: 'உறுதிசெய்யப்பட்டது', status_suggested: 'பரிந்துரை. உறுதிசெய்யவா?', strength_teaches: 'கற்பிக்கிறது', strength_covers_part: 'ஒரு பகுதியை விளக்குகிறது', strength_mentions: 'குறிப்பிடுகிறது மட்டும்',
       none_yet: 'இந்தத் தலைப்புடன் இன்னும் எந்தப் பொருளும் இணைக்கப்படவில்லை.',
       finding: 'இந்தத் தலைப்புக்காக உங்கள் பொருட்கள் படிக்கப்படுகின்றன…',
@@ -150,6 +151,7 @@ export const documentStrings = {
     },
   },
   te: {
+    viewer: { view: 'చూడండి', slide_of: 'స్లైడ్ {{n}} / {{count}}', failed: 'ఈ ఫైల్‌ను ఇక్కడ చూపలేకపోయాం.' },
     links: { find_pages: 'నా మెటీరియల్స్‌లో పేజీలు కనుగొను', why: 'లింక్ కారణం:', confirm: 'నిర్ధారించు', not_this: 'ఇది కాదు', status_verified: 'నిర్ధారించబడింది', status_suggested: 'సూచన. నిర్ధారించాలా?', strength_teaches: 'బోధిస్తుంది', strength_covers_part: 'కొంత భాగం వివరిస్తుంది', strength_mentions: 'పేర్కొంటుంది మాత్రమే',
       none_yet: 'ఈ అంశానికి ఇంకా ఏ మెటీరియల్ లింక్ చేయలేదు.',
       finding: 'ఈ అంశం కోసం మీ మెటీరియల్స్ చదువుతోంది…',

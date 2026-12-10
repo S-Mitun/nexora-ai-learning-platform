@@ -1,6 +1,5 @@
 import {
-  BarChart3, BookMarked, BookOpenText, Bot, Brain, FlaskConical, FolderOpen, GraduationCap, Home,
-  Layers, ListChecks, ListTree, Network, Route, Settings, type LucideIcon,
+  BarChart3, BookMarked, BookOpenText, Bot, FlaskConical, Home, Layers, ListChecks, Route, Settings, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -8,72 +7,62 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   stage: string;        // stage that delivers the hub (see docs/HUB_SPECIFICATIONS.md)
-  ready: boolean;       // false → honest "built in stage NNR" page, never sample data
+  ready: boolean;       // false → honest "coming soon" page, never sample data
   description: string;  // the hub's single responsibility
 }
 
 export interface NavGroup { key: string; items: NavItem[] }
 
-/** The 15 hubs, grouped exactly as specified in docs/HUB_SPECIFICATIONS.md. */
+/** The 10 hubs (U2 merged 15 into 10), grouped as in docs/HUB_SPECIFICATIONS.md. */
 export const NAV: NavGroup[] = [
   {
     key: 'group_overview',
     items: [
       { key: 'home', path: '/', icon: Home, stage: '06R', ready: true,
-        description: 'What should I do today? Continue learning, today’s activities, quick actions and your next step.' },
-      { key: 'learning', path: '/learning', icon: GraduationCap, stage: '06R', ready: true,
-        description: 'Your academic command centre: profile, subjects, curriculum, materials overview and history.' },
+        description: 'What to do today, and your learning at a glance: profile, subjects and history.' },
     ],
   },
   {
     key: 'group_academic',
     items: [
       { key: 'subjects', path: '/subjects', icon: Layers, stage: '07R', ready: true,
-        description: 'A dedicated workspace for every subject: syllabus, materials, notes, practice and progress.' },
-      { key: 'curriculum', path: '/curriculum', icon: ListTree, stage: '07R', ready: true,
-        description: 'Your exact syllabus: regulation, units, topics, course outcomes, versions and topic mapping.' },
-      { key: 'materials', path: '/materials', icon: FolderOpen, stage: '08R', ready: true,
-        description: 'Your personal library: by subject, unit and topic, with processing status and mapping review.' },
+        description: 'Every subject with its syllabus, units, topics and files.' },
       { key: 'pathways', path: '/pathways', icon: Route, stage: '22R', ready: false,
-        description: 'What to learn next and in what order: curriculum order, prerequisites and personal routes.' },
+        description: 'What to learn next and in what order, with mind maps of how topics connect.' },
     ],
   },
   {
     key: 'group_ai',
     items: [
       { key: 'assistant', path: '/assistant', icon: Bot, stage: '13R', ready: true,
-        description: 'Ask questions across your materials and get answers cited to the exact page or slide.' },
+        description: 'Ask questions across your files and get answers cited to the exact page or slide.' },
       { key: 'notes', path: '/notes', icon: BookOpenText, stage: '14R', ready: true,
-        description: 'Knowledge you created: AI and personal notes organised by subject, unit and topic.' },
+        description: 'Your AI and personal notes, by subject, unit and topic.' },
       { key: 'practice', path: '/practice', icon: ListChecks, stage: '15R', ready: true,
-        description: 'Assessments generated from your materials, graded with explanations and mistake analysis.' },
+        description: 'Tests made from your files, marked with reasons.' },
       { key: 'revision', path: '/revision', icon: BookMarked, stage: '16R', ready: true,
-        description: 'What you must remember: flashcards scheduled by spaced repetition from your real answers.' },
+        description: 'Flashcards timed to what you are about to forget.' },
     ],
   },
   {
     key: 'group_interactive',
     items: [
       { key: 'labs', path: '/labs', icon: FlaskConical, stage: '17R', ready: false,
-        description: 'Experiment with real simulations in physics, chemistry, maths, CS, data science and engineering.' },
-      { key: 'visual', path: '/visual', icon: Brain, stage: '18R', ready: false,
-        description: 'Understand visually: step-by-step algorithms, neural networks, maths and data-science visuals.' },
-      { key: 'maps', path: '/maps', icon: Network, stage: '19R', ready: false,
-        description: 'How your concepts connect: editable mind maps and knowledge graphs linked to sources.' },
+        description: 'Try experiments and see ideas move: simulations and visual explainers.' },
     ],
   },
   {
     key: 'group_analytics',
     items: [
       { key: 'progress', path: '/progress', icon: BarChart3, stage: '21R', ready: true,
-        description: 'How much you have actually learned: activity now; mastery, coverage and gaps from 21R.' },
+        description: 'What you have done and how much you have learned.' },
     ],
   },
   {
     key: 'group_account',
     items: [
       { key: 'settings', path: '/settings', icon: Settings, stage: '04R', ready: true,
-        description: 'Account, academic profile, languages and learning preferences.' },
+        description: 'Account, academic profile, languages and notifications.' },
     ],
   },
 ];
