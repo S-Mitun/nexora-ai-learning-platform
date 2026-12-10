@@ -24,7 +24,10 @@ Never assume the tree is clean; preserve user changes.
 | Node | v26 / npm 11 |
 | Supabase | project **nexora-dev**, ref `gvifojdlxdfquwkbhbuk` (MCP scoped in `.mcp.json`) |
 | Auth | Supabase Auth, ES256 asymmetric JWT (JWKS), Google + email providers enabled |
-| External data | `D:\NexoraData` (outside git) |
+| External data | `D:\NexoraData` (outside git); another place: `NEXORA_DATA_DIR` (U1). Scripts also read `NEXORA_PYTHON` |
+| CI | `.github/workflows/ci.yml`: backend ruff + pytest (retrieval smoke, registry, migration lint), frontend typecheck, lint, tests, build |
+| Model registry | `ml/registry.json`: one champion per component; update it with every model change |
+| Isolation check | `supabase/tests/isolation_check.sql` (run after RLS changes; must show 0 leaks) |
 | Windows quirk | set `PYTHONUTF8=1` for Python scripts that read/write text |
 
 ## Commands

@@ -13,7 +13,7 @@ The agreed 17R plan is in `docs/plans/17R-virtual-labs-plan.md`.
 |---|---|---|
 | `backend/.env` | repo folder, ignored by git | Copy privately (USB drive or a password manager). Never by git, chat or email. |
 | `frontend/.env.local` | repo folder, ignored by git | Same as above. |
-| Trained models and datasets (about 170 MB) | `D:\NexoraData` | Copy the whole folder to the same path. Other path: set `LEVEL_MODEL_DIR`, `LEVEL_MODEL_V2_DIR`, `MAPPING_MODEL_DIR` in `backend/.env`. Link labels are written to `D:/NexoraData/datasets/mapping_labels` (path set in `backend/app/worker/handlers.py`). |
+| Trained models and datasets (about 170 MB) | `D:\NexoraData` | Copy the whole folder. Easiest: put it next to the repo folder (for example `D:\AIProjects\NexoraData`), found automatically. Any other place: set `NEXORA_DATA_DIR` in `backend/.env` (and as an environment variable for the `ml/` scripts). Model folders and link labels follow it. |
 | Claude Code chat history | this laptop only | Does not move. The rules from it are now in `CLAUDE.md` ("Owner's working rules"). |
 
 ## Accounts the new laptop needs
