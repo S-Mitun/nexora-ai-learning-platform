@@ -5,8 +5,7 @@ Data: MNIST, 70,000 handwritten digits (Hugging Face `ylecun/mnist`, MIT licence
   <NEXORA_DATA_DIR>/datasets/mnist/test-00000-of-00001.parquet     2,595,890 bytes
 Their SHA-256 is checked. Nothing is downloaded unless the script is started with --download (about 18 MB).
 
-Split: the 60,000 training digits are cut into 54,000 to learn from and 6,000 for validation (seed 42, the same share of
-each digit). The 10,000 test digits are used once, after training.
+Split: a tenth of each digit in the 60,000 training digits is kept for validation (seed 42), the rest is learned from. The 10,000 test digits are used once, after training.
 
 Network (5,258 weights, small enough to draw): convolution 8 filters 3 x 3, ReLU, pooling 2, convolution 16 filters
 3 x 3, ReLU, pooling 2, flatten (400), last layer 10. Cross entropy, Adam, at least 5 and at most 12 epochs, early

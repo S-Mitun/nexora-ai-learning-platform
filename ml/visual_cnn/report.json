@@ -1,0 +1,176 @@
+{
+  "model": "small convolutional network (2 convolutions, 2 poolings, 1 linear layer)",
+  "version": "20261214",
+  "seed": 42,
+  "weights": 5258,
+  "data": {
+    "dataset": "MNIST",
+    "source": "https://huggingface.co/datasets/ylecun/mnist",
+    "license": "MIT",
+    "files_sha256": {
+      "train-00000-of-00001.parquet": "f2c01285a9f89399335b00ee4e8d499dc4e46db5e39c74903ce5618d895eb3bf",
+      "test-00000-of-00001.parquet": "d49fcf556ce25b002b302e318ce4a11098bbfe5d4499c3f35d7c72297c52374b"
+    },
+    "learn": 54001,
+    "validation": 5999,
+    "test": 10000
+  },
+  "hyperparameters": {
+    "batch": 128,
+    "lr": 0.001,
+    "min_epochs": 5,
+    "max_epochs": 12,
+    "patience": 2,
+    "optimizer": "Adam",
+    "loss": "cross entropy"
+  },
+  "device": "cpu",
+  "best_epoch": 7,
+  "learning_curve": [
+    {
+      "epoch": 1,
+      "train_loss": 0.36294,
+      "val_loss": 0.16164,
+      "val_accuracy": 0.94866,
+      "seconds": 7.4
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.10135,
+      "val_loss": 0.09392,
+      "val_accuracy": 0.97266,
+      "seconds": 7.8
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.07512,
+      "val_loss": 0.08017,
+      "val_accuracy": 0.97583,
+      "seconds": 4.4
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.06304,
+      "val_loss": 0.0751,
+      "val_accuracy": 0.97716,
+      "seconds": 4.5
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.05537,
+      "val_loss": 0.06332,
+      "val_accuracy": 0.98116,
+      "seconds": 3.9
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.04887,
+      "val_loss": 0.06695,
+      "val_accuracy": 0.97966,
+      "seconds": 4.6
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.04448,
+      "val_loss": 0.06037,
+      "val_accuracy": 0.98183,
+      "seconds": 4.0
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.04077,
+      "val_loss": 0.06054,
+      "val_accuracy": 0.9805,
+      "seconds": 3.7
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.03828,
+      "val_loss": 0.06398,
+      "val_accuracy": 0.98166,
+      "seconds": 3.8
+    }
+  ],
+  "test": {
+    "accuracy": 0.9852,
+    "loss": 0.04596,
+    "wrong": 148,
+    "accuracy_per_digit": {
+      "0": 0.9949,
+      "1": 0.9921,
+      "2": 0.9903,
+      "3": 0.9861,
+      "4": 0.9878,
+      "5": 0.9821,
+      "6": 0.9885,
+      "7": 0.9825,
+      "8": 0.9795,
+      "9": 0.9673
+    }
+  },
+  "baseline": {
+    "name": "softmax regression on the pixels",
+    "best_epoch": 6,
+    "test_accuracy": 0.9234,
+    "learning_curve": [
+      {
+        "epoch": 1,
+        "train_loss": 0.44749,
+        "val_loss": 0.33985,
+        "val_accuracy": 0.90415,
+        "seconds": 8.1
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.30113,
+        "val_loss": 0.32198,
+        "val_accuracy": 0.91215,
+        "seconds": 7.8
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.28367,
+        "val_loss": 0.31179,
+        "val_accuracy": 0.91182,
+        "seconds": 7.2
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.27456,
+        "val_loss": 0.3111,
+        "val_accuracy": 0.91165,
+        "seconds": 8.1
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.26993,
+        "val_loss": 0.31113,
+        "val_accuracy": 0.91632,
+        "seconds": 1.5
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.26483,
+        "val_loss": 0.30354,
+        "val_accuracy": 0.91532,
+        "seconds": 0.8
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.26232,
+        "val_loss": 0.31125,
+        "val_accuracy": 0.91715,
+        "seconds": 1.1
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.26004,
+        "val_loss": 0.311,
+        "val_accuracy": 0.91499,
+        "seconds": 0.9
+      }
+    ]
+  },
+  "beats_baseline": true,
+  "shown_digits": "the first test digit of each class, then the first two the network gets wrong"
+}
