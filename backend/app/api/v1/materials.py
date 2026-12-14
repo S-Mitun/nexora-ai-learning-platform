@@ -14,6 +14,7 @@ from app.api.limits import ai_route, limited
 from app.core.errors import AppError
 from app.documents import convert
 from app.materials.files import MAX_MATERIAL_BYTES, MaterialRejected, default_title, inspect_upload, safe_filename
+from app.materials.purge import delete_for_good
 from app.repositories import academics as academics_repo
 from app.repositories import curriculum as curriculum_repo
 from app.repositories import events as events_repo
@@ -521,12 +522,7 @@ async def delete_permanently(
         raise AppError(
             "CONFIRMATION_REQUIRED", "Type DELETE to confirm permanent deletion.", status.HTTP_422_UNPROCESSABLE_CONTENT
         )
-    versions = await repo.versions(db, material_id)
-    paths = [v["storage_path"] for v in versions] + [v["rendition_path"] for v in versions if v.get("rendition_path")]
-    paths += [convert.slide_path(v["rendition_path"], n) for v in versions if v.get("rendition_path")
-              for n in range(1, (v.get("rendition_images") or 0) + 1)]
-    await storage.remove(paths)
-    await repo.delete_material_row(db, material_id)
+    await delete_for_good(db, storage, material_id)
 
 
 # ----------------------------------------------------------------------------- topic mapping

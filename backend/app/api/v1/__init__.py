@@ -14,6 +14,7 @@ from app.api.v1.knowledge import router as knowledge_router
 from app.api.v1.materials import router as materials_router
 from app.api.v1.notes import router as notes_router
 from app.api.v1.practice import router as practice_router
+from app.api.v1.privacy import router as privacy_router
 from app.api.v1.revision import router as revision_router
 from app.api.v1.search import router as search_router
 from app.api.v1.subjects import router as subjects_router
@@ -25,6 +26,7 @@ api_v1_router = APIRouter()
 api_v1_router.include_router(health_router, tags=["Health"])
 api_v1_router.include_router(system_router, tags=["System"])
 api_v1_router.include_router(users_router, tags=["Users"])
+api_v1_router.include_router(privacy_router, tags=["Privacy"])
 api_v1_router.include_router(preferences_router, tags=["Users"])
 api_v1_router.include_router(academics_router, tags=["Academics"])
 api_v1_router.include_router(workspace_router, tags=["Workspace"])

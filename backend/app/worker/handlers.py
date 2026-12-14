@@ -286,6 +286,13 @@ async def fit_revision(db: Any, storage: Any, job: dict[str, Any], progress: que
                                        "loss_personal")}
 
 
+async def apply_retention(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    """23R: delete old files in Trash and unused chats, only by rules the student switched on."""
+    from app.privacy import retention
+
+    return await retention.apply(db, storage, progress)
+
+
 HANDLERS = {
     "read_document": read_document,
     "check_relevance": check_relevance,
@@ -295,4 +302,5 @@ HANDLERS = {
     "render_original": render_original,
     "index_material": index_material,
     "fit_revision": fit_revision,
+    "apply_retention": apply_retention,
 }

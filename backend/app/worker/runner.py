@@ -36,6 +36,7 @@ FAILED_TEXT = {
     "build_article": "Article not written. Open the topic to retry.",
     "render_original": "Exact view failed. Quick preview shown.",
     "export_link_labels": "Link decisions not saved.",
+    "apply_retention": "Old files were not deleted. Nexora tries again tomorrow.",
     "fit_revision": "Your revision settings were not worked out. Try again later.",
 }
 # What a job's AI use is recorded as (the daily budget counts it for the job's student)
