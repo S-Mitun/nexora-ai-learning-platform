@@ -18,13 +18,13 @@ Never assume the tree is clean; preserve user changes.
 ## Environment
 | Item | Value |
 |---|---|
-| Repo | `D:\AIProjects\nexora-ai-learning-platform` → `S-Mitun/nexora-ai-learning-platform` |
+| Repo | `D:\myproj\nexora\nexora-ai-learning-platform` (since 2026-12-14; before: `D:\AIProjects\...`) → `S-Mitun/nexora-ai-learning-platform` |
 | Dev branch | `feature/nexora-17r-onward` for 17R to 24R (never auto-merge to `main`). 01R to 16R are finished on `feature/nexora-development` (`6d75225`); do not commit there any more |
-| Python | `D:/anaconda/envs/nexora-ai/python.exe` (3.12). System python is 3.14 — do not use it |
+| Python | `backend/.venv/Scripts/python.exe` (3.12, from the repo root; old laptop: `D:/anaconda/envs/nexora-ai/python.exe`). System python is 3.14: do not use it |
 | Node | v26 / npm 11 |
 | Supabase | project **nexora-dev**, ref `gvifojdlxdfquwkbhbuk` (MCP scoped in `.mcp.json`) |
 | Auth | Supabase Auth, ES256 asymmetric JWT (JWKS), Google + email providers enabled |
-| External data | `D:\NexoraData` (outside git); another place: `NEXORA_DATA_DIR` (U1). Scripts also read `NEXORA_PYTHON` |
+| External data | `NexoraData` next to the repo folder (outside git; old laptop: `D:\NexoraData`); another place: `NEXORA_DATA_DIR` (U1). Scripts also read `NEXORA_PYTHON` |
 | CI | `.github/workflows/ci.yml`: backend ruff + pytest (retrieval smoke, registry, migration lint), frontend typecheck, lint, tests, build |
 | Model registry | `ml/registry.json`: one champion per component; update it with every model change |
 | Isolation check | `supabase/tests/isolation_check.sql` (run after RLS changes; must show 0 leaks) |
@@ -33,8 +33,8 @@ Never assume the tree is clean; preserve user changes.
 ## Commands
 ```bash
 # backend
-cd backend && D:/anaconda/envs/nexora-ai/python.exe -m pytest -q
-cd backend && D:/anaconda/envs/nexora-ai/python.exe -m ruff check .
+cd backend && .venv/Scripts/python.exe -m pytest -q
+cd backend && .venv/Scripts/python.exe -m ruff check .
 # frontend
 npm --prefix frontend test
 npm --prefix frontend run typecheck
