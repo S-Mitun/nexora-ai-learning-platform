@@ -13,9 +13,40 @@
   "components": [
     {
       "component": "level_classifier",
+      "name": "3 tuned multilingual-e5-small networks averaged with v2+v1",
+      "version": "20261214",
+      "status": "champion",
+      "stage": "U4",
+      "weights": "models/level_classifier_v3 + models/level_classifier_v2 + models/level_classifier",
+      "report": "ml/level_classifier/report_v3.json",
+      "metrics": {
+        "test_accuracy": 0.8917,
+        "test_macro_f1": 0.8718,
+        "test_macro_f1_95": [
+          0.8341,
+          0.9061
+        ],
+        "f1_easy": 0.9259,
+        "f1_moderate": 0.7541,
+        "f1_difficult": 0.8114,
+        "f1_advanced": 0.9959,
+        "cpu_seconds_per_passage": 0.205
+      },
+      "baseline": {
+        "name": "v2+v1",
+        "test_macro_f1": 0.815,
+        "gain_95": [
+          0.0223,
+          0.0905
+        ]
+      },
+      "note": "needs about 1.9 GB of memory once loaded (first file read or article). To switch it off: LEVEL_MODEL_V3_DIR = an empty folder"
+    },
+    {
+      "component": "level_classifier",
       "name": "MiniLM fine-tune (v2) averaged with MLP + logistic regression (v1)",
       "version": "20261118",
-      "status": "champion",
+      "status": "retired",
       "stage": "09R-B",
       "weights": "models/level_classifier_v2 + models/level_classifier",
       "report": "ml/level_classifier/report_v2.json",
@@ -29,7 +60,8 @@
       "baseline": {
         "name": "v1 alone",
         "test_macro_f1": 0.778
-      }
+      },
+      "note": "still used: half of the v3 average comes from it, and the app falls back to it when v3 is missing"
     },
     {
       "component": "mapping_scorer",
@@ -266,9 +298,33 @@
       "report": "ml/retrieval_tune/finetune_report.json",
       "metrics": {
         "dev_mean_ta_te_mrr": 0.8161,
-        "dev_before": 0.8091
+        "dev_before": 0.8091,
+        "test_mrr": {
+          "en": 0.9583,
+          "ta": 0.7597,
+          "te": 0.8543
+        },
+        "test_mrr_used_now": {
+          "en": 0.9405,
+          "ta": 0.7603,
+          "te": 0.8514
+        },
+        "gain_95": {
+          "en": [
+            0.0055,
+            0.03
+          ],
+          "ta": [
+            -0.0259,
+            0.025
+          ],
+          "te": [
+            -0.0101,
+            0.0157
+          ]
+        }
       },
-      "note": "frozen test not run yet; not used by the app"
+      "note": "frozen test run once on 2026-12-14: better in English only. Not used by the app: every stored passage would need new vectors, and the two-language search and the answer check were measured with the old model"
     },
     {
       "component": "mastery",

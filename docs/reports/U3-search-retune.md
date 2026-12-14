@@ -93,9 +93,10 @@ wrong but similar passage; validation loss per epoch is in `ml/retrieval_tune/fi
 | Tamil | 0.780 | 0.780 |
 | Telugu | 0.838 | 0.853 |
 
-Tamil did not improve, which was the goal. **The frozen test has not been run yet, so the app keeps the original
-model.** Switching would also mean reading every student's files again. One test run is left; after that, search
-tuning stops.
+Tamil did not improve, which was the goal. The one frozen test run was made on the evening of 2026-12-14. Against the
+search the app uses now: English 0.941 to 0.958 (range of the gain 0.006 to 0.030), Tamil 0.760 to 0.760, Telugu 0.851
+to 0.854 (both ranges include zero). **The app keeps the original model**: the gain is in English only, and switching
+would mean new vectors for every stored passage. Search tuning stops here.
 
 ## What changed in the app
 | File | Change |
