@@ -31,6 +31,7 @@ const TestPage = lazy(() => import('./features/practice/TestPage').then((m) => (
 const RevisionPage = lazy(() => import('./features/revision/RevisionPage').then((m) => ({ default: m.RevisionPage })));
 const LabsPage = lazy(() => import('./features/labs/LabsPage').then((m) => ({ default: m.LabsPage })));
 const LabPage = lazy(() => import('./features/labs/LabPage').then((m) => ({ default: m.LabPage })));
+const TopicLabPage = lazy(() => import('./features/labs/TopicLabPage').then((m) => ({ default: m.TopicLabPage })));
 const NotificationsPage = lazy(() => import('./features/settings/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
@@ -124,6 +125,7 @@ export function AppRoutes() {
           <Route path="/revision" element={<RevisionPage />} />
           <Route path="/labs" element={<LabsPage />} />
           <Route path="/labs/:labId" element={<LabPage />} />
+          <Route path="/labs/topic/:designId" element={<TopicLabPage />} />
           {modules.map((item) => (
             <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
           ))}

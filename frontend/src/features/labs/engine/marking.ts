@@ -1,7 +1,7 @@
 /** Marking answers in the labs: our engine's number against the student's, with a stated tolerance. */
 import type { Task, WorkStep } from './model';
 
-export const QUESTION_SHARE = 0.01; // an answer within 1% is right: working with rounded numbers is fine
+export const QUESTION_SHARE = 0.02; // an answer within 2% is right: working with rounded numbers is fine
 export const GUESS_SHARE = 0.1; // a prediction within 10% is a good prediction
 
 /** A typed number, or null. "1,000" and "2x" are not numbers here: better to ask again than to misread. */
@@ -14,8 +14,8 @@ export function readNumber(text: string): number | null {
 
 export function isRight(given: number, truth: number, exact: boolean | undefined, share: number): boolean {
   if (exact) return Math.abs(given - truth) < 1e-9;
-  // near zero a share means nothing, so half of the second decimal place is always allowed
-  return Math.abs(given - truth) <= Math.max(share * Math.abs(truth), 0.005);
+  // a share of zero is nothing, so for zero itself a rounding error is allowed; small numbers keep their share
+  return Math.abs(given - truth) <= (Math.abs(truth) < 1e-9 ? 0.005 : share * Math.abs(truth));
 }
 
 /** Which lines lose their number: with some help the last half (at least one, at least one line stays if there are two);

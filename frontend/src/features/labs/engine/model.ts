@@ -46,6 +46,7 @@ export interface ModelLab {
   refuse?: (v: Values) => string | null;                     // settings with no answer, said in words (labs.no.*)
   text?: { what: string; default: string; presets: string[] }; // a formula the student may type
   tidy?: (v: Values) => Values;                              // keeps settings that belong together valid (k up to n)
+  anySize?: boolean;                                         // ask about very large and very small results too
   draw?: (v: Values, rand: Rand) => Values;                  // better random settings for questions, where needed
 }
 
@@ -121,23 +122,38 @@ export function givens(lab: ModelLab, level: Level, r: Run, text: string, target
   return lab.text ? [{ what: lab.text.what, value: show(parse(text)) }, ...list] : list;
 }
 
-const usable = (x: number) => Number.isFinite(x) && Math.abs(x) > 1e-4 && Math.abs(x) < 1e7;
+const usable = (x: number, lab: ModelLab) => Number.isFinite(x) && (lab.anySize ? x !== 0 : Math.abs(x) > 1e-4 && Math.abs(x) < 1e7);
 
 /** A question with an exact answer, drawn from the same formulas the lab runs on. */
 export function drawQuestion(lab: ModelLab, level: Level, rand: Rand): Task {
   for (let i = 0; i < 400; i += 1) {
     const { v, text } = drawSettings(lab, level, rand);
     const r = run(lab, level, v, text);
-    const open = lab.ask[level].filter((k) => r.chain.some((c) => c.key === k) && usable(r.env[k]));
+    const open = lab.ask[level].filter((k) => r.chain.some((c) => c.key === k) && usable(r.env[k], lab));
     if (r.refused || !open.length) continue;
     const target = pick(open, rand);
     const c = r.chain.find((x) => x.key === target)!;
     const steps = working(r.chain, r.env, target);
-    if (steps.some((s) => !usable(s.value) && s.value !== 0)) continue;
+    if (steps.some((s) => !usable(s.value, lab) && s.value !== 0)) continue;
     const given = givens(lab, level, r, text, target);
     return { given, find: { what: c.what, unit: c.unit }, steps, answer: r.env[target], settings: { ...v, ...(text ? { text } : {}) } };
   }
   throw new Error(`no question found for ${lab.id}`); // the tests draw many of each, so this cannot ship
+}
+
+/** What one change does to one result, computed on both sides; undefined when a side has no value. */
+export function changeTask(lab: ModelLab, level: Level, v: Values, text: string, key: string, from: number, to: number, output: string): ChangeTask | undefined {
+  const p = lab.params.find((q) => q.key === key);
+  const a = run(lab, level, { ...v, [key]: from }, text);
+  const b = run(lab, level, { ...v, [key]: to }, text);
+  const out = a.chain.find((c) => c.key === output);
+  // the same formula on both sides: otherwise the working of "before" would not explain "after"
+  if (!p || !out || a.refused || b.refused || !b.chain.some((d) => d.key === output && d.expr === out.expr)) return undefined;
+  return {
+    keys: { param: key, output }, param: { what: p.what, unit: p.unit, from, to }, output: { what: out.what, unit: out.unit }, before: a.env[output], after: b.env[output],
+    change: direction(a.env[output], b.env[output]), others: givens(lab, level, a, text, output, key), stepsBefore: working(a.chain, a.env, output), stepsAfter: working(b.chain, b.env, output),
+    settings: { ...v, [key]: from, ...(text ? { text } : {}) },
+  };
 }
 
 /** A prediction: one parameter changes, the rest stay; the engine computes both sides. */
@@ -149,18 +165,12 @@ export function drawChange(lab: ModelLab, level: Level, rand: Rand): ChangeTask 
     const from = drawValue(p, rand);
     const to = from <= mid && from > 0 && from * 2 <= p.max ? from * 2 : drawValue(p, rand); // doubling is easy to reason about
     if (from === to) continue;
-    const a = run(lab, level, { ...v, [p.key]: from }, text);
-    const b = run(lab, level, { ...v, [p.key]: to }, text);
-    const outs = a.chain.filter((c) => lab.ask[level].includes(c.key) && b.chain.some((d) => d.key === c.key && d.expr === c.expr) && usable(a.env[c.key]) && usable(b.env[c.key]));
-    if (a.refused || b.refused || !outs.length) continue;
-    const out = pick(outs, rand);
-    const change = direction(a.env[out.key], b.env[out.key]);
-    if (change === 'same' && rand() < 0.75) continue; // "it stays the same" is a good surprise, but a rare one
-    return {
-      param: { what: p.what, unit: p.unit, from, to }, output: { what: out.what, unit: out.unit }, before: a.env[out.key], after: b.env[out.key],
-      change, others: givens(lab, level, a, text, out.key, p.key), stepsBefore: working(a.chain, a.env, out.key), stepsAfter: working(b.chain, b.env, out.key),
-      settings: { ...v, [p.key]: from, ...(text ? { text } : {}) },
-    };
+    const tasks = lab.ask[level].map((k) => changeTask(lab, level, v, text, p.key, from, to, k))
+      .filter((x): x is ChangeTask => x !== undefined && usable(x.before, lab) && usable(x.after, lab));
+    if (!tasks.length) continue;
+    const task = pick(tasks, rand);
+    if (task.change === 'same' && rand() < 0.75) continue; // "it stays the same" is a good surprise, but a rare one
+    return task;
   }
   throw new Error(`no prediction found for ${lab.id}`);
 }

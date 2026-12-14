@@ -6,6 +6,7 @@ import { FlaskConical, Search } from 'lucide-react';
 import { buttonClass, Button, Card, EmptyState, ErrorState, Field, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { useSubjects } from '../subjects/hooks';
 import { useSubjectLabs } from './hooks';
+import { DesignPanel } from './DesignPanel';
 import { LabCard } from './LabCards';
 import { LabResultsView, MyExperiments } from './Notebook';
 import { DISCIPLINES, LABS } from './registry';
@@ -77,7 +78,7 @@ function Catalogue() {
           )}</Field>
         )}
       </div>
-      {finding ? <Skeleton className="h-40" /> : subject ? <ForSubject subjectId={subject} onSeeAll={() => set('subject', '')} /> : (
+      {finding ? <Skeleton className="h-40" /> : subject ? <><ForSubject subjectId={subject} onSeeAll={() => set('subject', '')} /><DesignPanel key={subject} subjectId={subject} /></> : (
         <>
           {shown.length === 0 && <p className="text-sm text-nexora-text-secondary">{t('labs.none_match')}</p>}
           {DISCIPLINES.filter((d) => shown.some((l) => l.discipline === d)).map((d) => (

@@ -44,7 +44,7 @@ const en = {
     help: 'Help', help_full: 'Read the full working first.', help_partial: 'Fill in the missing numbers.',
     help_own: 'Work it out yourself.', answer: 'Your answer', check: 'Check', next: 'Next question', next_less: 'Next, with less help',
     correct: 'Correct.', incorrect: 'Not yet.', answer_is: 'Answer: {{value}}', show_working: 'Show the working',
-    gap: 'Missing number: {{what}}', tolerance: 'Rounding is fine: within 1%.', exact: 'Computed by the lab, not by AI.',
+    gap: 'Missing number: {{what}}', tolerance: 'Rounding is fine: within 2%.', exact: 'Computed by the lab, not by AI.',
     read: 'I have read it', steps_right: '{{right}} of {{total}} gaps right', need_number: 'Type a number.',
   },
   mine: {
@@ -64,7 +64,7 @@ const en = {
   design: {
     title: 'Design a lab for a topic',
     text: 'The AI reads your pages and fills in a plan. The lab checks every formula and computes every number itself.',
-    topic: 'Topic', choose_topic: 'Choose a topic', make: 'Design the lab', making: 'Reading your pages…', again: 'Design again',
+    language: 'Language', topic_labs: 'Labs for this topic', topic: 'Topic', choose_topic: 'Choose a topic', make: 'Design the lab', making: 'Reading your pages…', again: 'Design again',
     mine: 'Labs for your topics', none: 'None yet.', no_fit: 'No simulation fits this topic.', process: 'Step by step, no simulation',
     process_note: 'No simulation fits this topic. These are the steps from your pages.',
     model: 'Simulation', from_material: 'From your material', from_general: 'From open sources, not your material',
@@ -119,7 +119,7 @@ const ta: typeof en = {
     help: 'உதவி', help_full: 'முதலில் முழு செய்முறையைப் படிக்கவும்.', help_partial: 'விடுபட்ட எண்களை நிரப்புங்கள்.',
     help_own: 'நீங்களே கணக்கிடுங்கள்.', answer: 'உங்கள் விடை', check: 'சரிபார்', next: 'அடுத்த கேள்வி', next_less: 'அடுத்தது, குறைந்த உதவியுடன்',
     correct: 'சரி.', incorrect: 'இன்னும் இல்லை.', answer_is: 'விடை: {{value}}', show_working: 'செய்முறையைக் காட்டு',
-    gap: 'விடுபட்ட எண்: {{what}}', tolerance: 'முழுமையாக்கலாம்: 1% க்குள் போதும்.', exact: 'ஆய்வகம் கணக்கிட்டது, AI அல்ல.',
+    gap: 'விடுபட்ட எண்: {{what}}', tolerance: 'முழுமையாக்கலாம்: 2% க்குள் போதும்.', exact: 'ஆய்வகம் கணக்கிட்டது, AI அல்ல.',
     read: 'படித்துவிட்டேன்', steps_right: '{{total}} இல் {{right}} சரி', need_number: 'ஓர் எண்ணை எழுதுங்கள்.',
   },
   mine: {
@@ -139,7 +139,7 @@ const ta: typeof en = {
   design: {
     title: 'ஒரு தலைப்புக்கு ஆய்வகம் வடிவமைக்க',
     text: 'AI உங்கள் பக்கங்களைப் படித்து ஒரு திட்டம் எழுதும். ஒவ்வொரு சூத்திரத்தையும் ஆய்வகம் சரிபார்த்து, எண்களைத் தானே கணக்கிடும்.',
-    topic: 'தலைப்பு', choose_topic: 'தலைப்பைத் தேர்வு செய்க', make: 'ஆய்வகத்தை வடிவமை', making: 'உங்கள் பக்கங்களைப் படிக்கிறது…', again: 'மீண்டும் வடிவமை',
+    language: 'மொழி', topic_labs: 'இந்தத் தலைப்புக்கான ஆய்வகங்கள்', topic: 'தலைப்பு', choose_topic: 'தலைப்பைத் தேர்வு செய்க', make: 'ஆய்வகத்தை வடிவமை', making: 'உங்கள் பக்கங்களைப் படிக்கிறது…', again: 'மீண்டும் வடிவமை',
     mine: 'உங்கள் தலைப்புகளுக்கான ஆய்வகங்கள்', none: 'இன்னும் இல்லை.', no_fit: 'இந்தத் தலைப்புக்கு எந்த உருவகப்படுத்தலும் பொருந்தாது.', process: 'படிப்படியாக, உருவகப்படுத்தல் இல்லை',
     process_note: 'இந்தத் தலைப்புக்கு எந்த உருவகப்படுத்தலும் பொருந்தாது. இவை உங்கள் பக்கங்களில் உள்ள படிகள்.',
     model: 'உருவகப்படுத்தல்', from_material: 'உங்கள் பொருளிலிருந்து', from_general: 'திறந்த மூலங்களிலிருந்து, உங்கள் பொருள் அல்ல',
@@ -194,7 +194,7 @@ const te: typeof en = {
     help: 'సహాయం', help_full: 'ముందు పూర్తి విధానం చదవండి.', help_partial: 'లేని సంఖ్యలను నింపండి.',
     help_own: 'మీరే లెక్కించండి.', answer: 'మీ జవాబు', check: 'సరిచూడు', next: 'తదుపరి ప్రశ్న', next_less: 'తదుపరి, తక్కువ సహాయంతో',
     correct: 'సరైనది.', incorrect: 'ఇంకా కాదు.', answer_is: 'జవాబు: {{value}}', show_working: 'విధానం చూపు',
-    gap: 'లేని సంఖ్య: {{what}}', tolerance: 'సవరించవచ్చు: 1% లోపు చాలు.', exact: 'ప్రయోగశాల లెక్కించింది, AI కాదు.',
+    gap: 'లేని సంఖ్య: {{what}}', tolerance: 'సవరించవచ్చు: 2% లోపు చాలు.', exact: 'ప్రయోగశాల లెక్కించింది, AI కాదు.',
     read: 'చదివాను', steps_right: '{{total}} లో {{right}} సరైనవి', need_number: 'ఒక సంఖ్య రాయండి.',
   },
   mine: {
@@ -214,7 +214,7 @@ const te: typeof en = {
   design: {
     title: 'ఒక అంశానికి ప్రయోగశాల రూపొందించండి',
     text: 'AI మీ పేజీలు చదివి ఒక ప్రణాళిక రాస్తుంది. ప్రతి సూత్రాన్ని ప్రయోగశాల సరిచూసి, సంఖ్యలను తానే లెక్కిస్తుంది.',
-    topic: 'అంశం', choose_topic: 'అంశాన్ని ఎంచుకోండి', make: 'ప్రయోగశాల రూపొందించు', making: 'మీ పేజీలు చదువుతోంది…', again: 'మళ్లీ రూపొందించు',
+    language: 'భాష', topic_labs: 'ఈ అంశానికి ప్రయోగశాలలు', topic: 'అంశం', choose_topic: 'అంశాన్ని ఎంచుకోండి', make: 'ప్రయోగశాల రూపొందించు', making: 'మీ పేజీలు చదువుతోంది…', again: 'మళ్లీ రూపొందించు',
     mine: 'మీ అంశాల ప్రయోగశాలలు', none: 'ఇంకా లేవు.', no_fit: 'ఈ అంశానికి ఏ సిమ్యులేషన్ సరిపోదు.', process: 'దశల వారీగా, సిమ్యులేషన్ లేదు',
     process_note: 'ఈ అంశానికి ఏ సిమ్యులేషన్ సరిపోదు. ఇవి మీ పేజీల నుండి తీసిన దశలు.',
     model: 'సిమ్యులేషన్', from_material: 'మీ మెటీరియల్ నుండి', from_general: 'బహిరంగ మూలాల నుండి, మీ మెటీరియల్ కాదు',

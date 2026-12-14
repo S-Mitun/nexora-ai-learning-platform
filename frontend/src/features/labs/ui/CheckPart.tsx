@@ -130,7 +130,7 @@ function PredictChange({ task, place, onNext }: { task: ChangeTask; place: Place
           <Explain pending={save.pending} saved={saved} onNext={onNext} onSave={(explanation) => save.send({
             kind: 'experiment', title: t('labs.check.tried', { param: w(task.param.what), from: amount(task.param.from, task.param.unit), to: amount(task.param.to, task.param.unit), output: w(task.output.what) }).slice(0, 200),
             settings: { given: task.others, change: task.param }, correct: right, explanation: explanation || null,
-            prediction: { choice: choice!, ...(wantsNumber ? { number: guess } : {}), ...(task.keys ? { param: task.keys.param, output: task.keys.output, start: task.param.from, end: task.param.to } : {}) },
+            prediction: { choice: choice!, ...(wantsNumber ? { number: guess } : {}), ...(place.topicLab && task.keys ? { param: task.keys.param, output: task.keys.output, start: task.param.from, end: task.param.to, values: task.settings } : {}) },
             result: { what: task.output.what, unit: task.output.unit ?? '', before: task.before, after: task.after, change: task.change },
           }, () => setSaved(true))} />
         </>
@@ -274,6 +274,7 @@ export function CheckPart({ labId, level, check }: { labId: string; level: Level
         )}
         {mode === 'predict' && 'change' in predict && predict.change && <PredictChange key={round} task={predict.change} place={place} onNext={next} />}
         {mode === 'predict' && 'number' in predict && predict.number && <PredictNumber key={round} task={predict.number} place={place} onNext={next} />}
+        {!(mode === 'question' ? question : 'change' in predict ? predict.change : predict.number) && <Alert>{t('labs.no.nothing')}</Alert>}
         {mode === 'question' && question && (
           <>
             <div role="radiogroup" aria-label={t('labs.q.help')} className="flex flex-wrap items-center gap-1.5">

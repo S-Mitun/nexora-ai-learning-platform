@@ -11,8 +11,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.labs import design as design_mod
 from app.labs import expr, spec
 from app.main import app
+from app.practice import generate as practice_gen
+from app.providers.base import LLMResult, ProviderError
 from tests.authkit import FakePostgrest, SigningKey, install, mint
 
 api = TestClient(app)
@@ -166,7 +169,11 @@ def test_a_prediction_in_a_designed_lab_is_marked_by_the_server(site) -> None:
     got = r.json()["experiment"]  # the browser said "correct": the engine here says no
     assert got["correct"] is False and got["checked_by"] == "server" and got["result"]["change"] == "up"
     assert got["lab_key"] == "topic_lab" and got["topic_id"] == site["t1"] and got["result"]["after"] == pytest.approx(40.816, abs=1e-3)
-    for change in ({"param": "zz"}, {"end": 5000}, {"output": "Q"}):
+    other = api.post("/api/v1/labs/experiments", headers=site["h"], json=experiment(  # the student moved the angle too
+        topic_lab_id=lab["id"], prediction={**asked, "values": {"u": 10, "a": 30}, "choice": "up"})).json()["experiment"]
+    assert other["correct"] is True and other["result"]["after"] == pytest.approx(400 * math.sin(math.radians(60)) / 9.8)
+    for change in ({"param": "zz"}, {"end": 5000}, {"output": "Q"}, {"values": {"a": 500}}, {"values": {"zz": 1}},
+                   {"values": {"a": "x"}}, {"values": [1]}):
         bad = api.post("/api/v1/labs/experiments", headers=site["h"],
                        json=experiment(topic_lab_id=lab["id"], prediction={**asked, **change}))
         assert bad.status_code == 422 and bad.json()["error"]["code"] == "BAD_PREDICTION"
@@ -183,3 +190,201 @@ def test_opening_a_lab_is_noted(site) -> None:
     assert row["lab_key"] == "pendulum" and row["event"] == "opened" and row["context_id"] == site["ctx"]
     assert api.post("/api/v1/labs/events", json={"lab_key": "pendulum", "event": "designed"},
                     headers=site["h"]).status_code == 422
+
+
+# ----------------------------------------------------------------- the AI lab designer
+PAGE = ("A projectile is thrown with a starting speed at an angle to the ground. The time of flight of a projectile is "
+        "T = 2u sin a / g, where g = 9.8 m/s2. The horizontal range of a projectile is the horizontal speed multiplied "
+        "by the time of flight, R = u cos a x T. Find the part of the speed that points up first. Gravity takes the "
+        "upward speed away during the time of flight. For example, a ball thrown at 20 m/s and 45 degrees lands 40.8 m "
+        "away.")
+SOURCES = [{"ref": "S1", "kind": "material", "text": PAGE, "material_id": "m1", "title": "Physics book",
+            "page_from": 42, "page_to": 42, "chunk_ids": ["ch1"]}]
+EVIDENCE = [{"output": "T", "source": "S1", "quote": "The time of flight of a projectile is T = 2u sin a / g"},
+            {"output": "R", "source": "S1", "quote": "the horizontal speed multiplied by the time of flight"}]
+
+
+def plan_form(fits: str = "model", evidence=None, **kw) -> dict:
+    lab = copy.deepcopy(SPECS["valid"][0]) | {"learn": ["How speed and angle set the range."],
+                                              "observe": ["Watch the range when the angle passes 45 degrees."]}
+    lab.pop("level")
+    return {"fits": fits, "reason": "It has a formula.", "lab": lab | kw, "evidence": EVIDENCE if evidence is None else evidence}
+
+
+TEXTS = {"S1": PAGE}
+
+
+def test_a_grounded_plan_becomes_a_lab() -> None:
+    lab = design_mod.ground(plan_form(), level="moderate", texts=TEXTS)
+    assert lab.kind == "model" and lab.level == "moderate" and lab.outputs[0].cite == "S1"
+    assert lab.examples[0].expected == 40.8  # on the page, and our engine agrees
+
+
+@pytest.mark.parametrize(("form", "why"), [
+    (plan_form(evidence=[]), "no sentence of the sources"),
+    (plan_form(evidence=[{**EVIDENCE[0], "quote": "The time of flight is always three seconds long"}, EVIDENCE[1]]),
+     "no sentence of the sources"),
+    (plan_form(evidence=[{**EVIDENCE[0], "source": "S9"}, EVIDENCE[1]]), "no sentence of the sources"),
+    (plan_form(steps=[{"title": "Guess", "text": "Dragons carry the ball through purple clouds.", "cite": "S1"}] * 2),
+     "is not what S1 says"),
+    (plan_form(steps=[{"title": "Split", "text": "Find the part of the speed that points up.", "cite": None}] * 2),
+     "has no source"),
+    (plan_form(steps=[{"title": "Time", "text": "Gravity takes the upward speed away in 77 seconds.", "cite": "S1"}] * 2),
+     "number that is not in the sources"),
+    (plan_form(learn=["It always flies 333 m."]), "not in the sources"),
+    (plan_form(outputs=[{"key": "T", "label": "Time", "expr": "import os"}]), "formula not understood"),
+    (plan_form(code="alert(1)"), "not permitted"),
+    (plan_form(diagram={"kind": "flow", "nodes": [{"id": "up", "label": "Unicorn"}, {"id": "t", "label": "Time"}]}),
+     "not in the sources"),
+    ({"fits": "model", "lab": "hello"}, "missing"),
+])
+def test_plans_the_pages_do_not_support_are_refused(form, why) -> None:
+    with pytest.raises(spec.SpecError, match=why):
+        design_mod.ground(form, level="easy", texts=TEXTS)
+
+
+def test_a_wrong_formula_is_caught_by_the_example_on_the_page() -> None:
+    wrong = copy.deepcopy(SPECS["valid"][0]["outputs"])
+    wrong[0]["expr"] = "u*sin(rad(a))/9.8"  # the 2 is missing
+    with pytest.raises(spec.SpecError, match="page says 40.8"):
+        design_mod.ground(plan_form(outputs=wrong), level="easy", texts=TEXTS)
+    # an "example" whose number is not on the page is not evidence of anything: it is left out, not believed
+    made_up = plan_form(examples=[{"values": {"u": 20, "a": 45}, "output": "R", "expected": 55, "cite": "S1"}])
+    assert design_mod.ground(made_up, level="easy", texts=TEXTS).examples == []
+
+
+def test_dashes_go_and_numbers_are_read() -> None:
+    lab = design_mod.ground(plan_form(title="Range \u2014 and time", learn=["Speed \u2013 and angle."]), level="easy", texts=TEXTS)
+    assert lab.title == "Range, and time" and lab.learn == ["Speed, and angle."]
+    assert design_mod.numbers("1,200 m at 9.8 m/s2, x2 and 3,5") == {1200.0, 9.8, 3.5}
+
+
+class PlanLLM:
+    def __init__(self, *replies) -> None:
+        self.replies, self.calls = list(replies), []
+
+    async def complete(self, messages, **kw):
+        self.calls.append(messages)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return LLMResult(text=reply if isinstance(reply, str) else json.dumps(reply), model="m", provider="p")
+
+
+class Guard:
+    violation, category = False, "x"
+
+    async def moderate(self, text, model=None):
+        return self
+
+
+class Translator:
+    def __init__(self, drop: int = 0) -> None:
+        self.drop = drop
+
+    async def translate_long(self, text, source, target):
+        lines = [f"த {line}" for line in text.split("\n")]
+        return "\n".join(lines[: len(lines) - self.drop])
+
+
+@pytest.fixture
+def designer(site, monkeypatch):
+    llm = PlanLLM()
+    site["llm"], site["sarvam"] = llm, None
+
+    async def gather(db, **kw):
+        site["asked"] = kw
+        if site.get("thin"):
+            raise practice_gen.NotEnoughMaterial("x")
+        return {"sources": copy.deepcopy(SOURCES), "hits": [{"chunk_id": "ch1", "kind": "book"}], "grounding": "material",
+                "level_match": "exact"}
+
+    monkeypatch.setattr("app.api.v1.labs.practice_gen.gather_sources", gather)
+    monkeypatch.setattr("app.api.v1.labs.get_practice_llm", lambda: llm)
+    monkeypatch.setattr("app.api.v1.labs.get_groq_services", lambda: Guard())
+    monkeypatch.setattr("app.api.v1.labs.get_sarvam", lambda: site["sarvam"])
+    return site
+
+
+def ask(site, **kw):
+    return api.post("/api/v1/labs/designs", json={"topic_id": site["t1"], **kw}, headers=site["h"])
+
+
+def test_a_lab_is_designed_saved_listed_and_replaced(designer) -> None:
+    site = designer
+    site["llm"].replies = [plan_form(), plan_form(title="Second try")]
+    r = ask(site, level="moderate")
+    assert r.status_code == 201, r.text
+    made = r.json()["design"]
+    assert made["outcome"] == "model" and made["spec"]["outputs"][0]["cite"] == "S1" and made["grounding"] == "material"
+    assert made["sources"][0]["material_id"] == "m1" and made["sources"][0]["page_from"] == 42
+    assert site["asked"]["level"] == "moderate" and site["asked"]["about"] == "Projectile motion: Physics"
+    system, user = site["llm"].calls[0][0].content, site["llm"].calls[0][1].content
+    assert '<source id="S1"' in user and "MODERATE" in system and "never" in system.lower()
+    spec.check_numbers(spec.read(made["spec"]))  # what was saved still computes
+
+    again = ask(site, level="moderate").json()["design"]
+    assert again["id"] == made["id"] and again["title"] == "Second try"
+    rows = api.get(f"/api/v1/labs/designs?topic_id={site['t1']}", headers=site["h"]).json()["designs"]
+    assert [d["title"] for d in rows] == ["Second try"]
+    assert api.get(f"/api/v1/labs/designs/{made['id']}", headers=site["h"]).json()["design"]["spec"]["title"] == "Second try"
+    assert api.delete(f"/api/v1/labs/designs/{made['id']}", headers=site["h"]).status_code == 204
+    assert api.get(f"/api/v1/labs/designs/{made['id']}", headers=site["h"]).status_code == 404
+    assert [e["event"] for e in site["fake"].tables["lab_events"].values()] == ["designed", "designed"]
+
+
+def test_no_fit_is_said_plainly_and_kept(designer) -> None:
+    designer["llm"].replies = [{"fits": "none", "reason": "The pages tell a story \u2014 there is no rule to try."}]
+    made = ask(designer).json()["design"]
+    assert made["outcome"] == "none" and made["spec"] is None
+    assert made["reason"] == "The pages tell a story, there is no rule to try."
+    assert not designer["fake"].tables.get("learning_events")  # nothing was made, so nothing is celebrated
+
+
+def test_the_ai_is_told_why_and_gets_one_more_try(designer) -> None:
+    bad = plan_form(outputs=[{"key": "T", "label": "Time", "expr": "2*u/0"}], plot=None, examples=[], predict=[],
+                    steps=[{"title": "Split", "text": "Find the part of the speed that points up.", "cite": "S1"}] * 2)
+    designer["llm"].replies = [bad, plan_form()]
+    assert ask(designer).status_code == 201
+    assert "no value inside the range" in designer["llm"].calls[1][-1].content
+    designer["llm"].replies = ["not json", bad]
+    refused = ask(designer, level="easy")
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "LAB_NOT_CHECKED"
+    assert len(designer["fake"].tables["topic_labs"]) == 1  # a refused plan is never saved
+
+
+def test_a_process_has_steps_and_no_numbers(designer) -> None:
+    form = {"fits": "process", "reason": "Stages.", "evidence": [], "lab": {
+        "title": "A throw, stage by stage", "learn": ["The order of a throw."], "observe": ["What gravity does."],
+        "params": [], "plot": None,
+        "steps": [{"title": "Throw", "text": "A projectile is thrown at an angle to the ground.", "cite": "S1", "nodes": ["a"]},
+                  {"title": "Slow", "text": "Gravity takes the upward speed away.", "cite": "S1", "nodes": ["b"]}],
+        "diagram": {"kind": "flow", "nodes": [{"id": "a", "label": "Thrown"}, {"id": "b", "label": "Upward speed"}],
+                    "edges": [{"source": "a", "target": "b"}]}}}
+    designer["llm"].replies = [form]
+    made = ask(designer, level="easy").json()["design"]
+    assert made["outcome"] == "process" and made["spec"]["params"] == []
+
+
+def test_tamil_words_keep_the_formulas(designer) -> None:
+    designer["sarvam"] = Translator()
+    designer["llm"].replies = [plan_form()]
+    made = ask(designer, language="ta").json()["design"]
+    assert made["language"] == "ta" and made["spec"]["title"].startswith("த ")
+    assert made["spec"]["outputs"][0]["expr"] == "2*u*sin(rad(a))/9.8" and made["spec"]["params"][0]["unit"] == "m/s"
+    designer["sarvam"] = Translator(drop=1)  # a line went missing: labels could be mixed up, so English stays
+    designer["llm"].replies = [plan_form()]
+    kept = ask(designer, language="ta", level="easy").json()["design"]
+    assert kept["language"] == "en" and kept["spec"]["title"] == "Range of a projectile"
+
+
+def test_designer_errors_are_plain(designer) -> None:
+    designer["llm"].replies = [ProviderError("p", "busy"), ProviderError("p", "busy")]
+    assert ask(designer).json()["error"]["code"] == "AI_BUSY"
+    designer["thin"] = True
+    assert ask(designer).json()["error"]["code"] == "NOT_ENOUGH_MATERIAL"
+    assert api.post("/api/v1/labs/designs", json={"topic_id": str(uuid.uuid4())}, headers=designer["h"]).status_code == 404
+    for i in range(30):
+        designer["fake"].tables["lab_events"][f"x{i}"] = {"context_id": designer["ctx"], "event": "designed",
+                                                          "occurred_at": "2999-01-01T00:00:00+00:00"}
+    assert ask(designer).json()["error"]["code"] == "DAILY_LIMIT"

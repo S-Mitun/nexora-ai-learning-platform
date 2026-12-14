@@ -1,11 +1,12 @@
 /** One view for every lab made of formulas: the scene, the connections, the working, the sliders and the graph. */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Alert, Button, Input, Select } from '../../../components/ui/primitives';
 import { names, parse, type Values } from '../engine/expr';
-import { chainDiagram, drawChange, drawQuestion, paramsAt, run, startValues, working, type ModelLab, type Run } from '../engine/model';
+import { chainDiagram, changeTask, drawChange, drawQuestion, paramsAt, run, startValues, working, type ChangeTask, type ModelLab, type Run } from '../engine/model';
 import { modelLab } from '../engine/modelLabs';
-import type { Level } from '../engine/spec';
+import { pick, type Rand } from '../engine/rng';
+import type { Level, SpecQuestion } from '../engine/spec';
 import { Diagram } from '../ui/Diagram';
 import { LabFrame, type LabProps } from '../ui/LabFrame';
 import { ParamControl, StepPlayer } from '../ui/parts';
@@ -50,8 +51,27 @@ function FormulaBox({ lab, text, onText }: { lab: ModelLab; text: string; onText
   );
 }
 
+/** A designed lab may have nothing fair to ask (say, a result that is always zero): then nothing is asked. */
+function maybe<T>(draw: () => T, topicLab: unknown): T | undefined {
+  try { return draw(); } catch (err) { if (topicLab) return undefined; throw err; }
+}
+
+/** Half of the predictions in a designed lab are the ones its plan points at; the numbers are always ours. */
+function fromPlan(lab: ModelLab, level: Level, planned: SpecQuestion[], rand: Rand): ChangeTask | undefined {
+  if (!planned.length || rand() < 0.5) return undefined;
+  const q = pick(planned, rand);
+  return changeTask(lab, level, startValues(lab), '', q.param, q.start, q.end, q.output);
+}
+
 export function ModelLabView({ id, level }: LabProps & { id: string }) {
-  const lab = modelLab(id)!;
+  return <FormulaLab lab={modelLab(id)!} level={level} />;
+}
+
+/** The sliders, graph, working and checks of one formula lab. A designed lab brings its own picture and steps. */
+export function FormulaLab({ lab, level, topicLab, planned = [], see, step: ownStep }: LabProps & {
+  lab: ModelLab; topicLab?: { id: string; title: string }; planned?: SpecQuestion[]; see?: ReactNode; step?: (r: Run) => ReactNode;
+}) {
+  const id = lab.id;
   const { t, w } = useWords();
   const [values, setValues] = useState<Values>(() => startValues(lab));
   const [text, setText] = useState(lab.text?.default ?? '');
@@ -84,15 +104,16 @@ export function ModelLabView({ id, level }: LabProps & { id: string }) {
 
   return (
     <LabFrame labId={id} level={level}
-      check={{ question: (rand) => drawQuestion(lab, level, rand), change: (rand) => drawChange(lab, level, rand) }}
+      check={{ question: (rand) => maybe(() => drawQuestion(lab, level, rand), topicLab), change: (rand) => maybe(() => fromPlan(lab, level, planned, rand) ?? drawChange(lab, level, rand), topicLab), topicLab }}
       parts={{
         see: (
           <>
+            {see}
             {r.refused ? <Refused why={r.refused} /> : Scene ? <Scene env={r.env} /> : <LabGraph lab={lab} r={r} level={level} text={text} />}
-            {diagram && <div><h3 className="mb-2 text-sm font-semibold">{t('labs.connect')}</h3><Diagram diagram={diagram} label={t('labs.connect')} /></div>}
+            {diagram && !see && <div><h3 className="mb-2 text-sm font-semibold">{t('labs.connect')}</h3><Diagram diagram={diagram} label={t('labs.connect')} /></div>}
           </>
         ),
-        step: r.refused ? <Refused why={r.refused} /> : (
+        step: r.refused ? <Refused why={r.refused} /> : ownStep ? ownStep(r) : (
           <div className="grid gap-5 lg:grid-cols-2">
             <StepPlayer count={steps.length} index={at} onIndex={setStep}><Working steps={steps} upTo={at} /></StepPlayer>
             {diagram && <Diagram diagram={diagram} lit={[r.chain[at]?.key ?? last.key]} label={t('labs.connect')} />}

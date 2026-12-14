@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { useSubject } from '../subjects/hooks';
 import type { Level } from './engine/spec';
 import { labsForTopics } from './registry';
-import type { Experiment, ExperimentIn, LabResults } from './types';
+import type { Experiment, ExperimentIn, LabResults, TopicLab, TopicLabRow } from './types';
 
 export const labKeys = {
   all: ['labs'] as const,
@@ -63,5 +63,23 @@ export function useLabActions() {
     save: useMutation({ mutationFn: (body: ExperimentIn) => api.post<{ experiment: Experiment }>('/labs/experiments', body), onSuccess: refresh }),
     update: useMutation({ mutationFn: ({ id, ...body }: { id: string; explanation?: string; title?: string }) => api.patch<{ experiment: Experiment }>(`/labs/experiments/${id}`, body), onSuccess: refresh }),
     remove: useMutation({ mutationFn: (id: string) => api.del<void>(`/labs/experiments/${id}`), onSuccess: refresh }),
+  };
+}
+
+// ---------------------------------------------------------------- labs the AI designs
+export const useTopicLabs = (filter: { subject_id?: string; topic_id?: string }) => {
+  const query = new URLSearchParams(Object.entries(filter).filter(([, v]) => v) as [string, string][]).toString();
+  return useQuery({ queryKey: ['labs', 'designs', query], queryFn: () => api.get<{ designs: TopicLabRow[] }>(`/labs/designs${query ? `?${query}` : ''}`) });
+};
+
+export const useTopicLab = (id: string) =>
+  useQuery({ queryKey: ['labs', 'design', id], queryFn: () => api.get<{ design: TopicLab }>(`/labs/designs/${id}`), enabled: Boolean(id) });
+
+export function useDesignActions() {
+  const qc = useQueryClient();
+  const refresh = () => { void qc.invalidateQueries({ queryKey: labKeys.all }); void qc.invalidateQueries({ queryKey: ['workspace'] }); };
+  return {
+    make: useMutation({ mutationFn: (body: { topic_id: string; level: Level; language: string }) => api.post<{ design: TopicLab }>('/labs/designs', body), onSuccess: refresh }),
+    remove: useMutation({ mutationFn: (id: string) => api.del<void>(`/labs/designs/${id}`), onSuccess: refresh }),
   };
 }

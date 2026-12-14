@@ -11,7 +11,7 @@ import type { Level } from '../engine/spec';
 
 /** What a lab gives to "Check it": questions, and either a change to predict or a number to guess. */
 export interface CheckSource {
-  question?: (rand: Rand) => Task; change?: (rand: Rand) => ChangeTask; guess?: Task;
+  question?: (rand: Rand) => Task | undefined; change?: (rand: Rand) => ChangeTask | undefined; guess?: Task;
   topicLab?: { id: string; title: string }; // a lab the AI designed: the server marks its predictions
 }
 export interface LabProps { level: Level }

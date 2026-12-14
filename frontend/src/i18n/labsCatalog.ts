@@ -155,6 +155,7 @@ export const labCatalogEn = {
     k_assign: 'Each point joins its nearest centre.', k_move: 'Each centre moves to the middle of its points.', k_done: 'No point changes its group. Finished.',
   },
   no: {
+    nothing: 'There is nothing to ask here. Try the sliders.',
     parallel: 'The object is at the focus. The rays leave parallel, so there is no image.', no_value: 'These settings have no answer. Change one of them.', formula: 'This formula is not clear. Use x, numbers and + - * / ^.', formula_hint: 'Write 2*x, not 2x. You can use sin, cos, exp, ln, sqrt, abs.',
     flat: 'With b = 0 the graph is a flat line. Choose another b.', logic: 'Not clear. Use A to D with AND, OR, NOT, XOR, NAND, NOR.', gates: 'There is no gate in this expression.', same_x: 'Every x is the same, so no line can be fitted.', same_rows: 'Every row is the same, so there is no direction.', runaway: 'The learning rate is too large: the error grows.',
   },
