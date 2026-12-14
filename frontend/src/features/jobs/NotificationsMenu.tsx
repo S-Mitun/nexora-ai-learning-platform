@@ -5,6 +5,7 @@ import { AlertTriangle, Bell, Layers, Link2, Trash2, XCircle } from 'lucide-reac
 import { IconButton } from '../../components/ui/primitives';
 import { DropdownContent, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger } from '../../components/ui/overlays';
 import { useMarkRead, useNotifications, type Notification } from './hooks';
+import { innerPath } from '../../lib/safeUrl';
 
 const ICON: Record<string, JSX.Element> = {
   off_topic: <AlertTriangle className="h-4 w-4 text-nexora-warning" aria-hidden />,
@@ -47,7 +48,7 @@ export function NotificationsMenu() {
   const items = inbox.data?.items ?? [];
   const open = (n: Notification) => {
     if (!n.read_at) mark.mutate(n.id);
-    if (n.link) navigate(n.link);
+    if (n.link) navigate(innerPath(n.link));
   };
   return (
     <DropdownMenu>

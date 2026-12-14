@@ -20,7 +20,7 @@ import { canDisconnect, deviceName, SecurityPage, type SecurityFacts } from '../
 import { DataPage } from '../features/settings/DataPage';
 import { TrashNotice } from '../features/materials/TrashNotice';
 import { Markdown } from '../components/ui/Markdown';
-import { openOutside, safeUrl } from '../lib/safeUrl';
+import { innerPath, openOutside, safeUrl } from '../lib/safeUrl';
 
 const EMAIL = 'asha@example.com';
 type Call = { path: string; method: string; body: unknown };
@@ -209,6 +209,11 @@ describe('what comes from outside cannot run or lead astray', () => {
     ['data:text/html,<script>1</script>', undefined], ['vbscript:x', undefined], ['file:///C:/x', undefined],
     ['//evil.example', undefined], ['/relative', undefined], ['', undefined], [null, undefined],
   ])('the link %s becomes %s', (url, safe) => expect(safeUrl(url)).toBe(safe));
+
+  it.each([
+    ['/revision', '/revision'], ['/subjects?tab=files&open=m1#p', '/subjects?tab=files&open=m1#p'], ['/', '/'],
+    ['//evil.example', '/'], ['/\\evil.example', '/'], ['/\t/evil.example', '/'], ['https://evil.example', '/'], ['/a\\..\\b', '/'], [null, '/'],
+  ])('a stored page %j opens %s', (path, opens) => expect(innerPath(path)).toBe(opens));
 
   it('opens only safe addresses, without a way back into Nexora', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);

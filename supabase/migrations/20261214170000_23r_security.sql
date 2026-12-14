@@ -9,9 +9,12 @@
 --                  database and must go first.
 
 -- 1) Own sign-in facts ---------------------------------------------------------------------------------------------
+-- plpgsql on purpose: the auth schema belongs to Supabase. If a column there changes one day, this answers with an
+-- error (the page then says the list is not available) and does not stop the migration.
 create or replace function private.my_sign_in() returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object(
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return jsonb_build_object(
     'has_password', coalesce((select coalesce(u.encrypted_password, '') <> '' from auth.users u
                               where u.id = (select auth.uid())), false),
     'sessions', coalesce((
@@ -22,6 +25,7 @@ language sql stable security definer set search_path = '' as $$
              order by coalesce(s.refreshed_at at time zone 'utc', s.updated_at, s.created_at) desc)
       from auth.sessions s
       where s.user_id = (select auth.uid()) and (s.not_after is null or s.not_after > now())), '[]'::jsonb));
+end;
 $$;
 revoke all on function private.my_sign_in() from public, anon, authenticated;
 grant usage on schema private to authenticated;

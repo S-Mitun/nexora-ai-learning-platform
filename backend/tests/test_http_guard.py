@@ -177,4 +177,16 @@ def test_no_outside_call_can_wait_for_ever() -> None:
             if "timeout" not in call.group(0):
                 without.append(f"{file.name}: {call.group(0)[:80]}")
     assert without == []
-    assert httpx.AsyncClient().timeout.read == 5.0  # httpx itself has one too
+
+
+def test_an_unreachable_ai_service_is_given_up_quickly() -> None:
+    from app.providers.http import pooled
+
+    async def timeouts(seconds):
+        async with pooled(base_url="https://x.example", timeout=seconds, transport=httpx.MockTransport(lambda _: None)) as client:
+            return client.timeout.connect, client.timeout.read
+
+    import asyncio
+
+    assert asyncio.run(timeouts(240.0)) == (8.0, 240.0)  # an article may take minutes, connecting may not
+    assert asyncio.run(timeouts(1.5)) == (1.5, 1.5)

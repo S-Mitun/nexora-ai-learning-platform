@@ -19,6 +19,7 @@ from typing import Any
 import httpx
 
 _POOL: dict[tuple[Any, ...], httpx.AsyncClient] = {}
+CONNECT_SECONDS = 8.0  # an unreachable service is given up quickly, so the next one in the chain can answer
 LIMITS = httpx.Limits(max_connections=40, max_keepalive_connections=20, keepalive_expiry=120)
 
 
@@ -44,7 +45,10 @@ def _loop_key() -> int:
 
 def pooled(*, base_url: str = "", headers: Mapping[str, str] | None = None, timeout: Any = 60.0,
            transport: httpx.AsyncBaseTransport | None = None) -> Any:
-    """A client to use as `async with pooled(...) as client:` — shared and kept alive unless a transport is given."""
+    """A client to use as `async with pooled(...) as client:` — shared and kept alive unless a transport is given.
+    A plain number of seconds is the wait for an answer; connecting has its own, shorter limit (23R)."""
+    if isinstance(timeout, int | float):
+        timeout = httpx.Timeout(timeout, connect=min(float(timeout), CONNECT_SECONDS))
     if transport is not None:
         return httpx.AsyncClient(base_url=base_url, headers=dict(headers or {}), timeout=timeout,
                                  transport=transport)
