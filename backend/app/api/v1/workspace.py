@@ -33,6 +33,7 @@ EVENT_GROUPS = (
     "lab",
     "visual",
     "map",
+    "pathway",
 )
 
 

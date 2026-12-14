@@ -14,6 +14,7 @@ from app.api.v1.knowledge import router as knowledge_router
 from app.api.v1.maps import router as maps_router
 from app.api.v1.materials import router as materials_router
 from app.api.v1.notes import router as notes_router
+from app.api.v1.pathways import router as pathways_router
 from app.api.v1.practice import router as practice_router
 from app.api.v1.revision import router as revision_router
 from app.api.v1.search import router as search_router
@@ -42,3 +43,4 @@ api_v1_router.include_router(notes_router, tags=["Notes"])
 api_v1_router.include_router(practice_router, tags=["Practice"])
 api_v1_router.include_router(revision_router, tags=["Revision"])
 api_v1_router.include_router(maps_router, tags=["Mind maps"])
+api_v1_router.include_router(pathways_router, tags=["Learning Pathways"])
