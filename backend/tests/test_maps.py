@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from pathlib import Path
 
 import httpx
 import pytest
@@ -17,6 +18,7 @@ from app.providers.base import LLMResult, ProviderError
 from tests.authkit import FakePostgrest, SigningKey, install, mint
 
 api = TestClient(app)
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase/migrations/20261214150000_19r_concept_maps.sql"
 TEXT = ("A stack is a linear list that follows the last in, first out rule. Recursion uses a stack to keep the return "
         "address of every call. Unlike a stack, a queue removes the oldest element first. The call stack and the "
         "priority queue are kept in main memory during the run. Stacks and queues must be understood before tree "
@@ -307,6 +309,20 @@ def test_my_copy_is_saved_as_versions_and_never_overwritten(site) -> None:
     assert api.get(f"/api/v1/maps/{mine['id']}", headers=h).status_code == 404
     assert api.post("/api/v1/maps", json={"title": "Empty", "graph": {"nodes": [], "edges": []}},
                     headers=h).json()["error"]["code"] == "EMPTY_MAP"
+
+
+def test_a_copy_names_only_a_map_of_the_same_student(site) -> None:
+    node = {"nodes": [{"id": "n1", "label": "Mine"}], "edges": []}
+    r = api.post("/api/v1/maps", json={"title": "Copy", "graph": node, "copied_from": str(uuid.uuid4())},
+                 headers=site["h"])
+    assert r.status_code == 404  # RLS hides other students' maps, so they look like missing ones
+    # the database refuses it too: every reference is checked in the policy, and the one to concept_maps itself (a
+    # policy cannot look into its own table) in a trigger on insert and update
+    sql = " ".join(MIGRATION.read_text(encoding="utf-8").split())
+    policy = sql.split('create policy "concept_maps: own"')[1].split(";")[0]
+    assert "public.concept_maps" not in policy.replace("on public.concept_maps for all", "")
+    assert "where m.id = new.copied_from and m.user_id = new.user_id" in sql
+    assert "before insert or update of copied_from, user_id on public.concept_maps" in sql
 
 
 def test_expand_adds_quoted_ideas_that_are_checked_again_on_save(site) -> None:

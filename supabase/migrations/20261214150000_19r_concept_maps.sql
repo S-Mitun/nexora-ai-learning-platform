@@ -167,6 +167,24 @@ revoke all on function private.check_concept_map_rev() from public, anon, authen
 create trigger concept_maps_check_rev before update on public.concept_maps
   for each row execute function private.check_concept_map_rev();
 
+-- A copy may only name a map of the same student. A policy on concept_maps cannot look into concept_maps itself (it would
+-- call itself without end), so a trigger checks it. A map that does not exist and a map of someone else give the same
+-- answer. When the first map is deleted the reference is set to null, which is always allowed.
+create or replace function private.check_concept_map_copy() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.copied_from is not null and not exists (
+    select 1 from public.concept_maps m where m.id = new.copied_from and m.user_id = new.user_id
+  ) then
+    raise exception 'the copied map was not found' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.check_concept_map_copy() from public, anon, authenticated;
+create trigger concept_maps_check_copy before insert or update of copied_from, user_id on public.concept_maps
+  for each row execute function private.check_concept_map_copy();
+
 create or replace function private.keep_concept_map_version() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
