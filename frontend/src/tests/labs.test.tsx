@@ -65,7 +65,9 @@ describe('every lab', () => {
       const lang = (['en', 'ta', 'te', 'en'] as const)[i];
       for (const part of ['see', 'step', 'try']) {
         mount(`/labs/${id}?level=${level}&part=${part}`, lang);
-        expect((await screen.findAllByRole('tab')).length).toBeGreaterThanOrEqual(3);
+        // Run My Mistake has its own flow of five steps in place of the tabs (labs-subnet.test.tsx walks through it)
+        if (id === 'subnet') await waitFor(() => expect(document.querySelectorAll('nav ol button')).toHaveLength(5));
+        else expect((await screen.findAllByRole('tab')).length).toBeGreaterThanOrEqual(3);
         await waitFor(() => expect(document.documentElement.lang).toBe(lang));
         expect(rawKeys()).toEqual([]);
         expect(document.body.textContent).not.toMatch(/NaN|undefined|Infinity|\[object/);
