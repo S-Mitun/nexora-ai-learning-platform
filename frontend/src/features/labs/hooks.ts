@@ -1,8 +1,16 @@
 import { useEffect, useMemo } from 'react';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useSubject } from '../subjects/hooks';
 import type { Level } from './engine/spec';
 import { labsForTopics } from './registry';
+import type { Experiment, ExperimentIn, LabResults, TopicLab, TopicLabRow } from './types';
+
+export const labKeys = {
+  all: ['labs'] as const,
+  experiments: (lab: string) => ['labs', 'experiments', lab] as const,
+  results: ['labs', 'results'] as const,
+};
 
 export interface TopicRef { id: string; title: string; unit: string }
 
@@ -20,10 +28,58 @@ export function useSubjectLabs(subjectId: string) {
   }, [detail.isLoading, detail.error, syllabus]);
 }
 
-/** Notes once that a lab was opened. A failure is ignored: the lab itself needs no server. */
+/** A note that a lab was opened or run. A failure is ignored: the lab itself needs no server. */
+export function noteLabEvent(labKey: string, event: 'opened' | 'predicted' | 'observed', level: Level, subjectId?: string | null): void {
+  void api.post('/labs/events', { lab_key: labKey, event, level, subject_id: subjectId ?? null }).catch(() => undefined);
+}
+
 export function useLabOpened(labKey: string, level: Level, subjectId?: string) {
   useEffect(() => {
-    void api.post('/labs/events', { lab_key: labKey, event: 'opened', level, subject_id: subjectId ?? null }).catch(() => undefined);
+    noteLabEvent(labKey, 'opened', level, subjectId);
     // one note per opening, not one per level change
   }, [labKey]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export const useExperiments = (lab = '') =>
+  useInfiniteQuery({
+    queryKey: labKeys.experiments(lab),
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: '20', ...(lab ? { lab_key: lab } : {}), ...(pageParam ? { before: pageParam } : {}) });
+      return api.get<{ experiments: Experiment[]; next_before: string | null }>(`/labs/experiments?${params}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next_before ?? undefined,
+  });
+
+export const useLabResults = () => useQuery({ queryKey: labKeys.results, queryFn: () => api.get<LabResults>('/labs/results') });
+
+export function useLabActions() {
+  const qc = useQueryClient();
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: labKeys.all });
+    void qc.invalidateQueries({ queryKey: ['workspace'] });
+  };
+  return {
+    save: useMutation({ mutationFn: (body: ExperimentIn) => api.post<{ experiment: Experiment }>('/labs/experiments', body), onSuccess: refresh }),
+    update: useMutation({ mutationFn: ({ id, ...body }: { id: string; explanation?: string; title?: string }) => api.patch<{ experiment: Experiment }>(`/labs/experiments/${id}`, body), onSuccess: refresh }),
+    remove: useMutation({ mutationFn: (id: string) => api.del<void>(`/labs/experiments/${id}`), onSuccess: refresh }),
+  };
+}
+
+// ---------------------------------------------------------------- labs the AI designs
+export const useTopicLabs = (filter: { subject_id?: string; topic_id?: string }) => {
+  const query = new URLSearchParams(Object.entries(filter).filter(([, v]) => v) as [string, string][]).toString();
+  return useQuery({ queryKey: ['labs', 'designs', query], queryFn: () => api.get<{ designs: TopicLabRow[] }>(`/labs/designs${query ? `?${query}` : ''}`) });
+};
+
+export const useTopicLab = (id: string) =>
+  useQuery({ queryKey: ['labs', 'design', id], queryFn: () => api.get<{ design: TopicLab }>(`/labs/designs/${id}`), enabled: Boolean(id) });
+
+export function useDesignActions() {
+  const qc = useQueryClient();
+  const refresh = () => { void qc.invalidateQueries({ queryKey: labKeys.all }); void qc.invalidateQueries({ queryKey: ['workspace'] }); };
+  return {
+    make: useMutation({ mutationFn: (body: { topic_id: string; level: Level; language: string }) => api.post<{ design: TopicLab }>('/labs/designs', body), onSuccess: refresh }),
+    remove: useMutation({ mutationFn: (id: string) => api.del<void>(`/labs/designs/${id}`), onSuccess: refresh }),
+  };
 }

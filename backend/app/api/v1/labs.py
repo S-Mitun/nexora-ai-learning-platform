@@ -18,9 +18,14 @@ from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.api.deps import CurrentUser, UserDB
+from app.api.v1.practice import _scope
 from app.api.v1.revision import _context, _place
+from app.assistant import repo as chat_repo
 from app.core.errors import AppError
-from app.labs import expr, repo, spec
+from app.labs import design, expr, repo, spec
+from app.practice import generate as practice_gen
+from app.providers.base import ProviderError
+from app.providers.registry import get_groq_services, get_practice_llm, get_sarvam
 from app.repositories import events
 
 router = APIRouter(prefix="/labs")
@@ -30,6 +35,7 @@ Level = Literal["easy", "moderate", "difficult", "advanced"]
 Lang = Literal["en", "ta", "te"]
 LabKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,39}$")]
 TOPIC_LAB = "topic_lab"  # lab_key of every lab the AI designed
+DESIGNS_PER_DAY = 30  # the free AI allowance is shared by everyone
 
 
 def _small(value: dict[str, Any] | None, limit: int) -> dict[str, Any] | None:
@@ -130,11 +136,13 @@ def check_prediction(design: dict[str, Any], prediction: dict[str, Any]) -> dict
     try:
         lab = spec.read(design["spec"])
         question = spec.Question.model_validate({k: prediction.get(k) for k in ("param", "start", "end", "output")})
-        limits = {p.key: p for p in lab.params}[question.param]
-        if not all(limits.min <= v <= limits.max for v in (question.start, question.end)):
+        limits = {p.key: p for p in lab.params}
+        settings = {k: float(v) for k, v in (prediction.get("values") or {}).items()}
+        tried = [*settings.items(), (question.param, question.start), (question.param, question.end)]
+        if not all(limits[k].min <= v <= limits[k].max for k, v in tried):
             raise bad
-        result = spec.truth(lab, question)
-    except (ValueError, KeyError, expr.ExprError) as exc:
+        result = spec.truth(lab, question, settings)
+    except (ValueError, KeyError, TypeError, AttributeError, expr.ExprError) as exc:
         raise bad from exc
     return {"result": result, "correct": prediction.get("choice") == result["change"]}
 
@@ -226,3 +234,78 @@ async def add_event(body: EventIn, _: CurrentUser, db: UserDB) -> Response:
     await _record(db, ctx["id"], body.lab_key, body.event, body.level,
                   str(body.subject_id) if body.subject_id else None)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ----------------------------------------------------------------- labs the AI designs for a topic
+class DesignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic_id: UUID
+    level: Level = "moderate"
+    language: Lang = "en"
+    subject_id: UUID | None = None
+    unit_id: None = None  # the same fields as a practice scope
+
+
+@router.get("/designs", summary="Labs made for your topics, and the topics where none fits")
+async def list_designs(_: CurrentUser, db: UserDB, subject_id: UUID | None = None,
+                       topic_id: UUID | None = None) -> dict[str, Any]:
+    ctx = await _context(db)
+    rows = await repo.designs(db, ctx["id"], subject_id=str(subject_id) if subject_id else None,
+                              topic_id=str(topic_id) if topic_id else None)
+    return {"designs": rows}
+
+
+@router.get("/designs/{design_id}", summary="One designed lab with its plan and the pages used")
+async def get_design(design_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    return {"design": await _design_or_404(db, design_id)}
+
+
+@router.delete("/designs/{design_id}", status_code=status.HTTP_204_NO_CONTENT,
+               summary="Delete a designed lab (saved experiments stay)")
+async def delete_design(design_id: UUID, _: CurrentUser, db: UserDB) -> Response:
+    row = await _design_or_404(db, design_id)
+    await repo.delete_design(db, row["id"])
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/designs", status_code=status.HTTP_201_CREATED,
+             summary="Design a lab for a topic and level from your pages, or say that none fits")
+async def make_design(body: DesignIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    ctx = await _context(db)
+    place = await _scope(db, ctx["id"], body)  # type: ignore[arg-type]
+    if await repo.designs_since(db, ctx["id"], chat_repo.today_start_utc()) >= DESIGNS_PER_DAY:
+        raise AppError("DAILY_LIMIT", f"Daily limit reached ({DESIGNS_PER_DAY} labs). It resets at midnight.",
+                       status.HTTP_429_TOO_MANY_REQUESTS)
+    llm = get_practice_llm()
+    if llm is None:
+        raise AppError("AI_NOT_CONFIGURED", "The lab designer is not set up on the server yet.",
+                       status.HTTP_503_SERVICE_UNAVAILABLE)
+    groq = get_groq_services()
+    subject_id, about = place["subject"]["id"], place["about"].replace(" \u2014 ", ": ")
+    # a try counts even when the checks refuse the plan: it used the shared AI allowance
+    await _record(db, ctx["id"], TOPIC_LAB, "designed", body.level, subject_id, {"topic_id": str(body.topic_id)})
+    try:
+        got = await practice_gen.gather_sources(db, about=about, level=body.level, topic_id=place["topic_id"],
+                                                subject_id=subject_id, groq=groq)
+        made = await design.plan(sources=got["sources"], about=about, level=body.level, llm=llm, groq=groq)
+        lab, language = None, body.language
+        if made["spec"] is not None:
+            lab, language = await design.translated(get_sarvam(), made["spec"], body.language)
+    except practice_gen.NotEnoughMaterial as exc:
+        raise AppError("NOT_ENOUGH_MATERIAL", "Not enough to read on this topic. Upload a book or slides first.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
+    except design.NotChecked as exc:
+        raise AppError("LAB_NOT_CHECKED", "The plan did not pass our checks, so no lab is shown. Try another level "
+                       "or a narrower topic.", status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
+    except ProviderError as exc:
+        raise AppError("AI_BUSY", "The AI service is busy right now. Try again in a minute.",
+                       status.HTTP_503_SERVICE_UNAVAILABLE) from exc
+    title = lab.title if lab else place["title"][:200]
+    saved = await repo.save_design(db, {
+        "context_id": ctx["id"], "subject_id": subject_id, "topic_id": place["topic_id"], "level": body.level,
+        "language": language, "outcome": made["outcome"], "title": title, "reason": made["reason"],
+        "spec": lab.model_dump(mode="json") if lab else None, "grounding": got["grounding"],
+        "level_match": got["level_match"], "sources": design.cited_sources(lab, got["sources"], got["hits"])})
+    if lab:
+        await _log(db, ctx["id"], "lab.designed", subject_id, {"title": title[:120]}, saved["id"])
+    return {"design": saved}

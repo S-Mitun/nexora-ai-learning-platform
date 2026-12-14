@@ -123,7 +123,7 @@ export function clusterTask(points: Point[], centres: Point[], ask: 'distance' |
   const mine = points.filter((_, i) => first.groups[i] === 0);
   const mean = mine.reduce((s, p) => s + p[0], 0) / mine.length;
   return { given, find: { what: 'centre_x' }, answer: mean, steps: [
-    { what: 'group_size', value: mine.length }, { what: 'sum_x', formula: mine.map((p) => num(p[0])).join(' + '), value: mean * mine.length }, { what: 'centre_x', formula: `${num(mean * mine.length)} / ${mine.length}`, value: mean }] };
+    { what: 'group_size', value: mine.length }, { what: 'sum_x', filled: mine.map((p) => num(p[0])).join(' + '), value: mean * mine.length }, { what: 'centre_x', filled: `${num(mean * mine.length)} / ${mine.length}`, value: mean }] };
 }
 const clusters: Maker = (level, rand) => {
   const near = (cx: number, cy: number, n: number): Point[] => Array.from({ length: n }, () => [cx + intBetween(-2, 2, rand), cy + intBetween(-2, 2, rand)]);
@@ -218,13 +218,14 @@ const balancing: Maker = (level, rand) => {
 
 export function massSteps(atoms: Record<string, number>): WorkStep[] {
   const rows = Object.entries(atoms).map(([el, n]) => ({ what: 'mass_of', n: el, formula: `${n} × ${MASS[el]}`, value: n * MASS[el], unit: 'g/mol' }));
-  return [...rows, { what: 'molar_mass', formula: rows.map((r) => num(r.value, 6)).join(' + '), value: rows.reduce((s, r) => s + r.value, 0), unit: 'g/mol' }];
+  return [...rows, { what: 'molar_mass', filled: rows.map((r) => num(r.value, 6)).join(' + '), value: rows.reduce((s, r) => s + r.value, 0), unit: 'g/mol' }];
 }
 const molecule: Maker = (level, rand) => {
   const m = pick({ easy: MOLECULES.slice(0, 5), moderate: MOLECULES.slice(3, 8), difficult: MOLECULES.slice(5, 10), advanced: MOLECULES.slice(8) }[level], rand);
   const { atoms } = readSmiles(m.smiles);
   const steps = massSteps(atoms);
-  return { given: [{ what: 'molecule', value: `=${m.key}` }, { what: 'formula', value: hill(atoms).replace(/([0-9]+)/g, '_{$1}') }], find: { what: 'molar_mass', unit: 'g/mol' }, steps, answer: last(steps) };
+  return { given: [{ what: 'molecule', value: `=${m.key}` }, { what: 'formula', value: hill(atoms).replace(/([0-9]+)/g, '_{$1}') },
+    { what: 'atomic_masses', value: Object.keys(atoms).map((el) => `${el} ${MASS[el]}`).join(', ') }], find: { what: 'molar_mass', unit: 'g/mol' }, steps, answer: last(steps) };
 };
 
 export const TASKS: Record<string, Maker> = {

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { Alert, Button, Input, Select } from '../../../components/ui/primitives';
 import { renderMath } from '../../../components/ui/mathLite';
-import { balance, ChemError, EQUATIONS, equationText, hill, MOLECULES, readSmiles, type Balanced } from '../engine/chemistry';
+import { balance, ChemError, EQUATIONS, equationText, hill, MASS, MOLECULES, readSmiles, type Balanced } from '../engine/chemistry';
 import { balanceTask, massSteps, TASKS } from '../engine/tasks';
 import { LabFrame, type LabProps } from '../ui/LabFrame';
 import { StepPlayer } from '../ui/parts';
@@ -171,7 +171,7 @@ export function MoleculeLab({ level }: LabProps) {
     </>
   );
   return (
-    <LabFrame labId="molecule" level={level} check={{ question: (r) => TASKS.molecule(level, r), guess: { given: [], find: { what: 'molar_mass', unit: 'g/mol' }, steps, answer: steps[steps.length - 1].value } }} parts={{
+    <LabFrame labId="molecule" level={level} check={{ question: (r) => TASKS.molecule(level, r), guess: { given: [{ what: 'formula', value: chemText(formula) }, { what: 'atomic_masses', value: Object.keys(got.ok.atoms).map((el) => `${el} ${MASS[el]}`).join(', ') }], find: { what: 'molar_mass', unit: 'g/mol' }, steps, answer: steps[steps.length - 1].value } }} parts={{
       see: <><Molecule smiles={smiles} label={name} />{facts}</>,
       step: <StepPlayer count={steps.length} index={Math.min(at, steps.length - 1)} onIndex={setAt}><Working steps={steps} upTo={Math.min(at, steps.length - 1)} /></StepPlayer>,
       try: <>{entry}<Molecule smiles={smiles} label={name} />{facts}</>,

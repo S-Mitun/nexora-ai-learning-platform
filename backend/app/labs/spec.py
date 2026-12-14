@@ -301,9 +301,10 @@ def _check_plot(spec: LabSpec, plot: Plot) -> None:
             raise SpecError(f"the line {s.label} is mostly empty")
 
 
-def truth(spec: LabSpec, question: Question) -> dict[str, Any]:
-    """What really happens in a prediction, computed here: {before, after, change: up | down | same}."""
-    others = {p.key: p.default for p in spec.params}
+def truth(spec: LabSpec, question: Question, settings: dict[str, float] | None = None) -> dict[str, Any]:
+    """What really happens in a prediction, computed here: {before, after, change: up | down | same}. `settings` are the
+    other parameters (their starting values when not given)."""
+    others = {p.key: p.default for p in spec.params} | (settings or {})
     before = compute(spec, {**others, question.param: question.start})[question.output]
     after = compute(spec, {**others, question.param: question.end})[question.output]
     return {"before": before, "after": after, "change": direction(before, after)}

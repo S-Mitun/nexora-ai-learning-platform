@@ -6,7 +6,9 @@ import { FlaskConical, Search } from 'lucide-react';
 import { buttonClass, Button, Card, EmptyState, ErrorState, Field, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { useSubjects } from '../subjects/hooks';
 import { useSubjectLabs } from './hooks';
+import { DesignPanel } from './DesignPanel';
 import { LabCard } from './LabCards';
+import { LabResultsView, MyExperiments } from './Notebook';
 import { DISCIPLINES, LABS } from './registry';
 
 const GRID = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3';
@@ -26,7 +28,26 @@ export function ForSubject({ subjectId, onSeeAll }: { subjectId: string; onSeeAl
   );
 }
 
+const VIEWS = ['labs', 'mine', 'results'] as const;
+
 export function ExperimentTab() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.find((v) => v === params.get('view')) ?? 'labs';
+  return (
+    <div className="space-y-5">
+      <nav aria-label={t('labs.tab_experiment')} className="flex flex-wrap gap-2">
+        {VIEWS.map((v) => (
+          <Button key={v} size="sm" variant={view === v ? 'primary' : 'secondary'} aria-current={view === v ? 'page' : undefined}
+                  onClick={() => setParams((old) => { const next = new URLSearchParams(old); if (v === 'labs') next.delete('view'); else next.set('view', v); return next; })}>{t(`labs.view_${v}`)}</Button>
+        ))}
+      </nav>
+      {view === 'labs' ? <Catalogue /> : view === 'mine' ? <MyExperiments /> : <LabResultsView />}
+    </div>
+  );
+}
+
+function Catalogue() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const subjects = useSubjects();
@@ -57,7 +78,7 @@ export function ExperimentTab() {
           )}</Field>
         )}
       </div>
-      {finding ? <Skeleton className="h-40" /> : subject ? <ForSubject subjectId={subject} onSeeAll={() => set('subject', '')} /> : (
+      {finding ? <Skeleton className="h-40" /> : subject ? <><ForSubject subjectId={subject} onSeeAll={() => set('subject', '')} /><DesignPanel key={subject} subjectId={subject} /></> : (
         <>
           {shown.length === 0 && <p className="text-sm text-nexora-text-secondary">{t('labs.none_match')}</p>}
           {DISCIPLINES.filter((d) => shown.some((l) => l.discipline === d)).map((d) => (

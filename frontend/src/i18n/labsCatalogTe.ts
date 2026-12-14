@@ -121,7 +121,7 @@ export const labCatalogTe: typeof labCatalogEn = {
     acid_type: 'ఆమ్లం', strong_acid: 'బలమైన ఆమ్లం', weak_acid: 'బలహీన ఆమ్లం', acid_conc: 'ఆమ్ల గాఢత', acid_volume: 'ఆమ్ల ఘనపరిమాణం', base_conc: 'క్షార గాఢత', base_volume: 'కలిపిన క్షారం', pka: 'ఆమ్లం pKa',
     acid_amount: 'ఆమ్లం పరిమాణం', base_amount: 'క్షారం పరిమాణం', equivalence: 'తుల్య ఘనపరిమాణం', oh_conc: 'OH⁻ గాఢత', h_conc: 'H⁺ గాఢత', ph: 'pH', salt_ratio: 'లవణ ఆమ్ల నిష్పత్తి', salt_conc: 'లవణ గాఢత', ph_exact: 'ఖచ్చిత pH',
     start_conc: 'మొదటి గాఢత', rate_constant: '298 K వద్ద వేగ స్థిరాంకం', activation_energy: 'ఉత్తేజన శక్తి', temperature: 'ఉష్ణోగ్రత', rate_at_temp: 'ఇప్పటి వేగ స్థిరాంకం', half_life: 'అర్ధాయువు', conc_left: 'మిగిలిన గాఢత', rate_now: 'ఇప్పటి వేగం', percent_left: 'మిగిలింది',
-    equation: 'సమీకరణం', coefficient_of: '{{n}} ముందున్న సంఖ్య', element: 'మూలకం', left_side: 'ఎడమ', right_side: 'కుడి', charge: 'ఆవేశం', molecule: 'అణువు', formula: 'ఫార్ములా', molar_mass: 'మోలార్ ద్రవ్యరాశి', mass_of: '{{n}} ద్రవ్యరాశి', atom_count: 'పరమాణువులు', ring_count: 'వలయాలు',
+    equation: 'సమీకరణం', coefficient_of: '{{n}} ముందున్న సంఖ్య', element: 'మూలకం', left_side: 'ఎడమ', right_side: 'కుడి', charge: 'ఆవేశం', molecule: 'అణువు', formula: 'ఫార్ములా', molar_mass: 'మోలార్ ద్రవ్యరాశి', mass_of: '{{n}} ద్రవ్యరాశి', atomic_masses: 'పరమాణు ద్రవ్యరాశులు', atom_count: 'పరమాణువులు', ring_count: 'వలయాలు',
     water: 'నీరు', co2: 'కార్బన్ డయాక్సైడ్', methane: 'మీథేన్', ethanol: 'ఇథనాల్', acetic: 'ఎసిటిక్ ఆమ్లం', benzene: 'బెంజీన్', glucose: 'గ్లూకోజ్', urea: 'యూరియా', aspirin: 'ఆస్పిరిన్', caffeine: 'కెఫీన్', paracetamol: 'పారాసిటమాల్', vitamin_c: 'విటమిన్ C',
     base_function: 'సూత్రం f(x)', stretch_up: 'పైకి సాగదీయి (a)', shift_right: 'కుడికి కదుపు (h)', shift_up: 'పైకి కదుపు (k)', squeeze: 'పక్కకు కుదించు (b)', at_x: 'x వద్ద', inside_value: 'లోపలి విలువ: b(x - h)', base_value: 'దాని f విలువ', new_value: 'కొత్త y', slope_there: 'అక్కడ వాలు', area_0_x: '0 నుండి x వరకు వైశాల్యం',
     x: 'x', y: 'y', new_graph: 'a f(b(x - h)) + k', base_graph: 'f(x)', tries: 'ప్రయత్నాలు', chance: 'విజయ అవకాశం', successes: 'విజయాలు', runs: 'పరుగులు', seed: 'సీడ్', ways: 'ఎంచుకునే విధాలు', probability: 'సంభావ్యత', expected: 'ఆశించిన విజయాలు', spread: 'ప్రామాణిక విచలనం',
@@ -148,6 +148,7 @@ export const labCatalogTe: typeof labCatalogEn = {
     k_assign: 'ప్రతి బిందువు దగ్గరి కేంద్రంతో చేరుతుంది.', k_move: 'ప్రతి కేంద్రం తన బిందువుల మధ్యకు కదులుతుంది.', k_done: 'ఏ బిందువూ సమూహం మారలేదు. పూర్తయింది.',
   },
   no: {
+    nothing: 'ఇక్కడ అడగడానికి ఏమీ లేదు. స్లైడర్లు ప్రయత్నించండి.',
     parallel: 'వస్తువు నాభి వద్ద ఉంది. కిరణాలు సమాంతరంగా వెళ్తాయి, కాబట్టి ప్రతిబింబం లేదు.', no_value: 'ఈ అమరికలకు జవాబు లేదు. ఒకదాన్ని మార్చండి.', formula: 'ఈ సూత్రం స్పష్టంగా లేదు. x, సంఖ్యలు, + - * / ^ వాడండి.', formula_hint: '2x కాదు, 2*x అని రాయండి. sin, cos, exp, ln, sqrt, abs వాడవచ్చు.',
     flat: 'b = 0 అయితే గ్రాఫ్ చదునైన గీత. వేరే b ఎంచుకోండి.', logic: 'స్పష్టంగా లేదు. A నుండి D వరకు, AND, OR, NOT, XOR, NAND, NOR వాడండి.', gates: 'ఈ సమాసంలో ద్వారం లేదు.', same_x: 'అన్ని x లు ఒకటే, కాబట్టి గీత సరిపోదు.', same_rows: 'అన్ని వరుసలు ఒకటే, కాబట్టి దిశ లేదు.', runaway: 'అభ్యసన రేటు చాలా ఎక్కువ: దోషం పెరుగుతోంది.',
   },

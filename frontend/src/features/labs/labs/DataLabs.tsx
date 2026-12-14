@@ -130,7 +130,7 @@ export function PcaLab({ level }: LabProps) {
   ) : <p className="text-sm">{t('labs.pca_wide', { n: rows[0].length })}</p>;
   const scores = <Plot label={w('scores')} xLabel={w('component_n', 1)} yLabel={w('component_n', 2)} height={240} series={[{ label: w('points'), points: p.scores.map((s) => [s[0], s[1]]), dots: true, color: 1 }]} />;
   return (
-    <LabFrame labId="pca" level={level} check={{ question: (r) => TASKS.pca(level, r), guess: { given: [], find: { what: 'share_n', n: 1, unit: '%' }, steps, answer: p.share[0] * 100 } }} parts={{
+    <LabFrame labId="pca" level={level} check={{ question: (r) => TASKS.pca(level, r), guess: { given: [{ what: 'points', value: rows.map((r) => `(${r.join(', ')})`).join(' ') }], find: { what: 'share_n', n: 1, unit: '%' }, steps, answer: p.share[0] * 100 } }} parts={{
       see: <>{picture}<p className="text-sm">{t('labs.pca_rule')}</p></>,
       step: <StepPlayer count={steps.length} index={Math.min(at, steps.length - 1)} onIndex={setAt}><Working steps={steps} upTo={Math.min(at, steps.length - 1)} /></StepPlayer>,
       try: (

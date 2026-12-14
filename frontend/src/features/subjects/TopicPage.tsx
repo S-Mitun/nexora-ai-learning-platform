@@ -17,6 +17,7 @@ import { useTopicKnowledge, useTopicProgress } from './hooks';
 import { levelWord } from './syllabus';
 import { TopicArticle } from '../knowledge/TopicArticle';
 import { AskCard } from '../assistant/AskCard';
+import { TopicLabs } from '../labs/SubjectLabs';
 import { useTopicArticle } from '../knowledge/hooks';
 import { type AiLanguage, useSpeak } from '../ai/hooks';
 import { safeUrl } from '../../lib/safeUrl';
@@ -200,6 +201,8 @@ export function TopicPage() {
       <WhereToStudy topicId={k.topic.id} materials={k.materials} />
 
       <AskCard subjectId={k.subject.id} subjectName={k.subject.name} topicId={k.topic.id} />
+
+      <TopicLabs subjectId={k.subject.id} topic={{ id: k.topic.id, title: k.topic.title, level, language: lang.slice(0, 2) }} subtopics={k.subtopics.map((s) => s.title)} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('topic.covers')}>

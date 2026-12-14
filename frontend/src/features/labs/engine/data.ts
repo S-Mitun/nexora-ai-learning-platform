@@ -150,7 +150,7 @@ export function convSteps(cell: ConvCell): WorkStep[] {
   const rows = cell.terms.map((r) => sum(r.map((t) => t.x * t.w)));
   return [
     ...cell.terms.map((r, i) => ({ what: 'row_n', n: i + 1, formula: r.map((t) => `${term(t.x)} × ${term(t.w)}`).join(' + '), value: rows[i] })),
-    { what: 'cell_value', formula: rows.map(term).join(' + '), value: cell.value },
+    { what: 'cell_value', filled: rows.map(term).join(' + '), value: cell.value },
   ];
 }
 

@@ -125,7 +125,7 @@ export const labCatalogEn = {
     acid_type: 'Acid', strong_acid: 'Strong acid', weak_acid: 'Weak acid', acid_conc: 'Acid concentration', acid_volume: 'Acid volume', base_conc: 'Base concentration', base_volume: 'Base added', pka: 'pKa of the acid',
     acid_amount: 'Amount of acid', base_amount: 'Amount of base', equivalence: 'Equivalence volume', oh_conc: 'OH⁻ concentration', h_conc: 'H⁺ concentration', ph: 'pH', salt_ratio: 'Salt to acid ratio', salt_conc: 'Salt concentration', ph_exact: 'Exact pH',
     start_conc: 'Starting concentration', rate_constant: 'Rate constant at 298 K', activation_energy: 'Activation energy', temperature: 'Temperature', rate_at_temp: 'Rate constant now', half_life: 'Half-life', conc_left: 'Concentration left', rate_now: 'Rate now', percent_left: 'Left',
-    equation: 'Equation', coefficient_of: 'Number in front of {{n}}', element: 'Element', left_side: 'Left', right_side: 'Right', charge: 'Charge', molecule: 'Molecule', formula: 'Formula', molar_mass: 'Molar mass', mass_of: 'Mass of {{n}}', atom_count: 'Atoms', ring_count: 'Rings',
+    equation: 'Equation', coefficient_of: 'Number in front of {{n}}', element: 'Element', left_side: 'Left', right_side: 'Right', charge: 'Charge', molecule: 'Molecule', formula: 'Formula', molar_mass: 'Molar mass', mass_of: 'Mass of {{n}}', atomic_masses: 'Atomic masses', atom_count: 'Atoms', ring_count: 'Rings',
     water: 'Water', co2: 'Carbon dioxide', methane: 'Methane', ethanol: 'Ethanol', acetic: 'Acetic acid', benzene: 'Benzene', glucose: 'Glucose', urea: 'Urea', aspirin: 'Aspirin', caffeine: 'Caffeine', paracetamol: 'Paracetamol', vitamin_c: 'Vitamin C',
     // maths
     base_function: 'Formula f(x)', stretch_up: 'Stretch up (a)', shift_right: 'Move right (h)', shift_up: 'Move up (k)', squeeze: 'Squeeze sideways (b)', at_x: 'At x', inside_value: 'Value inside: b(x - h)', base_value: 'f of that value', new_value: 'New y', slope_there: 'Slope there', area_0_x: 'Area from 0 to x',
@@ -155,6 +155,7 @@ export const labCatalogEn = {
     k_assign: 'Each point joins its nearest centre.', k_move: 'Each centre moves to the middle of its points.', k_done: 'No point changes its group. Finished.',
   },
   no: {
+    nothing: 'There is nothing to ask here. Try the sliders.',
     parallel: 'The object is at the focus. The rays leave parallel, so there is no image.', no_value: 'These settings have no answer. Change one of them.', formula: 'This formula is not clear. Use x, numbers and + - * / ^.', formula_hint: 'Write 2*x, not 2x. You can use sin, cos, exp, ln, sqrt, abs.',
     flat: 'With b = 0 the graph is a flat line. Choose another b.', logic: 'Not clear. Use A to D with AND, OR, NOT, XOR, NAND, NOR.', gates: 'There is no gate in this expression.', same_x: 'Every x is the same, so no line can be fitted.', same_rows: 'Every row is the same, so there is no direction.', runaway: 'The learning rate is too large: the error grows.',
   },
