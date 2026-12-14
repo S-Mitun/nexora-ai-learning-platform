@@ -3,6 +3,15 @@
 Work from 17R onward continues on branch `feature/nexora-17r-onward`. Stages 01R to 16R are finished
 on `feature/nexora-development` (last commit `6d75225`), which the new branch starts from.
 
+## Where the work stands (2026-12-14)
+One loop first: Gap Map, Run My Mistake (subnetting), Alone Score. Read `PROJECT_STATE.md`, then
+`docs/reports/LOOP-gap-map-run-my-mistake.md`.
+- Seven database changes wait to be applied, in time order: `20261214133000_u5_limits` to `20261215090000_loop`.
+  Until then the Gap Map works, but lab answers, "how sure" and help are not kept.
+- Parked branches: `wip/visuals`, `wip/multilingual`, `wip/coach`, `wip/mastery`, `wip/labs`. Untested, not merged.
+- Use one laptop at a time: pull before you start, push when you stop. The U3 work on the old laptop must not be pushed
+  to this branch: U3 was built again here.
+
 ## What git already carries
 All code, tests, migrations, docs, reports, trackers, `CLAUDE.md` (the rules Claude Code follows),
 `.mcp.json` (Supabase MCP for project `gvifojdlxdfquwkbhbuk`) and `.claude/launch.json` (dev servers).
@@ -53,9 +62,10 @@ cd backend; python -m pytest -q
 ```powershell
 npm --prefix frontend test
 ```
-Expected today: 442 backend tests and 124 frontend tests pass. Then start both dev servers from
+Expected on 2026-12-14: 1011 backend tests and 564 frontend tests pass. On a laptop with 16 GB or less, run the
+frontend tests with `npx vitest run --minWorkers=1 --maxWorkers=2`: with all workers they time out for no real reason. Then start both dev servers from
 Claude Code's preview tool and sign in at `http://localhost:5173`.
 
 ## First message to Claude Code on the new laptop
 "Read CLAUDE.md, PROJECT_STATE.md, MASTER_PROMPT_TRACKER.md, docs/HANDOVER.md and
-docs/plans/17R-virtual-labs-plan.md, then start 17R part 1 (Foundation) on feature/nexora-17r-onward."
+docs/reports/LOOP-gap-map-run-my-mistake.md, then go on with the loop on feature/nexora-17r-onward."
