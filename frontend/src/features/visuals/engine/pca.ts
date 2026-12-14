@@ -18,7 +18,7 @@ export function covariance(rows: number[][]): number[][] {
 export function symmetricEigen(m: number[][]): { value: number; v: number[] }[] {
   const n = m.length;
   const a = m.map((r) => [...r]);
-  const v = m.map((_, i) => m.map((__, j) => (i === j ? 1 : 0)));
+  const v: number[][] = m.map((_, i) => m.map((__, j) => (i === j ? 1 : 0)));
   for (let sweep = 0; sweep < 60; sweep += 1) {
     let off = 0;
     for (let p = 0; p < n; p += 1) for (let q = p + 1; q < n; q += 1) off += a[p][q] ** 2;

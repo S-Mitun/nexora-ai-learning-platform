@@ -11,9 +11,10 @@ export const WORDS: Record<'common' | 'edit', [string, string]> = { common: ['ST
 export const ITEMS = { limit: 7, weight: [1, 3, 4, 5], value: [1, 4, 5, 7] };
 
 type Pos = [number, number];
+type At = (i: number, j: number) => number;
 interface Cell { v: number; from: Pos[]; key: string; values: Record<string, string | number>; work: string }
 
-function table(rows: string[], cols: string[], start: (i: number, j: number) => number | null, cell: (i: number, j: number, at: (i: number, j: number) => number) => Cell,
+function table(rows: string[], cols: string[], start: (i: number, j: number) => number | null, cell: (i: number, j: number, at: At) => Cell,
   back: (at: (i: number, j: number) => number) => { path: Pos[]; say: Frame['say']; answer: string }): Frame<TableState>[] {
   const cells: (number | null)[][] = rows.map((_, i) => cols.map((__, j) => start(i, j)));
   const at = (i: number, j: number) => cells[i][j]!;
@@ -35,7 +36,7 @@ function table(rows: string[], cols: string[], start: (i: number, j: number) => 
 }
 
 export function common([a, b]: [string, string]): Frame<TableState>[] {
-  return table(['·', ...a], ['·', ...b], (i, j) => (i === 0 || j === 0 ? 0 : null), (i, j, at) => {
+  return table(['·', ...a], ['·', ...b], (i, j) => (i === 0 || j === 0 ? 0 : null), (i, j, at): Cell => {
     const [p, q] = [a[i - 1], b[j - 1]];
     if (p === q) return { v: at(i - 1, j - 1) + 1, from: [[i - 1, j - 1]], key: 'lcs_same', values: { p }, work: `${at(i - 1, j - 1)} + 1 = ${at(i - 1, j - 1) + 1}` };
     const v = Math.max(at(i - 1, j), at(i, j - 1));
@@ -52,7 +53,7 @@ export function common([a, b]: [string, string]): Frame<TableState>[] {
 }
 
 export function edit([a, b]: [string, string]): Frame<TableState>[] {
-  return table(['·', ...a], ['·', ...b], (i, j) => (i === 0 ? j : j === 0 ? i : null), (i, j, at) => {
+  return table(['·', ...a], ['·', ...b], (i, j) => (i === 0 ? j : j === 0 ? i : null), (i, j, at): Cell => {
     const [p, q] = [a[i - 1], b[j - 1]];
     if (p === q) return { v: at(i - 1, j - 1), from: [[i - 1, j - 1]], key: 'edit_same', values: { p }, work: `${at(i - 1, j - 1)}` };
     const v = 1 + Math.min(at(i - 1, j - 1), at(i - 1, j), at(i, j - 1));
@@ -70,7 +71,7 @@ export function edit([a, b]: [string, string]): Frame<TableState>[] {
 
 export function knapsack({ limit, weight, value }: typeof ITEMS): Frame<TableState>[] {
   const rows = ['·', ...weight.map((w, i) => `${w} kg, ${value[i]}`)];
-  return table(rows, Array.from({ length: limit + 1 }, (_, c) => String(c)), (i, j) => (i === 0 || j === 0 ? 0 : null), (i, j, at) => {
+  return table(rows, Array.from({ length: limit + 1 }, (_, c) => String(c)), (i, j) => (i === 0 || j === 0 ? 0 : null), (i, j, at): Cell => {
     const [w, v] = [weight[i - 1], value[i - 1]];
     if (w > j) return { v: at(i - 1, j), from: [[i - 1, j]], key: 'bag_heavy', values: { w, c: j }, work: `${at(i - 1, j)}` };
     const take = at(i - 1, j - w) + v;
