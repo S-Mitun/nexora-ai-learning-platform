@@ -29,6 +29,8 @@ const NotesPage = lazy(() => import('./features/notes/NotesPage').then((m) => ({
 const PracticePage = lazy(() => import('./features/practice/PracticePage').then((m) => ({ default: m.PracticePage })));
 const TestPage = lazy(() => import('./features/practice/TestPage').then((m) => ({ default: m.TestPage })));
 const RevisionPage = lazy(() => import('./features/revision/RevisionPage').then((m) => ({ default: m.RevisionPage })));
+const LabsPage = lazy(() => import('./features/labs/LabsPage').then((m) => ({ default: m.LabsPage })));
+const LabPage = lazy(() => import('./features/labs/LabPage').then((m) => ({ default: m.LabPage })));
 const NotificationsPage = lazy(() => import('./features/settings/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
@@ -44,6 +46,8 @@ function preloadScreens(): void {
     void import('./features/practice/PracticePage');
     void import('./features/practice/TestPage');
     void import('./features/revision/RevisionPage');
+    void import('./features/labs/LabsPage');
+    void import('./features/labs/ExperimentTab');
     void import('./features/subjects/TopicPage');
   };
   const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -118,6 +122,8 @@ export function AppRoutes() {
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/practice/:setId" element={<TestPage />} />
           <Route path="/revision" element={<RevisionPage />} />
+          <Route path="/labs" element={<LabsPage />} />
+          <Route path="/labs/:labId" element={<LabPage />} />
           {modules.map((item) => (
             <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
           ))}

@@ -1,0 +1,70 @@
+{
+  "about": "Shared LabSpec cases, run by the Python and the TypeScript validator. 'valid' must be accepted. Each 'invalid' case changes the first valid spec ('set' writes a value at a path, 'drop' removes a key) and must be refused.",
+  "valid": [
+    {
+      "version": 1, "kind": "model", "title": "Range of a projectile", "level": "moderate",
+      "learn": ["How speed and angle set the range."], "observe": ["The range is largest at 45 degrees."],
+      "assumptions": ["No air resistance."],
+      "params": [
+        { "key": "u", "label": "Speed", "unit": "m/s", "min": 1, "max": 50, "step": 1, "default": 20 },
+        { "key": "a", "label": "Angle", "unit": "°", "min": 5, "max": 85, "step": 1, "default": 45 }
+      ],
+      "outputs": [
+        { "key": "T", "label": "Time of flight", "unit": "s", "expr": "2*u*sin(rad(a))/9.8", "cite": "S1" },
+        { "key": "R", "label": "Range", "unit": "m", "expr": "u*cos(rad(a))*T", "cite": "S1" }
+      ],
+      "plot": {
+        "x": { "key": "t", "label": "Time", "unit": "s", "start": "0", "end": "T" }, "y_label": "Height", "y_unit": "m",
+        "series": [{ "label": "Height", "expr": "u*sin(rad(a))*t - 4.9*t^2" }]
+      },
+      "steps": [
+        { "title": "Split the speed", "text": "Find the part of the speed that points up.", "cite": "S1", "nodes": ["up"] },
+        { "title": "Find the time", "text": "Gravity takes the upward speed away.", "cite": null, "nodes": [], "output": "T" }
+      ],
+      "diagram": {
+        "kind": "flow", "nodes": [{ "id": "up", "label": "Upward speed" }, { "id": "t", "label": "Time" }],
+        "edges": [{ "source": "up", "target": "t", "label": "sets" }]
+      },
+      "examples": [{ "values": { "u": 20, "a": 45 }, "output": "R", "expected": 40.8, "cite": "S1" }],
+      "predict": [{ "param": "u", "start": 10, "end": 20, "output": "R" }]
+    },
+    {
+      "kind": "process", "title": "How a bill becomes a law", "level": "easy", "learn": ["The stages in order."], "observe": ["Each house reads the bill."],
+      "steps": [{ "title": "First reading", "text": "The bill is introduced.", "nodes": ["a"] }, { "title": "Assent", "text": "The President signs it.", "nodes": ["b"] }],
+      "diagram": { "kind": "flow", "nodes": [{ "id": "a", "label": "Introduced" }, { "id": "b", "label": "Signed" }], "edges": [{ "source": "a", "target": "b" }] }
+    }
+  ],
+  "invalid": [
+    { "why": "unknown field", "set": { "script": "alert(1)" } },
+    { "why": "unknown field inside a parameter", "set": { "params.0.onclick": "x" } },
+    { "why": "wrong version", "set": { "version": 2 } },
+    { "why": "wrong kind", "set": { "kind": "game" } },
+    { "why": "wrong level", "set": { "level": "expert" } },
+    { "why": "no title", "drop": ["title"] },
+    { "why": "empty learn list", "set": { "learn": [] } },
+    { "why": "range upside down", "set": { "params.0.min": 60 } },
+    { "why": "start outside the range", "set": { "params.0.default": 99 } },
+    { "why": "no step", "set": { "params.0.step": 0 } },
+    { "why": "too many slider stops", "set": { "params.0.step": 0.0001 } },
+    { "why": "number as text", "set": { "params.0.max": "50" } },
+    { "why": "reserved name", "set": { "params.0.key": "sin" } },
+    { "why": "same name twice", "set": { "params.1.key": "u" } },
+    { "why": "bad name", "set": { "params.0.key": "u v" } },
+    { "why": "code in a formula", "set": { "outputs.0.expr": "alert(1)" } },
+    { "why": "broken formula", "set": { "outputs.0.expr": "2*u +" } },
+    { "why": "formula uses a later output", "set": { "outputs.0.expr": "R + 1" } },
+    { "why": "formula uses an unknown name", "set": { "outputs.1.expr": "u*m" } },
+    { "why": "outputs may not use the name of the graph axis", "set": { "outputs.1.expr": "u*t" } },
+    { "why": "graph formula with an unknown name", "set": { "plot.series.0.expr": "q*t" } },
+    { "why": "arrow to nowhere", "set": { "diagram.edges.0.target": "moon" } },
+    { "why": "diagram id twice", "set": { "diagram.nodes.1.id": "up" } },
+    { "why": "step lights up nothing", "set": { "steps.0.nodes": ["moon"] } },
+    { "why": "step names an unknown output", "set": { "steps.1.output": "Z" } },
+    { "why": "example of an unknown output", "set": { "examples.0.output": "Z" } },
+    { "why": "prediction changes nothing", "set": { "predict.0.end": 10 } },
+    { "why": "prediction leaves the range", "set": { "predict.0.end": 500 } },
+    { "why": "bad source mark", "set": { "outputs.0.cite": "page 3" } },
+    { "why": "a process with a calculation", "set": { "kind": "process" } },
+    { "why": "a model without outputs", "set": { "outputs": [], "plot": null, "examples": [], "predict": [], "steps.1.output": null } }
+  ]
+}

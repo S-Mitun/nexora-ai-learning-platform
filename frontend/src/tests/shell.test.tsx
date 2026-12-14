@@ -65,7 +65,7 @@ describe('application shell', () => {
     mountAt('/labs');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
     expect(within(nav).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Home', 'Subjects', 'Learning PathwaysSoon', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual LabsSoon', 'Progress', 'Settings']);
+      'Home', 'Subjects', 'Learning PathwaysSoon', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual Labs', 'Progress', 'Settings']);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 
@@ -83,8 +83,8 @@ describe('application shell', () => {
   });
 
   it('says "Coming soon" for hubs that are not built yet — no build-stage codes, no sample data', async () => {
-    mountAt('/labs');
-    expect(await screen.findByRole('heading', { name: 'Virtual Labs' })).toBeInTheDocument();
+    mountAt('/pathways');
+    expect(await screen.findByRole('heading', { name: 'Learning Pathways' })).toBeInTheDocument();
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
   });

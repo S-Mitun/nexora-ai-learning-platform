@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,7 @@ vi.mock('../lib/supabase', () => ({
 
 import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
 import i18n from '../i18n';
+import { NAV_ITEMS } from '../app/shell/nav';
 
 const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
 const today = new Date().toISOString();
@@ -103,7 +104,12 @@ describe('Home — daily dashboard', () => {
     expect(screen.getByText('Upload material')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ask AI' })).toHaveAttribute('href', '/assistant');
     expect(screen.getByRole('link', { name: 'Create notes' })).toHaveAttribute('href', '/notes');
-    expect(screen.queryByText('Start a lab')).toBeNull();  // only actions that work today are offered
+    expect(screen.getByRole('link', { name: 'Start a lab' })).toHaveAttribute('href', '/labs');
+    // only actions that work today are offered: no quick action is a dead tile or leads to a hub that is not built
+    expect(document.querySelector('[aria-disabled="true"]')).toBeNull();
+    const unfinished = NAV_ITEMS.filter((n) => !n.ready).map((n) => n.path);
+    const actions = screen.getByRole('heading', { name: 'Quick actions' }).closest('.rounded-2xl') as HTMLElement;
+    within(actions).getAllByRole('link').forEach((a) => expect(unfinished).not.toContain(a.getAttribute('href')));
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
     expect(screen.getByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
     expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');

@@ -47,7 +47,7 @@ export const NAV: NavGroup[] = [
   {
     key: 'group_interactive',
     items: [
-      { key: 'labs', path: '/labs', icon: FlaskConical, stage: '17R', ready: false,
+      { key: 'labs', path: '/labs', icon: FlaskConical, stage: '17R', ready: true,
         description: 'Try experiments and see ideas move: simulations and visual explainers.' },
     ],
   },

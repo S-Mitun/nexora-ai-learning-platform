@@ -12,6 +12,7 @@ import { notesStrings } from './notes';
 import { practiceStrings } from './practice';
 import { revisionStrings } from './revision';
 import { limitStrings } from './limits';
+import { labsStrings } from './labs';
 import type { Language } from '../types';
 
 export const LANGUAGES: { value: Language; label: string; native: string }[] = [
@@ -34,14 +35,26 @@ function merge(...trees: Tree[]): Tree {
   return out;
 }
 
+/** Every feature's texts, one line each (a new feature adds its import above and its line here). */
+const BUNDLES: Record<Language, unknown>[] = [
+  workspaceStrings,
+  curriculumStrings,
+  materialsStrings,
+  syllabusDetailsStrings,
+  documentStrings,
+  jobStrings,
+  assistantStrings,
+  notesStrings,
+  practiceStrings,
+  revisionStrings,
+  limitStrings,
+  labsStrings,
+];
+
 const resources = Object.fromEntries(
   (['en', 'ta', 'te'] as const).map((lng) => [
-    lng, { translation: merge(shellResources[lng].translation as unknown as Tree, workspaceStrings[lng] as unknown as Tree,
-      curriculumStrings[lng] as unknown as Tree, materialsStrings[lng] as unknown as Tree,
-      syllabusDetailsStrings[lng] as unknown as Tree, documentStrings[lng] as unknown as Tree,
-      jobStrings[lng] as unknown as Tree, assistantStrings[lng] as unknown as Tree,
-      notesStrings[lng] as unknown as Tree, practiceStrings[lng] as unknown as Tree,
-      revisionStrings[lng] as unknown as Tree, limitStrings[lng] as unknown as Tree) },
+    lng, { translation: merge(shellResources[lng].translation as unknown as Tree,
+      ...BUNDLES.map((b) => b[lng] as Tree)) },
   ]),
 );
 
