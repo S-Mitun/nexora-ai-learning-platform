@@ -32,6 +32,14 @@ class BudgetWait(Exception):
         self.seconds = seconds
 
 
+class FileNotRead(BudgetWait):
+    """The file this job needs is still being read: the job waits and keeps its tries."""
+
+    def __init__(self, seconds: float = 45) -> None:
+        super().__init__(seconds)
+        self.args = ("the file is still being read",)
+
+
 async def notify(db: Any, kind: str, title: str, body: str, link: str | None = None, data: dict | None = None) -> None:
     await db.insert("notifications", {"kind": kind, "title": title[:200], "body": body[:1000], "link": link,
                                       "data": data or {}})
@@ -293,6 +301,23 @@ async def apply_retention(db: Any, storage: Any, job: dict[str, Any], progress: 
     return await retention.apply(db, storage, progress)
 
 
+async def read_past_paper(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    """21R: the questions and marks of a past paper, matched to the syllabus (app/papers)."""
+    from app.papers import service as papers
+
+    paper = await db.select_one("past_papers", {"select": papers.PAPER, "id": f"eq.{job['target']['paper_id']}"})
+    file = await db.select_one("materials", {"select": "id,title,status,deleted_at,current_version_id",
+                                             "id": f"eq.{paper['material_id']}"}) if paper else None
+    if paper is None or file is None or file.get("deleted_at"):
+        return {"skipped": "paper removed"}
+    if file["status"] in ("uploaded", "processing"):
+        raise FileNotRead()
+    if file["status"] != "ready":
+        await papers.finish(db, paper["id"], "failed")
+        return {"status": "failed"}
+    return await papers.read(db, {**paper, "materials": file}, progress.stage)
+
+
 HANDLERS = {
     "read_document": read_document,
     "check_relevance": check_relevance,
@@ -303,4 +328,5 @@ HANDLERS = {
     "index_material": index_material,
     "fit_revision": fit_revision,
     "apply_retention": apply_retention,
+    "read_past_paper": read_past_paper,
 }

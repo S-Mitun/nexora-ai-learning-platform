@@ -37,10 +37,12 @@ FAILED_TEXT = {
     "render_original": "Exact view failed. Quick preview shown.",
     "export_link_labels": "Link decisions not saved.",
     "apply_retention": "Old files were not deleted. Nexora tries again tomorrow.",
+    "read_past_paper": "A past paper could not be read. Open it and try again.",
     "fit_revision": "Your revision settings were not worked out. Try again later.",
 }
 # What a job's AI use is recorded as (the daily budget counts it for the job's student)
-PURPOSES = {"build_article": "articles", "suggest_links": "links", "check_relevance": "links"}
+PURPOSES = {"build_article": "articles", "suggest_links": "links", "check_relevance": "links",
+            "read_past_paper": "links"}
 
 
 class Worker:

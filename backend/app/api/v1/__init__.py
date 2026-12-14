@@ -14,6 +14,7 @@ from app.api.v1.jobs import router as jobs_router
 from app.api.v1.knowledge import router as knowledge_router
 from app.api.v1.materials import router as materials_router
 from app.api.v1.notes import router as notes_router
+from app.api.v1.papers import router as papers_router
 from app.api.v1.practice import router as practice_router
 from app.api.v1.privacy import router as privacy_router
 from app.api.v1.revision import router as revision_router
@@ -35,6 +36,7 @@ api_v1_router.include_router(subjects_router, tags=["Subjects"])
 api_v1_router.include_router(curriculum_router, tags=["Curriculum"])
 api_v1_router.include_router(documents_router, tags=["Document understanding"])
 api_v1_router.include_router(materials_router, tags=["Materials"])
+api_v1_router.include_router(papers_router, tags=["Past papers"])
 api_v1_router.include_router(ai_router, tags=["AI services"])
 api_v1_router.include_router(knowledge_router, tags=["Topic knowledge"])
 api_v1_router.include_router(jobs_router, tags=["Background work & notifications"])

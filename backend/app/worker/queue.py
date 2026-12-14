@@ -17,10 +17,11 @@ from app.core.errors import AppError
 logger = logging.getLogger("nexora.worker")
 
 KINDS = ("read_document", "suggest_links", "check_relevance", "build_article", "export_link_labels",
-         "render_original", "index_material", "fit_revision", "apply_retention")
+         "render_original", "index_material", "fit_revision", "apply_retention",
+         "read_past_paper")
 PRIORITY = {"read_document": 10, "check_relevance": 15, "suggest_links": 20, "build_article": 60,
             "export_link_labels": 90, "render_original": 12, "index_material": 25, "fit_revision": 40,
-            "apply_retention": 95}
+            "apply_retention": 95, "read_past_paper": 30}
 STAGES = {
     "read_document": ["layout", "language and key phrases", "difficulty", "safety check", "save"],
     "check_relevance": ["compare with your subjects", "decide"],
@@ -30,6 +31,7 @@ STAGES = {
     "render_original": ["make exact view", "save", "slide pictures"],
     "index_material": ["split into passages", "link to topics", "find meaning"],
     "apply_retention": ["check your settings", "old files in Trash", "old chats"],
+    "read_past_paper": ["find the questions", "match topics", "save"],
     "fit_revision": ["read your reviews", "fit", "compare with the defaults"],
 }
 LEASE_SECONDS = 180
