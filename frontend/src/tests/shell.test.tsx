@@ -83,8 +83,8 @@ describe('application shell', () => {
   });
 
   it('says "Coming soon" for hubs that are not built yet — no build-stage codes, no sample data', async () => {
-    mountAt('/labs');
-    expect(await screen.findByRole('heading', { name: 'Virtual Labs' })).toBeInTheDocument();
+    mountAt('/pathways');
+    expect(await screen.findByRole('heading', { name: 'Learning Pathways' })).toBeInTheDocument();
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
   });

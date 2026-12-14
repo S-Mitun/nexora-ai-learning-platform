@@ -63,6 +63,7 @@ export function Plot({ series, xLabel, yLabel, label, marks = [], xRange, yRange
     if (!Number.isFinite(c) || !Number.isFinite(d)) [c, d] = [0, 1];
     if (a === b) { a -= 1; b += 1; }
     if (c === d) { c -= 1; d += 1; }
+    if (!xRange && series.some((s) => s.dots)) { const pad = (b - a) * 0.03; a -= pad; b += pad; } // whole dots at the edges
     if (!yRange) { const pad = (d - c) * 0.06; if (c !== floor) c -= pad; d += pad; }
     return { x0: a, x1: b, y0: c, y1: d };
   }, [series, marks, xRange, yRange, floor]);
@@ -135,12 +136,15 @@ export function Plot({ series, xLabel, yLabel, label, marks = [], xRange, yRange
               return y === null ? null : <circle key={i} cx={px(readout[0])} cy={py(inside(y))} r={4} fill={COLORS[(s.color ?? series.indexOf(s)) % COLORS.length]} stroke="#fff" strokeWidth={2} />;
             })}
           </g>
-          {marks.map((m) => (
-            <g key={m.label}>
-              <circle cx={px(m.x)} cy={py(m.y)} r={5} fill="#17324D" stroke="#fff" strokeWidth={2} />
-              <text x={Math.min(Math.max(px(m.x), left + 40), width - right - 40)} y={Math.max(py(m.y) - 10, 12)} textAnchor="middle" fontSize={12} fill="#17324D">{m.label}</text>
-            </g>
-          ))}
+          {marks.map((m, i) => {
+            const crowded = marks.slice(0, i).some((o) => Math.abs(px(o.x) - px(m.x)) < 80 && Math.abs(py(o.y) - py(m.y)) < 16);
+            return (
+              <g key={m.label}>
+                <circle cx={px(m.x)} cy={py(m.y)} r={5} fill="#17324D" stroke="#fff" strokeWidth={2} />
+                <text x={Math.min(Math.max(px(m.x), left + 40), width - right - 40)} y={crowded ? py(m.y) + 20 : Math.max(py(m.y) - 10, 12)} textAnchor="middle" fontSize={12} fill="#17324D">{m.label}</text>
+              </g>
+            );
+          })}
         </svg>
       </div>
       <figcaption className="flex min-h-[1.25rem] flex-wrap items-center gap-x-4 gap-y-1 text-xs text-nexora-text-secondary">
