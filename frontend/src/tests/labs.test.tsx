@@ -163,6 +163,14 @@ describe('the hub', () => {
     expect(await screen.findByText(/None of our ready labs match/)).toBeInTheDocument();
   });
 
+  it('the Labs tab of a subject shows the same labs', async () => {
+    mount('/subjects/s1?tab=labs');
+    expect(await screen.findByRole('heading', { name: 'Labs for Physics' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Projectile motion/ })).toHaveAttribute('href', '/labs/projectile?subject=s1');
+    expect(screen.getByRole('tab', { name: 'Virtual Labs' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('link', { name: /Sorting/ })).toBeNull();
+  });
+
   it('an unknown lab is an honest dead end', async () => {
     mount('/labs/warp_drive');
     expect(await screen.findByText('This lab does not exist.')).toBeInTheDocument();

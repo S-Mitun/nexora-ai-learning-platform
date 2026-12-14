@@ -65,7 +65,7 @@ describe('application shell', () => {
     mountAt('/labs');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
     expect(within(nav).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Home', 'Subjects', 'Learning PathwaysSoon', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual LabsSoon', 'Progress', 'Settings']);
+      'Home', 'Subjects', 'Learning PathwaysSoon', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual Labs', 'Progress', 'Settings']);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 

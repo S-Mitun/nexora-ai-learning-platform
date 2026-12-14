@@ -75,7 +75,6 @@ const en = {
     order_title: 'Put the steps in order', order_hint: 'Use the arrows to move a step.', up: 'Move up', down: 'Move down', order_check: 'Check the order',
     order_right: 'All in the right order.', order_some: '{{right}} of {{total}} in the right place.',
   },
-  home_ready: 'Start a lab',
 };
 
 const ta: typeof en = {
@@ -151,7 +150,6 @@ const ta: typeof en = {
     order_title: 'படிகளை வரிசைப்படுத்துங்கள்', order_hint: 'அம்புக்குறிகளால் ஒரு படியை நகர்த்தவும்.', up: 'மேலே நகர்த்து', down: 'கீழே நகர்த்து', order_check: 'வரிசையைச் சரிபார்',
     order_right: 'எல்லாம் சரியான வரிசையில்.', order_some: '{{total}} இல் {{right}} சரியான இடத்தில்.',
   },
-  home_ready: 'ஆய்வகம் தொடங்கு',
 };
 
 const te: typeof en = {
@@ -227,7 +225,6 @@ const te: typeof en = {
     order_title: 'దశలను క్రమంలో పెట్టండి', order_hint: 'బాణాలతో ఒక దశను కదపండి.', up: 'పైకి కదుపు', down: 'కిందికి కదుపు', order_check: 'క్రమం సరిచూడు',
     order_right: 'అన్నీ సరైన క్రమంలో ఉన్నాయి.', order_some: '{{total}} లో {{right}} సరైన చోట ఉన్నాయి.',
   },
-  home_ready: 'ప్రయోగశాల మొదలుపెట్టు',
 };
 
 export const labsStrings = {

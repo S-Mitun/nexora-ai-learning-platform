@@ -46,6 +46,8 @@ function preloadScreens(): void {
     void import('./features/practice/PracticePage');
     void import('./features/practice/TestPage');
     void import('./features/revision/RevisionPage');
+    void import('./features/labs/LabsPage');
+    void import('./features/labs/ExperimentTab');
     void import('./features/subjects/TopicPage');
   };
   const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
