@@ -17,6 +17,15 @@ def _in(ids: Any) -> str:
     return f"in.({','.join(sorted({str(i) for i in ids}))})"
 
 
+async def by_ids(db: Any, table: str, fields: str, ids: Any) -> list[dict[str, Any]]:
+    """Rows by id, 100 at a time: the ids travel in the address of the request, which must not get too long."""
+    wanted = sorted({str(i) for i in ids})
+    out: list[dict[str, Any]] = []
+    for start in range(0, len(wanted), 100):
+        out += await db.select(table, {"select": fields, "id": _in(wanted[start:start + 100])})
+    return out
+
+
 # ----------------------------------------------------------------- the syllabus (07R), one subject or a whole course
 async def course_tree(db: Any, context_id: str, subject_id: str | None = None) -> list[dict[str, Any]]:
     """[{id, name, version_id, units, topics}] of the active syllabuses; topics carry their status in `status`.
@@ -138,8 +147,7 @@ async def chunks(db: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
     if not ids:
         return {}
     fields = "id,parent_id,material_id,page_from,page_to,text,topic_ids,verified_topic_ids"
-    rows = await db.select("material_chunks", {"select": fields, "id": _in(ids)})
+    rows = await by_ids(db, "material_chunks", fields, ids)
     parents = {r["parent_id"] for r in rows if r.get("parent_id")}
-    wide = {p["id"]: p for p in await db.select("material_chunks", {"select": "id,text", "id": _in(parents)})} \
-        if parents else {}
+    wide = {p["id"]: p for p in await by_ids(db, "material_chunks", "id,text", parents)}
     return {r["id"]: {**r, "wide": (wide.get(r.get("parent_id") or "") or r)["text"]} for r in rows}

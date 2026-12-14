@@ -369,8 +369,7 @@ async def _full(db: UserDB, plan_id: str, today: date) -> dict[str, Any]:
     assert plan is not None  # read or written a moment ago under the same RLS
     tasks = await repo.tasks(db, [plan_id])
     ids = {t["topic_id"] for t in tasks if t.get("topic_id")}
-    titles = {t["id"]: t["title"] for t in await db.select("syllabus_topics", {
-        "select": "id,title", "id": f"in.({','.join(sorted(ids))})"})} if ids else {}
+    titles = {t["id"]: t["title"] for t in await maps_repo.by_ids(db, "syllabus_topics", "id,title", ids)}
     missed = [t for t in tasks if not t.get("done_at") and date.fromisoformat(str(t["day"])) < today]
     return {"plan": {**plan, "days_left": (date.fromisoformat(str(plan["exam_date"])) - today).days},
             "tasks": [{**t, "title": titles.get(t.get("topic_id") or "")} for t in tasks],

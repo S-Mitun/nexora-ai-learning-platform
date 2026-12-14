@@ -401,6 +401,25 @@ def test_a_busy_ai_and_no_syllabus_are_said_plainly(site) -> None:
     assert none.status_code == 422 and none.json()["error"]["code"] == "NO_SYLLABUS"
 
 
+def test_an_archived_subject_is_refused_plainly(site) -> None:
+    site["fake"].tables["subjects"][site["s1"]]["archived_at"] = "2026-12-01"
+    for path, body in (("build", {"unit_id": site["u1"]}), ("prerequisites/find", {"subject_id": site["s1"]})):
+        r = api.post(f"/api/v1/maps/{path}", json=body, headers=site["h"])
+        assert r.status_code == 422 and r.json()["error"]["code"] == "WRONG_CONTEXT"
+
+
+def test_an_advanced_topic_map_links_the_papers_already_found(site) -> None:
+    site["fake"].tables["topic_sources"] = {"x": {"id": "x", "topic_id": site["t1"], "wiki": [], "papers": [
+        {"title": "Stacks in practice", "url": "https://arxiv.org/abs/2401.00001", "text": "..."}, {"title": "No link"}]}}
+    graph = api.post("/api/v1/maps/build", json={"topic_id": site["t1"], "level": "advanced"},
+                     headers=site["h"]).json()["map"]["graph"]
+    papers = [n for n in graph["nodes"] if n["type"] == "paper"]
+    assert [p["url"] for p in papers] == ["https://arxiv.org/abs/2401.00001"]
+    assert any(e["kind"] == "research" and e["source"] == papers[0]["id"] for e in graph["edges"])
+    mine = api.post("/api/v1/maps", json={"title": "Mine", "graph": graph}, headers=site["h"]).json()["map"]["graph"]
+    assert any(n["origin"] == "research" for n in mine["nodes"])  # kept when the student saves a copy
+
+
 def test_the_concept_panel_collects_what_the_student_has(site) -> None:
     t1 = site["t1"]
     fake = site["fake"]

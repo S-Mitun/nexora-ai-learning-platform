@@ -125,7 +125,15 @@ async def _allowance(db: UserDB, context_id: str) -> None:
 async def _place(db: UserDB, context_id: str, body: PlaceIn) -> dict[str, Any]:
     got = await _scope(db, context_id, body)  # type: ignore[arg-type]  # the same subject / unit / topic fields
     return {"scope": got["scope"], "subject_id": got["subject"]["id"], "unit_id": got["unit_id"],
-            "topic_id": got["topic_id"], "about": got["about"].replace(" — ", ", "), "title": got["title"]}
+            "topic_id": got["topic_id"], "about": got["about"].replace(" \u2014 ", ", "), "title": got["title"]}
+
+
+async def _tree(db: UserDB, context_id: str, subject_id: str) -> dict[str, Any]:
+    tree = await repo.course_tree(db, context_id, subject_id)
+    if not tree:  # of another course, or archived
+        raise AppError("WRONG_CONTEXT", "That subject is not in your current course.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT)
+    return tree[0]
 
 
 async def _map_or_404(db: UserDB, map_id: UUID) -> dict[str, Any]:
@@ -178,20 +186,17 @@ async def dependencies(db: Any, context_id: str, subject: dict[str, Any],
 @router.get("/prerequisites", summary="What to learn first: links between topics, with reason and confidence")
 async def list_prerequisites(_: CurrentUser, db: UserDB, subject_id: UUID) -> dict[str, Any]:
     ctx = await _context(db)
-    tree = await repo.course_tree(db, ctx["id"], str(subject_id))
-    if not tree:
-        raise AppError("WRONG_CONTEXT", "That subject is not in your current course.",
-                       status.HTTP_422_UNPROCESSABLE_CONTENT)
-    ordered, edges = await dependencies(db, ctx["id"], tree[0])
+    tree = await _tree(db, ctx["id"], str(subject_id))
+    ordered, edges = await dependencies(db, ctx["id"], tree)
     titles = {t["id"]: t for t in ordered}
     links = [x for e in edges if (x := _shown(e, titles)) is not None]
     labelled = await repo.labels(db)
     return {
-        "subject": {"id": tree[0]["id"], "name": tree[0]["name"], "has_syllabus": tree[0]["version_id"] is not None},
+        "subject": {"id": tree["id"], "name": tree["name"], "has_syllabus": tree["version_id"] is not None},
         "topics": [{"id": t["id"], "title": t["title"], "unit": t["unit_number"], "unit_title": t["unit_title"]}
                    for t in ordered],
         "links": links,
-        "labels": {"total": len(labelled), "here": sum(1 for x in labelled if x["subject_id"] == tree[0]["id"]),
+        "labels": {"total": len(labelled), "here": sum(1 for x in labelled if x["subject_id"] == tree["id"]),
                    "needed": repo.LABEL_TARGET, **Counter(x["decision"] for x in labelled)},
     }
 
@@ -200,7 +205,7 @@ async def list_prerequisites(_: CurrentUser, db: UserDB, subject_id: UUID) -> di
 async def find_prerequisites(body: FindIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
     place = await _place(db, ctx["id"], PlaceIn(subject_id=body.subject_id, unit_id=body.unit_id))
-    tree = (await repo.course_tree(db, ctx["id"], place["subject_id"]))[0]
+    tree = await _tree(db, ctx["id"], place["subject_id"])
     ordered = g.sequence(tree["units"], tree["topics"])
     if len(ordered) < 2:
         raise AppError("NO_SYLLABUS", "Add a syllabus with topics first.", status.HTTP_422_UNPROCESSABLE_CONTENT)
@@ -278,7 +283,7 @@ async def concept(_: CurrentUser, db: UserDB, label: str = Query(min_length=2, m
 async def build_map(body: BuildIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
     place = await _place(db, ctx["id"], body)
-    tree = (await repo.course_tree(db, ctx["id"], place["subject_id"]))[0]
+    tree = await _tree(db, ctx["id"], place["subject_id"])
     await _allowance(db, ctx["id"])
     try:
         made = await service.build(db, place=place, tree=tree, level=body.level, llm=get_practice_llm(),
