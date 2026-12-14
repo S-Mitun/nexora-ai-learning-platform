@@ -185,6 +185,9 @@ def main(trials: int) -> None:
                                 pruner=optuna.pruners.MedianPruner(n_startup_trials=5))
     study.enqueue_trial({"base": bases[0], "lr_encoder": 2e-5, "lr_head": 1e-3, "dropout": 0.2, "head": 128,
                          "warmup": 0.1, "decay": 0.01, "spread": 0.0})  # v2's settings
+    # the best settings of a first search that was cut off after 4 trials (validation loss 0.2960): a starting point
+    study.enqueue_trial({"base": bases[0], "lr_encoder": 4e-5, "lr_head": 1.53e-3, "dropout": 0.106, "head": 128,
+                         "warmup": 0.082, "decay": 0.018, "spread": 0.037})
     study.optimize(objective, n_trials=trials)
     hp = study.best_params
     print("best settings", hp, round(study.best_value, 4), flush=True)
