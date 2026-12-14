@@ -1,0 +1,27 @@
+{
+  "about": "Search settings per question language, written by ml/retrieval_tune/tune.py after the frozen test (report: ml/retrieval_tune/report.json).",
+  "version": "U3",
+  "languages": {
+    "en": {
+      "rrf_k": 2,
+      "candidates": 30,
+      "w_meaning": 1.0,
+      "w_words": 0.602,
+      "mmr_lambda": 0.721
+    },
+    "ta": {
+      "rrf_k": 1,
+      "candidates": 50,
+      "w_meaning": 1.0,
+      "w_words": 0.806,
+      "mmr_lambda": 0.778
+    },
+    "te": {
+      "rrf_k": 1,
+      "candidates": 20,
+      "w_meaning": 1.0,
+      "w_words": 1.096,
+      "mmr_lambda": 0.848
+    }
+  }
+}

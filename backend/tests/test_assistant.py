@@ -378,7 +378,10 @@ def test_a_rate_limited_main_model_hands_over_to_the_faster_one(env) -> None:
     assert llm.streamed == [False, True] and done["grounding"] == "materials"
 
 
-def test_a_telugu_question_about_english_materials_is_searched_again_in_english(env, monkeypatch) -> None:
+TELUGU_QUESTION = "హేతుబద్ధమైన ఏజెంట్ అంటే ఏమిటి?"
+
+
+def test_a_telugu_question_is_searched_as_asked_and_in_english_at_once(env, monkeypatch) -> None:
     class Translator(FakeSarvam):
         configured = True
 
@@ -386,16 +389,35 @@ def test_a_telugu_question_about_english_materials_is_searched_again_in_english(
             self.calls.append((text, target))
             return "What is a rational agent?"
 
-    searched_evidence = {"హేతుబద్ధమైన ఏజెంట్ అంటే ఏమిటి?": "none", "What is a rational agent?": "strong"}
+    async def both(db, question, *, english=None, **kw):
+        env["searched"].append((question, english))
+        return {"results": env["found"]["results"], "evidence": "strong", "scope": "library", "widened": False,
+                "tried": ["library"], "terms": [], "notes": [], "space": "s", "english": True, "via_english": True}
 
-    async def by_language(db, question, **kw):
-        env["searched"].append(question)
-        return {"results": env["found"]["results"], "evidence": searched_evidence[question], "scope": "library",
-                "widened": False, "tried": ["library"], "terms": [], "notes": [], "space": "s"}
+    monkeypatch.setattr(service.retrieve, "retrieve", both)
+    done = ask(env, TELUGU_QUESTION, sarvam=Translator(), language="te")[-1]["data"]["message"]
+    assert env["searched"] == [(TELUGU_QUESTION, "What is a rational agent?")]  # one search with both wordings
+    assert done["grounding"] == "materials" and done["question"] == "What is a rational agent?"
 
+
+def test_a_slow_translation_is_searched_again_when_the_question_alone_found_nothing(env, monkeypatch) -> None:
+    class Slow(FakeSarvam):
+        configured = True
+
+        async def translate(self, text, *, source, target):
+            await asyncio.sleep(0.2)
+            return "What is a rational agent?"
+
+    async def by_language(db, question, *, english=None, **kw):
+        env["searched"].append((question, english))
+        return {"results": env["found"]["results"], "evidence": "none" if question == TELUGU_QUESTION else "strong",
+                "scope": "library", "widened": False, "tried": ["library"], "terms": [], "notes": [], "space": "s",
+                "english": False, "via_english": False}
+
+    monkeypatch.setattr(service, "ENGLISH_WAIT", 0.01)
     monkeypatch.setattr(service.retrieve, "retrieve", by_language)
-    done = ask(env, "హేతుబద్ధమైన ఏజెంట్ అంటే ఏమిటి?", sarvam=Translator(), language="te")[-1]["data"]["message"]
-    assert env["searched"] == ["హేతుబద్ధమైన ఏజెంట్ అంటే ఏమిటి?", "What is a rational agent?"]
+    done = ask(env, TELUGU_QUESTION, sarvam=Slow(), language="te")[-1]["data"]["message"]
+    assert env["searched"] == [(TELUGU_QUESTION, ""), ("What is a rational agent?", None)]
     assert done["grounding"] == "materials" and done["question"] == "What is a rational agent?"
 
 

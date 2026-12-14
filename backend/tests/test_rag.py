@@ -69,6 +69,53 @@ def test_fusion_lifts_passages_both_searches_found() -> None:
     assert {h["chunk_id"]: h["match"] for h in fused} == {"a": "meaning", "b": "meaning", "c": "both", "d": "words"}
 
 
+def test_fusion_weights_and_k_come_from_the_question_language() -> None:
+    dense, words = [_row("a", 0.9), _row("b", 0.8)], [_row("b", 9.0), _row("a", 5.0)]
+    assert retrieve.fuse(dense, words)[0]["chunk_id"] == "a"  # a tie keeps a fixed order
+    assert retrieve.fuse(dense, words, k=1, w_words=1.5)[0]["chunk_id"] == "b"  # words count more
+    assert retrieve.fuse(dense, words, k=1, w_words=0.5)[0]["chunk_id"] == "a"
+    assert [retrieve.question_language(q) for q in ("What is a stack?", "அடுக்கு என்றால் என்ன?", "స్టాక్ అంటే ఏమిటి?")] == [
+        "en", "ta", "te"]
+    assert retrieve.question_language("stack அடுக்கு என்றால் என்ன?") == "ta"  # mixed: the Indian script decides
+
+
+def test_every_language_has_complete_search_settings() -> None:
+    assert set(retrieve.TUNING) == {"en", "ta", "te"}
+    for t in retrieve.TUNING.values():
+        assert t.rrf_k > 0 and 10 <= t.candidates <= 100 and t.w_meaning > 0 and t.w_words >= 0
+        assert 0.5 <= t.mmr_lambda <= 1
+
+
+def test_a_tamil_question_also_searches_in_english_and_fuses_both(env) -> None:
+    fake = env["fake"]
+    seen: list[list[str]] = []
+    english = _row("en1", 0.97, "A stack is last in, first out")
+
+    def words(args):
+        seen.append(args["p_terms"])
+        return [english] if "stack" in args["p_terms"] else []
+
+    fake.rpcs["match_chunks_scoped"] = lambda args: [english]
+    fake.rpcs["keyword_chunks"] = words
+    out = run(retrieve.retrieve(as_student(fake), "அடுக்கு என்றால் என்ன?", english="What is a stack?"))
+    assert out["results"][0]["chunk_id"] == "en1" and out["results"][0]["match"] == "both"
+    assert any("stack" in t for t in seen) and any("stack" not in t for t in seen)  # both questions were searched
+    assert out["evidence"] != "none" and out["english"] is True and out["via_english"] is True
+    seen.clear()
+    assert run(retrieve.retrieve(as_student(fake), "What is a stack?", english="What is a stack?"))["english"] is False
+    assert len(seen) == 1  # an English question is searched once
+
+
+def test_strong_evidence_for_the_question_as_asked_keeps_its_own_order(env, monkeypatch) -> None:
+    fake = env["fake"]
+    tamil, english = _row("ta1", 0.9, "அடுக்கு"), _row("en1", 0.97, "A stack is last in, first out")
+    fake.rpcs["keyword_chunks"] = lambda a: [english] if "stack" in a["p_terms"] else [tamil]
+    fake.rpcs["match_chunks_scoped"] = lambda a: [tamil, english]
+    monkeypatch.setattr(retrieve, "judge", lambda q, *a: "strong" if retrieve.question_language(q) == "ta" else "some")
+    out = run(retrieve.retrieve(as_student(fake), "அடுக்கு என்றால் என்ன?", english="What is a stack?"))
+    assert out["results"][0]["chunk_id"] == "ta1" and out["evidence"] == "strong" and out["via_english"] is False
+
+
 def test_the_same_text_twice_is_shown_once_and_variety_is_preferred() -> None:
     same = "an agent perceives its environment through sensors and acts through actuators"
     hits = retrieve.fuse([_row("a", 0.9, same), _row("b", 0.89, same), _row("c", 0.7, "search uses a frontier")], [])
@@ -91,6 +138,29 @@ def test_evidence_uses_the_calibrated_meaning_threshold_or_keyword_coverage() ->
     assert retrieve.evidence(kw, ["turing", "test"], None) == "some"
     assert retrieve.evidence(kw, ["turing", "test", "chinese", "room"], None) == "some"
     assert retrieve.evidence(kw, ["chinese", "room", "argument"], None) == "none"
+
+
+def test_the_answerability_model_reads_the_search_numbers() -> None:
+    from app.rag import answerable
+
+    terms = ["turing", "test"]
+    clear = answerable.features([0.93, 0.81, 0.80, 0.79], ["The Turing test checks a machine"], terms, True)
+    weak = answerable.features([0.80, 0.80, 0.79, 0.79], ["Photosynthesis needs light"], terms, False)
+    assert len(clear) == len(answerable.FEATURES) and clear[4] == 1.0 and weak[4] == 0.0
+    for lang in ("en", "ta", "te"):
+        good, bad = (answerable.probability(lang, E5, v) for v in (clear, weak))
+        assert 0 <= bad < good <= 1
+        assert answerable.strength(lang, bad) == "none" and answerable.strength(lang, good) != "none"
+        m = answerable.MODEL["languages"][lang]
+        assert 0 < m["some"] <= m["strong"] < 1 and all(s > 0 for s in m["scale"])
+    assert answerable.probability("en", "another:model:768", clear) is None  # trained for one embedding space only
+
+
+def test_without_a_model_for_the_space_the_calibrated_gate_still_decides() -> None:
+    dense = [_row("a", 0.99, "the turing test")]
+    picked = retrieve.fuse(dense, [])
+    assert retrieve.judge("What is the Turing test?", ["turing", "test"], dense, [], picked, "another:model:768") == "some"
+    assert retrieve.judge("What is the Turing test?", ["turing", "test"], dense, [], [], E5) == "none"
 
 
 def test_scope_ladder_follows_the_syllabus() -> None:
@@ -228,7 +298,8 @@ def test_search_api_returns_passages_scope_and_evidence(monkeypatch) -> None:
     assert body["results"] == [{"material_id": "m", "title": "T", "kind": "pdf", "page_from": 12, "page_to": 13,
                                 "topic_ids": ["t"], "confirmed_topic_ids": [], "match": "meaning",
                                 "text": "In a Turing test the interrogator …", "score": round(hi, 3)}]
-    assert (body["scope"], body["widened"], body["evidence"]) == ("library", False, "strong")
+    # one passage alone, with nothing to compare it with: evidence, but never called strong (U3 model)
+    assert (body["scope"], body["widened"], body["evidence"]) == ("library", False, "some")
 
 
 def test_search_api_rejects_an_unknown_scope() -> None:

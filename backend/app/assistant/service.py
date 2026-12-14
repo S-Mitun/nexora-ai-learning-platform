@@ -43,6 +43,7 @@ logger = logging.getLogger("nexora.assistant")
 
 DAILY_QUESTIONS = 150
 HISTORY_MESSAGES = 8  # the last four exchanges travel with a follow-up
+ENGLISH_WAIT = 2.5  # seconds the search waits for a Tamil/Telugu question in English
 TRANSLATE_PARALLEL = 3  # Tamil/Telugu paragraphs translated at once while the answer is still being written
 RELATED_TIMEOUT = 6.0
 WORLD_BUDGET = 4.0  # seconds (from the start of the search) the answer waits for Wikipedia
@@ -375,6 +376,14 @@ async def _english(sarvam: Any, text: str, script: str) -> str:
         return ""
 
 
+async def _in_time(task: asyncio.Task[str], seconds: float) -> str:
+    """The translation if it is ready within `seconds`, else "" (the task goes on; it is asked again if needed)."""
+    try:
+        return await asyncio.wait_for(asyncio.shield(task), seconds)
+    except TimeoutError:
+        return ""
+
+
 async def _wiki(question: str, english_task: asyncio.Task[str] | None) -> list[dict[str, Any]]:
     english = None
     if english_task is not None:
@@ -444,9 +453,13 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         focus_args = {"k": 8, "topic_id": session.get("topic_id"), "subject_id": session.get("subject_id"),
                       "material_ids": session.get("material_ids") or None, "scope": "auto",
                       "context_id": session.get("context_id")}  # a chat always searches its own workspace
-        found = await retrieve.retrieve(db, standalone, **focus_args)
-        if found["evidence"] == "none" and english_task is not None:
-            # a Tamil/Telugu question about English materials: search once more with the question in English
+        # A Tamil/Telugu question is searched as asked and in English at once (the files may be in either language)
+        english = await _in_time(english_task, ENGLISH_WAIT) if english_task is not None else ""
+        found = await retrieve.retrieve(db, standalone, english=english, **focus_args)
+        if found.get("via_english"):
+            standalone = english
+        if found["evidence"] == "none" and english_task is not None and not english:
+            # the translation came too late for the first search: search once more with the question in English
             english = await english_task
             if english.strip():
                 again = await retrieve.retrieve(db, english, **focus_args)
