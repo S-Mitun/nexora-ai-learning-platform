@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Download, FileText, History, NotebookPen, Pin, PinOff, Printer, Search, Sparkles, StickyNote, Trash2, Workflow } from 'lucide-react';
+import { Download, FileText, History, NotebookPen, Pin, PinOff, Printer, Search, Sigma, Sparkles, StickyNote, Trash2, Workflow } from 'lucide-react';
 import { Badge, Button, Card, CardBody, EmptyState, Input, PageHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
 import { Dialog } from '../../components/ui/overlays';
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
@@ -16,6 +16,7 @@ import type { ChatSource, Language, Note, NoteFormat } from '../../types';
 import { useNote, useNoteActions, useNotes, useNoteVersions } from './hooks';
 import { NoteToCards } from '../revision/NoteToCards';
 import { fileLink } from '../materials/links';
+import { FormulaSheet } from '../checker/FormulaSheet';
 
 const FORMATS: NoteFormat[] = ['detailed', 'revision', 'summary', 'glossary', 'formulas', 'comparison', 'examples'];
 const KIND_TONE = { mine: 'neutral', quick: 'neutral', ai: 'primary', answer: 'success' } as const;
@@ -286,6 +287,12 @@ export function NotesPage() {
     if (id) next.set('note', id); else next.delete('note');
     setParams(next);
   };
+  const formulas = params.get('view') === 'formulas';
+  const showFormulas = (on: boolean) => {
+    if (!leave()) return;
+    setDirty(false);
+    setParams(() => { const next = new URLSearchParams(); if (subject) next.set('subject', subject); if (on) next.set('view', 'formulas'); return next; });
+  };
   // Ask about unsaved changes *before* making the new note, so cancelling never leaves an empty note behind.
   const start = (quick: boolean) => leave() && create.mutate({
     kind: quick ? 'quick' : 'mine', subject_id: subject || null,
@@ -297,12 +304,13 @@ export function NotesPage() {
   return (
     <>
       <PageHeader title={t('nav.notes')}
-                  actions={<div className="no-print flex flex-wrap gap-2">
+                  actions={formulas ? <Button variant="secondary" className="no-print" icon={<NotebookPen className="h-4 w-4" aria-hidden />} onClick={() => showFormulas(false)}>{t('nav.notes')}</Button> : <div className="no-print flex flex-wrap gap-2">
+                    <Button variant="secondary" icon={<Sigma className="h-4 w-4" aria-hidden />} onClick={() => showFormulas(true)}>{t('formulas.tab')}</Button>
                     <Button variant="secondary" icon={<StickyNote className="h-4 w-4" aria-hidden />} onClick={() => start(true)}>{t('notes.quick')}</Button>
                     <Button variant="secondary" icon={<NotebookPen className="h-4 w-4" aria-hidden />} onClick={() => start(false)}>{t('notes.new')}</Button>
                     <Button icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={() => setShowGenerate(true)}>{t('notes.generate')}</Button>
                   </div>} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
+      {formulas ? <FormulaSheet subjectId={subject || undefined} /> : <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <Card className="no-print">
           <CardBody className="space-y-3">
             <div className="flex gap-1" role="tablist" aria-label={t('nav.notes')}>
@@ -351,7 +359,7 @@ export function NotesPage() {
         ) : !noteId && (
           <Card><EmptyState icon={<NotebookPen className="h-6 w-6" aria-hidden />} title={t('notes.pick')} /></Card>
         )}
-      </div>
+      </div>}
       <GenerateDialog open={showGenerate} onOpenChange={setShowGenerate} subjectId={subject} onMade={(id) => open(id)} />
     </>
   );

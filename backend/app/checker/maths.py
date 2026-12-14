@@ -59,7 +59,7 @@ class Unsupported(ValueError):
 # ----------------------------------------------------------------- what students type → the language
 def _signs(text: str) -> str:
     out = text
-    for a, b in (("−", "-"), ("–", "-"), ("×", "*"), ("·", "*"), ("⋅", "*"), ("∙", "*"), ("÷", "/"), ("**", "^"),
+    for a, b in (("−", "-"), ("\u2013", "-"), ("×", "*"), ("·", "*"), ("⋅", "*"), ("∙", "*"), ("÷", "/"), ("**", "^"),
                  ("∞", "infinity"), ("[", "("), ("]", ")"), ("{", "("), ("}", ")")):
         out = out.replace(a, b)
     out = re.sub(f"[{''.join(SUPER)}]+", lambda m: "^(" + "".join(SUPER[c] for c in m.group()) + ")", out)

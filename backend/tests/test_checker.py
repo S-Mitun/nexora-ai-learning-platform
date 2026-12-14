@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 import time
 import uuid
 
@@ -435,3 +436,31 @@ def test_the_formula_sheet_takes_formulas_from_pages_and_from_the_student(site) 
     assert api.delete(f"/api/v1/formulas/{own['id']}", headers=h).status_code == 204
     look = api.post("/api/v1/formulas/preview", headers=h, json={"formula": "E = mc2"}).json()
     assert look["ask"] == "mc2" and look["units"]["status"] == "not_readable"
+
+
+# ----------------------------------------------------------------- many rewrites, true and false
+def test_random_rewrites_are_never_judged_the_wrong_way() -> None:
+    """Random expressions, rewritten by SymPy (still equal) or changed (not equal), typed as two lines."""
+    rng = random.Random(25)
+    x, y = sp.symbols("x y", real=True)
+
+    def make(depth: int) -> sp.Expr:
+        if depth == 0:
+            return rng.choice([x, y, x, sp.Integer(rng.randint(1, 5)), sp.Rational(rng.randint(1, 5), rng.randint(2, 4))])
+        a, b = make(depth - 1), make(depth - 1)
+        return rng.choice([a + b, a * b, a - b, a / (b**2 + 7), a**2, sp.sin(make(0)), sp.sqrt(make(0) ** 2 + 1)])
+
+    def typed(e: sp.Expr) -> str:
+        return str(e).replace("**", "^")
+
+    seen = {"follows": 0, "fails": 0}
+    for _ in range(40):
+        e = make(3)
+        same = rng.choice([sp.expand, sp.factor, sp.together])(e)
+        off = same + rng.choice([1, x, sp.Rational(1, 100)])
+        right, wrong = judge([typed(e), "= " + typed(same)])[0], judge([typed(e), "= " + typed(off)])[0]
+        assert right["result"] != "fails", (typed(e), typed(same))
+        assert wrong["result"] != "follows", (typed(e), typed(off))
+        seen["follows"] += right["result"] == "follows"
+        seen["fails"] += wrong["result"] == "fails"
+    assert seen["follows"] >= 36 and seen["fails"] >= 36  # and it is not always "could not verify"

@@ -11,6 +11,7 @@ import { assistantStrings } from './assistant';
 import { notesStrings } from './notes';
 import { practiceStrings } from './practice';
 import { coachStrings } from './coach';
+import { checkerStrings } from './checker';
 import { revisionStrings } from './revision';
 import { labsStrings } from './labs';
 import type { Language } from '../types';
@@ -43,7 +44,7 @@ const resources = Object.fromEntries(
       jobStrings[lng] as unknown as Tree, assistantStrings[lng] as unknown as Tree,
       notesStrings[lng] as unknown as Tree, practiceStrings[lng] as unknown as Tree,
       revisionStrings[lng] as unknown as Tree, labsStrings[lng] as unknown as Tree,
-      coachStrings[lng] as unknown as Tree) },
+      coachStrings[lng] as unknown as Tree, checkerStrings[lng] as unknown as Tree) },
   ]),
 );
 
