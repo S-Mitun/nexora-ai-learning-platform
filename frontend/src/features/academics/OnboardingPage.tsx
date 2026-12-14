@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronLeft, ExternalLink, Globe, GraduationCap, Plus, Search, X } from 'lucide-react';
+import { Check, ChevronLeft, ExternalLink, Globe, GraduationCap, LogOut, Plus, Search, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import type { CatalogSource, CatalogSubject, Language, LearningPreferences } from '../../types';
 import { Notice, PrimaryButton } from '../auth/AuthLayout';
+import { useAuth } from '../auth/AuthProvider';
 import { useCatalog, useCatalogSubjects, useCreateContext, useMeContext, useSavePreferences, useSyllabusLookup } from './hooks';
 import { PreferenceToggles } from './PreferenceToggles';
 import { safeUrl } from '../../lib/safeUrl';
@@ -63,6 +65,8 @@ export function OnboardingPage() {
   const addMode = params.get('mode') === 'new';
   const catalog = useCatalog();
   const me = useMeContext();
+  const { t } = useTranslation();
+  const { user, signOut } = useAuth();
   const createContext = useCreateContext();
   const savePrefs = useSavePreferences();
 
@@ -199,6 +203,14 @@ export function OnboardingPage() {
   return (
     <main className="min-h-screen bg-nexora-bg px-4 py-8">
       <div className="max-w-3xl mx-auto">
+        {/* a student who signed in with the wrong account must be able to leave: there is no menu on this page */}
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm text-nexora-text-secondary">
+          <span className="min-w-0 break-all">{user?.email ?? me.data?.identity.email}</span>
+          <button type="button" onClick={() => void signOut()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-nexora-border bg-white px-3 font-medium text-nexora-primary">
+            <LogOut className="h-4 w-4" aria-hidden />{t('top.sign_out')}
+          </button>
+        </div>
         <header className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-nexora-primary text-white grid place-items-center">
             <GraduationCap className="w-5 h-5" aria-hidden />

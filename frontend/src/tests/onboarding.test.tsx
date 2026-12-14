@@ -95,6 +95,13 @@ beforeEach(async () => {
 afterEach(() => cleanup());
 
 describe('Onboarding — official 2026-27 subject lists', () => {
+  it('shows which account is signed in and lets the student leave it', async () => {
+    mount();
+    expect(await screen.findByText('a@example.com')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' }); // this device only
+  });
+
   it('shows the official list grouped, ticks only core subjects and names its source', async () => {
     await toSubjects();
     const core = await screen.findByRole('checkbox', { name: 'Data Structures' });
