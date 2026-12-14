@@ -24,6 +24,8 @@ const data = (pick: 'RegressionLab' | 'KmeansLab' | 'PcaLab') => own(() => impor
 const chem = (pick: 'BalanceLab' | 'MoleculeLab') => own(() => import('./labs/ChemLabs').then((m) => m[pick] as Own));
 const grid = (pick: 'ConvolutionLab' | 'LogicLab') => own(() => import('./labs/GridLabs').then((m) => m[pick] as Own));
 
+const subnet = own(() => import('./labs/SubnetLab').then((m) => m.SubnetLab as Own));
+
 const MODEL_TOPICS: Record<string, { topics: string[]; not?: string[] }> = {
   projectile: { topics: ['projectile', 'projectiles', 'motion in a plane', 'motion in two dimensions', 'two dimensional motion', 'trajectory', 'எறிபொருள்', 'எறிபொருளின்', 'ప్రక్షేపక', 'ప్రక్షిప్త'] },
   pendulum: { topics: ['pendulum', 'simple harmonic motion', 'shm', 'oscillations', 'oscillatory motion', 'periodic motion', 'ஊசல்', 'அலைவுகள்', 'సరళ హరాత్మక', 'లోలకం', 'డోలనాలు'] },
@@ -44,6 +46,7 @@ export const LABS: LabEntry[] = [
   { id: 'searching', discipline: 'cs', Component: cs('SearchingLab'), topics: ['linear search', 'binary search', 'searching', 'sequential search', 'search algorithms', 'இருமத் தேடல்', 'సెర్చింగ్', 'శోధన పద్ధతు'], notTopics: ['binary search tree', 'binary search trees'] },
   { id: 'bst', discipline: 'cs', Component: cs('BstLab'), topics: ['binary search tree', 'binary search trees', 'bst', 'binary tree', 'binary trees', 'tree traversal', 'tree traversals', 'search trees', 'avl', 'இருமத் தேடல் மரம்', 'இரும மரம்', 'బైనరీ ట్రీ', 'బైనరీ సెర్చ్ ట్రీ'] },
   { id: 'heap', discipline: 'cs', Component: cs('HeapLab'), topics: ['heap', 'heaps', 'heap sort', 'binary heap', 'priority queue', 'priority queues', 'హీప్'], notTopics: ['heap memory', 'heap allocation', 'stack and heap'] },
+  { id: 'subnet', discipline: 'cs', Component: subnet, topics: ['subnetting', 'subnet', 'subnets', 'subnet mask', 'subnet masks', 'vlsm', 'cidr', 'classless inter-domain routing', 'ip addressing', 'ipv4 addressing', 'ipv4 and ipv6 addressing', 'ipv4 address', 'ipv4 addresses', 'ip address planning', 'சப்நெட்', 'சப்னெட்', 'సబ్‌నెట్', 'సబ్నెట్'], notTopics: ['ipv6 subnetting', 'ipv6 subnets'] },
   { id: 'regression', discipline: 'data', Component: data('RegressionLab'), topics: ['linear regression', 'regression', 'least squares', 'least square', 'curve fitting', 'best fit', 'correlation and regression', 'ஒட்டுறவும்', 'தொடர்புப் போக்கு', 'ప్రతిగమన', 'రిగ్రెషన్'], notTopics: ['logistic regression'] },
   { id: 'kmeans', discipline: 'data', Component: data('KmeansLab'), topics: ['k-means', 'k means', 'kmeans', 'clustering', 'cluster analysis', 'క్లస్టరింగ్'] },
   { id: 'pca', discipline: 'data', Component: data('PcaLab'), topics: ['principal component', 'principal components', 'pca', 'dimensionality reduction', 'feature extraction'] },
