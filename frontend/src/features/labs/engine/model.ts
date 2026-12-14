@@ -9,7 +9,8 @@ import { direction, LEVELS, type Change, type Level, type SpecDiagram } from './
 
 export type Discipline = 'physics' | 'chemistry' | 'maths' | 'cs' | 'data' | 'ai' | 'engineering';
 
-/** One line of working. `what` names the quantity (labs.w.*); `value` is the exact number the engine computed. */
+/** One line of working. `what` names the quantity (labs.w.*, or plain text after "~"); `value` is the exact number the
+ *  engine computed; numbers taken from earlier lines stand only in `filled`, so a question can leave gaps. */
 export interface WorkStep { what: string; n?: string | number; formula?: string; filled?: string; value: number; unit?: string }
 export interface Given { what: string; n?: string | number; value: string; unit?: string }
 /** A question whose answer the engine knows exactly. */
@@ -17,6 +18,7 @@ export interface Task { given: Given[]; find: { what: string; n?: string | numbe
 /** Predict what one change does to one result. */
 export interface ChangeTask {
   param: { what: string; unit?: string; from: number; to: number }; output: { what: string; unit?: string };
+  keys?: { param: string; output: string }; // for a designed lab: lets the server compute the same prediction
   before: number; after: number; change: Change; others: Given[]; stepsBefore: WorkStep[]; stepsAfter: WorkStep[]; settings: Record<string, string | number>;
 }
 

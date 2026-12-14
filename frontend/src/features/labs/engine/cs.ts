@@ -294,6 +294,6 @@ export const isHeap = (a: number[], kind: HeapKind) => a.every((x, i) => i === 0
 export function passSteps(r: SortRun): WorkStep[] {
   return [
     ...r.passes.map((c, i) => ({ what: 'pass_n', n: i + 1, value: c })),
-    { what: 'comparisons', formula: r.passes.join(' + '), value: r.comparisons },
+    { what: 'comparisons', filled: r.passes.join(' + '), value: r.comparisons },
   ];
 }

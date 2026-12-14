@@ -10,7 +10,7 @@ export const plainUnit = (unit?: string) => (unit ?? '').replace(/\^\{2\}/g, '²
 
 export function useWords() {
   const { t } = useTranslation();
-  const w = (what: string, n?: string | number) => t(`labs.w.${what}`, { n });
+  const w = (what: string, n?: string | number) => (what.startsWith('~') ? what.slice(1) : t(`labs.w.${what}`, { n }));
   return {
     t, w,
     axis: (q: { what: string; unit?: string }) => (q.unit ? `${w(q.what)} (${plainUnit(q.unit)})` : w(q.what)),
