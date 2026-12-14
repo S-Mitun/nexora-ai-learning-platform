@@ -3,7 +3,7 @@
 The built-in labs run in the browser in our own tested engines (frontend/src/features/labs/engine). The server keeps
 the lab notebook (what the student predicted, what the engine computed, their explanation), the results per lab, and
 the labs the AI designed for a topic. A designed lab is a checked LabSpec, so its predictions are computed again here
-and the server's answer is the one that is saved.
+and the server's answer is the one that is saved. The same goes for questions of a lab in CHECKED.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from app.api.v1.practice import _scope
 from app.api.v1.revision import _context, _place
 from app.assistant import repo as chat_repo
 from app.core.errors import AppError
-from app.labs import design, expr, repo, spec
+from app.labs import design, expr, repo, spec, subnet
 from app.practice import generate as practice_gen
 from app.providers.base import ProviderError
 from app.providers.registry import get_groq_services, get_practice_llm, get_sarvam
@@ -36,6 +36,7 @@ Lang = Literal["en", "ta", "te"]
 LabKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,39}$")]
 TOPIC_LAB = "topic_lab"  # lab_key of every lab the AI designed
 DESIGNS_PER_DAY = 30  # the free AI allowance is shared by everyone
+CHECKED = {"subnet": subnet.check}  # questions of these labs are marked here; the browser's verdict is not used
 
 
 def _small(value: dict[str, Any] | None, limit: int) -> dict[str, Any] | None:
@@ -147,6 +148,18 @@ def check_prediction(design: dict[str, Any], prediction: dict[str, Any]) -> dict
     return {"result": result, "correct": prediction.get("choice") == result["change"]}
 
 
+def check_question(lab_key: str, settings: dict[str, Any], prediction: dict[str, Any] | None) -> dict[str, Any]:
+    """The columns of an answer, computed again from its question: level, correct, result and the rest."""
+    try:
+        return CHECKED[lab_key](settings, prediction)
+    except subnet.BadAnswer as exc:
+        raise AppError("BAD_ANSWER", "This answer could not be read, so it was not saved.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
+    except subnet.SubnetError as exc:
+        raise AppError("BAD_TASK", "This question does not work out, so it was not saved.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
+
+
 # ----------------------------------------------------------------- the notebook
 @router.get("/experiments", summary="My experiments: what you predicted, what happened, your explanation")
 async def list_experiments(
@@ -177,6 +190,8 @@ async def save_experiment(body: ExperimentIn, _: CurrentUser, db: UserDB) -> dic
             row |= {**check_prediction(design, body.prediction), "checked_by": "server"}
     else:
         row |= await _place(db, ctx["id"], body.subject_id, body.topic_id)
+        if body.kind == "question" and body.lab_key in CHECKED:
+            row |= check_question(body.lab_key, body.settings, body.prediction)
     saved = await repo.add_experiment(db, {**row, "context_id": ctx["id"]})
     await _record(db, ctx["id"], row["lab_key"], "answered" if body.kind == "question" else "saved", row["level"],
                   row["subject_id"], {"correct": row["correct"], "help": row["help"]})
