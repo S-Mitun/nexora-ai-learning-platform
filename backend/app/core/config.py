@@ -109,6 +109,7 @@ class Settings(BaseSettings):
     # Empty means `<NEXORA_DATA_DIR>/models/<name>`.
     LEVEL_MODEL_DIR: str = ""
     LEVEL_MODEL_V2_DIR: str = ""  # fine-tuned transformer
+    LEVEL_MODEL_V3_DIR: str = ""  # tuned transformer (U4), used only when it beat v2 on the frozen test
     MAPPING_MODEL_DIR: str = ""  # page and topic scorer (gradient boosting)
     # 10R background jobs: run the worker inside the API process (set false when `python -m app.worker` runs it)
     RUN_WORKER: bool = True
@@ -144,6 +145,7 @@ class Settings(BaseSettings):
         self.NEXORA_DATA_DIR = data.as_posix()
         self.LEVEL_MODEL_DIR = self.LEVEL_MODEL_DIR or (data / "models" / "level_classifier").as_posix()
         self.LEVEL_MODEL_V2_DIR = self.LEVEL_MODEL_V2_DIR or (data / "models" / "level_classifier_v2").as_posix()
+        self.LEVEL_MODEL_V3_DIR = self.LEVEL_MODEL_V3_DIR or (data / "models" / "level_classifier_v3").as_posix()
         self.MAPPING_MODEL_DIR = self.MAPPING_MODEL_DIR or (data / "models" / "mapping_scorer").as_posix()
         return self
 

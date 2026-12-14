@@ -426,3 +426,48 @@ def test_a_read_that_worked_stays_ready_when_indexing_cannot_be_queued(env, monk
     assert run(documents.process(db, env["m"], env["v"], "pdf", "application/pdf", data, follow_up=True)) == 2
     t = env["fake"].tables
     assert t["materials"][env["m"]]["status"] == "ready" and t["document_analyses"][env["v"]]["status"] == "ready"
+
+
+def test_the_v3_level_model_averages_its_members_and_loads_only_as_champion(tmp_path) -> None:
+    """Tiny random networks in the real file format: no download, no trained weights."""
+    import json
+
+    import numpy as np
+    import pytest
+
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    from app.ml import level
+
+    config = transformers.BertConfig(vocab_size=40, hidden_size=8, num_hidden_layers=1, num_attention_heads=2,
+                                     intermediate_size=16)
+    words = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", "stack", "queue", "is", "a", "list"]
+    (tmp_path / "vocab.txt").write_text("\n".join(words), encoding="utf-8")
+    transformers.BertTokenizerFast(vocab_file=str(tmp_path / "vocab.txt")).save_pretrained(tmp_path / "tokenizer")
+    config.save_pretrained(tmp_path / "encoder_config")
+    dense = len(level.FEATURE_NAMES)
+    nets = []
+    for n in range(2):
+        torch.manual_seed(n)
+        net = level.LevelHead(transformers.AutoModel.from_config(config), dense, 6, 0.1, 4).eval()
+        torch.save(net.state_dict(), tmp_path / f"model_{n}.pt")
+        nets.append(net)
+    np.savez(tmp_path / "readability_scaler.npz", mean=np.zeros(dense, np.float32), scale=np.ones(dense, np.float32))
+    meta = {"labels": list(level.LEVELS), "version": "t", "members": 2, "with_v1": False, "max_len": 32, "head": 6,
+            "dropout": 0.1, "dense": dense, "champion": False}
+    (tmp_path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    assert level.is_champion(tmp_path) is False and level.is_champion(tmp_path / "missing") is False
+    (tmp_path / "meta.json").write_text(json.dumps({**meta, "champion": True}), encoding="utf-8")
+    assert level.is_champion(tmp_path) is True
+
+    model = level.EnsembleLevelModel(tmp_path, None)
+    texts = ["A stack is a list.", "A queue is a list."]
+    got = model.probabilities(texts)
+    enc = model.tokenizer(texts, padding=True, return_tensors="pt")
+    d = torch.tensor(np.vstack([level.readability(t) for t in texts]))
+    with torch.no_grad():
+        want = np.mean([torch.softmax(n(enc["input_ids"], enc["attention_mask"], d), -1).numpy() for n in nets], axis=0)
+    assert np.allclose(got, want, atol=1e-5) and np.allclose(got.sum(1), 1, atol=1e-5)
+    (tmp_path / "meta.json").write_text(json.dumps({**meta, "with_v1": True}), encoding="utf-8")
+    with pytest.raises(ValueError):  # tested together with v1: never served without it
+        level.EnsembleLevelModel(tmp_path, None)

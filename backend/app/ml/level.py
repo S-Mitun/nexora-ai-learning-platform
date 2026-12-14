@@ -259,9 +259,49 @@ class TransformerLevelModel(LevelModel):
         return (probs + self.v1.probabilities(texts)) / 2 if self.v1 is not None else probs
 
 
+class EnsembleLevelModel(TransformerLevelModel):
+    """v3 (U4, ml/level_classifier/train_v3.py): one or more networks of the same shape, averaged, optionally with v1.
+    Used only when its frozen test beat the champion (meta.json: "champion")."""
+
+    def __init__(self, directory: Path, v1: LevelModel | None) -> None:  # noqa: D107
+        import torch
+        from transformers import AutoConfig, AutoModel, AutoTokenizer
+
+        meta = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
+        self.tokenizer = AutoTokenizer.from_pretrained(directory / "tokenizer")
+        config = AutoConfig.from_pretrained(directory / "encoder_config")
+        dims = (int(meta["dense"]), int(meta["head"]), float(meta["dropout"]), len(meta["labels"]))
+        self.nets = []
+        for n in range(int(meta["members"])):
+            net = LevelHead(AutoModel.from_config(config), *dims)
+            net.load_state_dict(torch.load(directory / f"model_{n}.pt", map_location="cpu", weights_only=True))
+            self.nets.append(net.eval())
+        scaler = np.load(directory / "readability_scaler.npz")
+        self.mean, self.scale = scaler["mean"], scaler["scale"]
+        self.max_len = int(meta.get("max_len", 256))
+        if meta.get("with_v1") and v1 is None:
+            raise ValueError("this model was tested together with v1, which is missing")
+        self.v1 = v1 if meta.get("with_v1") else None
+        self.labels = tuple(meta["labels"])
+        self.version = f"v3-{meta.get('version', 'unknown')}" + ("+v1" if self.v1 else "")
+
+    def net(self, *inputs: Any) -> Any:
+        """The members' average probabilities, as logits (so the shared `probabilities` gives them back)."""
+        import torch
+
+        p = torch.stack([torch.softmax(n(*inputs), -1) for n in self.nets]).mean(0)
+        return torch.log(p.clamp_min(1e-9))
+
+
+def is_champion(directory: Path) -> bool:
+    meta = directory / "meta.json"
+    return meta.exists() and bool(json.loads(meta.read_text(encoding="utf-8")).get("champion"))
+
+
 @lru_cache(maxsize=1)
 def get_level_model() -> LevelModel | None:
-    """The best trained level model available: v2 (fine-tuned transformer) when its weights exist, else v1."""
+    """The best trained level model available: v3 when it beat v2 on the frozen test, else v2 (fine-tuned
+    transformer) when its weights exist, else v1."""
     from app.core.config import get_settings
 
     settings = get_settings()
@@ -270,6 +310,12 @@ def get_level_model() -> LevelModel | None:
         v1 = load(settings.LEVEL_MODEL_DIR)
     except Exception as exc:  # noqa: BLE001 — a broken model file must never break uploads or articles
         logger.warning("level model v1 could not be loaded: %s", exc)
+    v3_dir = Path(settings.LEVEL_MODEL_V3_DIR)
+    if is_champion(v3_dir):
+        try:
+            return EnsembleLevelModel(v3_dir, v1)
+        except Exception as exc:  # noqa: BLE001 — fall back to v2
+            logger.warning("level model v3 could not be loaded: %s", exc)
     v2_dir = Path(settings.LEVEL_MODEL_V2_DIR)
     if (v2_dir / "meta.json").exists():
         try:
