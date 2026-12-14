@@ -11,6 +11,7 @@ from app.api.v1.documents import router as documents_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.knowledge import router as knowledge_router
+from app.api.v1.labs import router as labs_router
 from app.api.v1.materials import router as materials_router
 from app.api.v1.notes import router as notes_router
 from app.api.v1.practice import router as practice_router
@@ -40,3 +41,4 @@ api_v1_router.include_router(assistant_router, tags=["AI Study Assistant"])
 api_v1_router.include_router(notes_router, tags=["Notes"])
 api_v1_router.include_router(practice_router, tags=["Practice"])
 api_v1_router.include_router(revision_router, tags=["Revision"])
+api_v1_router.include_router(labs_router, tags=["Virtual Labs"])
