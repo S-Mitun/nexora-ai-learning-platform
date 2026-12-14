@@ -57,5 +57,5 @@ The other studies in the report (0.41, 0.42, 0.72 and so on) were not checked: o
 5. Back to the Gap Map: "Right now. Check again from ..." It is not green yet, and that is the point.
 6. Ask one question in Tamil and open the cited English page.
 
-Steps 1 to 5 need no AI. Step 5 changes the map only when the database changes are applied.
+Steps 1 to 5 need no AI. The database changes that step 5 needs are applied since 2026-12-14.
 In your own account Subnetting is already **Solid** (12 of 13 right), so the change is easy to see.

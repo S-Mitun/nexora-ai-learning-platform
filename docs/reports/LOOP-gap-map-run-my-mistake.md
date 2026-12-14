@@ -49,9 +49,9 @@ by hand: 32 topics, Subnetting 12 of 13 right ("Solid"), 3 cards due on IPv4 and
 notes because only the syllabus is uploaded.
 
 ## Database
-`supabase/migrations/20261215090000_loop.sql` adds four optional columns and one index. It is **not applied yet**,
-like the six migrations before it (U5, 17R, 19R, 22R, 23R, 26R). Until then the Gap Map works, answers are saved, but
-"how sure", help, reports and lab answers are not kept.
+`supabase/migrations/20261215090000_loop.sql` adds four optional columns and one index. It was applied on 2026-12-14
+with the six changes before it (U5, 17R, 19R, 22R, 23R, 26R): see `DB-2026-12-14-seven-changes.md`. On a database without
+them the app still runs, but "how sure", help, reports and lab answers are not kept.
 
 ## Limits
 - Not yet clicked through by a signed-in student.

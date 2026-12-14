@@ -29,7 +29,7 @@ forget, but only uses that when it really predicts better. A few articles can be
   fit. What the budget really holds back is bulk articles.
 
 ## Database
-`supabase/migrations/20261214133000_u5_limits.sql` (written, **not applied**: the builder has no database access).
+`supabase/migrations/20261214133000_u5_limits.sql` (applied on 2026-12-14).
 New tables: `provider_usage` (append-only), `rate_limits` (written only by the function), `assistant_saved_answers`
 (a pointer, no copy of the answer), `revision_personal` (the student can only switch it on or off), `night_articles`.
 All owner-only. New functions: `take_rate_slot`, `ai_usage_since`, `revision_spaced_reviews`. The job kind

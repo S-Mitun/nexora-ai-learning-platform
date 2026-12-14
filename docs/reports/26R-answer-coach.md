@@ -1,6 +1,6 @@
 # 26R: Answer-writing coach
 
-_Stage 26R · 2026-12-14 · branch `wip/coach` · not merged, migration not applied, no live check yet_
+_Stage 26R · 2026-12-14 · merged into `feature/nexora-17r-onward` · database change applied · no live check yet_
 
 ## What it is (in plain words)
 Practice has a new tab, **Answer coach**. You write an exam answer for a number of marks, and the coach shows which

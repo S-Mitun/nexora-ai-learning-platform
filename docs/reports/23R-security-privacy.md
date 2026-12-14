@@ -89,8 +89,8 @@ Node 20 are enough (we have 18.3.1 and 26.15).
 types. Check the plural texts in Tamil and Telugu after it.
 
 ## Database
-`supabase/migrations/20261214170000_23r_security.sql`, after `20261214133000_u5_limits.sql`. **Not applied**: the
-builder has no database access. New table `data_settings`; functions `my_sign_in`, `user_tables`,
+`supabase/migrations/20261214170000_23r_security.sql`, after `20261214133000_u5_limits.sql`. Applied on
+2026-12-14. New table `data_settings`; functions `my_sign_in`, `user_tables`,
 `private.queue_retention`; pg_cron job `nexora-retention` (02:45 India). New kinds `apply_retention` (jobs) and
 `data_deleted` (notes) are added to the existing lists without replacing them.
 

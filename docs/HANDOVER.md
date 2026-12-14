@@ -6,8 +6,7 @@ on `feature/nexora-development` (last commit `6d75225`), which the new branch st
 ## Where the work stands (2026-12-14)
 One loop first: Gap Map, Run My Mistake (subnetting), Alone Score. Read `PROJECT_STATE.md`, then
 `docs/reports/LOOP-gap-map-run-my-mistake.md`.
-- Seven database changes wait to be applied, in time order: `20261214133000_u5_limits` to `20261215090000_loop`.
-  Until then the Gap Map works, but lab answers, "how sure" and help are not kept.
+- All database changes up to `20261215090000_loop` are applied: `docs/reports/DB-2026-12-14-seven-changes.md`.
 - Parked branches: `wip/visuals`, `wip/multilingual`, `wip/coach`, `wip/mastery`, `wip/labs`. Untested, not merged.
 - Use one laptop at a time: pull before you start, push when you stop. The U3 work on the old laptop must not be pushed
   to this branch: U3 was built again here.

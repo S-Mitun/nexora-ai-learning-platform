@@ -2,7 +2,9 @@
 
 _Last updated: 2026-12-14. Work moved to a new laptop. **Direction (owner, 2026-12-14): one loop first**: find the weak topic (Gap Map), fix it (Run My Mistake), prove it alone. Networking and Communication gets the depth first. Plan: the report "Nexora: what to change to stand out" and `docs/reports/LOOP-gap-map-run-my-mistake.md`. Facts for the pitch: `docs/pitch/FACTS.md`._
 
-**Waiting for the owner:** apply 7 database changes to nexora-dev (`20261214133000_u5_limits` to `20261215090000_loop`, in time order), then advisors and the isolation check · sign in once so the new screens can be checked · about 10 real course files to measure topic matching.
+**Database:** all changes up to `20261215090000_loop` are applied, 0 leaks (`docs/reports/DB-2026-12-14-seven-changes.md`).
+
+**Waiting for the owner:** sign in once so the new screens can be checked · about 10 real course files to measure topic matching.
 
 **Parked, saved on GitHub:** `wip/visuals` (18R), `wip/multilingual` (20R), `wip/coach` (25R), `wip/mastery` (past papers), `wip/labs` (SQL and Python labs). The U3 work on the old laptop must not be pushed to this branch.
 
