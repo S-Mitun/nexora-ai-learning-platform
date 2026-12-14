@@ -20,6 +20,7 @@ from app.api.v1.search import router as search_router
 from app.api.v1.subjects import router as subjects_router
 from app.api.v1.system import router as system_router
 from app.api.v1.users import router as users_router
+from app.api.v1.visuals import router as visuals_router
 from app.api.v1.workspace import router as workspace_router
 
 api_v1_router = APIRouter()
@@ -42,3 +43,4 @@ api_v1_router.include_router(notes_router, tags=["Notes"])
 api_v1_router.include_router(practice_router, tags=["Practice"])
 api_v1_router.include_router(revision_router, tags=["Revision"])
 api_v1_router.include_router(labs_router, tags=["Virtual Labs"])
+api_v1_router.include_router(visuals_router, tags=["Visuals (Labs, Explore)"])
