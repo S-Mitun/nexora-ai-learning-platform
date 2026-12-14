@@ -260,10 +260,10 @@ class TransformerLevelModel(LevelModel):
 
 
 class EnsembleLevelModel(TransformerLevelModel):
-    """v3 (U4, ml/level_classifier/train_v3.py): one or more networks of the same shape, averaged, optionally with v1.
-    Used only when its frozen test beat the champion (meta.json: "champion")."""
+    """v3 (U4, ml/level_classifier/train_v3.py): one or more networks of the same shape, averaged, optionally also with
+    v1 or with the whole v2 model ("mixed_with"). Used only when its frozen test beat the champion (meta.json)."""
 
-    def __init__(self, directory: Path, v1: LevelModel | None) -> None:  # noqa: D107
+    def __init__(self, directory: Path, v1: LevelModel | None, v2: LevelModel | None = None) -> None:  # noqa: D107
         import torch
         from transformers import AutoConfig, AutoModel, AutoTokenizer
 
@@ -279,11 +279,12 @@ class EnsembleLevelModel(TransformerLevelModel):
         scaler = np.load(directory / "readability_scaler.npz")
         self.mean, self.scale = scaler["mean"], scaler["scale"]
         self.max_len = int(meta.get("max_len", 256))
-        if meta.get("with_v1") and v1 is None:
-            raise ValueError("this model was tested together with v1, which is missing")
-        self.v1 = v1 if meta.get("with_v1") else None
+        partner = meta.get("mixed_with")
+        self.v1 = {None: None, "v1": v1, "champion": v2}[partner]  # averaged in by the shared `probabilities`
+        if partner and self.v1 is None:
+            raise ValueError(f"this model was tested together with {partner}, which is missing")
         self.labels = tuple(meta["labels"])
-        self.version = f"v3-{meta.get('version', 'unknown')}" + ("+v1" if self.v1 else "")
+        self.version = f"v3-{meta.get('version', 'unknown')}" + (f"+{partner}" if partner else "")
 
     def net(self, *inputs: Any) -> Any:
         """The members' average probabilities, as logits (so the shared `probabilities` gives them back)."""
@@ -310,19 +311,20 @@ def get_level_model() -> LevelModel | None:
         v1 = load(settings.LEVEL_MODEL_DIR)
     except Exception as exc:  # noqa: BLE001 — a broken model file must never break uploads or articles
         logger.warning("level model v1 could not be loaded: %s", exc)
-    v3_dir = Path(settings.LEVEL_MODEL_V3_DIR)
-    if is_champion(v3_dir):
-        try:
-            return EnsembleLevelModel(v3_dir, v1)
-        except Exception as exc:  # noqa: BLE001 — fall back to v2
-            logger.warning("level model v3 could not be loaded: %s", exc)
+    v2 = None
     v2_dir = Path(settings.LEVEL_MODEL_V2_DIR)
     if (v2_dir / "meta.json").exists():
         try:
-            return TransformerLevelModel(v2_dir, v1)
+            v2 = TransformerLevelModel(v2_dir, v1)
         except Exception as exc:  # noqa: BLE001 — fall back to v1
             logger.warning("level model v2 could not be loaded: %s", exc)
-    return v1
+    v3_dir = Path(settings.LEVEL_MODEL_V3_DIR)
+    if is_champion(v3_dir):
+        try:
+            return EnsembleLevelModel(v3_dir, v1, v2)
+        except Exception as exc:  # noqa: BLE001 — fall back to v2
+            logger.warning("level model v3 could not be loaded: %s", exc)
+    return v2 or v1
 
 
 def distance(a: str, b: str) -> int:

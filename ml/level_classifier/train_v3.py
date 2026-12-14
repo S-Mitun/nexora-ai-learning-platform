@@ -1,13 +1,14 @@
 """Level classifier v3 (U4): the same task and the same topic split as v2, tuned properly on a graphics card.
 
 What is new against train_transformer.py (v2):
-* Two encoders are tried, both already used by Nexora: MiniLM-L6 (English) and multilingual-e5-small (also Tamil and
-  Telugu, so the same model can read those files).
+* The encoder is multilingual-e5-small (Nexora's search model, also Tamil and Telugu, so the same model can read those
+  files). MiniLM-L6, the encoder of v2, is tried too when it is already on this computer: nothing is downloaded.
 * The loss knows that the levels are ordered: calling an Easy text Moderate costs less than calling it Advanced
   (the target is spread a little to the neighbouring levels; how much is tuned).
 * Optuna searches learning rates, dropout, head size, warm-up, weight decay and the spread on the validation split.
-* The best setting is trained with three seeds; validation decides between one seed, their average and the mix with
-  v1. The frozen test split is scored once, for the model that validation chose.
+* The best setting is trained with three seeds; validation decides between one seed, their average, and the mix of
+  either with v1 or with today's champion (v2+v1). The frozen test split is scored once, for the model that
+  validation chose.
 * Every run has 5 or more epochs, keeps the epoch with the lowest validation loss, and logs both losses.
 
 A new champion must beat v2+v1 (test macro-F1 0.815) on the same 351 test passages.
@@ -40,10 +41,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from train import DATA, SEED, split_by_topic  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
-from app.ml.level import LEVELS, LevelHead, load, passages, readability  # noqa: E402
+from app.ml.level import LEVELS, LevelHead, TransformerLevelModel, load, readability  # noqa: E402
 
 OUT = settings.data_dir / "models/level_classifier_v3"
 V1 = settings.data_dir / "models/level_classifier"
+V2 = settings.data_dir / "models/level_classifier_v2"
 REPORT = Path(__file__).with_name("report_v3.json")
 CHAMPION_F1 = 0.815
 BASES = {"minilm": "sentence-transformers/all-MiniLM-L6-v2", "e5": "intfloat/multilingual-e5-small"}
@@ -52,6 +54,12 @@ BATCH = 16
 EPOCHS = 8
 MIN_EPOCHS = 5
 PATIENCE = 2
+
+
+def on_disk(name: str) -> bool:
+    from huggingface_hub import try_to_load_from_cache
+
+    return isinstance(try_to_load_from_cache(name, "config.json"), str)
 
 
 class Data:
@@ -156,10 +164,11 @@ def train_one(d: Data, hp: dict, seed: int, *, trial: optuna.Trial | None = None
 def main(trials: int) -> None:
     started = time.time()
     d = Data()
-    print({k: len(v) for k, v in d.texts.items()}, flush=True)
+    bases = [b for b, name in BASES.items() if on_disk(name)]
+    print({k: len(v) for k, v in d.texts.items()}, "encoders on disk:", bases, flush=True)
 
     def objective(trial: optuna.Trial) -> float:
-        hp = {"base": trial.suggest_categorical("base", list(BASES)),
+        hp = {"base": trial.suggest_categorical("base", bases),
               "lr_encoder": trial.suggest_float("lr_encoder", 1e-5, 1e-4, log=True),
               "lr_head": trial.suggest_float("lr_head", 3e-4, 3e-3, log=True),
               "dropout": trial.suggest_float("dropout", 0.1, 0.4),
@@ -174,7 +183,7 @@ def main(trials: int) -> None:
 
     study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=SEED),
                                 pruner=optuna.pruners.MedianPruner(n_startup_trials=5))
-    study.enqueue_trial({"base": "minilm", "lr_encoder": 2e-5, "lr_head": 1e-3, "dropout": 0.2, "head": 128,
+    study.enqueue_trial({"base": bases[0], "lr_encoder": 2e-5, "lr_head": 1e-3, "dropout": 0.2, "head": 128,
                          "warmup": 0.1, "decay": 0.01, "spread": 0.0})  # v2's settings
     study.optimize(objective, n_trials=trials)
     hp = study.best_params
@@ -182,25 +191,25 @@ def main(trials: int) -> None:
 
     runs = [train_one(d, hp, s) for s in (SEED, SEED + 1, SEED + 2)]
     v1 = load(V1)
+    others = {"v1": v1, "champion": TransformerLevelModel(V2, v1)}
     val = {f"seed {i}": r["va"] for i, r in enumerate(runs)}
     val["average"] = np.mean([r["va"] for r in runs], axis=0)
-    if v1:
-        one = v1.probabilities(d.texts["va"])
-        for k in list(val):
-            val[f"{k} + v1"] = (val[k] + one) / 2
+    own = list(val)
+    for name, model in others.items():
+        p_other = model.probabilities(d.texts["va"])
+        for k in own:
+            val[f"{k} + {name}"] = (val[k] + p_other) / 2
     labels = list(range(len(LEVELS)))
     table = {k: {"val_log_loss": round(float(log_loss(d.y["va"], p, labels=labels)), 4),
                  "val_macro_f1": round(f1_score(d.y["va"], p.argmax(1), average="macro"), 4)} for k, p in val.items()}
     chosen = min(table, key=lambda k: table[k]["val_log_loss"])
     print(json.dumps(table, indent=1), "chosen:", chosen, flush=True)
 
-    def outputs(split_texts: list[str] | None) -> np.ndarray:
-        base = chosen.split(" + ")[0]
-        used = runs if base == "average" else [runs[int(base.split()[1])]]
-        p = np.mean([r["predict"]("te") for r in used], axis=0)
-        return (p + v1.probabilities(split_texts)) / 2 if chosen.endswith("v1") else p
-
-    p = outputs(d.texts["te"])
+    base, _, partner = chosen.partition(" + ")
+    used = [0, 1, 2] if base == "average" else [int(base.split()[1])]
+    p = np.mean([runs[i]["predict"]("te") for i in used], axis=0)
+    if partner:
+        p = (p + others[partner].probabilities(d.texts["te"])) / 2
     y = d.y["te"]
     test = {"accuracy": round(accuracy_score(y, p.argmax(1)), 4),
             "macro_f1": round(f1_score(y, p.argmax(1), average="macro"), 4),
@@ -217,7 +226,6 @@ def main(trials: int) -> None:
     wins = test["macro_f1"] > CHAMPION_F1
     print("frozen test:", json.dumps(test), "beats the champion:", wins, flush=True)
 
-    used = [0, 1, 2] if chosen.startswith("average") else [int(chosen.split()[1])]
     report = {"model": "level_classifier_v3", "version": time.strftime("%Y%m%d"), "stage": "U4",
               "data": {k: len(v) for k, v in d.texts.items()}, "split": "by topic, seed 42 (same as v1 and v2)",
               "search": {"trials": trials, "best_settings": hp, "best_val_loss": round(study.best_value, 4),
@@ -236,7 +244,7 @@ def main(trials: int) -> None:
     np.savez(OUT / "readability_scaler.npz", mean=d.mean.astype(np.float32), scale=d.scale.astype(np.float32))
     (OUT / "meta.json").write_text(json.dumps({
         "labels": list(LEVELS), "version": report["version"], "members": len(used),
-        "with_v1": chosen.endswith("v1"), "max_len": MAX_LEN, "head": hp["head"], "dropout": hp["dropout"],
+        "mixed_with": partner or None, "max_len": MAX_LEN, "head": hp["head"], "dropout": hp["dropout"],
         "dense": int(len(d.mean)), "test_macro_f1": test["macro_f1"], "champion": bool(wins)}, indent=2),
         encoding="utf-8")
     print("saved", OUT, f"{time.time() - started:.0f} s")
@@ -247,4 +255,3 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--trials", type=int, default=16)
     main(ap.parse_args().trials)
-    assert passages  # the outside check (OneStopEnglish) lives in check_v3.py

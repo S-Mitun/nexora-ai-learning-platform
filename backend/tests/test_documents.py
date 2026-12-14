@@ -453,7 +453,7 @@ def test_the_v3_level_model_averages_its_members_and_loads_only_as_champion(tmp_
         torch.save(net.state_dict(), tmp_path / f"model_{n}.pt")
         nets.append(net)
     np.savez(tmp_path / "readability_scaler.npz", mean=np.zeros(dense, np.float32), scale=np.ones(dense, np.float32))
-    meta = {"labels": list(level.LEVELS), "version": "t", "members": 2, "with_v1": False, "max_len": 32, "head": 6,
+    meta = {"labels": list(level.LEVELS), "version": "t", "members": 2, "mixed_with": None, "max_len": 32, "head": 6,
             "dropout": 0.1, "dense": dense, "champion": False}
     (tmp_path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     assert level.is_champion(tmp_path) is False and level.is_champion(tmp_path / "missing") is False
@@ -468,6 +468,13 @@ def test_the_v3_level_model_averages_its_members_and_loads_only_as_champion(tmp_
     with torch.no_grad():
         want = np.mean([torch.softmax(n(enc["input_ids"], enc["attention_mask"], d), -1).numpy() for n in nets], axis=0)
     assert np.allclose(got, want, atol=1e-5) and np.allclose(got.sum(1), 1, atol=1e-5)
-    (tmp_path / "meta.json").write_text(json.dumps({**meta, "with_v1": True}), encoding="utf-8")
-    with pytest.raises(ValueError):  # tested together with v1: never served without it
+
+    class Partner:
+        def probabilities(self, texts):
+            return np.tile([1.0, 0.0, 0.0, 0.0], (len(texts), 1))
+
+    (tmp_path / "meta.json").write_text(json.dumps({**meta, "mixed_with": "champion"}), encoding="utf-8")
+    mixed = level.EnsembleLevelModel(tmp_path, None, Partner()).probabilities(texts)
+    assert np.allclose(mixed, (want + Partner().probabilities(texts)) / 2, atol=1e-5)
+    with pytest.raises(ValueError):  # tested together with another model: never served without it
         level.EnsembleLevelModel(tmp_path, None)
