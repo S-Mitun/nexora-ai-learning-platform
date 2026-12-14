@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.core.style import PLAIN_STYLE
+from app.core.untrusted import clean, instruction_score, mask_ids, window
 from app.knowledge import wikipedia
 from app.providers.base import ChatMessage, ProviderError
 from app.providers.registry import get_gemini_fast, get_groq_services, get_llm, get_sarvam
@@ -208,15 +209,16 @@ async def screen_passages(passages: list[dict[str, Any]]) -> list[dict[str, Any]
     sem = asyncio.Semaphore(4)
 
     async def score(p: dict[str, Any]) -> float:
+        phrases = instruction_score(p["text"])  # needs no AI service; also reads Tamil and Telugu
         if p.get("guard") is not None:
-            return float(p["guard"])
-        if not guard.configured:
-            return 0.0
+            return max(float(p["guard"]), phrases)
+        if not guard.configured or phrases >= INJECTION_THRESHOLD:
+            return phrases
         async with sem:
             try:
-                return await guard.injection_score(p["text"][:1500])
+                return await guard.injection_score(window(p["text"], 1500))
             except ProviderError:
-                return 0.0
+                return phrases
 
     scores = await asyncio.gather(*(score(p) for p in passages))
     kept = []
@@ -408,7 +410,8 @@ def _prompt(ctx: dict[str, Any], sources: list[dict[str, Any]], schema: str) -> 
             if s["kind"] == "material"
             else s["title"] + (f" ({s.get('published', '')})" if s["kind"] == "paper" else "")
         )
-        lines.append(f"[{s['id']}] {where}\n{s['text']}\n")
+        # a page that contains "[W1] ..." must not look like another source
+        lines.append(f"[{s['id']}] {mask_ids(where)}\n{mask_ids(clean(s['text']))}\n")
     lines.append(schema)
     return "\n".join(lines)
 

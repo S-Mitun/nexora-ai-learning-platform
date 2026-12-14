@@ -23,6 +23,7 @@ from collections import OrderedDict
 from typing import Any
 from urllib.parse import urlparse
 
+from app.core.untrusted import fence
 from app.providers.base import ChatMessage, ProviderError
 
 logger = logging.getLogger("nexora.syllabus_lookup")
@@ -188,7 +189,7 @@ async def lookup(groq: Any, llm: Any, req: dict[str, Any]) -> dict[str, Any]:
             result = await llm.complete(
                 [ChatMessage("system", EXTRACT_PROMPT.format(target=label.replace(str(req.get("term") or "\0"),
                                                                                    term_meaning(req)))),
-                 ChatMessage("user", f"EXCERPT (from {page['url']}):\n<<<\n{excerpt(text, req)}\n>>>")],
+                 ChatMessage("user", f"EXCERPT (from {page['url']}):\n{fence('excerpt', excerpt(text, req))}")],
                 json_mode=True, fast=True, max_tokens=1200, temperature=0)
             subjects = verified(json.loads(result.text).get("subjects") or [], text)
         except (ProviderError, ValueError, AttributeError) as exc:

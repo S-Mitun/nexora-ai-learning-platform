@@ -33,6 +33,7 @@ from typing import Any
 
 from app.assistant import citations, prompts, reuse
 from app.assistant import repo as chat_repo
+from app.core.untrusted import instruction_score, window
 from app.documents.chunking import sha
 from app.providers.base import ChatMessage, ProviderError
 from app.rag import pack, retrieve, web, wiki
@@ -221,19 +222,22 @@ async def answer_stream(llm: Any, messages: list[ChatMessage]) -> AsyncIterator[
 
 async def screen(groq: Any, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Drop sources that look like instructions to an AI (defence in depth: 09R already screens pages)."""
-    if groq is None or not getattr(groq, "configured", False) or not sources:
-        return sources
+    guarded = groq is not None and getattr(groq, "configured", False)
 
     async def score(s: dict[str, Any]) -> float:
-        key = sha(s["text"][:2000])  # what is screened (the same ids can mean a child or its whole parent)
+        phrases = instruction_score(s["text"])  # works without any AI service, also in Tamil and Telugu
+        if phrases >= GUARD_FLAG or not guarded:
+            return phrases
+        part = window(s["text"])  # the safety model reads about 2000 characters: the most suspicious ones
+        key = sha(part)
         if key in _GUARD_CACHE:
             _GUARD_CACHE.move_to_end(key)
             return _GUARD_CACHE[key]
         try:
-            value = await groq.injection_score(s["text"][:2000])
-        except ProviderError as exc:  # unavailable: keep the passage (it passed the 09R screening)
+            value = await groq.injection_score(part)
+        except ProviderError as exc:  # unavailable: the phrase check and the 09R screening stay
             logger.info("passage screening skipped: %s", exc)
-            return 0.0
+            return phrases
         _GUARD_CACHE[key] = value
         while len(_GUARD_CACHE) > 4000:
             _GUARD_CACHE.popitem(last=False)

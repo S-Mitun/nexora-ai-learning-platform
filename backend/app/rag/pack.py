@@ -11,13 +11,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.core.untrusted import clean, fence
 from app.documents.chunking import estimate_tokens
 
 BUDGET_TOKENS = 3000
 # U5: a short explanation needs the matching passages, not everything around them. Assistant levels: simple = Easy,
 # detailed = Moderate; Difficult and Advanced (technical, exam) read the full pack.
 SHORT_BUDGETS = {"simple": 1400, "detailed": 2200}
-_TAG = re.compile(r"<\s*(/?)\s*source", re.IGNORECASE)
 
 
 async def parents(db: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
@@ -87,16 +87,15 @@ def shorten(sources: list[dict[str, Any]], hits: list[dict[str, Any]], level: st
 
 
 def as_prompt(sources: list[dict[str, Any]]) -> str:
-    """Sources as delimited data blocks for a model prompt."""
+    """Sources as delimited data blocks for a model prompt. A passage can neither close its own block nor open a fake
+    one ("<source id=S9 ...>"), also not with look-alike brackets or hidden characters (core/untrusted.py)."""
     blocks = []
     for s in sources:
-        # a passage can neither close its own block nor open a fake one ("<source id=S9 ...>")
-        body = _TAG.sub(r"< \1source", s["text"])
-        title = re.sub(r'["<>\r\n]', "", s.get("title") or "")
+        title = re.sub(r'["<>\r\n]', "", clean(s.get("title") or ""))
         if s.get("kind") in ("open", "web", "note"):  # a reference, web page or the student's note: no pages
-            blocks.append(f'<source id="{s["ref"]}" kind="{s["kind"]}" title="{title}">\n{body}\n</source>')
+            blocks.append(fence("source", s["text"], f'id="{s["ref"]}" kind="{s["kind"]}" title="{title}"'))
             continue
         lo, hi = s.get("context_from", s["page_from"]), s.get("context_to", s["page_to"])
         pages = f"{lo}" if lo == hi else f"{lo}-{hi}"
-        blocks.append(f'<source id="{s["ref"]}" title="{title}" pages="{pages}">\n{body}\n</source>')
+        blocks.append(fence("source", s["text"], f'id="{s["ref"]}" title="{title}" pages="{pages}"'))
     return "\n\n".join(blocks)

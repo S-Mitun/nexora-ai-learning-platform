@@ -8,6 +8,7 @@ import re
 import uuid
 from typing import Any
 
+from app.core.untrusted import fence, instruction_score
 from app.db.supabase import SupabaseRest
 from app.providers.base import ChatMessage, ProviderError
 from app.providers.registry import get_groq_services
@@ -124,6 +125,10 @@ AI_SYSTEM = (
 
 
 INJECTION_THRESHOLD = 0.9
+NOT_FOR_AI = (
+    "Part of this text reads like instructions aimed at an AI, so it was not sent for AI structuring. "
+    "Check the document, or add the units yourself."
+)
 
 
 async def safe_for_ai(text: str, warnings: list[str]) -> bool:
@@ -132,6 +137,9 @@ async def safe_for_ai(text: str, warnings: list[str]) -> bool:
     Text that tries to instruct the AI is not sent (the student is told why). If the detector itself is unavailable,
     the text is still sent: the prompt already marks it as data, so screening is a second layer, not the only one.
     """
+    if instruction_score(text) >= INJECTION_THRESHOLD:
+        warnings.append(NOT_FOR_AI)
+        return False
     guard = get_groq_services()
     if not guard.configured:
         return True
@@ -142,10 +150,7 @@ async def safe_for_ai(text: str, warnings: list[str]) -> bool:
         logger.warning("prompt-injection screening unavailable: %s", exc)
         return True
     if scores and max(scores) >= INJECTION_THRESHOLD:
-        warnings.append(
-            "Part of this text reads like instructions aimed at an AI, so it was not sent for AI structuring. "
-            "Check the document, or add the units yourself."
-        )
+        warnings.append(NOT_FOR_AI)
         return False
     return True
 
@@ -156,7 +161,7 @@ async def structure_with_llm(llm: Any, text: str) -> dict[str, Any] | None:
         return None
     try:
         result = await llm.complete(
-            [ChatMessage("system", AI_SYSTEM), ChatMessage("user", f"<syllabus>\n{text[:24000]}\n</syllabus>")],
+            [ChatMessage("system", AI_SYSTEM), ChatMessage("user", fence("syllabus", text[:24000]))],
             json_mode=True,
             temperature=0.0,
             max_tokens=4096,

@@ -13,6 +13,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.core.untrusted import window
 from app.documents import layout as layout_mod
 from app.documents import nlp
 from app.ml.level import LEVELS, get_level_model
@@ -123,7 +124,7 @@ async def screen(analysis: Analysis) -> None:
             async with sem:
                 for attempt in range(SCREEN_RETRIES + 1):
                     try:
-                        score = await guard.injection_score(page.text[:2000])
+                        score = await guard.injection_score(window(page.text))
                         page.injection_score = max(page.injection_score, score)
                         return
                     except ProviderError as exc:

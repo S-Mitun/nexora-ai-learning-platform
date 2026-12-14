@@ -1,7 +1,7 @@
 """Logging setup with secret redaction.
 
-Tokens and provider keys must never reach log output, even when an exception message or a
-request header is logged by accident.
+Tokens, provider keys, passwords and e-mail addresses must never reach log output, even when an exception message or
+a request header is logged by accident. Uvicorn's own log lines go through the same filter (23R).
 """
 
 from __future__ import annotations
@@ -19,6 +19,9 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"hf_[A-Za-z0-9]{16,}"), "hf_[REDACTED]"),
     (re.compile(r"(?i)(api[-_]?key|api-subscription-key|x-goog-api-key)([\"'=:\s]+)[^\s\"',}]+"),
      r"\1\2[REDACTED]"),
+    (re.compile(r"(?i)\b(password|passwd|nonce|otp|refresh_token|access_token|client_secret|code_verifier)"
+                r"([\"']?\s*[=:]\s*[\"']?)[^\s\"',&}]+"), r"\1\2[REDACTED]"),
+    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b"), "[EMAIL]"),  # personal data, not a secret
 ]
 
 
@@ -32,6 +35,10 @@ class RedactingFilter(logging.Filter):
     """Rewrites the final log message with secrets removed."""
 
     def filter(self, record: logging.LogRecord) -> bool:
+        if record.name == "uvicorn.access" and isinstance(record.args, tuple):
+            # uvicorn's own formatter needs the separate values (client, method, path with its query, status)
+            record.args = tuple(redact(a) if isinstance(a, str) else a for a in record.args)
+            return True
         try:
             message = record.getMessage()
         except Exception:  # noqa: BLE001 - never break logging
@@ -56,5 +63,10 @@ def configure_logging(level: str = "INFO") -> None:
         handler.addFilter(RedactingFilter())
         root.handlers = [handler]
     root.setLevel(level.upper())
+    # uvicorn writes tracebacks and request lines through its own handlers, which do not pass the root handler
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        for handler in logging.getLogger(name).handlers:
+            if not any(isinstance(f, RedactingFilter) for f in handler.filters):
+                handler.addFilter(RedactingFilter())
     for noisy in ("httpx", "httpx2", "httpcore"):
         logging.getLogger(noisy).setLevel(logging.WARNING)

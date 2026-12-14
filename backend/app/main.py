@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.errors import install_exception_handlers
+from app.core.http_guard import HttpGuardMiddleware
 from app.core.logging import configure_logging
 from app.core.timing import TimingMiddleware
 from app.db.supabase import close_shared_http_client
@@ -97,6 +98,8 @@ def create_application(settings: Settings | None = None) -> FastAPI:
 
     app.add_middleware(UsageMiddleware)  # what the AI services were used for, saved after the answer is sent (U5)
     app.add_middleware(TimingMiddleware)  # every API request's time and database round trips (14R review)
+    app.add_middleware(HttpGuardMiddleware, https=settings.ENVIRONMENT in ("staging", "production"),
+                       max_upload_mb=settings.MAX_UPLOAD_MB)  # headers, request sizes, errors (23R)
     # CORS is added last so it is the outermost middleware (also wraps error responses).
     app.add_middleware(
         CORSMiddleware,
