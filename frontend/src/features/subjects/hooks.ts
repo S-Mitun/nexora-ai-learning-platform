@@ -140,6 +140,7 @@ export function useTopicProgress(subjectId: string) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['curriculum'] });
       void qc.invalidateQueries({ queryKey: ['workspace'] });
+      void qc.invalidateQueries({ queryKey: ['pathways'] }); // the next steps and the study order follow the status
     },
   });
 }

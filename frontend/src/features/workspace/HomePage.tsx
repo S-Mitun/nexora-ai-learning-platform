@@ -6,7 +6,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowRight, Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles,
+  Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles,
 } from 'lucide-react';
 import { LANGUAGES } from '../../i18n';
 import { useMeContext } from '../academics/hooks';
@@ -19,6 +19,7 @@ import { useHome, useLiveWorkspace } from './hooks';
 import { useFocusSubject } from '../subjects/focus';
 import { UnfinishedPractice } from '../practice/UnfinishedPractice';
 import { DueRevision } from '../revision/DueRevision';
+import { HomeNextStep } from '../pathways/HomeNextStep';
 import { LearningOverview } from './LearningOverview';
 import { fileLink } from '../materials/links';
 
@@ -90,7 +91,8 @@ export function HomePage() {
   const resume = recent.find((e) => e.subject_id && e.subject_name);
   const term = context.term && context.term_kind && context.term_kind !== 'none'
     ? `${context.term_kind[0].toUpperCase()}${context.term_kind.slice(1)} ${context.term}` : null;
-  // One explained next step, derived from real state (subjects -> syllabus -> topics).
+  // The next step comes from the Pathways engine (22R). This rule, derived from real state (subjects -> syllabus ->
+  // topics), is what the card shows while the engine has no signals.
   // The subject the student is focused on comes first; others only when it needs nothing.
   const focusFirst = <T extends { subject_id: string }>(items: T[]) =>
     [...items].sort((a, b) => Number(b.subject_id === focus) - Number(a.subject_id === focus));
@@ -193,11 +195,7 @@ export function HomePage() {
           <Card className="border-nexora-primary/40">
             <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.next_step')} />
             <CardBody className="pt-3">
-              <p className="text-sm font-medium text-nexora-text-main">{next.title}</p>
-              <p className="mt-1 text-xs text-nexora-text-secondary">{next.why}</p>
-              <Link to={next.to} className="mt-3 inline-flex items-center gap-1 text-sm text-nexora-primary hover:underline">
-                <ArrowRight className="w-4 h-4" aria-hidden /> {t('home.go')}
-              </Link>
+              <HomeNextStep focus={focus} fallback={next} />
             </CardBody>
           </Card>
 

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Archive, ArchiveRestore, BookOpenText, Bot, CheckCircle2, FlaskConical, FolderOpen, GraduationCap, Layers, ListChecks,
-  ListTree, Network, Repeat, Sparkles, type LucideIcon,
+  ListTree, Network, Repeat, Route, Sparkles, type LucideIcon,
 } from 'lucide-react';
 import type { WorkspaceEvent } from '../../types';
 import { cn } from '../../lib/cn';
@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn';
 const ICONS: Record<string, LucideIcon> = {
   'context.created': GraduationCap, 'context.activated': Repeat, 'context.archived': Archive,
   'context.restored': ArchiveRestore, subject: Layers, material: FolderOpen, chat: Bot, note: BookOpenText,
-  syllabus: ListTree, topic: CheckCircle2, practice: ListChecks, revision: Repeat, lab: FlaskConical, visual: Sparkles, map: Network,
+  syllabus: ListTree, topic: CheckCircle2, practice: ListChecks, revision: Repeat, lab: FlaskConical, visual: Sparkles, map: Network, pathway: Route,
 };
 
 export function eventIcon(type: string): LucideIcon {

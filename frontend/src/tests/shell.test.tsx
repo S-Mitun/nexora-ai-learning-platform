@@ -65,7 +65,7 @@ describe('application shell', () => {
     mountAt('/labs');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
     expect(within(nav).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Home', 'Subjects', 'Learning PathwaysSoon', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual LabsSoon', 'Progress', 'Settings']);
+      'Home', 'Subjects', 'Learning Pathways', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual LabsSoon', 'Progress', 'Settings']);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 
@@ -75,11 +75,10 @@ describe('application shell', () => {
     expect(screen.getByText(/simulations and visual explainers/)).toBeInTheDocument();
   });
 
-  it('a hub that is not built yet speaks Tamil too', async () => {
+  it('the old Mind Maps address opens the maps tab of Pathways, in Tamil too', async () => {
     mountAt('/maps', 'ta');  // the profile's interface language is applied
     expect(await screen.findByRole('heading', { name: 'கற்றல் பாதைகள்' })).toBeInTheDocument();
-    expect(screen.getByText('விரைவில் வரும்')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'முகப்புக்குத் திரும்பு' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('tab', { name: 'மன வரைபடங்கள்' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('says "Coming soon" for hubs that are not built yet — no build-stage codes, no sample data', async () => {

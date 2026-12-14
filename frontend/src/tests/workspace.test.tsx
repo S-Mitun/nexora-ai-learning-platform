@@ -105,7 +105,7 @@ describe('Home — daily dashboard', () => {
     expect(screen.getByRole('link', { name: 'Create notes' })).toHaveAttribute('href', '/notes');
     expect(screen.queryByText('Start a lab')).toBeNull();  // only actions that work today are offered
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
-    expect(screen.getByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
+    expect(await screen.findByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
     expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');
     expect(screen.getByText(/Created the academic context "B.E. \/ B.Tech · IT · Semester 3" with 5 subjects/)).toBeInTheDocument();
     expect(screen.getByText('Finished “Subnetting”: 4 / 5')).toBeInTheDocument();  // not "Activity: practice.completed"
