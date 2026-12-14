@@ -121,3 +121,46 @@ def test_patch_me_updates_language_and_rejects_unknown_fields(key: SigningKey) -
         assert client.patch("/api/v1/users/me", json={"id": str(uuid.uuid4())}, headers=headers).status_code == 422
     finally:
         reset()
+
+
+def test_appearance_is_saved_for_one_student_and_comes_with_me(key: SigningKey) -> None:
+    fake = FakePostgrest()
+    me, other = str(uuid.uuid4()), str(uuid.uuid4())
+    fake.tables["user_profiles"] = {me: _profile(me)}
+    fake.tables["appearance_settings"] = {other: {"user_id": other, "text_size": "largest", "density": "compact",
+                                                  "reduce_motion": True, "strong_focus": True}}
+    reset = install(app, [key], fake)
+    try:
+        h = {"Authorization": f"Bearer {mint(key, sub=me)}"}
+        normal = {"text_size": "normal", "density": "comfortable", "reduce_motion": False, "strong_focus": False}
+        assert client.get("/api/v1/users/me", headers=h).json()["appearance"] == normal
+        mine = {"text_size": "large", "density": "compact", "reduce_motion": True, "strong_focus": True}
+        assert client.put("/api/v1/users/me/appearance", json=mine, headers=h).json() == mine
+        assert client.get("/api/v1/users/me", headers=h).json()["appearance"] == mine
+        assert client.patch("/api/v1/users/me", json={"ui_language": "te"}, headers=h).json()["appearance"] == mine
+        assert client.put("/api/v1/users/me/appearance", json=normal, headers=h).json() == normal
+        assert fake.tables["appearance_settings"][other]["text_size"] == "largest"
+        for bad in ({"text_size": "huge"}, {"theme": "dark"}, {"density": "tiny"}):
+            assert client.put("/api/v1/users/me/appearance", json=bad, headers=h).status_code == 422
+        assert client.put("/api/v1/users/me/appearance", json=mine).status_code == 401
+    finally:
+        reset()
+
+
+def test_me_still_works_when_the_look_cannot_be_read(key: SigningKey, monkeypatch) -> None:
+    from app.core.errors import AppError
+    from app.repositories import profiles
+
+    async def away(db, user_id):
+        raise AppError("DATABASE_ERROR", "no such table", 500)
+
+    fake = FakePostgrest()
+    me = str(uuid.uuid4())
+    fake.tables["user_profiles"] = {me: _profile(me)}
+    monkeypatch.setattr(profiles, "get_appearance", away)
+    reset = install(app, [key], fake)
+    try:
+        r = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {mint(key, sub=me)}"})
+        assert r.status_code == 200 and r.json()["appearance"] is None
+    finally:
+        reset()

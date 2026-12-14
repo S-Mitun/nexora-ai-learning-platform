@@ -74,7 +74,7 @@ class FakePostgrest:
 
     def __init__(self) -> None:
         self.tables: dict[str, dict[str, dict[str, Any]]] = {}
-        self.keys: dict[str, str] = {"learning_preferences": "user_id"}
+        self.keys: dict[str, str] = {"learning_preferences": "user_id", "appearance_settings": "user_id"}
         self.rpcs: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self.requests: list[httpx.Request] = []
 

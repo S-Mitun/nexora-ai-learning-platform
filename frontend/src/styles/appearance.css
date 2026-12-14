@@ -1,0 +1,32 @@
+/* Settings, Appearance (20R). The classes are put on <html> by lib/appearance.ts.
+ * Text: every size in the app is in rem, so the root size changes all of them (the few pixel sizes are set below).
+ * Spacing: tailwind.config.ts multiplies padding, gap, space and margin by --nexora-space.
+ * Light theme only: no colour theme is switched here. */
+:root { --nexora-space: 1; --nexora-text-scale: 100%; }
+html { font-size: var(--nexora-text-scale); }
+html.nx-text-large { --nexora-text-scale: 112.5%; }
+html.nx-text-larger { --nexora-text-scale: 125%; }
+html.nx-text-largest { --nexora-text-scale: 137.5%; }
+html.nx-compact { --nexora-space: 0.75; }
+
+/* small labels written in pixels follow the chosen size too */
+.text-\[10px\] { font-size: 0.625rem; }
+.text-\[11px\] { font-size: 0.6875rem; }
+.text-\[13px\] { font-size: 0.8125rem; }
+
+/* larger text: a button label goes to a second line instead of out of the button */
+html:is(.nx-text-larger, .nx-text-largest) button.whitespace-nowrap:not([role='tab']) {
+  white-space: normal; height: auto; min-height: 2.25rem;
+}
+
+html.nx-still { scroll-behavior: auto; }
+html.nx-still *, html.nx-still *::before, html.nx-still *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+}
+
+html.nx-strong-focus :is(a, button, input, select, textarea, summary, [tabindex], [role='button']):focus-visible {
+  outline: 3px solid var(--nexora-text-main) !important; outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px var(--nexora-surface-main), 0 0 0 7px var(--nexora-focus-halo) !important;
+}
+html.nx-strong-focus main:focus-visible { outline: none !important; box-shadow: none !important; }

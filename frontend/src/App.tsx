@@ -33,6 +33,7 @@ const LabsPage = lazy(() => import('./features/labs/LabsPage').then((m) => ({ de
 const LabPage = lazy(() => import('./features/labs/LabPage').then((m) => ({ default: m.LabPage })));
 const PathwaysPage = lazy(() => import('./features/pathways/PathwaysPage').then((m) => ({ default: m.PathwaysPage })));
 const NotificationsPage = lazy(() => import('./features/settings/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const AppearancePage = lazy(() => import('./features/settings/AppearancePage').then((m) => ({ default: m.AppearancePage })));
 const SecurityPage = lazy(() => import('./features/settings/SecurityPage').then((m) => ({ default: m.SecurityPage })));
 const DataPage = lazy(() => import('./features/settings/DataPage').then((m) => ({ default: m.DataPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
@@ -137,6 +138,7 @@ export function AppRoutes() {
             <Route path="account" element={<AccountPage />} />
             <Route path="academics" element={<ContextsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="appearance" element={<AppearancePage />} />
             <Route path="security" element={<SecurityPage />} />
             <Route path="data" element={<DataPage />} />
           </Route>

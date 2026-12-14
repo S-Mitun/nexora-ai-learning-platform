@@ -40,6 +40,8 @@ export interface Profile {
 }
 
 export interface MeResponse {
+  /** How the app looks (20R); null when the server could not read it now. */
+  appearance?: import('../lib/appearance').Appearance | null;
   identity: Identity;
   profile: Profile;
 }

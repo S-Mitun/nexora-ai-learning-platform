@@ -9,6 +9,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { ChevronRight, Maximize, Minus, Plus } from 'lucide-react';
 import { IconButton } from '../../components/ui/primitives';
+import { wantsLessMotion } from '../../lib/appearance';
 import { cn } from '../../lib/cn';
 import { NODE_WIDTH, TREE_KINDS } from './graph';
 import { EDGE_STYLE } from './exporters';
@@ -90,7 +91,7 @@ function Canvas({ graph, hidden, closed, selected, label, onSelect, onMove, onCo
     const before = graph.nodes.find((g) => g.id === n.id);
     if (before && (before.x !== x || before.y !== y)) onMove(n.id, x, y);
   };
-  const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = wantsLessMotion();
   const move = { duration: still ? 0 : 200 };
 
   return (

@@ -9,6 +9,7 @@
   --nexora-primary: #2F6DB5;
   --nexora-primary-hover: #245A9B;
   --nexora-focus: #1D75D1;
+  --nexora-focus-halo: #9CC4F0;  /* second ring of the stronger focus outline (Settings, Appearance) */
   --nexora-text-main: #17324D;
   --nexora-text-secondary: #526B84;
 

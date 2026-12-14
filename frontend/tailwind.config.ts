@@ -1,9 +1,18 @@
 import type { Config } from 'tailwindcss';
+import defaults from 'tailwindcss/defaultTheme';
+
+/** Spacing that follows Settings, Appearance (20R): compact makes it three quarters. Sizes (w-, h-) stay as they are. */
+const follow = Object.fromEntries(Object.entries(defaults.spacing as Record<string, string>).map(([k, v]) =>
+  [k, v.endsWith('rem') ? `calc(${v} * var(--nexora-space, 1))` : v]));
 
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      padding: follow,
+      gap: follow,
+      space: follow,
+      margin: follow,
       colors: {
         nexora: {
           bg: 'var(--nexora-bg-app)',

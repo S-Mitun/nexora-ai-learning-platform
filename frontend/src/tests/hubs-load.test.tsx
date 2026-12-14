@@ -51,6 +51,7 @@ const ANSWERS: [RegExp, unknown][] = [
   [/^\/practice\/overview$/, { unfinished: [], recent: [], subjects: [], bank: { total: 0, unanswered: 0 }, mistakes: 0 }],
   [/^\/revision\/overview$/, { counts: { total: 0, due: 0, new_waiting: 0, new_today: 0, learning: 0, review: 0, suspended: 0, difficult: 0, mature: 0, reviewed_today: 0 },
     next_due: null, streak: 0, settings, collections: [] }],
+  [/^\/pathways\/next$/, { next: null }],
   [/^\/revision\/settings$/, settings],
   [/^\/revision\/personal$/, { status: 'not_enough', counted: 0, needed: 640, can_fit: false, in_use: false, result: null }],
 ];
@@ -88,8 +89,8 @@ describe('each hub loads only its own endpoints', () => {
   // the subject list and "the subject you work in" fill the pickers of Notes, Practice and Revision,
   // and the chosen subject brings its units and topics (/subjects/s1)
   it.each([
-    // Home is the overview of the day: today's practice and revision are its own content
-    ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects']],
+    // Home is the overview of the day: today's practice, revision and next step are its own content
+    ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects', '/pathways/next']],
     ['/subjects', ['/subjects']],
     ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects', '/users/me/data-settings']],
     ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects']], // which files to ask about
@@ -99,13 +100,14 @@ describe('each hub loads only its own endpoints', () => {
     ['/progress', ['/workspace/home', '/workspace/activity', '/workspace/calendar']],
     ['/settings/account', ['/ai/usage']],
     ['/settings/academics', ['/users/me/preferences']],
+    ['/settings/appearance', []], // it comes with /users/me
     ['/settings/notifications', ['/revision/settings', '/revision/personal']],
     ['/settings/security', ['/users/me/security']],
     ['/settings/data', ['/users/me/data-settings']],
   ])('%s', async (path, own) => {
     open(path);
     await screen.findByRole('heading', { level: 1 });
-    await waitFor(() => expect(asked).toEqual(expect.arrayContaining([...SHELL, own[0]])));
+    await waitFor(() => expect(asked).toEqual(expect.arrayContaining([...SHELL, ...own.slice(0, 1)])));
     await new Promise((r) => setTimeout(r, 300)); // anything that loads after the first answers
     expect(screen.queryByText('Something went wrong')).toBeNull();
     expect(asked.filter((a) => !SHELL.includes(a) && !own.includes(a))).toEqual([]); // nothing of another hub

@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/ui/primitives';
 const TABS = [
   { to: '/settings/account', key: 'settings.account' },
   { to: '/settings/academics', key: 'settings.contexts' },
+  { to: '/settings/appearance', key: 'settings.appearance' },
   { to: '/settings/notifications', key: 'settings.notifications' },
   { to: '/settings/security', key: 'settings.security' },
   { to: '/settings/data', key: 'settings.data' },

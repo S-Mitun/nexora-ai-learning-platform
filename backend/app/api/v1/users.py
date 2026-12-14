@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -17,6 +18,7 @@ from app.repositories import profiles
 from app.services.academics import shape_context
 
 router = APIRouter(prefix="/users")
+logger = logging.getLogger("nexora.users")
 
 Language = Literal["en", "ta", "te"]
 AiLevel = Literal["simple", "detailed", "technical", "exam"]
@@ -54,10 +56,22 @@ class ActiveContext(BaseModel):
     term: int | None
 
 
+class Appearance(BaseModel):
+    """How the app looks (20R): applied in the browser through CSS variables. One light theme, so no theme here."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text_size: Literal["normal", "large", "larger", "largest"] = "normal"
+    density: Literal["comfortable", "compact"] = "comfortable"
+    reduce_motion: bool = False
+    strong_focus: bool = False
+
+
 class MeResponse(BaseModel):
     identity: Identity
     profile: Profile
     active_context: ActiveContext | None = None
+    appearance: Appearance | None = None  # None: could not be read now, the browser keeps the look it has
 
 
 class ProfileUpdate(BaseModel):
@@ -88,10 +102,21 @@ async def _active(db: UserDB) -> ActiveContext | None:
     return ActiveContext(**shape_context(row)) if row else None
 
 
+async def _appearance(user: CurrentUser, db: UserDB) -> Appearance | None:
+    """The saved look, the normal look when nothing is saved. The way the app looks never blocks signing in."""
+    try:
+        row = await profiles.get_appearance(db, user.id)
+        return Appearance(**row) if row else Appearance()
+    except (AppError, ValueError) as exc:
+        logger.warning("appearance settings could not be read: %s", type(exc).__name__)
+        return None
+
+
 @router.get("/me", response_model=MeResponse, summary="Verified identity, profile and active academic context")
 async def get_me(user: CurrentUser, db: UserDB) -> MeResponse:
-    row, active = await asyncio.gather(_load(user, db), _active(db))  # independent: fetched at the same time
-    return MeResponse(identity=_identity(user), profile=Profile(**row), active_context=active)
+    # independent of each other: fetched at the same time
+    row, active, look = await asyncio.gather(_load(user, db), _active(db), _appearance(user, db))
+    return MeResponse(identity=_identity(user), profile=Profile(**row), active_context=active, appearance=look)
 
 
 @router.patch("/me", response_model=MeResponse, summary="Update profile and language settings")
@@ -102,4 +127,10 @@ async def update_me(body: ProfileUpdate, user: CurrentUser, db: UserDB) -> MeRes
     row = await profiles.update_profile(db, user.id, values)
     if row is None:
         raise AppError("PROFILE_MISSING", "Your profile has not been created yet.", status.HTTP_404_NOT_FOUND)
-    return MeResponse(identity=_identity(user), profile=Profile(**row), active_context=await _active(db))
+    active, look = await asyncio.gather(_active(db), _appearance(user, db))
+    return MeResponse(identity=_identity(user), profile=Profile(**row), active_context=active, appearance=look)
+
+
+@router.put("/me/appearance", response_model=Appearance, summary="Save how the app looks")
+async def put_appearance(body: Appearance, user: CurrentUser, db: UserDB) -> Appearance:
+    return Appearance(**await profiles.save_appearance(db, user.id, body.model_dump()))

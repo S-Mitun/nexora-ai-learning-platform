@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { applyUiLanguage } from '../../i18n';
+import { applyLook } from '../../lib/appearance';
 import { useMeContext } from '../../features/academics/hooks';
 import { Drawer } from '../../components/ui/overlays';
 import { Button, ErrorState, IconButton, Spinner } from '../../components/ui/primitives';
@@ -63,6 +64,9 @@ export function AppShell() {
   useEffect(() => {
     if (uiLanguage) applyUiLanguage(uiLanguage);
   }, [uiLanguage]);
+  // the saved look (text size, spacing, movement, focus) does the same; not read now: the browser keeps its copy
+  const look = me.data?.appearance;
+  useEffect(() => { if (look) applyLook(look); }, [look]);
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((c) => {
