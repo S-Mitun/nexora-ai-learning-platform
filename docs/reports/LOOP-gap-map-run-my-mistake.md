@@ -53,8 +53,27 @@ notes because only the syllabus is uploaded.
 with the six changes before it (U5, 17R, 19R, 22R, 23R, 26R): see `DB-2026-12-14-seven-changes.md`. On a database without
 them the app still runs, but "how sure", help, reports and lab answers are not kept.
 
+## Clicked through, signed in, on the live database (2026-12-14, 22:48 to 22:58)
+In a new student account with the public Anna University syllabus CS3591 (5 units, 59 topics):
+| Step | What happened |
+|---|---|
+| Gap Map before | 59 topics, all "No notes", no answers: nothing invented |
+| /26 for 63 computers | computer 63 fails, mistake named, "Saved. Checked by the server." |
+| Gap Map | Subnetting: "Getting it wrong. You forgot the 2 reserved addresses", button "Run my mistake" |
+| 50, 25, 10 computers | right, no help, saved |
+| Gap Map | "Right now. Check again from Dec 16", not green |
+| "Check again" with every AI key removed | a new question, right, saved, still not green |
+| Practice without a file | refuses: "Nothing covers this yet. Upload a book or slides for it." |
+
+Found and fixed on the way: no way to sign out on the setup page · a dash inside brackets cut one topic into four · a
+topic without files did not offer its lab.
+
+**Found, not fixed:** when a syllabus is imported again, the answers given on the old version stay in the database but no
+longer show on the map.
+
 ## Limits
-- Not yet clicked through by a signed-in student.
+- Practice with "How sure", "Show the page" and "Report", and a Tamil question with its cited English page, were not
+  clicked through live: the account had no file.
 - Only Subnetting can run a mistake. Other topics offer practice and say nothing else.
 - A student could write rows into their own account directly and fool their own map. Nobody else's data is reachable.
 - Help from outside Nexora cannot be seen.

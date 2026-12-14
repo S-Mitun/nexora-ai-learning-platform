@@ -58,4 +58,5 @@ The other studies in the report (0.41, 0.42, 0.72 and so on) were not checked: o
 6. Ask one question in Tamil and open the cited English page.
 
 Steps 1 to 5 need no AI. The database changes that step 5 needs are applied since 2026-12-14.
-In your own account Subnetting is already **Solid** (12 of 13 right), so the change is easy to see.
+In the first account Subnetting is **Solid** (12 of 13 right). In the new demo account it is "Check later" until 16 December:
+run the lab with a wrong answer and it turns red again. Step 6 needs an uploaded file in the account you show.

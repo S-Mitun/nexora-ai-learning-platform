@@ -46,7 +46,7 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | 24R | End-to-end integration, validation & release | all | 🟡 drafts only: containers, runbook, backup, rollback (never built or tried) | `929838f` | `docs/release/` |
 | 25R | Derivation and numerical checker + formula sheet with unit checks (feature 9) | 17R | ⬜ started, parked on `wip/coach` |  |  |
 | 26R | Answer-writing coach: answers by marks for every board (feature 10) | 21R, 22R | 🟡 2026-12-14 (built and tested; database change applied, not clicked through signed in; agreement with teachers not measured) | `14aa935` | [26R](docs/reports/26R-answer-coach.md) |
-| **LOOP** | **Gap Map, Run My Mistake (subnetting), Alone Score, focused menu** (owner decision 2026-12-14: one loop first, Networking in depth) | 17R, 21R | 🟡 2026-12-14 (built and tested, Gap Map checked on real data; database change applied, not clicked through signed in) | `3bcf184` | [LOOP](docs/reports/LOOP-gap-map-run-my-mistake.md) |
+| **LOOP** | **Gap Map, Run My Mistake (subnetting), Alone Score, focused menu** (owner decision 2026-12-14: one loop first, Networking in depth) | 17R, 21R | 🟡 2026-12-14 (built and tested, map and lab clicked through signed in on the live database, also with AI off; practice extras and Tamil question not yet) | `3bcf184` | [LOOP](docs/reports/LOOP-gap-map-run-my-mistake.md) |
 
 Critical dependency chain: 03R → 04R → 07R → 08R → 09R → 10R → 11R → 12R → 13R.
 The AI assistant cannot be "complete" before extraction, chunk storage, embeddings and retrieval work.
