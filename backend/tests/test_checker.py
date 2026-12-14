@@ -88,7 +88,8 @@ def judge(lines, givens=(), assume=None, words=None):
     ["1/(x(x+1))", "= 1/x - 1/(x+1)"], ["ln(y) = 2x", "y = e^(2x)"], ["e^x = 5", "x = ln(5)"], ["sqrt(x) = 3", "x = 9"],
     ["1/x + 1/y = 1/z", "z = x y/(x+y)"], ["a x^2 + b x + c = 0", "x = (-b ± sqrt(b^2 - 4a c))/(2a)"],
     ["T = 2 pi sqrt(L/g)", "T^2 = 4 pi^2 L/g", "g = 4 pi^2 L/T^2"], ["log10(1000)", "= 3"],
-    ["tan(x+y)", "= (tan(x)+tan(y))/(1-tan(x)tan(y))"],
+    ["tan(x+y)", "= (tan(x)+tan(y))/(1-tan(x)tan(y))"], ["2^x = 8", "x = 3"], ["ln(x) + ln(y) = 3", "ln(x y) = 3", "x y = e^3"],
+    ["sin(x)/cos(x) = 1", "tan(x) = 1"], ["(x+3)/(x-2) = 4", "x + 3 = 4(x-2)", "3x = 11", "x = 11/3"],
 ])
 def test_right_steps_follow(lines) -> None:
     assert [r["result"] for r in judge(lines)] == ["follows"] * (len(lines) - 1)
@@ -131,6 +132,7 @@ def test_what_the_student_says_about_a_name_is_used() -> None:
 
 def test_conditions_are_told() -> None:
     assert judge(["(x^2-1)/(x-1)", "= x + 1"])[0]["conditions"] == [{"kind": "nonzero", "text": "x - 1"}]
+    assert judge(["int(1/x, x)", "= ln(x) + C"])[0]["conditions"] == [{"kind": "positive", "text": "x"}]
     assert judge(["ln(x^2)", "= 2ln(x)"])[0]["conditions"] == [{"kind": "positive", "text": "x"}]
 
 
@@ -145,6 +147,32 @@ def test_differentiation() -> None:
     chain = judge(["y = sqrt(u)", "dy/dx = x/sqrt(x^2+1)", "dy/dx = 5x"], givens=["u = x^2 + 1"])
     assert [g["result"] for g in chain] == ["follows", "fails"]
     assert [g["result"] for g in judge(["d/dx(u^2)", "= 4x(x^2+1)", "= 0"], givens=["u = x^2+1"])] == ["follows", "fails"]
+
+
+def test_a_letter_whose_rate_is_not_told_is_not_taken_as_a_constant() -> None:
+    for lines in (["y = u^2", "dy/dx = 2u"], ["d/dx(u^2)", "= 2u"]):
+        got = judge(lines)[0]
+        assert (got["result"], got["code"], got["detail"]) == ("unsure", "rate_unknown", "u")
+    assert judge(["d/dx(u^2)", "= 2u du/dx"])[0]["result"] == "follows"
+    assert judge(["y = a x^2 + b", "dy/dx = 2a x"])[0]["result"] == "follows"
+
+
+def test_an_answer_to_a_differential_equation_is_put_back() -> None:
+    assert judge(["dy/dx = y", "y = C e^x"])[0] == {"result": "unsure", "reason": "solves"}  # fits; "only answer" not shown
+    wrong = judge(["dy/dx = -y", "y = C e^x"])[0]
+    assert wrong["result"] == "fails" and wrong["note"] == "put_back" and wrong["example"]["before"][0]["line"] == "y = C e^x"
+    assert judge(["y = x^2", "dy/dx = 2x", "y + 1 = x^2 + 1"])[1].get("note") is None
+
+
+def test_a_line_that_is_never_true_proves_nothing() -> None:
+    for lines in (["sqrt(x) = -3", "x = 9"], ["e^x = -1", "x = 1"], ["x^2 + 1 = 0", "x = 5"]):
+        assert judge(lines)[0] == {"result": "unsure", "reason": "no_points"}
+    assert judge(["x = x + 1", "x = 5"])[0]["reason"] == "clash"
+
+
+def test_the_famous_false_proof_is_caught_at_the_division_by_zero() -> None:
+    got = judge(["a = b", "a^2 = a b", "a^2 - b^2 = a b - b^2", "(a-b)(a+b) = b(a-b)", "a + b = b"])
+    assert [g["result"] for g in got] == ["follows"] * 3 + ["fails"]
 
 
 def test_integration() -> None:

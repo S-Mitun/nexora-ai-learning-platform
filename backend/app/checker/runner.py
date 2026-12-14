@@ -157,7 +157,8 @@ def check_lines(texts: list[str], givens: list[str], assume: dict[str, str], wor
     for line, got in zip(lines, results, strict=True):
         if line.error:
             got = {"result": "unsure", "reason": "unreadable", "code": line.error[0], "detail": line.error[1]}
-        fresh = [c for c in got.get("conditions", []) if c not in told]  # each condition is told once
+        above = {c["text"] for c in told if c["kind"] == "positive"}
+        fresh = [c for c in got.get("conditions", []) if c not in told and c["text"] not in above]  # told once
         told += fresh
         row = {"no": line.no, "text": line.text, "read": seen(line), **got, "conditions": fresh}
         if out and out[-1]["no"] == line.no:  # a = b = c typed on one line: one result for the line

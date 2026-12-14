@@ -173,10 +173,26 @@ def to_sympy(tree: Any, symbols: Mapping[str, sp.Symbol]) -> sp.Expr:
     raise Unsupported("integral" if kind == "int" else "not_supported", kind)
 
 
+def _surely_not_zero(e: sp.Expr) -> bool:
+    """A real value that is clearly not 0 at one allowed point: no need to look for a proof."""
+    for k, start in enumerate((2, 3)):
+        at = {s: sp.Integer(start + i) if s.is_integer else sp.Rational(7 * (start + i) + 3 * k + 1, 5)
+              for i, s in enumerate(sorted(e.free_symbols, key=lambda s: s.name))}
+        try:
+            v = e.subs(at).evalf(30)
+            if v.is_real and v.is_finite and abs(v) > sp.Float("1e-12"):
+                return True
+        except (TypeError, ValueError, ZeroDivisionError, OverflowError, AttributeError):
+            continue
+    return False
+
+
 def _zero(e: sp.Expr) -> bool:
     """Is this expression 0 for every value? True only when algebra shows it."""
     if e == 0:
         return True
+    if _surely_not_zero(e):
+        return False
     tries = (
         sp.expand, lambda x: sp.numer(sp.cancel(sp.together(x))), sp.simplify,
         lambda x: sp.simplify(sp.expand_log(x)), lambda x: sp.trigsimp(sp.expand_trig(x)),
@@ -199,13 +215,14 @@ class Case:
     target: list[tuple[Any, Any]]
     assume: Mapping[str, str]
     labels: list[str] = field(default_factory=list)  # the student's text of each known line
+    also: list[Any] = field(default_factory=list)  # the student's own line when its derivative is compared
 
     def __post_init__(self) -> None:
         trees = [t for line in [*self.known, self.target] for pair in line for t in pair]
         self.names = sorted(set().union(*(maths.names(t) for t in trees)))
         self.needs = []
-        for t in trees:
-            self.needs += [n for n in maths.needs(t) if n not in self.needs]
+        for t in [*trees, *self.also]:
+            self.needs += [n for n in maths.needs(t) if n not in self.needs and maths.names(n[1]) <= set(self.names)]
         self.tolerance = ROUGH if any(maths.has(t, "int") for t in trees) else EXACT
         self.symbols = {n: sp.Symbol(n, **self._facts(n)) for n in self.names}
 
@@ -482,10 +499,10 @@ def decide(case: Case, *, half_unit: Fraction | None = None) -> dict[str, Any]:
         # equal only after rounding: every point that is solved must give it (a formula with names left is not rounded)
         return {"result": "follows", "note": "rounded", "tested": tested} if not _free_left(case, solved) \
             else {"result": "unsure", "reason": "no_proof", "tested": tested}
+    if tested == 0:  # from a line that is never true (sqrt(x) = -3) anything "follows": that helps nobody
+        return {"result": "unsure", "reason": "no_points"}
     if _proved(case, solved):
         return {"result": "follows", "tested": tested, "not_zero": [_plain(c) for c in solved.not_zero]}
-    if tested == 0:
-        return {"result": "unsure", "reason": "no_points"}
     return {"result": "unsure", "reason": "no_proof", "tested": tested}
 
 
@@ -509,7 +526,25 @@ def _proved(case: Case, solved: Solved) -> bool:
     for hard in solved.rest:
         if _from_one(hard, reduced):
             return True
-    return len(case.known) > 0 and _both_sides(case)
+    return len(case.known) > 0 and (_both_sides(case) or _after_ln_or_exp(case, goal))
+
+
+def _after_ln_or_exp(case: Case, goal: sp.Expr) -> bool:
+    """2^x = 8 → x = 3: the logarithm (or the power of e) of both sides is solved for a name."""
+    if len(case.known[-1]) != 1:
+        return False
+    a, b = (to_sympy(t, case.symbols) for t in case.known[-1][0])
+    changed = [sp.exp(a) - sp.exp(b)]
+    if a.is_positive and b.is_positive:
+        changed.append(sp.expand_log(sp.log(a)) - sp.expand_log(sp.log(b)))
+    for e in changed:
+        e = sp.numer(sp.together(e))
+        for s in sorted(e.free_symbols, key=lambda s: s.name):
+            if e.is_polynomial(s) and sp.degree(e, s) == 1:
+                c = sp.expand(e).coeff(s, 1)
+                if (c.is_nonzero or case.never_zero(c)) and _zero(goal.subs(s, -(sp.expand(e) - sp.expand(c * s)) / c)):
+                    return True
+    return False
 
 
 def _from_one(hard: sp.Expr, goal: sp.Expr) -> bool:
@@ -541,7 +576,7 @@ def _both_sides(case: Case) -> bool:
     if len(case.known[-1]) != 1 or len(case.target) != 1:
         return False
     (a, b), (c, d) = ([to_sympy(t, case.symbols) for t in pair] for pair in (case.known[-1][0], case.target[0]))
-    forward = (lambda x: x ** 2, lambda x: x ** 3, sp.sqrt, sp.exp, sp.log, lambda x: 1 / x, lambda x: -x)
+    forward = (lambda x: x, lambda x: x ** 2, lambda x: x ** 3, sp.sqrt, sp.exp, sp.log, lambda x: 1 / x, lambda x: -x)
     one_to_one = (lambda x: x ** 3, sp.sqrt, sp.exp, sp.log, lambda x: 1 / x)
     for left, right in ((c, d), (d, c)):
         for f in forward:
@@ -574,7 +609,7 @@ def _rates(every: list[Line], known: list[Line]) -> dict[str, dict[str, Any]]:
             if len(line.sides) != 1:
                 continue
             name, body = line.sides[0]
-            if name[0] == "name" and name[1] != x and name[1] not in changing \
+            if name[0] == "name" and name[1] != x and name[1] not in changing and not maths._DERIV_NAME.match(name[1]) \
                     and maths.names(body) & {x, *changing} and not _open_integrals([body]):
                 changing[name[1]] = maths.derive(maths.plain(body, changing), x, changing)
     return out
@@ -602,7 +637,8 @@ def _conditions(case: Case) -> list[dict[str, str]]:
         item = {"kind": kind, "text": maths.show(part)}
         if item not in out:
             out.append(item)
-    return out[:8]
+    above = {c["text"] for c in out if c["kind"] == "positive"}
+    return [c for c in out if c["kind"] == "positive" or c["text"] not in above][:8]
 
 
 def check(lines: list[Line], i: int, since: int, givens: list[Line], assume: Mapping[str, str]) -> dict[str, Any]:
@@ -651,7 +687,7 @@ def _check(lines: list[Line], i: int, since: int, givens: list[Line], assume: Ma
     if _rate_names(target) - there:
         return _differentiated(target, known, rates, assume, half)
     if _rate_names(known.lines[-1]) and not _rate_names(target):
-        found = _integrated(target, known, rates, assume, there, here)
+        found = _integrated(target, line.text, known, rates, assume, there, here)
         if found:
             return found
     case = Case(known.lines, target, assume, known.texts)
@@ -676,6 +712,8 @@ def _differentiated(target: list[tuple[Any, Any]], known: Known, rates: Mapping[
     for x, changing in rates.items():
         for pairs, text in zip(known.lines, known.texts, strict=True):
             if len(pairs) == 1 and not _rate_names(pairs):
+                if maths.names(pairs[0][0]) & set(changing) and text == known.texts[-1]:
+                    _known_rate(list(pairs[0]), x, changing)
                 slope = tuple(maths.derive(t, x, changing) for t in pairs[0])
                 if _rate_names([slope]):  # without a dy/dx in it, it would only limit x
                     lines.append([slope])
@@ -684,7 +722,15 @@ def _differentiated(target: list[tuple[Any, Any]], known: Known, rates: Mapping[
     return _finish(decide(case, half_unit=half), case, "differentiated")
 
 
-def _integrated(target: list[tuple[Any, Any]], known: Known, rates: Mapping[str, Any], assume: Mapping[str, str],
+def _known_rate(trees: list[Any], x: str, changing: Mapping[str, Any]) -> None:
+    """y = u^2 says nothing about x: how u changes with x must be told, it is not taken as a constant."""
+    found = set().union(*(maths.names(t) for t in trees))
+    others = {n for n in found if not maths._DERIV_NAME.match(n)} - set(changing) - {x}
+    if others and x not in found:
+        raise Unsupported("rate_unknown", ", ".join(sorted(others)))
+
+
+def _integrated(target: list[tuple[Any, Any]], text: str, known: Known, rates: Mapping[str, Any], assume: Mapping[str, str],
                 there: set[str], here: set[str]) -> dict[str, Any] | None:
     """dy/dx = f became y = F + C: the derivative of the new line must follow."""
     over = {maths._DERIV_NAME.match(n).group(2) for n in _rate_names(known.lines[-1])}
@@ -694,8 +740,18 @@ def _integrated(target: list[tuple[Any, Any]], known: Known, rates: Mapping[str,
     changing = rates[x]
     if not here & set(changing):
         return None
-    goal = [tuple(maths.derive(t, x, changing) for t in target[0])]
-    case = Case(known.lines, goal, assume, known.texts)
+    if any(not _rate_names(k) and maths.names(t) & set(changing) for k in known.lines for p in k for t in p):
+        return None  # y is already known from another line: nothing was integrated
+    slope = tuple(maths.derive(t, x, changing) for t in target[0])
+    told = set().union(*(maths.names(t) for p in known.lines[-1] for t in p))
+    if told & set(changing):  # dy/dx = y: put the answer back into the equation
+        case = Case([*known.lines[:-1], target, [slope]], known.lines[-1], assume,
+                    [*known.texts[:-1], text, f"d/d{x}: {text}"])
+        got = decide(case)
+        if got["result"] == "follows":  # it solves the equation; that it is the only answer is not shown
+            return {"result": "unsure", "reason": "solves"}
+        return _finish(got, case, "put_back") if got["result"] == "fails" else got
+    case = Case(known.lines, [slope], assume, known.texts, also=list(target[0]))
     new = here - there - set(changing) - {x}
     return _finish(decide(case), case, "integrated" if new else "add_constant")
 
@@ -703,6 +759,9 @@ def _integrated(target: list[tuple[Any, Any]], known: Known, rates: Mapping[str,
 def _worked(pairs: list[tuple[Any, Any]], rates: Mapping[str, Mapping[str, Any]]) -> list[tuple[Any, Any]]:
     """The pairs with every diff(...) worked out."""
     def done(tree: Any) -> Any:
+        for t in maths.walk(tree):
+            if t[0] == "diff":
+                _known_rate([t[1]], t[2][1], rates.get(t[2][1], {}))
         over = next((t[2][1] for t in maths.walk(tree) if t[0] == "diff"), None)
         return maths.plain(tree, rates.get(over, {})) if over else tree
     return [(done(a), done(b)) for a, b in pairs]
@@ -731,7 +790,7 @@ def _equal(a: Any, b: Any, known: Known, assume: Mapping[str, str], rates: Mappi
         target = [tuple(maths.derive(t, x, links) for t in _worked([(a, b)], rates)[0])]
         if any(_open_integrals(list(p)) for p in target):
             raise Unsupported("integral")
-        case = Case(known.lines, target, assume, known.texts)
+        case = Case(known.lines, target, assume, known.texts, also=[a, b])
         lost = _open_integrals([a]) and not _open_integrals([b]) and not (maths.names(b) - maths.names(a) - {x})
         got = decide(case)
         return _finish(got, case, "add_constant" if lost and got["result"] == "follows" else "by_derivative")
@@ -768,7 +827,12 @@ def run(job: Mapping[str, Any]) -> dict[str, Any]:
     lines = read_lines(list(job["lines"]), words)
     givens = [g for g in read_lines(list(job.get("givens") or []), words) if not g.error and g.sides]
     assume = {str(k): str(v) for k, v in (job.get("assume") or {}).items() if v in ASSUME}
-    return check(lines, int(job["index"]), int(job["since"]), givens, assume)
+    i, since = int(job["index"]), int(job["since"])
+    got = check(lines, i, since, givens, assume)
+    if got["result"] == "fails" and since:  # after a slip the lines before the slip still count
+        wider = check(lines, i, 0, givens, assume)
+        return wider if wider["result"] == "follows" else got
+    return got
 
 
 def step_names(lines: list[Line]) -> list[str]:
