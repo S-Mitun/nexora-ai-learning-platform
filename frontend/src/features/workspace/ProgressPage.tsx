@@ -11,7 +11,7 @@ import { cn } from '../../lib/cn';
 import { ActivityHeatmap, ActivityList, ActivityOverview } from './activity';
 import { useActivity, useCalendar, useHome, useLiveWorkspace } from './hooks';
 
-const GROUPS = ['context', 'subject', 'syllabus', 'topic', 'material', 'chat', 'note', 'practice', 'revision', 'lab', 'visual', 'map'] as const;
+const GROUPS = ['context', 'subject', 'syllabus', 'topic', 'material', 'chat', 'note', 'practice', 'revision', 'lab', 'visual', 'map', 'pathway'] as const;
 
 export function ProgressPage() {
   const { t, i18n } = useTranslation();

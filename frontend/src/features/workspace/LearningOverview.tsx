@@ -16,6 +16,7 @@ import { useHome } from './hooks';
 import { useMaterialsOverview } from '../materials/hooks';
 import { useNotesOverview } from '../notes/hooks';
 import { useRevisionOverview } from '../revision/hooks';
+import { LearningPathwaysCard } from '../pathways/LearningPathwaysCard';
 
 export function LearningOverview() {
   const { t, i18n } = useTranslation();
@@ -95,6 +96,7 @@ export function LearningOverview() {
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 mb-6">
+        <LearningPathwaysCard />
         <Card>
           <CardHeader icon={<ListTree className="w-5 h-5" aria-hidden />} title={t('learning.curriculum_overview')}
                       action={<Link to="/subjects?tab=syllabus" className="text-sm text-nexora-primary hover:underline">{t('subjects.tab_syllabus')}</Link>} />

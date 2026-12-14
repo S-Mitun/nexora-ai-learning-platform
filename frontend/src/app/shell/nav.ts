@@ -27,7 +27,7 @@ export const NAV: NavGroup[] = [
     items: [
       { key: 'subjects', path: '/subjects', icon: Layers, stage: '07R', ready: true,
         description: 'Every subject with its syllabus, units, topics and files.' },
-      { key: 'pathways', path: '/pathways', icon: Route, stage: '22R', ready: false,
+      { key: 'pathways', path: '/pathways', icon: Route, stage: '22R', ready: true,
         description: 'What to learn next and in what order, with mind maps of how topics connect.' },
     ],
   },

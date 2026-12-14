@@ -167,6 +167,8 @@ export function TopicPage() {
           {!k.syllabus.is_active && <Badge tone="warning">{t('topic.old_version', { n: k.syllabus.version_no })}</Badge>}
           <Link className={`no-print ml-auto ${buttonClass('secondary', 'sm')}`}
                 to={`/practice?subject=${k.subject.id}&topic=${k.topic.id}`}>{t('practice.topic_practice')}</Link>
+          <Link className={`no-print ${buttonClass('secondary', 'sm')}`}
+                to={`/pathways?tab=maps&subject=${k.subject.id}&topic=${k.topic.id}`}>{t('maps.build_title')}</Link>
           <label className="no-print flex items-center gap-2 text-xs text-nexora-text-secondary">
             {t('topic.my_status')}
             <Select className="w-40" value={k.topic.status} disabled={!k.syllabus.is_active}

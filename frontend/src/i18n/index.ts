@@ -13,6 +13,8 @@ import { practiceStrings } from './practice';
 import { revisionStrings } from './revision';
 import { limitStrings } from './limits';
 import { labsStrings } from './labs';
+import { mapsStrings } from './maps';
+import { pathwaysStrings } from './pathways';
 import type { Language } from '../types';
 
 export const LANGUAGES: { value: Language; label: string; native: string }[] = [
@@ -49,6 +51,8 @@ const BUNDLES: Record<Language, unknown>[] = [
   revisionStrings,
   limitStrings,
   labsStrings,
+  mapsStrings,
+  pathwaysStrings,
 ];
 
 const resources = Object.fromEntries(

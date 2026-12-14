@@ -31,6 +31,7 @@ const TestPage = lazy(() => import('./features/practice/TestPage').then((m) => (
 const RevisionPage = lazy(() => import('./features/revision/RevisionPage').then((m) => ({ default: m.RevisionPage })));
 const LabsPage = lazy(() => import('./features/labs/LabsPage').then((m) => ({ default: m.LabsPage })));
 const LabPage = lazy(() => import('./features/labs/LabPage').then((m) => ({ default: m.LabPage })));
+const PathwaysPage = lazy(() => import('./features/pathways/PathwaysPage').then((m) => ({ default: m.PathwaysPage })));
 const NotificationsPage = lazy(() => import('./features/settings/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
@@ -48,6 +49,7 @@ function preloadScreens(): void {
     void import('./features/revision/RevisionPage');
     void import('./features/labs/LabsPage');
     void import('./features/labs/ExperimentTab');
+    void import('./features/pathways/PathwaysPage');
     void import('./features/subjects/TopicPage');
   };
   const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -116,7 +118,7 @@ export function AppRoutes() {
           <Route path="/curriculum" element={<MovedTo path="/subjects" tab="syllabus" />} />
           <Route path="/materials" element={<MovedTo path="/subjects" tab="files" />} />
           <Route path="/visual" element={<MovedTo path="/labs" />} />
-          <Route path="/maps" element={<MovedTo path="/pathways" />} />
+          <Route path="/maps" element={<MovedTo path="/pathways" tab="maps" />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/notes" element={<NotesPage />} />
           <Route path="/practice" element={<PracticePage />} />
@@ -124,6 +126,7 @@ export function AppRoutes() {
           <Route path="/revision" element={<RevisionPage />} />
           <Route path="/labs" element={<LabsPage />} />
           <Route path="/labs/:labId" element={<LabPage />} />
+          <Route path="/pathways" element={<PathwaysPage />} />
           {modules.map((item) => (
             <Route key={item.key} path={item.path} element={<ModulePage item={item} />} />
           ))}

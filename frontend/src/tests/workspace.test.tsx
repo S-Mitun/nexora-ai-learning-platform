@@ -111,7 +111,7 @@ describe('Home — daily dashboard', () => {
     const actions = screen.getByRole('heading', { name: 'Quick actions' }).closest('.rounded-2xl') as HTMLElement;
     within(actions).getAllByRole('link').forEach((a) => expect(unfinished).not.toContain(a.getAttribute('href')));
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
-    expect(screen.getByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
+    expect(await screen.findByText('Import the syllabus for Operating Systems')).toBeInTheDocument();
     expect(screen.getByTestId('snap-active-days')).toHaveTextContent('1');
     expect(screen.getByText(/Created the academic context "B.E. \/ B.Tech · IT · Semester 3" with 5 subjects/)).toBeInTheDocument();
     expect(screen.getByText('Finished “Subnetting”: 4 / 5')).toBeInTheDocument();  // not "Activity: practice.completed"

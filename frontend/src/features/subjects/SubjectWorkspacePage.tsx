@@ -23,6 +23,7 @@ import { SubjectNotes } from '../notes/SubjectNotes';
 import { SubjectPractice } from '../practice/SubjectPractice';
 import { SubjectRevision } from '../revision/SubjectRevision';
 import { SubjectLabs } from '../labs/SubjectLabs';
+import { SubjectPathways } from '../pathways/PathwaysPage';
 import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusDetails, SyllabusEditor, SyllabusTree } from './syllabus';
 
 function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
@@ -283,6 +284,9 @@ export function SubjectWorkspacePage() {
           }
           if (key === 'labs') {
             return <TabsContent key={key} value={key}><SubjectLabs subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
+          }
+          if (key === 'pathways') {
+            return <TabsContent key={key} value={key}><SubjectPathways subjectId={subject.id} /></TabsContent>;
           }
           if (key === 'assistant') {
             return <TabsContent key={key} value={key}><AskCard subjectId={subject.id} subjectName={subject.name} /></TabsContent>;

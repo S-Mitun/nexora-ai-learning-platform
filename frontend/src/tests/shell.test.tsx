@@ -15,7 +15,10 @@ vi.mock('../lib/supabase', () => ({
   supabase: { auth: auth },
 }));
 
+import { FlaskConical } from 'lucide-react';
 import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
+import { ModulePage } from '../app/shell/ModulePage';
+import { NAV_ITEMS } from '../app/shell/nav';
 import i18n from '../i18n';
 
 const USER_ID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
@@ -65,7 +68,7 @@ describe('application shell', () => {
     mountAt('/labs');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
     expect(within(nav).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Home', 'Subjects', 'Learning PathwaysSoon', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual Labs', 'Progress', 'Settings']);
+      'Home', 'Subjects', 'Learning Pathways', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual Labs', 'Progress', 'Settings']);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
   });
 
@@ -75,16 +78,26 @@ describe('application shell', () => {
     expect(screen.getByText(/simulations and visual explainers/)).toBeInTheDocument();
   });
 
-  it('a hub that is not built yet speaks Tamil too', async () => {
+  it('the old Mind Maps address opens the maps tab of Pathways, in Tamil too', async () => {
     mountAt('/maps', 'ta');  // the profile's interface language is applied
     expect(await screen.findByRole('heading', { name: 'கற்றல் பாதைகள்' })).toBeInTheDocument();
-    expect(screen.getByText('விரைவில் வரும்')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'முகப்புக்குத் திரும்பு' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('tab', { name: 'மன வரைபடங்கள்' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('says "Coming soon" for hubs that are not built yet — no build-stage codes, no sample data', async () => {
-    mountAt('/pathways');
-    expect(await screen.findByRole('heading', { name: 'Learning Pathways' })).toBeInTheDocument();
+  it('has built every hub: none is left as "Coming soon"', () => {
+    expect(NAV_ITEMS.filter((item) => !item.ready).map((item) => item.key)).toEqual([]);
+  });
+
+  it('would say "Coming soon" for a hub that is not built: no build-stage codes, no sample data', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(JSON.stringify(me()), { status: 200 })));
+    render(
+      <AppProviders client={createQueryClient()}>
+        <MemoryRouter future={ROUTER_FUTURE}>
+          <ModulePage item={{ key: 'labs', path: '/new', icon: FlaskConical, stage: '99R', ready: false, description: 'A new hub.' }} />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Virtual Labs' })).toBeInTheDocument();
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
   });
