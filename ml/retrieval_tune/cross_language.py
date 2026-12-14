@@ -183,8 +183,8 @@ def evaluate(split: str) -> dict:
                      "answer_in_own_language_file": harm}
         print(lang, json.dumps({k: {m: metrics(v)[m] for m in ("recall@1", "recall@3", "mrr")}
                                 for k, v in found.items()}))
-        print("   own-language answers:", json.dumps({k: harm[k] if k == "questions" or "change" in k else harm[k]["mrr"]
-                                                       for k in harm}))
+        brief = {k: v if k == "questions" or "change" in k else v["mrr"] for k, v in harm.items()}
+        print("   own-language answers:", json.dumps(brief))
     return out
 
 
