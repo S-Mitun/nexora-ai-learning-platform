@@ -24,6 +24,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from app.core.errors import AppError
+from app.db.newer import missing
 from app.practice import irt
 
 logger = logging.getLogger("nexora.mastery")
@@ -67,7 +68,7 @@ async def _with_new_columns(db: Any, table: str, select: str, extra: str, where:
     try:
         return await db.select_all(table, {"select": f"{select},{extra}", **where}, cap=20_000)
     except AppError as exc:
-        if exc.code not in ("DATABASE_ERROR", "INVALID_DATA"):
+        if not missing(exc):
             raise
         logger.info("%s read without %s: %s", table, extra, exc.code)
         return await db.select_all(table, {"select": select, **where}, cap=20_000)

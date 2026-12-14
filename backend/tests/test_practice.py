@@ -472,3 +472,70 @@ def test_questions_about_the_passages_and_invented_calculations_are_dropped() ->
         qs.clean(raw("numerical", stem="A cell has 500 chloroplasts with 10 centres each. How many centres?",
                      value=5000, evidence="Push adds an element to the top of the stack and pop removes the top"),
                  level="moderate", sources=SRC)
+
+
+# ----------------------------------------------------------------- the loop (2026-12-15): help, sureness, reports
+def _make(site, count=3):
+    r = api.post("/api/v1/practice/sets", json={"topic_id": site["t1"], "level": "easy", "count": count}, headers=site["h"])
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_help_and_sureness_are_kept_with_the_answer_and_never_taken_back(site) -> None:
+    h, data = site["h"], _make(site)
+    q = data["questions"][0]["id"]
+    url = f"/api/v1/practice/sets/{data['set']['id']}/answers/{q}"
+    assert api.put(url, json={"response": "A", "sure": 3}, headers=h).status_code == 200
+    assert api.put(url, json={"response": "A", "page_shown": True}, headers=h).status_code == 200
+    assert api.put(url, json={"response": "B"}, headers=h).status_code == 200  # a later change of the answer alone
+    got = api.get(f"/api/v1/practice/sets/{data['set']['id']}", headers=h).json()["answers"][q]
+    assert (got["response"], got["sure"], got["help"]) == ("B", 3, "page")
+    assert api.put(url, json={"response": "A", "sure": 4}, headers=h).status_code == 422
+
+
+def test_an_answer_is_saved_even_when_the_new_columns_are_not_there_yet(site, monkeypatch) -> None:
+    from app.core.errors import AppError
+    from app.db.supabase import SupabaseRest
+
+    insert, select = SupabaseRest.insert, SupabaseRest.select
+
+    async def old_insert(self, table, rows, **kw):
+        if table == "practice_answers" and {"sure", "help"} & set(rows):
+            raise AppError("DATABASE_ERROR", "The database request failed.", 502)
+        return await insert(self, table, rows, **kw)
+
+    async def old_select(self, table, params=None):
+        if "reported_at" in (params or {}) or "sure" in (params or {}).get("select", ""):
+            raise AppError("DATABASE_ERROR", "The database request failed.", 502)
+        return await select(self, table, params)
+
+    monkeypatch.setattr(SupabaseRest, "insert", old_insert)
+    monkeypatch.setattr(SupabaseRest, "select", old_select)
+    h, data = site["h"], _make(site)
+    q = data["questions"][0]["id"]
+    url = f"/api/v1/practice/sets/{data['set']['id']}"
+    assert api.put(f"{url}/answers/{q}", json={"response": "A", "sure": 2}, headers=h).status_code == 200
+    got = api.get(url, headers=h).json()
+    assert got["answers"][q]["response"] == "A" and got["answers"][q]["sure"] is None
+    assert api.post(f"{url}/submit", json={}, headers=h).status_code == 200
+
+
+def test_a_reported_question_leaves_the_score_and_is_never_used_again(site) -> None:
+    h, data = site["h"], _make(site)
+    _answer_all(site, data, right=True)
+    first = data["questions"][0]["id"]
+    wrong = next(o["id"] for o in data["questions"][0]["data"]["options"] if o["text"] != "LIFO")
+    url = f"/api/v1/practice/sets/{data['set']['id']}"
+    api.put(f"{url}/answers/{first}", json={"response": wrong}, headers=h)
+    done = api.post(f"{url}/submit", json={}, headers=h).json()
+    assert (done["set"]["score"], done["set"]["max_score"]) == (2.0, 3.0)
+    r = api.post(f"/api/v1/practice/questions/{first}/report", json={"reason": "wrong_key", "set_id": data["set"]["id"]},
+                 headers=h)
+    assert r.status_code == 200 and (r.json()["set"]["score"], r.json()["set"]["max_score"]) == (2.0, 2.0)
+    row = site["fake"].tables["practice_questions"][first]
+    assert row["reported_at"] and row["report_reason"] == "wrong_key"  # kept, not deleted
+    again = api.get(url, headers=h).json()
+    assert next(q for q in again["questions"] if q["id"] == first)["reported"] is True
+    assert first not in {q["id"] for q in api.get("/api/v1/practice/questions", headers=h).json()["questions"]}
+    assert api.post("/api/v1/practice/sets/mistakes", json={}, headers=h).status_code == 422  # it was the only mistake
+    assert api.post(f"/api/v1/practice/questions/{uuid.uuid4()}/report", json={"reason": "other"}, headers=h).status_code == 404

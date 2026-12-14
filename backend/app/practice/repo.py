@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.errors import AppError
+from app.db.newer import missing
+
 QUESTION = ("id,context_id,subject_id,unit_id,topic_id,type,level,bloom,stem,data,answer,explanation,sources,grounding,"
             "checked,language,difficulty,discrimination,fingerprint,created_at")
 SET = ("id,context_id,subject_id,unit_id,topic_id,scope,title,level,question_ids,time_limit_s,status,started_at,"
@@ -38,7 +41,36 @@ async def bank(db: Any, context_id: str, *, subject_id: str | None = None, topic
         params["type"] = f"eq.{kind}"
     if grounding:
         params["grounding"] = f"eq.{grounding}"
-    return await db.select("practice_questions", params)
+    try:  # questions the student reported as wrong are never used again
+        return await db.select("practice_questions", {**params, "reported_at": "is.null"})
+    except AppError as exc:
+        if not missing(exc):
+            raise
+        return await db.select("practice_questions", params)
+
+
+async def reported(db: Any, ids: list[str]) -> set[str]:
+    """Which of these questions the student reported."""
+    if not ids:
+        return set()
+    try:
+        rows = await db.select("practice_questions", {"select": "id", "id": _in(ids), "reported_at": "not.is.null"})
+    except AppError as exc:
+        if not missing(exc):
+            raise
+        return set()
+    return {r["id"] for r in rows}
+
+
+async def how_answered(db: Any, set_id: str) -> dict[str, dict[str, Any]]:
+    """question id -> {help, sure}: was the page shown first, and how sure was the student?"""
+    try:
+        rows = await db.select("practice_answers", {"select": "question_id,help,sure", "set_id": f"eq.{set_id}"})
+    except AppError as exc:
+        if not missing(exc):
+            raise
+        return {}
+    return {r["question_id"]: {"help": r.get("help") or "none", "sure": r.get("sure")} for r in rows}
 
 
 async def stems(db: Any, context_id: str, subject_id: str | None, limit: int = 150) -> list[str]:
@@ -110,7 +142,13 @@ async def answers_for_set(db: Any, set_id: str) -> dict[str, dict[str, Any]]:
 
 async def save_answer(db: Any, values: dict[str, Any]) -> dict[str, Any]:
     values = {"graded_by": "pending", **values}
-    rows = await db.insert("practice_answers", values, upsert=True, on_conflict="set_id,question_id")
+    try:
+        rows = await db.insert("practice_answers", values, upsert=True, on_conflict="set_id,question_id")
+    except AppError as exc:
+        if not missing(exc) or not {"help", "sure"} & set(values):
+            raise  # otherwise: the answer itself must never be lost because an extra cannot be kept yet
+        plain = {k: v for k, v in values.items() if k not in ("help", "sure")}
+        rows = await db.insert("practice_answers", plain, upsert=True, on_conflict="set_id,question_id")
     return rows[0]
 
 

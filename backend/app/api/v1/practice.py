@@ -67,6 +67,14 @@ class AnswerIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     response: Any = None
     seconds: int | None = Field(default=None, ge=0, le=36000)
+    sure: int | None = Field(default=None, ge=1, le=3)  # 1 guessed, 2 fairly sure, 3 sure
+    page_shown: bool = False  # "Show the page" was used: the answer counts as given with help, for good
+
+
+class ReportIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Literal["wrong_key", "unclear", "not_in_syllabus", "other"]
+    set_id: UUID | None = None  # the test it was seen in: its score is worked out again without the question
 
 
 class SubmitIn(BaseModel):
@@ -195,11 +203,14 @@ async def _set_or_404(db: UserDB, set_id: UUID) -> dict[str, Any]:
 async def _full(db: UserDB, practice_set: dict[str, Any], extra: dict[str, Any] | None = None) -> dict[str, Any]:
     """The set with its questions (answer keys and explanations only once submitted) and the saved answers."""
     by_id = await repo.questions_by_id(db, practice_set["question_ids"])
-    answers = await repo.answers_for_set(db, practice_set["id"])
+    answers, how, reported = await asyncio.gather(
+        repo.answers_for_set(db, practice_set["id"]), repo.how_answered(db, practice_set["id"]),
+        repo.reported(db, practice_set["question_ids"]))
     reveal = practice_set["status"] == "submitted"
-    shown = [qs.public(by_id[i], reveal=reveal) for i in practice_set["question_ids"] if i in by_id]
-    saved = {qid: ({k: a.get(k) for k in ("response", "score", "correct", "graded_by", "feedback", "seconds")}
-                   if reveal else {"response": a.get("response"), "seconds": a.get("seconds")})
+    shown = [{**qs.public(by_id[i], reveal=reveal), "reported": i in reported}
+             for i in practice_set["question_ids"] if i in by_id]
+    keys = ("response", "score", "correct", "graded_by", "feedback", "seconds") if reveal else ("response", "seconds")
+    saved = {qid: {**{k: a.get(k) for k in keys}, **how.get(qid, {"help": "none", "sure": None})}
              for qid, a in answers.items()}
     return {"set": _summary(practice_set, len(answers)), "questions": shown, "answers": saved, **(extra or {})}
 
@@ -383,9 +394,14 @@ async def save_answer(set_id: UUID, question_id: UUID, body: AnswerIn, _: Curren
     if _late(practice_set):
         raise AppError("TIME_UP", "Time is up. Submit to see your results.",
                        status.HTTP_409_CONFLICT)
+    extra: dict[str, Any] = {}  # only what was said: an earlier "sure" or "page shown" is never taken back
+    if body.sure is not None:
+        extra["sure"] = body.sure
+    if body.page_shown:
+        extra["help"] = "page"
     row = await repo.save_answer(db, {"set_id": practice_set["id"], "question_id": str(question_id),
                                       "response": body.response, "seconds": body.seconds, "graded_by": "pending",
-                                      "score": None, "correct": None, "feedback": {}})
+                                      "score": None, "correct": None, "feedback": {}, **extra})
     if not practice_set.get("started_at"):
         await repo.update_set(db, practice_set["id"], {"started_at": _now().isoformat()})
     return {"saved": True, "answered_at": row.get("answered_at")}
@@ -424,11 +440,21 @@ async def _grade_all(db: UserDB, practice_set: dict[str, Any], only_pending: boo
     await asyncio.gather(*(one(qid) for qid in practice_set["question_ids"]))
 
 
+async def _score(db: UserDB, practice_set: dict[str, Any]) -> dict[str, float]:
+    """The marks of a test without the questions the student reported."""
+    answers, reported = await asyncio.gather(repo.answers_for_set(db, practice_set["id"]),
+                                             repo.reported(db, practice_set["question_ids"]))
+    return {"score": round(sum(float(a["score"] or 0) for i, a in answers.items() if i not in reported), 2),
+            "max_score": float(len([i for i in practice_set["question_ids"] if i not in reported]))}
+
+
 async def _results(db: UserDB, practice_set: dict[str, Any]) -> dict[str, Any]:
     """Score, per-topic accuracy and status suggestions (never applied automatically)."""
     by_id = await repo.questions_by_id(db, practice_set["question_ids"])
-    answers = await repo.answers_for_set(db, practice_set["id"])
-    pending = sum(1 for a in answers.values() if a["graded_by"] == "pending")
+    answers, reported = await asyncio.gather(repo.answers_for_set(db, practice_set["id"]),
+                                             repo.reported(db, practice_set["question_ids"]))
+    by_id = {i: q for i, q in by_id.items() if i not in reported}
+    pending = sum(1 for i, a in answers.items() if a["graded_by"] == "pending" and i not in reported)
     per_topic: dict[str, list[float]] = defaultdict(list)
     for qid, q in by_id.items():
         a = answers.get(qid)
@@ -465,14 +491,12 @@ async def submit_set(set_id: UUID, body: SubmitIn, _: CurrentUser, db: UserDB) -
                 await repo.save_answer(db, {"set_id": practice_set["id"], "question_id": str(qid),
                                             "response": response, "graded_by": "pending"})
     await _grade_all(db, practice_set)
-    answers = await repo.answers_for_set(db, practice_set["id"])
-    score = round(sum(float(a["score"] or 0) for a in answers.values()), 2)
+    marks = await _score(db, practice_set)
     practice_set = await repo.update_set(db, practice_set["id"], {
-        "status": "submitted", "submitted_at": _now().isoformat(), "score": score,
-        "max_score": float(len(practice_set["question_ids"])),
+        "status": "submitted", "submitted_at": _now().isoformat(), **marks,
         "started_at": practice_set.get("started_at") or _now().isoformat()}) or practice_set
     await _log(db, practice_set["context_id"], "practice.completed", practice_set,
-               {"score": score, "max_score": len(practice_set["question_ids"]), "scope": practice_set["scope"]})
+               {**marks, "scope": practice_set["scope"]})
     return await _full(db, practice_set, await _results(db, practice_set))
 
 
@@ -483,9 +507,7 @@ async def regrade_set(set_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any
     if practice_set["status"] != "submitted":
         raise AppError("NOT_SUBMITTED", "Submit the test first.", status.HTTP_409_CONFLICT)
     await _grade_all(db, practice_set, only_pending=True)
-    answers = await repo.answers_for_set(db, practice_set["id"])
-    score = round(sum(float(a["score"] or 0) for a in answers.values()), 2)
-    practice_set = await repo.update_set(db, practice_set["id"], {"score": score}) or practice_set
+    practice_set = await repo.update_set(db, practice_set["id"], await _score(db, practice_set)) or practice_set
     return await _full(db, practice_set, await _results(db, practice_set))
 
 
@@ -531,6 +553,20 @@ async def delete_question(question_id: UUID, _: CurrentUser, db: UserDB) -> Resp
         raise AppError("NOT_FOUND", "Question not found.", status.HTTP_404_NOT_FOUND)
     await repo.delete_question(db, str(question_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/questions/{question_id}/report", summary="Something is wrong with this question: it is never used again "
+                                                        "and leaves every score")
+async def report_question(question_id: UUID, body: ReportIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    if not await repo.questions_by_id(db, [str(question_id)]):
+        raise AppError("NOT_FOUND", "Question not found.", status.HTTP_404_NOT_FOUND)
+    await db.update("practice_questions", {"reported_at": _now().isoformat(), "report_reason": body.reason},
+                    {"id": f"eq.{question_id}"})
+    practice_set = await repo.get_set(db, str(body.set_id)) if body.set_id else None
+    if practice_set and practice_set["status"] == "submitted" and str(question_id) in practice_set["question_ids"]:
+        practice_set = await repo.update_set(db, practice_set["id"], await _score(db, practice_set)) or practice_set
+        return {"reported": True, "set": _summary(practice_set)}
+    return {"reported": True}
 
 
 @router.get("/mistakes", summary="Mistake analysis: wrong and often-missed questions, weak topics, types and levels")
