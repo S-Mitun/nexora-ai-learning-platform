@@ -87,6 +87,10 @@ describe('Gap Map', () => {
     expect(nextLink(wrong, 's1')).toBe('/progress?tab=mistakes&subject=s1'); // no lab for routing yet: it does not pretend
     expect(nextLabel(wrong)).toBe('see_mistakes');
     expect(nextLink(MAP.units[0].topics[2], 's1')).toBe('/revision');
+    const subnetting = topic('t9', 'Subnetting', { reason: 'wrong', next: 'run_mistake' });
+    expect(nextLink(subnetting, 's1')).toBe('/labs/subnet?subject=s1&topic=t9');
+    expect(nextLabel(subnetting)).toBe('run_mistake');
+    expect(nextLink({ ...subnetting, next: 'check_again' }, 's1')).toBe('/labs/subnet?subject=s1&topic=t9&step=prove');
     expect(nextLink(MAP.units[1].topics[0], 's1')).toBe('/subjects/s1?tab=files');
     expect(nextLink(topic('x', 'QoS concepts', { next: 'try_first' }), 's1')).toBe('/practice?subject=s1&topic=x');
   });

@@ -142,11 +142,12 @@ function AnswerBoxes({ task, draft, onChange, bad, disabled }: { task: SubnetTas
 }
 
 // ---------------------------------------------------------------- step 5
-function Prove({ level }: LabProps) {
+/** `fresh`: a check days later gets a new question, not the one from the first time. */
+function Prove({ level, fresh }: LabProps & { fresh?: boolean }) {
   const { t } = useWords();
   const [, setParams] = useSearchParams();
   const saving = useSubnetSave();
-  const [task, setTask] = useState<SubnetTask>(FIRST_PROOF);
+  const [task, setTask] = useState<SubnetTask>(() => (fresh ? drawTask(level, rng(newSeed())) : FIRST_PROOF));
   const [draft, setDraft] = useState(EMPTY);
   const [bad, setBad] = useState<Typed['bad']>({});
   const [checked, setChecked] = useState<SubnetAnswer | null>(null);
@@ -231,8 +232,9 @@ export function SubnetLab({ level }: LabProps) {
   const [draft, setDraft] = useState(EMPTY);
   const [bad, setBad] = useState<Typed['bad']>({});
   const [run, setRun] = useState<{ answer: SubnetAnswer; n: number } | null>(null);
-  const [open, setOpen] = useState<Step[]>(['try']);
-  const [going, setGoing] = useState<{ step: Step } | null>(null);
+  const again = params.get('step') === 'prove'; // from the Gap Map: "check again" goes straight to a new question
+  const [open, setOpen] = useState<Step[]>(again ? ['try', 'prove'] : ['try']);
+  const [going, setGoing] = useState<{ step: Step } | null>(again ? { step: 'prove' } : null);
   useEffect(() => { if (going) goTo(going.step); }, [going]);
 
   const isOpen = (s: Step) => open.includes(s);
@@ -293,7 +295,7 @@ export function SubnetLab({ level }: LabProps) {
           {!isOpen('prove') && <Button onClick={() => show('prove')}>{t('labs.subnet.to_prove')}</Button>}
         </StepCard>
       )}
-      {isOpen('prove') && <StepCard step="prove" n={5}><Prove level={level} /></StepCard>}
+      {isOpen('prove') && <StepCard step="prove" n={5}><Prove level={level} fresh={again} /></StepCard>}
       <p className="text-xs text-nexora-text-secondary">{t('labs.computed')}</p>
     </div>
   );

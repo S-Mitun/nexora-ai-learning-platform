@@ -153,6 +153,12 @@ describe('try, run, name it, fix', () => {
 });
 
 describe('prove', () => {
+  it('opened to check again, it goes straight to Prove with a new question of the level', async () => {
+    mount('/labs/subnet?subject=s1&topic=t1&step=prove&level=easy');
+    expect(await screen.findByRole('heading', { name: /Prove/ })).toBeInTheDocument();
+    expect(screen.queryByText(/50, 25 and 10|50, 25, 10/)).toBeNull(); // not the question of the first time
+  });
+
   it('the first question is the split for 50, 25 and 10; a right answer without help counts as own', async () => {
     const prove = await toProve('/labs/subnet?topic=t1&subject=s1&level=easy');
     expect(within(prove).getByText(/Split 192.168.10.0\/24 into one network for each group/)).toBeInTheDocument();

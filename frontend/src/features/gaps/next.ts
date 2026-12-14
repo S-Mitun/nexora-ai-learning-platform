@@ -1,11 +1,9 @@
 /** Where the one next step of a topic leads. */
-import { labsForTopics } from '../labs/registry';
+import { mistakeLabFor } from '../labs/mistakes';
 import type { GapTopic } from './types';
 
-/** Labs that can run the student's own mistake. */
-const MISTAKE_LABS = new Set(['subnet']);
-export const mistakeLab = (title: string): string | null =>
-  labsForTopics([title]).find(({ lab }) => MISTAKE_LABS.has(lab.id))?.lab.id ?? null;
+/** The lab that can run the student's own mistake on this topic, or null. */
+export const mistakeLab = mistakeLabFor;
 
 /** The address of the next step. Steps about solving go to the lab when the topic has one, else to Practice. */
 export function nextLink(topic: GapTopic, subjectId: string): string {
