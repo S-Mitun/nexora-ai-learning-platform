@@ -69,13 +69,22 @@ def forget_on_this_computer(user_id: str) -> None:
     (LABELS_DIR / f"{user_id}.jsonl").unlink(missing_ok=True)
 
 
-async def erase(storage: Any, user_id: str, *, base_url: str, secret_key: str,
-                client: httpx.AsyncClient | None = None) -> int:
-    """→ how many stored files were removed."""
+async def _remove_files(storage: Any, user_id: str) -> list[str]:
     paths = await storage.list_all(user_id)
     for i in range(0, len(paths), BATCH):
         await storage.remove(paths[i:i + BATCH])
+    return paths
+
+
+async def erase(storage: Any, user_id: str, *, base_url: str, secret_key: str,
+                client: httpx.AsyncClient | None = None) -> int:
+    """→ how many stored files were removed."""
+    paths = await _remove_files(storage, user_id)
     await delete_auth_user(base_url, secret_key, user_id, client)
     forget_on_this_computer(user_id)
+    try:  # a job that was running may have saved a file (an exact view, a slide picture) in the meantime
+        paths += await _remove_files(storage, user_id)
+    except AppError as exc:
+        logger.warning("second look for stored files failed: %s", exc.code)
     logger.info("account deleted: %d files removed", len(paths))
     return len(paths)

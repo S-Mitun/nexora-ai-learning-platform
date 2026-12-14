@@ -103,7 +103,7 @@ Backend: `ruff check .`: All checks passed!
 | `tests/test_reuse_personal.py` (U5) | 17 passed in 3.24s |
 | `tests/test_malicious_documents.py` | 52 passed in 4.96s |
 | `tests/test_http_guard.py` | 33 passed in 4.09s |
-| `tests/test_privacy.py` | 20 passed in 4.27s |
+| `tests/test_privacy.py` | 21 passed in 3.86s |
 | `tests/test_workspace.py` | 9 passed in 2.45s |
 | `tests/test_migration_lint.py` | 3 passed in 0.10s |
 | `tests/test_assistant.py` | 51 passed in 4.47s |

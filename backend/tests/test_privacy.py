@@ -234,6 +234,15 @@ def test_without_the_typed_address_and_a_recent_sign_in_nothing_is_touched(site,
     assert auth_server["seen"] == [] and len(site["storage"].objects) == 1
 
 
+def test_a_file_saved_by_a_running_job_during_the_deletion_goes_too(site, monkeypatch) -> None:
+    async def slow_auth(*_):
+        site["storage"].objects[f"{site['user']}/ctx/m/v/rendition.pdf"] = b"late"
+
+    monkeypatch.setattr(get_settings(), "SUPABASE_SECRET_KEY", SecretStr("sb_secret_TESTONLY"))
+    monkeypatch.setattr(erase, "delete_auth_user", slow_auth)
+    assert delete(site).status_code == 204 and site["storage"].objects == {}
+
+
 def test_a_failed_deletion_is_said_and_can_be_repeated(site, auth_server) -> None:
     auth_server["answer"]["status"] = 500
     failed = delete(site)
