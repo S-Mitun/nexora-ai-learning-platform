@@ -141,7 +141,7 @@ async def _subject_tree(db: UserDB, context_id: str, subject_id: str) -> dict[st
 async def next_steps(_: CurrentUser, db: UserDB, subject_id: UUID | None = None, focus: UUID | None = None,
                      limit: int = Query(default=8, ge=1, le=20)) -> dict[str, Any]:
     ctx = await _context(db)
-    s = await signals.read(db, ctx["id"], focus=str(focus) if focus else None)
+    s = await signals.read(db, ctx["id"], focus=str(focus) if focus else None, now=_now())
     if subject_id:
         _only(s, str(subject_id))
     return {"suggestions": engine.recommend(s, limit), "basis": engine.basis(s)}
@@ -159,7 +159,7 @@ def _only(s: engine.Signals, subject_id: str) -> None:
 @router.post("/next/feedback", summary="Opened, done or not now: a done or dismissed suggestion is not repeated")
 async def feedback(body: FeedbackIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
-    s = await signals.read(db, ctx["id"])
+    s = await signals.read(db, ctx["id"], now=_now())
     found = next((c for c in engine.candidates(s) if c["key"] == body.key), None)
     if found is None:  # the signal is already gone, so it cannot come back anyway
         return {"saved": False}

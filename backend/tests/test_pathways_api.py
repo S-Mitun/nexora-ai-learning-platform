@@ -93,7 +93,7 @@ def test_next_steps_come_from_real_signals_and_are_not_repeated(site) -> None:
 
 def test_files_and_cards_are_signals_too(site) -> None:
     fake, t = site["fake"], site["t"]
-    day = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    day = (NOW - timedelta(days=1)).isoformat()
     fake.tables["materials"] = {m: {"id": m, "context_id": site["ctx"], "title": f"{m}.pdf", "subject_id": site["s1"],
                                     "deleted_at": None, "relevance_status": "accepted", "created_at": day}
                                 for m in ("loose", "linked", "opened")}
