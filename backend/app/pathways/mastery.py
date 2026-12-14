@@ -1,21 +1,19 @@
 """How well the student knows each topic, as the pathways read it.
 
-THE INTERFACE (for stage 21R): everything in 22R reads mastery only through
+Everything in 22R reads mastery only through `read_mastery(db, context_id)`, which gives a TopicMastery per topic.
 
-    async def read_mastery(db, context_id) -> dict[topic_id, TopicMastery]
-
-Today the score is plain practice accuracy: the mean score of the latest graded answer of every question of the topic,
-always together with how many answers it rests on. When the 21R mastery model ships, only the body of `read_mastery`
-changes: fill `score` from the model, set basis="model", keep `answers` and `by_level`, and nothing else in 22R has to
-be touched. A topic without any graded answer is simply not in the result: no number is ever made up for it.
+The numbers and the word come from the one mastery function of the app (21R, app/mastery/topic.py), so Progress, the
+Gap Map and the pathways never say different things about a topic. A topic without any counted answer is simply not in
+the result: no number is ever made up for it. `from_answers` is the plain accuracy used before 21R and in tests.
 """
 
 from __future__ import annotations
 
-import asyncio
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
+
+from app.mastery import topic as model
 
 LEVELS = ("easy", "moderate", "difficult", "advanced")
 MIN_ANSWERS = 3  # fewer answers than this say nothing yet ("too few answers")
@@ -24,6 +22,7 @@ STRONG_FROM = 0.8
 STRONG_ANSWERS = 5
 LEVEL_ANSWERS = 5  # a level counts as reached with this many answers ...
 LEVEL_SCORE = 0.7  # ... and this share right
+WORD = {"few": "few", "not_yet": "weak", "getting_there": "fair", "confident": "strong", "mastered": "strong"}
 
 
 @dataclass(frozen=True)
@@ -42,11 +41,20 @@ class TopicMastery:
     score: float  # 0 to 1
     answers: int  # how many questions the score rests on
     by_level: dict[str, LevelResult] = field(default_factory=dict)
-    basis: str = "practice"  # "practice" accuracy today, "model" from 21R
+    basis: str = "practice"  # "model": the 21R mastery; "practice": plain accuracy
+    said: str | None = None  # the word of the 21R mastery; None: worked out from the score below
+    right: float | None = None  # how many of the answers were right (the model's score is an estimate, not this)
+
+    @property
+    def share(self) -> float:
+        """The share of answers that were right: the only number shown next to "in N answers"."""
+        return self.score if self.right is None or not self.answers else round(self.right / self.answers, 3)
 
     @property
     def word(self) -> str:
         """few | weak | fair | strong: what the app says instead of a bare number."""
+        if self.said:
+            return self.said
         if self.answers < MIN_ANSWERS:
             return "few"
         if self.score < WEAK_BELOW:
@@ -79,11 +87,12 @@ def from_answers(questions: list[dict[str, Any]], answers: list[dict[str, Any]])
     return out
 
 
+def from_model(found: dict[str, model.TopicMastery]) -> dict[str, TopicMastery]:
+    return {i: TopicMastery(topic_id=i, score=m.score, answers=m.answers, basis="model", said=WORD[m.word],
+                            right=m.right, by_level={lv: LevelResult(r.answers, r.score) for lv, r in m.by_level.items()})
+            for i, m in found.items()}
+
+
 async def read_mastery(db: Any, context_id: str) -> dict[str, TopicMastery]:
     """Mastery of every topic of a course the student has answered questions on (see the module text)."""
-    questions, answers = await asyncio.gather(
-        db.select_all("practice_questions", {"select": "id,topic_id,level", "context_id": f"eq.{context_id}",
-                                             "topic_id": "not.is.null"}, cap=10_000),
-        db.select_all("practice_answers", {"select": "id,question_id,score,graded_at", "graded_by": "neq.pending",
-                                           "order": "graded_at.desc,id"}, cap=10_000))
-    return from_answers(questions, answers)
+    return from_model(await model.topic_mastery(db, context_id))

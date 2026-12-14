@@ -248,7 +248,11 @@ async def overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
                      "materials")
 async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
-    place = await _scope(db, ctx["id"], body)
+    return await build_set(db, ctx, await _scope(db, ctx["id"], body), body)
+
+
+async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body: CreateIn) -> dict[str, Any]:
+    """`place`: from `_scope`. The Progress hub narrows its "about" to one wrong idea (21R)."""
     subject_id = place["subject"]["id"]
     level = body.level
     if level == "auto":

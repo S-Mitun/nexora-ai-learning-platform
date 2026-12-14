@@ -1,19 +1,23 @@
 /**
- * Progress: "How much have I actually learned?" (docs/HUB_SPECIFICATIONS.md #14).
- * A GitHub style contribution calendar (pick a year, click a day), what the time went on, and the timeline.
- * Only recorded activity is shown. It updates live through Supabase Realtime.
+ * Progress: "How much have I actually learned?" (docs/HUB_SPECIFICATIONS.md #9). Tabs (`?tab=`):
+ * What I know (coverage, mastery, gaps, trends) · Mistakes (patterns and repair) · Activity (06R: a GitHub style
+ * contribution calendar, what the time went on, and the timeline; only recorded activity, live through Supabase).
  */
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck2, History, X } from 'lucide-react';
 import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { cn } from '../../lib/cn';
+import { Learned } from '../progress/Learned';
+import { Mistakes } from '../progress/Mistakes';
 import { ActivityHeatmap, ActivityList, ActivityOverview } from './activity';
 import { useActivity, useCalendar, useHome, useLiveWorkspace } from './hooks';
 
 const GROUPS = ['context', 'subject', 'syllabus', 'topic', 'material', 'chat', 'note', 'practice', 'revision', 'lab', 'visual', 'map', 'pathway'] as const;
 
-export function ProgressPage() {
+function Activity() {
   const { t, i18n } = useTranslation();
   const home = useHome();
   const [year, setYear] = useState<number | null>(null);
@@ -26,15 +30,13 @@ export function ProgressPage() {
 
   if (home.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-72" /></div>;
   if (home.isError || !home.data) return <ErrorState error={home.error} onRetry={() => void home.refetch()} />;
-  const { context, summary } = home.data;
+  const { summary } = home.data;
   const items = activity.data?.pages.flatMap((p) => p.items) ?? [];
   const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`)
     .toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
   return (
     <>
-      <PageHeader eyebrow={context.title} title={t('nav.progress')} />
-
       <section className="grid gap-4 sm:grid-cols-3 mb-6" aria-label={t('progress.activity')}>
         {[[t('progress.total'), summary.events_total], [t('progress.active_days'), summary.active_days_30], [t('progress.week'), summary.events_7d]]
           .map(([label, value]) => (
@@ -116,6 +118,29 @@ export function ProgressPage() {
           )}
         </CardBody>
       </Card>
+    </>
+  );
+}
+
+const TABS = ['learned', 'mistakes', 'activity'] as const;
+
+export function ProgressPage() {
+  const { t } = useTranslation();
+  const home = useHome();
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab') ?? '';
+  const tab = (TABS as readonly string[]).includes(asked) ? asked : 'learned';
+  return (
+    <>
+      <PageHeader eyebrow={home.data?.context.title} title={t('nav.progress')} />
+      <Tabs value={tab} onValueChange={(v) => setParams(v === 'learned' ? {} : { tab: v }, { replace: true })}>
+        <TabsList label={t('nav.progress')}>
+          {TABS.map((k) => <TabsTrigger key={k} value={k}>{t(`learned.tab_${k}`)}</TabsTrigger>)}
+        </TabsList>
+        <TabsContent value="learned"><Learned /></TabsContent>
+        <TabsContent value="mistakes"><Mistakes /></TabsContent>
+        <TabsContent value="activity"><Activity /></TabsContent>
+      </Tabs>
     </>
   );
 }

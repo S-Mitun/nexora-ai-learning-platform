@@ -159,11 +159,11 @@ def candidates(s: Signals) -> list[dict[str, Any]]:
         if t.id in weak and m is not None:
             extra, why = b.unlocks(t.id)
             b.add("practise_weak", t.id, str(m.answers), [("weak", 45 * (0.75 - m.score)), *extra],
-                  [_why("why_weak", pct=round(m.score * 100), count=m.answers), *why],
+                  [_why("why_weak", pct=round(m.share * 100), count=m.answers), *why],
                   subject_id=t.subject_id, topic_id=t.id, title=t.title, level=m.next_level or "moderate")
         elif m is not None and m.word == "strong" and (level := m.next_level) is not None:
             b.add("stretch", t.id, level, [("strong", 10)],
-                  [_why("why_strong", pct=round(m.score * 100), count=m.answers)], subject_id=t.subject_id,
+                  [_why("why_strong", pct=round(m.share * 100), count=m.answers)], subject_id=t.subject_id,
                   topic_id=t.id, title=t.title, level=level)
         if t.status == "in_progress" and t.id not in weak:
             extra, why = b.unlocks(t.id)

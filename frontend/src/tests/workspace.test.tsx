@@ -158,7 +158,7 @@ describe('Home: My learning tab (the old My Learning hub)', () => {
 
 describe('Progress: learning activity', () => {
   it('pages through the timeline and filters by activity type', async () => {
-    mount('/progress');
+    mount('/progress?tab=activity');
     expect(await screen.findByText('Archived "B.E. / B.Tech · IT · Semester 3"')).toBeInTheDocument();
     expect(await screen.findByText('1 learning activity in the last year')).toBeInTheDocument();
     expect(screen.getAllByRole('gridcell', { name: /^1 activity on / })).toHaveLength(1);
@@ -170,7 +170,7 @@ describe('Progress: learning activity', () => {
   });
 
   it('works like a GitHub calendar: pick a day, pick a year, see what the time went on', async () => {
-    mount('/progress');
+    mount('/progress?tab=activity');
     expect(await screen.findByText('Activity overview')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Materials\s*3 · 75%/ })).toBeInTheDocument();
 

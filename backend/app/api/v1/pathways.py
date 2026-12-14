@@ -125,7 +125,7 @@ async def _log(db: UserDB, context_id: str, event: str, subject_id: str | None, 
 
 
 def _mastery(m: TopicMastery | None) -> dict[str, Any] | None:
-    return {"word": m.word, "score": m.score, "answers": m.answers, "basis": m.basis} if m else None
+    return {"word": m.word, "score": m.share, "answers": m.answers, "basis": m.basis} if m else None
 
 
 async def _subject_tree(db: UserDB, context_id: str, subject_id: str) -> dict[str, Any]:

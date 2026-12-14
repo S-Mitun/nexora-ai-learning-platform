@@ -43,6 +43,19 @@ def test_mastery_is_the_latest_answer_of_each_question_with_its_count() -> None:
     assert knows("t1", 1, 1, 1, 1, 1).word == "strong"
 
 
+def test_the_pathways_use_the_words_of_the_one_mastery_model() -> None:
+    from app.mastery import topic as model
+
+    said = {w: mastery.WORD[w] for w in model.WORDS}  # every word of the model has a translation
+    assert said == {"few": "few", "not_yet": "weak", "getting_there": "fair", "confident": "strong", "mastered": "strong"}
+    found = {"t1": model.TopicMastery("t1", score=0.2, answers=4, right=1.0,
+                                      by_level={"easy": model.LevelResult(4, 0.25)})}
+    m = mastery.from_model(found)["t1"]
+    assert (m.word, m.basis, m.answers, m.by_level["easy"].score) == ("weak", "model", 4, 0.25)
+    assert m.next_level == "easy"
+    assert m.share == 0.25 and m.score == 0.2  # "25% right in 4 answers" is counted, never the model's estimate
+
+
 def test_the_next_level_is_reached_by_evidence() -> None:
     assert knows("t", 1, 1, 1, 1, 1, level="easy").next_level == "moderate"
     assert knows("t", 1, 1, 1, 1, level="easy").next_level == "easy"  # four answers are not enough

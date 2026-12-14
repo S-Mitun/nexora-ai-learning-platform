@@ -66,7 +66,7 @@ def answer(site, topic, scores, level="moderate"):
         site["fake"].tables.setdefault("practice_questions", {})[q] = {"id": q, "context_id": site["ctx"],
                                                                        "topic_id": topic, "level": level}
         site["fake"].tables.setdefault("practice_answers", {})[q] = {
-            "id": q, "question_id": q, "score": s, "graded_by": "auto", "graded_at": "2026-12-13T10:00:00+00:00"}
+            "id": q, "question_id": q, "response": "written", "score": s, "graded_by": "auto", "graded_at": "2026-12-13T10:00:00+00:00"}
 
 
 def test_next_steps_come_from_real_signals_and_are_not_repeated(site) -> None:
@@ -119,7 +119,7 @@ def test_syllabus_order_shows_done_open_and_what_comes_first(site) -> None:
     evaluation = body["units"][1]["topics"][0]
     assert evaluation["needs"] == [{"id": t[0], "title": "Stacks", "done": True}]  # shared words, medium
     stacks, queues = body["units"][0]["topics"]
-    assert stacks["mastery"] == {"word": "few", "score": 1.0, "answers": 2, "basis": "practice"}
+    assert stacks["mastery"] == {"word": "few", "score": 1.0, "answers": 2, "basis": "model"}
     assert queues["mastery"] is None and queues["needs"] == []  # plain order is not shown as "needed"
     empty = api.get(f"{BASE}/order", params={"subject_id": site["s2"]}, headers=site["h"]).json()
     assert empty["subject"]["has_syllabus"] is False and empty["units"] == []
