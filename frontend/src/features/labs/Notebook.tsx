@@ -25,6 +25,18 @@ function Outcome({ e }: { e: Experiment }) {
   const { t, w } = useWords();
   const r = e.result;
   const name = r.what ? w(r.what, r.n) : '';
+  const marked = 'mistake' in r; // a lab with the Mistake Library: the server named the mistake, or could not
+  const called = [...(Array.isArray(r.mistakes) ? r.mistakes : []), r.note].filter((x): x is string => typeof x === 'string');
+  if (marked) {
+    return (
+      <dl className="space-y-1 text-sm">
+        {([['labs.check.you_said', e.prediction?.text], ['labs.subnet.right_answer', r.text]] as const).map(([k, v]) => typeof v === 'string' && (
+          <div key={k} className="flex flex-wrap gap-x-1.5"><dt className="text-nexora-text-secondary">{t(k)}:</dt><dd className="min-w-0 break-words font-mono">{v}</dd></div>
+        ))}
+        {called.length > 0 && <dd className="flex flex-wrap gap-1.5">{called.map((x) => <Badge key={x} tone="warning">{t(`labs.mistake.${x}.name`)}</Badge>)}</dd>}
+      </dl>
+    );
+  }
   return (
     <dl className="space-y-1 text-sm">
       {e.prediction && (e.prediction.choice || typeof e.prediction.number === 'number') && (
