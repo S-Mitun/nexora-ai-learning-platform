@@ -16,6 +16,7 @@ import type { ChatSource, Language, Note, NoteFormat } from '../../types';
 import { useNote, useNoteActions, useNotes, useNoteVersions } from './hooks';
 import { NoteToCards } from '../revision/NoteToCards';
 import { fileLink } from '../materials/links';
+import { openOutside } from '../../lib/safeUrl';
 
 const FORMATS: NoteFormat[] = ['detailed', 'revision', 'summary', 'glossary', 'formulas', 'comparison', 'examples'];
 const KIND_TONE = { mine: 'neutral', quick: 'neutral', ai: 'primary', answer: 'success' } as const;
@@ -158,7 +159,7 @@ function Editor({ note, onDeleted, onDirty }: { note: Note; onDeleted: () => voi
     onCite: (ref: string) => {
       const s = byRef[ref];
       if (!s) return;
-      if (s.kind === 'open') { if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer'); return; }
+      if (s.kind === 'open') { openOutside(s.url); return; }
       if (s.material_id) navigate(fileLink(s.material_id, s.page_from));
     },
   };

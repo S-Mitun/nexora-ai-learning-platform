@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
+import type { Session, User, UserIdentity } from '@supabase/supabase-js';
 import { authRedirect, supabase } from '../../lib/supabase';
 import { setTokenProvider } from '../../lib/api';
 import { assertNotLeaked } from '../../lib/pwned';
@@ -14,7 +14,11 @@ interface AuthState {
   sendPasswordReset: (email: string) => Promise<void>;
   setPassword: (password: string, nonce?: string) => Promise<void>;
   requestReauthentication: () => Promise<void>;
-  signOut: () => Promise<void>;
+  /** `local`: this device only (the ordinary "Sign out"); `others`; `global`: everywhere */
+  signOut: (scope?: 'local' | 'others' | 'global') => Promise<void>;
+  identities: () => Promise<UserIdentity[]>;
+  connectGoogle: () => Promise<void>;
+  disconnect: (identity: UserIdentity) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -88,8 +92,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     fail(error);
   }, []);
 
-  const signOut = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
+  const signOut = useCallback(async (scope: 'local' | 'others' | 'global' = 'local') => {
+    const { error } = await supabase.auth.signOut({ scope });
+    fail(error);
+  }, []);
+
+  const identities = useCallback(async () => {
+    const { data, error } = await supabase.auth.getUserIdentities();
+    fail(error);
+    return data?.identities ?? [];
+  }, []);
+
+  // Google is added to the *same* account; the project must allow manual linking (Supabase › Auth settings).
+  const connectGoogle = useCallback(async () => {
+    const { error } = await supabase.auth.linkIdentity({
+      provider: 'google', options: { redirectTo: authRedirect('/auth/callback'), queryParams: { prompt: 'select_account' } },
+    });
+    fail(error);
+  }, []);
+
+  const disconnect = useCallback(async (identity: UserIdentity) => {
+    const { error } = await supabase.auth.unlinkIdentity(identity);
     fail(error);
   }, []);
 
@@ -105,9 +128,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPassword,
       requestReauthentication,
       signOut,
+      identities,
+      connectGoogle,
+      disconnect,
     }),
     [session, loading, signInWithGoogle, signInWithPassword, signUp, sendPasswordReset, setPassword,
-      requestReauthentication, signOut],
+      requestReauthentication, signOut, identities, connectGoogle, disconnect],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

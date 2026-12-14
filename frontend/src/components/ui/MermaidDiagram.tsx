@@ -33,7 +33,10 @@ function loadMermaid(): Promise<Mermaid> {
 
 async function clean(svg: string): Promise<string> {
   const { default: DOMPurify } = await import('dompurify');
-  return DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['foreignObject', 'script'] });
+  const safe = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true },
+    FORBID_TAGS: ['foreignObject', 'script', 'a', 'image', 'feImage'] });
+  // a diagram is drawn from its text alone: nothing in it may load from, or tell, another site (23R)
+  return safe.replace(/@import[^;]*;?/gi, '').replace(/url\(\s*(?!["']?#)[^)]*\)/gi, 'none');
 }
 
 export function MermaidDiagram({ code }: { code: string }) {

@@ -30,6 +30,8 @@ const PracticePage = lazy(() => import('./features/practice/PracticePage').then(
 const TestPage = lazy(() => import('./features/practice/TestPage').then((m) => ({ default: m.TestPage })));
 const RevisionPage = lazy(() => import('./features/revision/RevisionPage').then((m) => ({ default: m.RevisionPage })));
 const NotificationsPage = lazy(() => import('./features/settings/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const SecurityPage = lazy(() => import('./features/settings/SecurityPage').then((m) => ({ default: m.SecurityPage })));
+const DataPage = lazy(() => import('./features/settings/DataPage').then((m) => ({ default: m.DataPage })));
 const ContextsPage = lazy(() => import('./features/academics/ContextsPage').then((m) => ({ default: m.ContextsPage })));
 
 /** After the first screen is up, quietly load the code of the other main screens, so the first click on them does not
@@ -126,6 +128,8 @@ export function AppRoutes() {
             <Route path="account" element={<AccountPage />} />
             <Route path="academics" element={<ContextsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="security" element={<SecurityPage />} />
+            <Route path="data" element={<DataPage />} />
           </Route>
           <Route path="/account" element={<Navigate to="/settings/account" replace />} />
         </Route>

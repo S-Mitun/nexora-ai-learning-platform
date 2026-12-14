@@ -14,7 +14,11 @@ const mermaid = vi.hoisted(() => ({
       svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>.n{fill:#eee}</style>'
         + '<script>window.__pwned=1</script><g class="n" onclick="window.__pwned=2"><text>Start</text></g>'
         + '<a href="javascript:window.__pwned=3"><text>Link</text></a>'
-        + '<foreignObject><div onmouseover="window.__pwned=4">html</div></foreignObject></svg>',
+        + '<foreignObject><div onmouseover="window.__pwned=4">html</div></foreignObject>'
+        // 23R: nothing may be loaded from, or reported to, another site
+        + '<style>@import url(https://evil.example/a.css);.m{background:url("https://evil.example/track.png")}</style>'
+        + '<image href="https://evil.example/track.png"/><a href="https://evil.example"><text>Go</text></a>'
+        + '<path class="edge" d="M0 0" marker-end="url(#arrow)" style="fill:url(https://evil.example/f)"/></svg>',
     };
   }),
 }));
@@ -35,6 +39,8 @@ describe('Diagrams in notes (Mermaid)', () => {
     expect(figure.querySelector('script, foreignObject')).toBeNull();
     expect([...figure.querySelectorAll('*')].some((el) => [...el.attributes].some((a) => a.name.startsWith('on')))).toBe(false);
     expect(figure.innerHTML).not.toContain('javascript:');
+    expect(figure.innerHTML).not.toContain('evil.example');
+    expect(figure.querySelector('.edge')).toHaveAttribute('marker-end', 'url(#arrow)'); // arrows still have their heads
     expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ securityLevel: 'strict', htmlLabels: false }));
     expect(screen.getByText('Before')).toBeInTheDocument();
     expect(screen.getByText('After')).toBeInTheDocument();

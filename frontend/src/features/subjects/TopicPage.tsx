@@ -19,6 +19,7 @@ import { TopicArticle } from '../knowledge/TopicArticle';
 import { AskCard } from '../assistant/AskCard';
 import { useTopicArticle } from '../knowledge/hooks';
 import { type AiLanguage, useSpeak } from '../ai/hooks';
+import { safeUrl } from '../../lib/safeUrl';
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
@@ -240,7 +241,7 @@ export function TopicPage() {
           <Section icon={<Globe className="w-5 h-5" aria-hidden />} title={t('details.kind_web')}>
             <ul className="space-y-1">{k.web.map((w) => (
               <li key={w.text}>{w.url
-                ? <a href={w.url} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-nexora-primary hover:underline">{w.text}</a>
+                ? <a href={safeUrl(w.url)} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-nexora-primary hover:underline">{w.text}</a>
                 : w.text}</li>))}</ul>
           </Section>
         )}

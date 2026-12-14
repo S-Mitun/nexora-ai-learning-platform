@@ -135,7 +135,8 @@ describe('authentication flow', () => {
       new Response(url.endsWith('/users/me') ? meBody : '[]', { status: 200 })));
     renderAt('/account');
     expect(await screen.findByText(USER_ID)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add password' })).toBeInTheDocument();
+    // the password lives in Settings › Security since 23R (tested in security.test.tsx)
+    expect(screen.getByRole('link', { name: 'Security' })).toHaveAttribute('href', '/settings/security');
     const [, init] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([u]) => String(u).endsWith('/users/me'))!;
     expect((init.headers as Headers).get('Authorization')).toBe('Bearer jwt-token');
   });

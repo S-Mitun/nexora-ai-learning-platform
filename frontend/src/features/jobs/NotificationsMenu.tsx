@@ -1,7 +1,7 @@
 /** 10R notifications inbox (top bar bell): off-topic files, links ready to confirm, work that could not finish. */
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bell, Layers, Link2, XCircle } from 'lucide-react';
+import { AlertTriangle, Bell, Layers, Link2, Trash2, XCircle } from 'lucide-react';
 import { IconButton } from '../../components/ui/primitives';
 import { DropdownContent, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger } from '../../components/ui/overlays';
 import { useMarkRead, useNotifications, type Notification } from './hooks';
@@ -10,17 +10,19 @@ const ICON: Record<string, JSX.Element> = {
   off_topic: <AlertTriangle className="h-4 w-4 text-nexora-warning" aria-hidden />,
   links_ready: <Link2 className="h-4 w-4 text-nexora-primary" aria-hidden />,
   job_failed: <XCircle className="h-4 w-4 text-nexora-danger" aria-hidden />,
+  data_deleted: <Trash2 className="h-4 w-4 text-nexora-text-secondary" aria-hidden />,
   revision_due: <Layers className="h-4 w-4 text-nexora-primary" aria-hidden />,
 };
 
 /** Short, translated title and one-line detail from the notification's kind and data (older rows fall back). */
 function describe(n: Notification, t: (k: string, o?: Record<string, unknown>) => string) {
-  const d = (n.data ?? {}) as { count?: number; cards?: number; file?: string };
+  const d = (n.data ?? {}) as { count?: number; cards?: number; file?: string; files?: number; chats?: number };
   switch (n.kind) {
     case 'links_ready':
       return typeof d.count === 'number' ? { title: t('inbox.kind_links_ready', { count: d.count }), body: d.file ?? '' } : null;
     case 'off_topic': return { title: t('inbox.kind_off_topic'), body: d.file ?? '' };
     case 'revision_due': return typeof d.cards === 'number' ? { title: t('inbox.kind_revision_due', { count: d.cards }), body: '' } : null;
+    case 'data_deleted': return { title: t('inbox.kind_data_deleted'), body: t('inbox.data_deleted_body', { files: d.files ?? 0, chats: d.chats ?? 0 }) };
     case 'job_failed': return { title: t('inbox.kind_job_failed'), body: n.body };
     default: return null;
   }
