@@ -134,7 +134,7 @@ export const curriculumStrings = {
     },
   },
   te: {
-    common: { cancel: 'రద్దు చేయండి', save: 'సేవ్ చేయండి' },
+    common: { cancel: 'రద్దు చేయి', save: 'సేవ్ చేయి' },
     subjects: {
       add: 'సబ్జెక్టు జోడించండి', added: '{{name}} జోడించబడింది', add_failed: 'సబ్జెక్టు జోడించలేదు',
       name: 'సబ్జెక్టు పేరు', code: 'కోర్సు కోడ్', code_hint: 'ఉదా. CS3492',
@@ -172,7 +172,7 @@ export const curriculumStrings = {
       title: 'పాఠ్యప్రణాళిక దిగుమతి',
       choose_file: 'పాఠ్యప్రణాళిక ఫైల్ ఎంచుకోండి', file_hint: 'PDF, DOCX లేదా TXT · 10 MB వరకు',
       or_paste: 'లేదా పాఠ్యప్రణాళిక పాఠ్యాన్ని అతికించండి', analyse: 'పాఠ్యాన్ని విశ్లేషించండి', parse_failed: 'పాఠ్యప్రణాళిక చదవలేకపోయాం',
-      method_ai: 'AI అమర్చింది. జాగ్రత్తగా సరిచూడండి.', method_rules: 'ఫైల్ నిర్మాణం నుండి గుర్తించింది',
+      method_ai: 'AI అమర్చింది. జాగ్రత్తగా సరిచూడండి.', method_rules: 'ఫైల్ నిర్మాణం నుంచి గుర్తించింది',
       found: '{{count}} కోర్సు(లు) దొరికాయి', no_code: 'కోడ్ లేదు', untitled: 'పేరులేని కోర్సు',
       structure: '{{units}} యూనిట్లు · {{topics}} అంశాలు · {{outcomes}} ఫలితాలు',
       status_matched: 'సరిపోయింది', status_confirm: 'నిర్ధారణ అవసరం', status_unmatched: 'సరిపోలలేదు',

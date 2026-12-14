@@ -1,0 +1,983 @@
+{
+ "about": "Nexora study terms (20R): the one agreed word for each term in Tamil and Telugu, with a short meaning. The same file is in backend/app/language and frontend/src/i18n (a test keeps them equal). \"never\" holds other spellings that must not be used for the term. Written for Nexora and checked by AI, not yet by a Tamil or Telugu teacher.",
+ "terms": [
+  {
+   "id": "subject",
+   "group": "app",
+   "en": "subject",
+   "ta": "பாடம்",
+   "te": "సబ్జెక్టు",
+   "meaning": {
+    "en": "One course you study, for example Physics or Data Structures.",
+    "ta": "நீங்கள் படிக்கும் ஒரு படிப்பு. எடுத்துக்காட்டு: இயற்பியல், தரவுக் கட்டமைப்புகள்.",
+    "te": "మీరు చదివే ఒక కోర్సు. ఉదాహరణ: భౌతిక శాస్త్రం, డేటా స్ట్రక్చర్స్."
+   },
+   "also_en": [
+    "subjects"
+   ],
+   "never": {
+    "ta": [
+     "சப்ஜெக்ட்"
+    ],
+    "te": [
+     "సబ్జెక్ట్",
+     "విషయం",
+     "విషయాన్ని"
+    ]
+   }
+  },
+  {
+   "id": "unit",
+   "group": "app",
+   "en": "unit",
+   "ta": "அலகு",
+   "te": "యూనిట్",
+   "meaning": {
+    "en": "One part of a syllabus. It holds several topics.",
+    "ta": "பாடத்திட்டத்தின் ஒரு பகுதி. இதில் பல தலைப்புகள் இருக்கும்.",
+    "te": "పాఠ్యప్రణాళికలో ఒక భాగం. ఇందులో అనేక అంశాలు ఉంటాయి."
+   },
+   "also_en": [
+    "units"
+   ],
+   "never": {
+    "ta": [
+     "யூனிட்"
+    ],
+    "te": [
+     "విభాగం"
+    ]
+   }
+  },
+  {
+   "id": "topic",
+   "group": "app",
+   "en": "topic",
+   "ta": "தலைப்பு",
+   "te": "అంశం",
+   "meaning": {
+    "en": "One idea of a unit that you study and tick off.",
+    "ta": "அலகில் உள்ள ஒரு கருத்து. படித்து முடித்ததும் குறிக்கலாம்.",
+    "te": "యూనిట్‌లోని ఒక భావన. చదివి పూర్తయినట్లు గుర్తిస్తారు."
+   },
+   "also_en": [
+    "topics"
+   ],
+   "never": {
+    "ta": [
+     "டாபிக்"
+    ],
+    "te": [
+     "టాపిక్"
+    ]
+   }
+  },
+  {
+   "id": "syllabus",
+   "group": "app",
+   "en": "syllabus",
+   "ta": "பாடத்திட்டம்",
+   "te": "పాఠ్యప్రణాళిక",
+   "meaning": {
+    "en": "The official list of units and topics of a subject.",
+    "ta": "ஒரு பாடத்தின் அலகுகள், தலைப்புகளின் அதிகாரப்பூர்வப் பட்டியல்.",
+    "te": "ఒక సబ్జెక్టు యూనిట్లు, అంశాల అధికారిక జాబితా."
+   },
+   "never": {
+    "ta": [
+     "சிலபஸ்"
+    ],
+    "te": [
+     "సిలబస్"
+    ]
+   }
+  },
+  {
+   "id": "material",
+   "group": "app",
+   "en": "material",
+   "ta": "பாடப்பொருள்",
+   "te": "పాఠ్య సామగ్రి",
+   "meaning": {
+    "en": "A file you study from: a book, notes or slides.",
+    "ta": "நீங்கள் படிக்கும் கோப்பு: நூல், குறிப்புகள் அல்லது ஸ்லைடுகள்.",
+    "te": "మీరు చదివే ఫైల్: పుస్తకం, నోట్స్ లేదా స్లైడ్‌లు."
+   },
+   "also_en": [
+    "materials"
+   ],
+   "never": {
+    "ta": [
+     "மெட்டீரியல்",
+     "பொருட்கள்"
+    ],
+    "te": [
+     "మెటీరియల్"
+    ]
+   }
+  },
+  {
+   "id": "practice",
+   "group": "app",
+   "en": "practice",
+   "ta": "பயிற்சி",
+   "te": "సాధన",
+   "meaning": {
+    "en": "Answering questions to see how well you can use what you learned.",
+    "ta": "கற்றதை எவ்வளவு நன்றாகப் பயன்படுத்த முடிகிறது என்று பார்க்கக் கேள்விகளுக்கு விடையளித்தல்.",
+    "te": "నేర్చుకున్నది ఎంత బాగా వాడగలరో చూడటానికి ప్రశ్నలకు జవాబులు ఇవ్వడం."
+   },
+   "never": {
+    "ta": [
+     "பிராக்டிஸ்"
+    ],
+    "te": [
+     "ప్రాక్టీస్"
+    ]
+   }
+  },
+  {
+   "id": "revision",
+   "group": "app",
+   "en": "revision",
+   "ta": "மீள்பார்வை",
+   "te": "పునశ్చరణ",
+   "meaning": {
+    "en": "Looking at something again before you forget it.",
+    "ta": "மறப்பதற்கு முன் ஒன்றை மீண்டும் பார்த்தல்.",
+    "te": "మరచిపోయే ముందు ఒకదాన్ని మళ్లీ చూడటం."
+   },
+   "never": {
+    "ta": [
+     "ரிவிஷன்",
+     "திருப்புதல்",
+     "மீளாய்வு"
+    ],
+    "te": [
+     "రివిజన్",
+     "పునర్విమర్శ"
+    ]
+   }
+  },
+  {
+   "id": "card",
+   "group": "app",
+   "en": "card",
+   "ta": "அட்டை",
+   "te": "కార్డు",
+   "meaning": {
+    "en": "A question on the front and its answer on the back.",
+    "ta": "முன்பக்கம் ஒரு கேள்வி, பின்பக்கம் அதன் விடை.",
+    "te": "ముందు భాగంలో ప్రశ్న, వెనుక భాగంలో జవాబు."
+   },
+   "also_en": [
+    "cards"
+   ],
+   "never": {
+    "ta": [
+     "கார்டு"
+    ],
+    "te": [
+     "కార్డ్"
+    ]
+   }
+  },
+  {
+   "id": "level",
+   "group": "app",
+   "en": "level",
+   "ta": "நிலை",
+   "te": "స్థాయి",
+   "meaning": {
+    "en": "How hard the work is: Easy, Moderate, Difficult or Advanced.",
+    "ta": "எவ்வளவு கடினம்: எளிது, நடுத்தரம், கடினம், மேம்பட்டது.",
+    "te": "ఎంత కష్టమో: సులభం, మధ్యస్థం, కష్టం, ఉన్నత స్థాయి."
+   },
+   "also_en": [
+    "levels"
+   ],
+   "never": {
+    "ta": [
+     "லெவல்"
+    ],
+    "te": [
+     "లెవెల్"
+    ]
+   }
+  },
+  {
+   "id": "easy",
+   "group": "app",
+   "en": "Easy",
+   "ta": "எளிது",
+   "te": "సులభం",
+   "meaning": {
+    "en": "Definitions and single facts.",
+    "ta": "வரையறைகளும் தனித்தனி உண்மைகளும்.",
+    "te": "నిర్వచనాలు, ఒక్కొక్క వాస్తవం."
+   },
+   "never": {
+    "ta": [
+     "சுலபம்"
+    ],
+    "te": [
+     "తేలిక"
+    ]
+   }
+  },
+  {
+   "id": "moderate",
+   "group": "app",
+   "en": "Moderate",
+   "ta": "நடுத்தரம்",
+   "te": "మధ్యస్థం",
+   "meaning": {
+    "en": "Questions like the ones in a course exam.",
+    "ta": "பாடத் தேர்வில் வரும் வகைக் கேள்விகள்.",
+    "te": "కోర్సు పరీక్షలో వచ్చే తరహా ప్రశ్నలు."
+   },
+   "never": {
+    "ta": [
+     "மிதமானது"
+    ],
+    "te": [
+     "మోస్తరు"
+    ]
+   }
+  },
+  {
+   "id": "difficult",
+   "group": "app",
+   "en": "Difficult",
+   "ta": "கடினம்",
+   "te": "కష్టం",
+   "meaning": {
+    "en": "Several steps, or several ideas used together.",
+    "ta": "பல படிகள், அல்லது பல கருத்துகளைச் சேர்த்துப் பயன்படுத்துதல்.",
+    "te": "అనేక దశలు, లేదా అనేక భావనలను కలిపి వాడటం."
+   },
+   "never": {
+    "ta": [],
+    "te": [
+     "కఠినం"
+    ]
+   }
+  },
+  {
+   "id": "advanced",
+   "group": "app",
+   "en": "Advanced",
+   "ta": "மேம்பட்டது",
+   "te": "ఉన్నత స్థాయి",
+   "meaning": {
+    "en": "Proofs, derivations and designs of your own.",
+    "ta": "நிரூபணங்கள், வருவிப்புகள், உங்கள் சொந்த வடிவமைப்புகள்.",
+    "te": "నిరూపణలు, ఉత్పాదనలు, మీ సొంత రూపకల్పనలు."
+   },
+   "never": {
+    "ta": [],
+    "te": [
+     "అధునాతనం"
+    ]
+   }
+  },
+  {
+   "id": "lab",
+   "group": "app",
+   "en": "lab",
+   "ta": "ஆய்வகம்",
+   "te": "ప్రయోగశాల",
+   "meaning": {
+    "en": "A page where you change numbers and see what happens.",
+    "ta": "எண்களை மாற்றி என்ன நடக்கிறது என்று பார்க்கும் பக்கம்.",
+    "te": "సంఖ్యలు మార్చి ఏమి జరుగుతుందో చూసే పేజీ."
+   },
+   "also_en": [
+    "labs"
+   ],
+   "never": {
+    "ta": [
+     "லேப்"
+    ],
+    "te": [
+     "ల్యాబ్"
+    ]
+   }
+  },
+  {
+   "id": "experiment",
+   "group": "app",
+   "en": "experiment",
+   "ta": "சோதனை",
+   "te": "ప్రయోగం",
+   "meaning": {
+    "en": "Trying something to see what happens.",
+    "ta": "என்ன நடக்கும் என்று பார்க்க ஒன்றைச் செய்து பார்த்தல்.",
+    "te": "ఏమి జరుగుతుందో చూడటానికి ఒకదాన్ని చేసి చూడటం."
+   },
+   "also_en": [
+    "experiments"
+   ],
+   "never": {
+    "ta": [
+     "பரிசோதனை"
+    ],
+    "te": [
+     "ఎక్స్‌పెరిమెంట్"
+    ]
+   }
+  },
+  {
+   "id": "marks",
+   "group": "app",
+   "en": "marks",
+   "ta": "மதிப்பெண்",
+   "te": "మార్కులు",
+   "meaning": {
+    "en": "Points given for an answer.",
+    "ta": "ஒரு விடைக்குத் தரும் புள்ளிகள்.",
+    "te": "ఒక జవాబుకు ఇచ్చే పాయింట్లు."
+   },
+   "never": {
+    "ta": [
+     "மார்க்குகள்"
+    ],
+    "te": []
+   }
+  },
+  {
+   "id": "mind_map",
+   "group": "app",
+   "en": "mind map",
+   "ta": "மன வரைபடம்",
+   "te": "మైండ్ మ్యాప్",
+   "meaning": {
+    "en": "A drawing of ideas with lines that show how they connect.",
+    "ta": "கருத்துகளும் அவை இணையும் விதத்தைக் காட்டும் கோடுகளும் கொண்ட வரைபடம்.",
+    "te": "భావనలు, అవి ఎలా కలుస్తాయో చూపే గీతలు ఉన్న చిత్రం."
+   },
+   "also_en": [
+    "mind maps"
+   ],
+   "never": {
+    "ta": [
+     "மைண்ட் மேப்"
+    ],
+    "te": []
+   }
+  },
+  {
+   "id": "save",
+   "group": "app",
+   "en": "save",
+   "ta": "சேமி",
+   "te": "సేవ్ చేయి",
+   "meaning": {
+    "en": "Keep your work in your account.",
+    "ta": "உங்கள் வேலையை உங்கள் கணக்கில் வைத்திருத்தல்.",
+    "te": "మీ పనిని మీ ఖాతాలో ఉంచడం."
+   },
+   "never": {
+    "ta": [
+     "சேவ்"
+    ],
+    "te": [
+     "భద్రపరచు"
+    ]
+   }
+  },
+  {
+   "id": "from_my_materials",
+   "group": "learning",
+   "en": "From my materials only",
+   "ta": "என் பாடப்பொருள்களிலிருந்து மட்டும்",
+   "te": "నా పాఠ్య సామగ్రి నుంచి మాత్రమే",
+   "meaning": {
+    "en": "Answers use only the files you uploaded. If they do not say it, Nexora tells you.",
+    "ta": "நீங்கள் பதிவேற்றிய கோப்புகளிலிருந்து மட்டும் பதில்கள் வரும். அவற்றில் இல்லையென்றால் Nexora அதைச் சொல்லும்.",
+    "te": "మీరు అప్‌లోడ్ చేసిన ఫైళ్ల నుంచి మాత్రమే సమాధానాలు వస్తాయి. అందులో లేకపోతే Nexora చెబుతుంది."
+   }
+  },
+  {
+   "id": "citation",
+   "group": "learning",
+   "en": "source",
+   "ta": "ஆதாரம்",
+   "te": "ఆధారం",
+   "meaning": {
+    "en": "The page an answer comes from. Open it to check.",
+    "ta": "ஒரு பதில் எந்தப் பக்கத்திலிருந்து வந்தது என்பது. அதைத் திறந்து சரிபார்க்கலாம்.",
+    "te": "ఒక సమాధానం ఏ పేజీ నుంచి వచ్చిందో. దాన్ని తెరిచి సరిచూడవచ్చు."
+   }
+  },
+  {
+   "id": "open_source",
+   "group": "learning",
+   "en": "open source",
+   "ta": "திறந்த மூலம்",
+   "te": "బహిరంగ మూలం",
+   "meaning": {
+    "en": "A free page that everyone can read, such as Wikipedia. It is not from your files.",
+    "ta": "விக்கிப்பீடியா போல் யாரும் படிக்கக்கூடிய இலவசப் பக்கம். இது உங்கள் கோப்புகளிலிருந்து வந்ததல்ல.",
+    "te": "వికీపీడియా లాగా ఎవరైనా చదవగల ఉచిత పేజీ. ఇది మీ ఫైళ్ల నుంచి వచ్చినది కాదు."
+   },
+   "also_en": [
+    "open sources"
+   ],
+   "never": {
+    "ta": [
+     "ஓப்பன் சோர்ஸ்"
+    ],
+    "te": [
+     "ఓపెన్ సోర్స్"
+    ]
+   }
+  },
+  {
+   "id": "retention",
+   "group": "learning",
+   "en": "retention",
+   "ta": "நினைவில் நிற்பது",
+   "te": "గుర్తుండటం",
+   "meaning": {
+    "en": "How much you still remember when a card comes back. 90% means 9 of 10 cards.",
+    "ta": "ஓர் அட்டை மீண்டும் வரும்போது எவ்வளவு நினைவில் உள்ளது என்பது. 90% என்றால் 10 இல் 9 அட்டைகள்.",
+    "te": "ఒక కార్డు మళ్లీ వచ్చినప్పుడు ఎంత గుర్తుందో. 90% అంటే 10లో 9 కార్డులు."
+   }
+  },
+  {
+   "id": "spaced_revision",
+   "group": "learning",
+   "en": "spaced revision",
+   "ta": "இடைவெளி விட்டு மீள்பார்வை",
+   "te": "విరామాలతో పునశ్చరణ",
+   "meaning": {
+    "en": "Seeing a card again after longer and longer breaks. Each time, it stays longer in your memory.",
+    "ta": "ஓர் அட்டையை மேலும் மேலும் நீண்ட இடைவெளியில் மீண்டும் பார்த்தல். ஒவ்வொரு முறையும் அது நீண்ட காலம் நினைவில் நிற்கும்.",
+    "te": "ఒక కార్డును రోజురోజుకూ పెరిగే విరామాలతో మళ్లీ చూడటం. ప్రతిసారి అది ఎక్కువ కాలం గుర్తుంటుంది."
+   }
+  },
+  {
+   "id": "due",
+   "group": "learning",
+   "en": "due",
+   "ta": "தயார்",
+   "te": "సిద్ధం",
+   "meaning": {
+    "en": "It is time to see this card again.",
+    "ta": "இந்த அட்டையை மீண்டும் பார்க்கும் நேரம் வந்துவிட்டது.",
+    "te": "ఈ కార్డును మళ్లీ చూసే సమయం వచ్చింది."
+   }
+  },
+  {
+   "id": "well_learned",
+   "group": "learning",
+   "en": "well learned",
+   "ta": "நன்கு கற்றது",
+   "te": "బాగా నేర్చుకున్నది",
+   "meaning": {
+    "en": "A card you will probably remember for three weeks or more.",
+    "ta": "மூன்று வாரம் அல்லது அதற்கு மேல் நினைவில் இருக்கக்கூடிய அட்டை.",
+    "te": "మూడు వారాలు లేదా అంతకంటే ఎక్కువ గుర్తుండే అవకాశం ఉన్న కార్డు."
+   }
+  },
+  {
+   "id": "learn_first",
+   "group": "learning",
+   "en": "learn first",
+   "ta": "முதலில் கற்க",
+   "te": "ముందు నేర్చుకోవాలి",
+   "meaning": {
+    "en": "A topic you need before the next one makes sense.",
+    "ta": "அடுத்த தலைப்பு புரிய முன்பே தேவைப்படும் தலைப்பு.",
+    "te": "తర్వాతి అంశం అర్థం కావాలంటే ముందే కావలసిన అంశం."
+   }
+  },
+  {
+   "id": "teach_back",
+   "group": "learning",
+   "en": "teach-back",
+   "ta": "கற்பித்துக் காட்டு",
+   "te": "బోధించి చూపించు",
+   "meaning": {
+    "en": "You explain a topic in your own words. Nexora checks it against your pages.",
+    "ta": "ஒரு தலைப்பை உங்கள் சொந்த வார்த்தைகளில் விளக்குங்கள். Nexora அதை உங்கள் பக்கங்களுடன் சரிபார்க்கும்.",
+    "te": "ఒక అంశాన్ని మీ సొంత మాటల్లో వివరించండి. Nexora దాన్ని మీ పేజీలతో సరిచూస్తుంది."
+   }
+  },
+  {
+   "id": "viva",
+   "group": "learning",
+   "en": "viva",
+   "ta": "வாய்மொழித் தேர்வு",
+   "te": "మౌఖిక పరీక్ష",
+   "meaning": {
+    "en": "An exam where you answer questions aloud, one at a time.",
+    "ta": "ஒவ்வொன்றாகக் கேட்கும் கேள்விகளுக்குப் பேசி விடையளிக்கும் தேர்வு.",
+    "te": "ఒక్కొక్కటిగా అడిగే ప్రశ్నలకు మాట్లాడి జవాబు చెప్పే పరీక్ష."
+   },
+   "never": {
+    "ta": [
+     "வைவா"
+    ],
+    "te": [
+     "వైవా"
+    ]
+   }
+  },
+  {
+   "id": "claim",
+   "group": "learning",
+   "en": "claim",
+   "ta": "கூற்று",
+   "te": "వాక్యం",
+   "meaning": {
+    "en": "One thing you said that can be right or wrong.",
+    "ta": "நீங்கள் சொன்ன ஒன்று. அது சரியாகவோ தவறாகவோ இருக்கலாம்.",
+    "te": "మీరు చెప్పిన ఒక మాట. అది సరైనది కావచ్చు, తప్పు కావచ్చు."
+   }
+  },
+  {
+   "id": "regulation",
+   "group": "learning",
+   "en": "regulation",
+   "ta": "ஒழுங்குமுறை",
+   "te": "నిబంధన",
+   "meaning": {
+    "en": "The set of rules your university follows for your batch, for example R2021.",
+    "ta": "உங்கள் ஆண்டு மாணவர்களுக்குப் பல்கலைக்கழகம் பின்பற்றும் விதிகள். எடுத்துக்காட்டு: R2021.",
+    "te": "మీ బ్యాచ్‌కు విశ్వవిద్యాలయం పాటించే నియమాలు. ఉదాహరణ: R2021."
+   }
+  },
+  {
+   "id": "course_outcome",
+   "group": "learning",
+   "en": "course outcome",
+   "ta": "பாட விளைவு",
+   "te": "కోర్సు ఫలితం",
+   "meaning": {
+    "en": "What you should be able to do after the course.",
+    "ta": "படிப்பு முடிந்ததும் நீங்கள் செய்யக் கூடியவை.",
+    "te": "కోర్సు పూర్తయ్యాక మీరు చేయగలగాల్సినవి."
+   }
+  },
+  {
+   "id": "credits",
+   "group": "learning",
+   "en": "credits",
+   "ta": "கிரெடிட்",
+   "te": "క్రెడిట్లు",
+   "meaning": {
+    "en": "How much a course counts in your degree.",
+    "ta": "உங்கள் பட்டத்தில் ஒரு படிப்புக்கு உள்ள மதிப்பு.",
+    "te": "మీ డిగ్రీలో ఒక కోర్సుకు ఉన్న విలువ."
+   }
+  },
+  {
+   "id": "seed",
+   "group": "learning",
+   "en": "seed",
+   "ta": "விதை எண்",
+   "te": "సీడ్ సంఖ్య",
+   "meaning": {
+    "en": "A number that makes the same random numbers again.",
+    "ta": "அதே சீரற்ற எண்களை மீண்டும் தரும் ஓர் எண்.",
+    "te": "అవే యాదృచ్ఛిక సంఖ్యలను మళ్లీ ఇచ్చే సంఖ్య."
+   }
+  },
+  {
+   "id": "question",
+   "group": "study",
+   "en": "question",
+   "ta": "கேள்வி",
+   "te": "ప్రశ్న",
+   "meaning": {
+    "en": "Something to answer.",
+    "ta": "விடையளிக்க வேண்டியது.",
+    "te": "జవాబు ఇవ్వాల్సినది."
+   },
+   "also_en": [
+    "questions"
+   ]
+  },
+  {
+   "id": "definition",
+   "group": "study",
+   "en": "definition",
+   "ta": "வரையறை",
+   "te": "నిర్వచనం",
+   "meaning": {
+    "en": "The exact meaning of a word.",
+    "ta": "ஒரு சொல்லின் துல்லியமான பொருள்.",
+    "te": "ఒక పదానికి ఖచ్చితమైన అర్థం."
+   },
+   "also_en": [
+    "definitions"
+   ],
+   "never": {
+    "ta": [
+     "டெஃபினிஷன்"
+    ],
+    "te": [
+     "డెఫినిషన్"
+    ]
+   }
+  },
+  {
+   "id": "example",
+   "group": "study",
+   "en": "example",
+   "ta": "எடுத்துக்காட்டு",
+   "te": "ఉదాహరణ",
+   "meaning": {
+    "en": "One case that shows the idea.",
+    "ta": "கருத்தைக் காட்டும் ஒரு நிகழ்வு.",
+    "te": "భావనను చూపే ఒక సందర్భం."
+   },
+   "also_en": [
+    "examples"
+   ],
+   "never": {
+    "ta": [
+     "உதாரணம்"
+    ],
+    "te": [
+     "ఎగ్జాంపుల్"
+    ]
+   }
+  },
+  {
+   "id": "concept",
+   "group": "study",
+   "en": "concept",
+   "ta": "கருத்து",
+   "te": "భావన",
+   "meaning": {
+    "en": "An idea that many facts belong to.",
+    "ta": "பல உண்மைகள் சேர்ந்த ஓர் எண்ணம்.",
+    "te": "అనేక వాస్తవాలు కలిసిన ఒక ఆలోచన."
+   },
+   "also_en": [
+    "concepts"
+   ],
+   "never": {
+    "ta": [
+     "கான்செப்ட்"
+    ],
+    "te": [
+     "కాన్సెప్ట్"
+    ]
+   }
+  },
+  {
+   "id": "formula",
+   "group": "study",
+   "en": "formula",
+   "ta": "சூத்திரம்",
+   "te": "సూత్రం",
+   "meaning": {
+    "en": "A rule written with symbols.",
+    "ta": "குறியீடுகளால் எழுதிய விதி.",
+    "te": "గుర్తులతో రాసిన నియమం."
+   },
+   "also_en": [
+    "formulas"
+   ],
+   "never": {
+    "ta": [
+     "ஃபார்முலா"
+    ],
+    "te": []
+   }
+  },
+  {
+   "id": "proof",
+   "group": "study",
+   "en": "proof",
+   "ta": "நிரூபணம்",
+   "te": "నిరూపణ",
+   "meaning": {
+    "en": "Steps that show something must be true.",
+    "ta": "ஒன்று உண்மை என்று காட்டும் படிகள்.",
+    "te": "ఒకటి తప్పక నిజమని చూపే దశలు."
+   },
+   "also_en": [
+    "proofs"
+   ]
+  },
+  {
+   "id": "derivation",
+   "group": "study",
+   "en": "derivation",
+   "ta": "வருவிப்பு",
+   "te": "ఉత్పాదన",
+   "meaning": {
+    "en": "Steps that lead to a formula.",
+    "ta": "ஒரு சூத்திரத்தைப் பெறும் படிகள்.",
+    "te": "ఒక సూత్రాన్ని రాబట్టే దశలు."
+   },
+   "also_en": [
+    "derivations"
+   ]
+  },
+  {
+   "id": "graph",
+   "group": "study",
+   "en": "graph",
+   "ta": "வரைபடம்",
+   "te": "గ్రాఫ్",
+   "meaning": {
+    "en": "A drawing of how numbers change.",
+    "ta": "எண்கள் எப்படி மாறுகின்றன என்று காட்டும் வரைபடம்.",
+    "te": "సంఖ్యలు ఎలా మారతాయో చూపే చిత్రం."
+   },
+   "never": {
+    "ta": [
+     "கிராஃப்"
+    ],
+    "te": []
+   }
+  },
+  {
+   "id": "equation",
+   "group": "study",
+   "en": "equation",
+   "ta": "சமன்பாடு",
+   "te": "సమీకరణం",
+   "meaning": {
+    "en": "Two sides that are equal.",
+    "ta": "இருபுறமும் சமமான ஒன்று.",
+    "te": "రెండు వైపులా సమానంగా ఉండేది."
+   },
+   "also_en": [
+    "equations"
+   ],
+   "never": {
+    "ta": [
+     "ஈக்குவேஷன்"
+    ],
+    "te": [
+     "ఈక్వేషన్"
+    ]
+   }
+  },
+  {
+   "id": "function",
+   "group": "study",
+   "en": "function",
+   "ta": "சார்பு",
+   "te": "ప్రమేయం",
+   "meaning": {
+    "en": "A rule that gives one output for each input (mathematics).",
+    "ta": "ஒவ்வோர் உள்ளீட்டுக்கும் ஒரு வெளியீடு தரும் விதி (கணிதம்).",
+    "te": "ప్రతి ఇన్‌పుట్‌కు ఒక అవుట్‌పుట్ ఇచ్చే నియమం (గణితం)."
+   }
+  },
+  {
+   "id": "probability",
+   "group": "study",
+   "en": "probability",
+   "ta": "நிகழ்தகவு",
+   "te": "సంభావ్యత",
+   "meaning": {
+    "en": "How likely something is, from 0 to 1.",
+    "ta": "ஒன்று நடக்க எவ்வளவு வாய்ப்பு, 0 முதல் 1 வரை.",
+    "te": "ఒకటి జరిగే అవకాశం ఎంత, 0 నుంచి 1 వరకు."
+   },
+   "never": {
+    "ta": [
+     "ப்ராபபிலிட்டி"
+    ],
+    "te": [
+     "ప్రాబబిలిటీ"
+    ]
+   }
+  },
+  {
+   "id": "force",
+   "group": "study",
+   "en": "force",
+   "ta": "விசை",
+   "te": "బలం",
+   "meaning": {
+    "en": "A push or a pull.",
+    "ta": "தள்ளுதல் அல்லது இழுத்தல்.",
+    "te": "నెట్టడం లేదా లాగడం."
+   },
+   "never": {
+    "ta": [
+     "ஃபோர்ஸ்"
+    ],
+    "te": [
+     "ఫోర్స్"
+    ]
+   }
+  },
+  {
+   "id": "acceleration",
+   "group": "study",
+   "en": "acceleration",
+   "ta": "முடுக்கம்",
+   "te": "త్వరణం",
+   "meaning": {
+    "en": "How fast the velocity changes.",
+    "ta": "திசைவேகம் எவ்வளவு விரைவாக மாறுகிறது என்பது.",
+    "te": "వేగం ఎంత త్వరగా మారుతుందో."
+   },
+   "never": {
+    "ta": [
+     "ஆக்சிலரேஷன்"
+    ],
+    "te": [
+     "యాక్సిలరేషన్"
+    ]
+   }
+  },
+  {
+   "id": "mass",
+   "group": "study",
+   "en": "mass",
+   "ta": "நிறை",
+   "te": "ద్రవ్యరాశి",
+   "meaning": {
+    "en": "How much matter something has.",
+    "ta": "ஒன்றில் எவ்வளவு பருப்பொருள் உள்ளது என்பது.",
+    "te": "ఒకదానిలో ఎంత పదార్థం ఉందో."
+   },
+   "never": {
+    "ta": [
+     "எடை"
+    ],
+    "te": [
+     "బరువు"
+    ]
+   }
+  },
+  {
+   "id": "energy",
+   "group": "study",
+   "en": "energy",
+   "ta": "ஆற்றல்",
+   "te": "శక్తి",
+   "meaning": {
+    "en": "The ability to do work.",
+    "ta": "வேலை செய்யும் திறன்.",
+    "te": "పని చేసే సామర్థ్యం."
+   },
+   "never": {
+    "ta": [
+     "எனர்ஜி"
+    ],
+    "te": [
+     "ఎనర్జీ"
+    ]
+   }
+  },
+  {
+   "id": "electric_current",
+   "group": "study",
+   "en": "electric current",
+   "ta": "மின்னோட்டம்",
+   "te": "విద్యుత్ ప్రవాహం",
+   "meaning": {
+    "en": "Charge that flows in a wire.",
+    "ta": "கம்பியில் ஓடும் மின்சுமை.",
+    "te": "తీగలో ప్రవహించే విద్యుదావేశం."
+   }
+  },
+  {
+   "id": "resistance",
+   "group": "study",
+   "en": "resistance",
+   "ta": "மின்தடை",
+   "te": "నిరోధం",
+   "meaning": {
+    "en": "How strongly something slows the current.",
+    "ta": "மின்னோட்டத்தை எவ்வளவு தடுக்கிறது என்பது.",
+    "te": "విద్యుత్ ప్రవాహాన్ని ఎంత అడ్డుకుంటుందో."
+   },
+   "never": {
+    "ta": [
+     "ரெசிஸ்டன்ஸ்"
+    ],
+    "te": [
+     "రెసిస్టెన్స్"
+    ]
+   }
+  },
+  {
+   "id": "acid",
+   "group": "study",
+   "en": "acid",
+   "ta": "அமிலம்",
+   "te": "ఆమ్లం",
+   "meaning": {
+    "en": "It gives hydrogen ions in water. Its pH is below 7.",
+    "ta": "நீரில் ஹைட்ரஜன் அயனிகளைத் தரும். pH 7 க்குக் கீழ்.",
+    "te": "నీటిలో హైడ్రోజన్ అయాన్లను ఇస్తుంది. pH 7 కంటే తక్కువ."
+   },
+   "also_en": [
+    "acids"
+   ],
+   "never": {
+    "ta": [
+     "ஆசிட்"
+    ],
+    "te": [
+     "యాసిడ్"
+    ]
+   }
+  },
+  {
+   "id": "atom",
+   "group": "study",
+   "en": "atom",
+   "ta": "அணு",
+   "te": "పరమాణువు",
+   "meaning": {
+    "en": "The smallest part of an element.",
+    "ta": "ஒரு தனிமத்தின் மிகச் சிறிய துகள்.",
+    "te": "ఒక మూలకంలో అతి చిన్న భాగం."
+   },
+   "also_en": [
+    "atoms"
+   ]
+  },
+  {
+   "id": "molecule",
+   "group": "study",
+   "en": "molecule",
+   "ta": "மூலக்கூறு",
+   "te": "అణువు",
+   "meaning": {
+    "en": "Atoms joined together.",
+    "ta": "ஒன்றாக இணைந்த அணுக்கள்.",
+    "te": "కలిసి ఉన్న పరమాణువులు."
+   },
+   "also_en": [
+    "molecules"
+   ]
+  },
+  {
+   "id": "algorithm",
+   "group": "study",
+   "en": "algorithm",
+   "ta": "நெறிமுறை",
+   "te": "అల్గారిథమ్",
+   "meaning": {
+    "en": "Clear steps that solve a problem.",
+    "ta": "ஒரு சிக்கலைத் தீர்க்கும் தெளிவான படிகள்.",
+    "te": "ఒక సమస్యను పరిష్కరించే స్పష్టమైన దశలు."
+   },
+   "also_en": [
+    "algorithms"
+   ],
+   "never": {
+    "ta": [
+     "அல்காரிதம்"
+    ],
+    "te": []
+   }
+  }
+ ]
+}

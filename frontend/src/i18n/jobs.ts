@@ -107,7 +107,7 @@ export const jobStrings = {
       failed_text: 'దీన్ని పూర్తి చేయలేకపోయాం. తర్వాత మళ్లీ ప్రయత్నించండి.',
       cancel: 'రద్దు చేయి', cancelled: 'రద్దు చేయబడింది.',
       counts: '{{running}} జరుగుతోంది · {{queued}} వేచి ఉంది',
-      level_easy: 'సులభం', level_moderate: 'మధ్యస్థం', level_difficult: 'కఠినం', level_advanced: 'అధునాతనం',
+      level_easy: 'సులభం', level_moderate: 'మధ్యస్థం', level_difficult: 'కష్టం', level_advanced: 'ఉన్నత స్థాయి',
     },
     inbox: {
       title: 'నోటిఫికేషన్లు', empty: 'ఇంకా నోటిఫికేషన్లు లేవు.', mark_all: 'అన్నీ చదివినట్లు గుర్తించు', unread: '{{count}} చదవనివి',
