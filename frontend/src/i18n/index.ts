@@ -19,6 +19,7 @@ import { pathwaysStrings } from './pathways';
 import { securityStrings } from './security';
 import { progressStrings } from './progress';
 import { gapsStrings } from './gaps';
+import { loopStrings } from './loop';
 import type { Language } from '../types';
 
 export const LANGUAGES: { value: Language; label: string; native: string }[] = [
@@ -61,6 +62,7 @@ const BUNDLES: Record<Language, unknown>[] = [
   securityStrings,
   progressStrings,
   gapsStrings,
+  loopStrings,
 ];
 
 const resources = Object.fromEntries(

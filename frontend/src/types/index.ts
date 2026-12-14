@@ -516,6 +516,7 @@ export interface PracticeQuestion {
   topic_id: string | null;
   language: string;
   created_at: string;
+  reported?: boolean;
   // only after the test is submitted (or in the bank once answered)
   answer?: { correct?: string[]; value?: boolean | number; accepted?: string[]; pairs?: Record<string, string>;
     order?: string[]; tolerance?: number; model?: string; rubric?: { point: string; marks: number }[]; evidence?: string };
@@ -530,8 +531,12 @@ export interface AnswerFeedback {
   points?: { point: string; marks: number; awarded: number; quote: string }[];
   feedback?: string; missed?: string[]; wrong?: string[]; note?: string;
 }
+export type ReportReason = 'wrong_key' | 'unclear' | 'not_in_syllabus' | 'other';
 export interface PracticeAnswer {
   response: unknown;
+  /** 'page': the page was shown first, so the answer counts as given with help. */
+  help?: 'none' | 'page';
+  sure?: number | null;
   seconds?: number | null;
   score?: number | null;
   correct?: boolean | null;

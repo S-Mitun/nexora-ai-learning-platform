@@ -65,6 +65,7 @@ function mount(path: string) {
     let status = method === 'POST' ? 201 : 200;
     if (p.endsWith('/users/me')) out = me;
     else if (p.endsWith('/subjects')) out = subjects;
+    else if (p.includes('/materials/m1')) { out = { error: { code: 'NOT_FOUND', message: 'File not found.' } }; status = 404; }
     else if (p.endsWith('/workspace/home')) out = home;
     else if (p.endsWith('/workspace/current-subject')) out = { subject_id: (home.recent_activity as { subject_id?: string }[])[0]?.subject_id ?? null };
     else if (p.endsWith('/subjects/s1')) out = { subject: subjects.subjects[0], versions: [], syllabus: null };
@@ -152,6 +153,35 @@ describe('Practice hub', () => {
     expect(calls.some((c) => c.url.endsWith('/progress'))).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Yes, update' }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/syllabus/topics/t1/progress'))?.body).toEqual({ status: 'in_progress' }));
+  });
+
+  it('asks how sure you are, and an answer after "Show the page" counts as help', async () => {
+    const user = userEvent.setup();
+    mount('/practice/set1');
+    await user.click(await screen.findByRole('radio', { name: 'Sure' }));
+    expect(screen.getByRole('radio', { name: 'Sure' })).toBeChecked();
+    expect(screen.getByText('Counts as help')).toBeInTheDocument(); // said before it is used
+    await user.click(screen.getByRole('button', { name: 'Show the page' }));
+    expect(screen.getByText('Answered with help')).toBeInTheDocument();
+    const puts = calls.filter((c) => c.method === 'PUT' && c.url.endsWith('/answers/q1')).map((c) => c.body);
+    expect(puts).toEqual([{ response: null, sure: 3 }, { response: null, page_shown: true }]);
+  });
+
+  it('a sure but wrong answer is named, can be reported, and only a topic with a lab offers to run the mistake', async () => {
+    const user = userEvent.setup();
+    const wrong = { ...results, answers: { ...results.answers, q2: { ...results.answers.q2, sure: 3 } } };
+    current = wrong;
+    try {
+      mount('/practice/set1');
+      expect(await screen.findByText('You were sure, but it was wrong')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Run my mistake' })).toBeNull(); // Stacks has no mistake lab: no empty promise
+      await user.click(screen.getAllByRole('button', { name: 'Report this question' })[1]);
+      await user.click(await screen.findByRole('menuitem', { name: 'The answer is wrong' }));
+      await waitFor(() => expect(calls.find((c) => c.url.endsWith('/practice/questions/q2/report'))?.body).toEqual({ reason: 'wrong_key', set_id: 'set1' }));
+      expect(await screen.findAllByText('Reported. It no longer counts.')).not.toHaveLength(0);
+    } finally {
+      current = { set, questions: [q1, q2], answers: {}, made };
+    }
   });
 
   it('shows mistakes by topic, type and level, and builds a retry test', async () => {

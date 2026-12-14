@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { MistakeReport, PracticeLevel, PracticeOverview, PracticeQuestion, PracticeSetFull, PracticeSetSummary, QuestionType } from '../../types';
+import type { MistakeReport, PracticeLevel, PracticeOverview, PracticeQuestion, PracticeSetFull, PracticeSetSummary, QuestionType, ReportReason } from '../../types';
 
 export const practiceKeys = {
   all: ['practice'] as const,
@@ -68,8 +68,8 @@ export function usePracticeActions() {
     },
   });
   const save = useMutation({
-    mutationFn: ({ setId, questionId, response, seconds }: { setId: string; questionId: string; response: unknown; seconds?: number }) =>
-      api.put<{ saved: boolean }>(`/practice/sets/${setId}/answers/${questionId}`, { response, seconds }),
+    mutationFn: ({ setId, questionId, ...body }: { setId: string; questionId: string; response: unknown; seconds?: number; sure?: number; page_shown?: boolean }) =>
+      api.put<{ saved: boolean }>(`/practice/sets/${setId}/answers/${questionId}`, body),
   });
   const submit = useMutation({
     mutationFn: ({ id, answers }: { id: string; answers?: Record<string, unknown> }) =>
@@ -81,5 +81,10 @@ export function usePracticeActions() {
   });
   const remove = useMutation({ mutationFn: (id: string) => api.del<void>(`/practice/sets/${id}`), onSuccess: refresh });
   const removeQuestion = useMutation({ mutationFn: (id: string) => api.del<void>(`/practice/questions/${id}`), onSuccess: refresh });
-  return { create, retryMistakes, fromBank, start, save, submit, regrade, remove, removeQuestion };
+  const report = useMutation({
+    mutationFn: ({ questionId, setId, reason }: { questionId: string; setId: string; reason: ReportReason }) =>
+      api.post<{ reported: boolean }>(`/practice/questions/${questionId}/report`, { reason, set_id: setId }),
+    onSuccess: refresh,
+  });
+  return { report, create, retryMistakes, fromBank, start, save, submit, regrade, remove, removeQuestion };
 }

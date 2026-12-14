@@ -10,6 +10,7 @@ import { MaterialPanel } from '../materials/MaterialPanel';
 import { useTopicProgress } from '../subjects/hooks';
 import type { PracticeSetFull, TopicStatus } from '../../types';
 import { usePracticeActions, usePracticeSet } from './hooks';
+import { FixIt, HowSure, ReportQuestion, ShowPage } from './Loop';
 import { AnswerInput, Explained, LevelBadge, QuestionMeta, Verdict, type Response } from './QuestionView';
 
 const SAVE_DELAY = 700;
@@ -41,6 +42,11 @@ function Taking({ data }: { data: PracticeSetFull }) {
   const [index, setIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, Response>>(
     () => Object.fromEntries(Object.entries(data.answers).map(([id, a]) => [id, a.response])));
+  const [sure, setSure] = useState<Record<string, number>>(
+    () => Object.fromEntries(Object.entries(data.answers).filter(([, a]) => a.sure).map(([id, a]) => [id, a.sure!])));
+  const [helped, setHelped] = useState<Record<string, boolean>>(
+    () => Object.fromEntries(Object.entries(data.answers).map(([id, a]) => [id, a.help === 'page'])));
+  const [page, setPage] = useState<{ id: string; page: number } | null>(null);
   const timers = useRef<Record<string, number>>({});
   const opened = useRef(Date.now());
   const [now, setNow] = useState(Date.now());
@@ -104,6 +110,16 @@ function Taking({ data }: { data: PracticeSetFull }) {
           <QuestionMeta q={q} />
           <Markdown text={q.stem} className="text-base font-medium text-nexora-text-main" />
           <AnswerInput key={q.id} q={q} response={responses[q.id]} disabled={timeUp || submit.isPending} onChange={(r) => change(q.id, r)} />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-nexora-border pt-3">
+            <HowSure value={sure[q.id] ?? null} disabled={timeUp || submit.isPending} onChange={(v) => {
+              setSure((s) => ({ ...s, [q.id]: v }));
+              save.mutate({ setId, questionId: q.id, response: responses[q.id] ?? null, sure: v });
+            }} />
+            <ShowPage q={q} used={Boolean(helped[q.id])} openPage={(id, n) => setPage({ id, page: n })} onShow={() => {
+              setHelped((h) => ({ ...h, [q.id]: true }));
+              save.mutate({ setId, questionId: q.id, response: responses[q.id] ?? null, page_shown: true });
+            }} />
+          </div>
         </CardBody>
       </Card>
       <nav className="flex flex-wrap items-center gap-2" aria-label={t('practice.question_n', { n: index + 1, total: data.questions.length })}>
@@ -124,6 +140,7 @@ function Taking({ data }: { data: PracticeSetFull }) {
             }}>{t('practice.submit')}</Button>}
       </nav>
       <p className="text-xs text-nexora-text-secondary">{submit.isPending ? t('practice.submitting') : t('practice.saved_auto')}</p>
+      <MaterialPanel materialId={page?.id ?? null} page={page?.page} onClose={() => setPage(null)} />
     </div>
   );
 }
@@ -199,7 +216,9 @@ function Results({ data }: { data: PracticeSetFull }) {
                   </div>
                   <Markdown text={q.stem} className="font-medium" />
                   <AnswerInput q={q} response={a?.response} disabled onChange={() => undefined} />
+                  <FixIt q={q} answer={a} topic={data.topics?.find((tp) => tp.topic_id === q.topic_id)?.title} />
                   <Explained q={q} answer={a} onOpenSource={(id, page) => setOpen({ id, page })} />
+                  <ReportQuestion q={q} setId={data.set.id} />
                 </CardBody>
               </Card>
             </li>
