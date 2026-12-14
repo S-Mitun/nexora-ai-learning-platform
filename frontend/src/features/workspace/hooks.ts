@@ -10,6 +10,7 @@ export interface ActivityFilters { subject?: string; group?: string; day?: strin
 export const workspaceKeys = {
   all: ['workspace'] as const,
   home: ['workspace', 'home'] as const,
+  currentSubject: ['workspace', 'current-subject'] as const,
   activity: (f: ActivityFilters) => ['workspace', 'activity', f] as const,
   calendar: (year: number | null) => ['workspace', 'calendar', year] as const,
 };
@@ -20,8 +21,11 @@ export const useHome = () =>
 /** The subject the student is working in: the one of their latest recorded activity (Home's "Resume …"). Forms that
  * need a subject start with it, so the student does not pick it again in every hub (2026-12-06 in-app test). */
 export function useCurrentSubjectId(): string {
-  const home = useHome();
-  return home.data?.recent_activity?.find((e) => e.subject_id)?.subject_id ?? '';
+  const current = useQuery({
+    queryKey: workspaceKeys.currentSubject,
+    queryFn: () => api.get<{ subject_id: string | null }>('/workspace/current-subject'),
+  });
+  return current.data?.subject_id ?? '';
 }
 
 export function useActivity(filters: ActivityFilters) {

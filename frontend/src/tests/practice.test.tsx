@@ -66,6 +66,7 @@ function mount(path: string) {
     if (p.endsWith('/users/me')) out = me;
     else if (p.endsWith('/subjects')) out = subjects;
     else if (p.endsWith('/workspace/home')) out = home;
+    else if (p.endsWith('/workspace/current-subject')) out = { subject_id: (home.recent_activity as { subject_id?: string }[])[0]?.subject_id ?? null };
     else if (p.endsWith('/subjects/s1')) out = { subject: subjects.subjects[0], versions: [], syllabus: null };
     else if (p.endsWith('/practice/overview')) {
       out = { unfinished: [set], recent: [], bank: { total: 2, unanswered: 2 }, mistakes: 1,
