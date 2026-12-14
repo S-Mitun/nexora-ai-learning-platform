@@ -29,6 +29,7 @@ const NotesPage = lazy(() => import('./features/notes/NotesPage').then((m) => ({
 const PracticePage = lazy(() => import('./features/practice/PracticePage').then((m) => ({ default: m.PracticePage })));
 const TestPage = lazy(() => import('./features/practice/TestPage').then((m) => ({ default: m.TestPage })));
 const RevisionPage = lazy(() => import('./features/revision/RevisionPage').then((m) => ({ default: m.RevisionPage })));
+const GapMapPage = lazy(() => import('./features/gaps/GapMapPage').then((m) => ({ default: m.GapMapPage })));
 const LabsPage = lazy(() => import('./features/labs/LabsPage').then((m) => ({ default: m.LabsPage })));
 const LabPage = lazy(() => import('./features/labs/LabPage').then((m) => ({ default: m.LabPage })));
 const PathwaysPage = lazy(() => import('./features/pathways/PathwaysPage').then((m) => ({ default: m.PathwaysPage })));
@@ -50,6 +51,7 @@ function preloadScreens(): void {
     void import('./features/practice/PracticePage');
     void import('./features/practice/TestPage');
     void import('./features/revision/RevisionPage');
+    void import('./features/gaps/GapMapPage');
     void import('./features/labs/LabsPage');
     void import('./features/labs/ExperimentTab');
     void import('./features/pathways/PathwaysPage');
@@ -127,6 +129,7 @@ export function AppRoutes() {
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/practice/:setId" element={<TestPage />} />
           <Route path="/revision" element={<RevisionPage />} />
+          <Route path="/gaps" element={<GapMapPage />} />
           <Route path="/labs" element={<LabsPage />} />
           <Route path="/labs/:labId" element={<LabPage />} />
           <Route path="/pathways" element={<PathwaysPage />} />

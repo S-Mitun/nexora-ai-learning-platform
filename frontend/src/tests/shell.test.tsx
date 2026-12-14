@@ -64,12 +64,24 @@ beforeEach(async () => {
 });
 
 describe('application shell', () => {
-  it('renders the 10 hubs in the primary navigation and the active context', async () => {
+  it('shows the loop first and every other hub under More', async () => {
     mountAt('/labs');
     const nav = await screen.findByRole('navigation', { name: 'Primary' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Home', 'Subjects', 'Learning Pathways', 'AI Study Assistant', 'Notes', 'Practice', 'Revision', 'Virtual Labs', 'Progress', 'Settings']);
+    const names = () => within(nav).getAllByRole('link').map((l) => l.textContent?.trim());
+    expect(names()).toEqual(['Home', 'Gap Map', 'Virtual Labs', 'Practice', 'AI Study Assistant']);
+    const more = within(nav).getByRole('button', { name: 'More' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(more);
+    expect(names()).toEqual(['Home', 'Gap Map', 'Virtual Labs', 'Practice', 'AI Study Assistant',
+      'Subjects', 'Revision', 'Notes', 'Learning Pathways', 'Progress', 'Settings']);
     expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
+  });
+
+  it('keeps More open while one of its pages is open', async () => {
+    mountAt('/settings/academics');
+    const nav = await screen.findByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(nav).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
   });
 
   it('old Visual Learning and Mind Maps addresses open Labs and Pathways', async () => {

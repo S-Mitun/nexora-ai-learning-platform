@@ -66,8 +66,12 @@ Dev servers are started through the preview tool from `.claude/launch.json` — 
   clichés (furthermore, moreover, delve, comprehensive, seamless, robust), no filler intros or
   conclusions, no fabricated facts. AI prompts that write student text append `PLAIN_STYLE`
   (`backend/app/core/style.py`).
+- **One loop first** (owner decision 2026-12-14): find the weak topic and why (Gap Map), fix it in a lab that runs the
+  student's own mistake, prove it alone. Networking and Communication gets the depth first; every other subject keeps
+  working. New features must serve a step of the loop. Never claim: first in the world, works for every subject,
+  improves marks, fully accurate.
 - **Four levels everywhere.** Easy / Moderate / Difficult / Advanced in every hub where it can be done,
-  for every subject, board and education level, never a demo for one subject. Pick the student's
+  for every subject, board and education level. Pick the student's
   material pages by their level (09R classifier tags), falling back to the nearest level.
 - **Own models** are trained for at least 5 epochs with validation loss; weights stay in `D:\NexoraData`.
 - **Reports** are written for a learner: what was built, metrics, tests. Say clearly when a download

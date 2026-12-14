@@ -6,7 +6,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles,
+  Bot, CalendarClock, FlaskConical, FolderUp, History, ListTree, NotebookPen, PlayCircle, Sparkles, Target,
 } from 'lucide-react';
 import { LANGUAGES } from '../../i18n';
 import { useMeContext } from '../academics/hooks';
@@ -20,6 +20,7 @@ import { useFocusSubject } from '../subjects/focus';
 import { UnfinishedPractice } from '../practice/UnfinishedPractice';
 import { DueRevision } from '../revision/DueRevision';
 import { HomeNextStep } from '../pathways/HomeNextStep';
+import { HomeNext } from '../gaps/HomeNext';
 import { LearningOverview } from './LearningOverview';
 import { fileLink } from '../materials/links';
 
@@ -28,11 +29,12 @@ function istToday(): string {
 }
 
 const QUICK_ACTIONS: { key: string; hub: string; to?: string; icon: typeof Bot }[] = [
+  { key: 'qa_gaps', hub: 'gaps', icon: Target },
+  { key: 'qa_lab', hub: 'labs', icon: FlaskConical },
   { key: 'qa_syllabus', hub: 'subjects', to: '/subjects?tab=syllabus#import', icon: ListTree },
   { key: 'qa_upload', hub: 'subjects', to: '/subjects?tab=files', icon: FolderUp },
   { key: 'qa_ask', hub: 'assistant', icon: Bot },
   { key: 'qa_notes', hub: 'notes', icon: NotebookPen },
-  { key: 'qa_lab', hub: 'labs', icon: FlaskConical },
 ];
 
 function QuickActions() {
@@ -141,6 +143,14 @@ export function HomePage() {
       </TabsList>
       <TabsContent value="learning"><LearningOverview /></TabsContent>
       <TabsContent value="today">
+      {/* Recommended next step: one explained, data-driven suggestion */}
+      <Card className="mb-6 border-nexora-primary/40">
+        <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.next_step')} />
+        <CardBody className="pt-3">
+          <HomeNext subjectId={focus}><HomeNextStep focus={focus} fallback={next} /></HomeNext>
+        </CardBody>
+      </Card>
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {/* Continue learning + Today */}
@@ -191,14 +201,6 @@ export function HomePage() {
         </div>
 
         <div className="space-y-6">
-          {/* Recommended next step: one explained, data-driven suggestion */}
-          <Card className="border-nexora-primary/40">
-            <CardHeader icon={<Sparkles className="w-5 h-5" aria-hidden />} title={t('home.next_step')} />
-            <CardBody className="pt-3">
-              <HomeNextStep focus={focus} fallback={next} />
-            </CardBody>
-          </Card>
-
           {/* Snapshot only — detailed analytics live in Progress */}
           <Card>
             <CardHeader title={t('home.snapshot')}

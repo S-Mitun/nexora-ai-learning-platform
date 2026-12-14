@@ -51,6 +51,7 @@ const ANSWERS: [RegExp, unknown][] = [
     next_due: null, streak: 0, settings, collections: [] }],
   [/^\/pathways\/next$/, { suggestions: [], basis: { topics: 0, done: 0, answers: 0, due: 0, files: 0, min_answers: 5, level_answers: 0 } }],
   [/^\/labs\/relevant$/, { topics: [] }],
+  [/^\/gaps$/, { subject: { id: 's1', name: 'Data Structures', has_syllabus: false }, units: [], topics: 0, counts: {}, alone: {}, helped: {}, next: null, rules: { min_answers: 3, fix_days: 2 } }],
   [/^\/revision\/settings$/, settings],
   [/^\/revision\/personal$/, { status: 'not_enough', counted: 0, needed: 640, can_fit: false, in_use: false, result: null }],
 ];
@@ -88,8 +89,8 @@ describe('each hub loads only its own endpoints', () => {
   // the subject list and "the subject you work in" fill the pickers of Notes, Practice and Revision,
   // and the chosen subject brings its units and topics (/subjects/s1)
   it.each([
-    // Home is the overview of the day: today's practice, revision and next step (22R) are its own content
-    ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects', '/pathways/next']],
+    // Home is the overview of the day: today's practice, revision and the topic to fix next are its own content
+    ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects', '/gaps', '/pathways/next']],
     ['/pathways', ['/pathways/next', '/subjects']],
     ['/labs', ['/subjects']], // which labs suit your subjects
     ['/subjects', ['/subjects']],
@@ -98,7 +99,9 @@ describe('each hub loads only its own endpoints', () => {
     ['/notes', ['/notes', '/subjects', '/workspace/current-subject']],
     ['/practice', ['/practice/overview', '/subjects', '/subjects/s1', '/workspace/current-subject']],
     ['/revision', ['/revision/overview', '/subjects', '/subjects/s1', '/workspace/current-subject']],
-    ['/progress', ['/workspace/home', '/workspace/activity', '/workspace/calendar']],
+    ['/progress', ['/analytics/overview', '/workspace/home', '/subjects']], // what you know (21R); home names the course
+    ['/progress?tab=activity', ['/workspace/home', '/workspace/activity', '/workspace/calendar']],
+    ['/gaps', ['/gaps', '/subjects']],
     ['/settings/account', ['/ai/usage']],
     ['/settings/academics', ['/users/me/preferences']],
     ['/settings/notifications', ['/revision/settings', '/revision/personal']],

@@ -18,13 +18,14 @@ import { Diagram } from './ui/Diagram';
 import { StepPlayer } from './ui/parts';
 import { useWords, Working } from './ui/words';
 import { useToast } from '../../components/ui/toast';
+import { safeUrl } from '../../lib/safeUrl';
 
 function Source({ source }: { source: LabSource }) {
   const { t } = useWords();
   const pages = source.page_from ? ` · ${t('labs.design.page', { page: source.page_to && source.page_to !== source.page_from ? `${source.page_from}-${source.page_to}` : source.page_from })}` : '';
   const text = `${source.title ?? source.ref}${pages}`;
   if (source.material_id) return <Link className="text-nexora-primary hover:underline" to={fileLink(source.material_id, source.page_from)}>{text}</Link>;
-  return source.url ? <a className="text-nexora-primary hover:underline" href={source.url} target="_blank" rel="noopener noreferrer nofollow">{text}</a> : <span>{text}</span>;
+  return safeUrl(source.url) ? <a className="text-nexora-primary hover:underline" href={safeUrl(source.url)} target="_blank" rel="noopener noreferrer nofollow">{text}</a> : <span>{text}</span>;
 }
 
 function Steps({ spec, sources, run }: { spec: LabSpec; sources: LabSource[]; run?: Run }) {

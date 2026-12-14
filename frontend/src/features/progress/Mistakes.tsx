@@ -14,6 +14,7 @@ import { relativeTime } from '../workspace/activity';
 import { Meter } from './charts';
 import { usePatterns, useRepair } from './hooks';
 import type { MistakeGroup, WrongIdea } from './types';
+import { safeUrl } from '../../lib/safeUrl';
 
 const NEW_QUESTIONS = [3, 4, 5] as const;
 
@@ -53,7 +54,7 @@ function Idea({ idea }: { idea: WrongIdea }) {
           <p className="mt-2 text-xs text-nexora-text-secondary">
             {p.grounding === 'general' && <Badge tone="warning" className="mr-1">{t('practice.general')}</Badge>}
             {p.material_id ? <Link className="underline hover:text-nexora-primary" to={fileLink(p.material_id, p.page_from)}>{p.title} · {t('practice.page', { page: p.page_from ?? 1 })}</Link>
-              : p.url ? <a className="underline hover:text-nexora-primary" href={p.url} target="_blank" rel="noreferrer">{p.title}</a> : p.title}
+              : safeUrl(p.url) ? <a className="underline hover:text-nexora-primary" href={safeUrl(p.url)} target="_blank" rel="noreferrer">{p.title}</a> : p.title}
             {p.license ? ` · ${p.license}` : ''}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
