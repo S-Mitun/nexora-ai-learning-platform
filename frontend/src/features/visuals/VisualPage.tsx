@@ -63,7 +63,7 @@ export function VisualPage({ visual, choice, onChoice, onBack, subjectId }: {
           <p className="text-sm text-nexora-text-secondary">{t(`visuals.v.${visual.id}.formal`)}</p>
         </CardBody></Card>
       )}
-      <p className="text-xs text-nexora-text-secondary">{t('visuals.computed')}</p>
+      {visual.model !== 'cnn' && <p className="text-xs text-nexora-text-secondary">{t(visual.network ? 'visuals.cnn.your_browser' : 'visuals.computed')}</p>}
       {visual.data && <DataNote name={visual.data(example)} />}
     </div>
   );

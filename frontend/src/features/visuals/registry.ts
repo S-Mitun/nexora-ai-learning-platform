@@ -45,6 +45,8 @@ export interface Visual {
   data?: (example: string) => DataName;
   /** Needs the trained network from the server. */
   model?: 'cnn';
+  /** Shows a neural network of ours, so "no AI here" would be wrong. */
+  network?: boolean;
   words: RegExp;
 }
 
@@ -87,11 +89,11 @@ export const VISUALS: Visual[] = [
     words: /\b(hierarchical clustering|agglomerative|dendrograms?|cluster(ing| analysis)|unsupervised learning)\b/i },
   { id: 'descent', discipline: 'ai', examples: Object.keys(SURFACES), frames: (e) => descent(SURFACES[e] ?? SURFACES.bowl), View: view(DescentView), formal: ['x_{k+1} = x_{k} - η ∇f(x_{k})'],
     words: /\b(gradient (descent|based)|optimi[sz]ation|optimi[sz]ers?|learning rate|loss functions?|steepest descent|training (of )?(neural|deep))/i },
-  { id: 'network', discipline: 'ai', examples: ['0', '1', '2'], names: FLOWERS, frames: (e) => network(Number(e)), View: view(NetView), formal: ['a = tanh(W x + b)', 'p_{i} = e^{z_{i}} / Σ e^{z_{j}}', 'L = -log p_{y}'], data: () => 'iris',
+  { id: 'network', discipline: 'ai', network: true, examples: ['0', '1', '2'], names: FLOWERS, frames: (e) => network(Number(e)), View: view(NetView), formal: ['a = tanh(W x + b)', 'p_{i} = e^{z_{i}} / Σ e^{z_{j}}', 'L = -log p_{y}'], data: () => 'iris',
     words: /\b(neural networks?|perceptrons?|multi ?-?layer|feed ?-?forward|back ?-?propagation|activation functions?|deep learning|softmax)/i },
-  { id: 'autoencoder', discipline: 'ai', examples: ['0', '1', '2'], names: FLOWERS, frames: (e) => autoencoder(Number(e)), View: view(NetView), formal: ['c = tanh(W x + b)', 'x̂ = V c + d', 'L = |x - x̂|^{2} / n'], data: () => 'iris',
+  { id: 'autoencoder', discipline: 'ai', network: true, examples: ['0', '1', '2'], names: FLOWERS, frames: (e) => autoencoder(Number(e)), View: view(NetView), formal: ['c = tanh(W x + b)', 'x̂ = V c + d', 'L = |x - x̂|^{2} / n'], data: () => 'iris',
     words: /\b(auto ?-?encoders?|representation learning|latent|encoder[ -]decoder|dimensionality reduction)/i },
-  { id: 'cnn', discipline: 'ai', examples: [], model: 'cnn', formal: ['y(r, c) = Σ_{i} Σ_{j} w(i, j) x(r + i, c + j) + b', 'p_{i} = e^{z_{i}} / Σ e^{z_{j}}'],
+  { id: 'cnn', discipline: 'ai', network: true, examples: [], model: 'cnn', formal: ['y(r, c) = Σ_{i} Σ_{j} w(i, j) x(r + i, c + j) + b', 'p_{i} = e^{z_{i}} / Σ e^{z_{j}}'],
     words: /\b(cnns?|convolution(al|s)?|pooling|feature maps?|image (classification|recognition)|computer vision|deep learning)\b/i },
 ];
 
