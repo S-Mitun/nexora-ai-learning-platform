@@ -1,0 +1,26 @@
+# The whole app on one machine: docker compose --env-file deploy/.env.staging up --build
+# Copy deploy/env.staging.example to deploy/.env.staging (git-ignored) and fill it in first.
+services:
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: [deploy/.env.staging]
+    environment: { RUN_WORKER: "false" }
+    volumes: ["${NEXORA_DATA:-../NexoraData}:/data"]
+    restart: unless-stopped
+  worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["python", "-m", "app.worker"]
+    env_file: [deploy/.env.staging]
+    volumes: ["${NEXORA_DATA:-../NexoraData}:/data"]
+    healthcheck: { disable: true }
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+    ports: ["8080:8080"]
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped

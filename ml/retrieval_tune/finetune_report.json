@@ -1,0 +1,275 @@
+{
+ "base": "intfloat/multilingual-e5-small",
+ "pairs": {
+  "en": 1500,
+  "ta": 522,
+  "te": 549
+ },
+ "settings": {
+  "epochs": 8,
+  "lr": 2e-05,
+  "batch": 24,
+  "temperature": 0.02,
+  "hard_negatives": 1,
+  "max_tokens": 256,
+  "repeat": {
+   "en": 1,
+   "ta": 3,
+   "te": 3
+  }
+ },
+ "log": [
+  {
+   "epoch": 0,
+   "train_loss": null,
+   "val_loss": 1.1525,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9321,
+     "search_mrr": 0.9523
+    },
+    "ta": {
+     "meaning_mrr": 0.7305,
+     "search_mrr": 0.7802
+    },
+    "te": {
+     "meaning_mrr": 0.7555,
+     "search_mrr": 0.838
+    }
+   }
+  },
+  {
+   "epoch": 1,
+   "train_loss": 0.7665,
+   "val_loss": 0.7484,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9504,
+     "search_mrr": 0.9533
+    },
+    "ta": {
+     "meaning_mrr": 0.7501,
+     "search_mrr": 0.7826
+    },
+    "te": {
+     "meaning_mrr": 0.7745,
+     "search_mrr": 0.8447
+    }
+   },
+   "value": 0.8136,
+   "seconds": 115
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.3321,
+   "val_loss": 0.8215,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.953,
+     "search_mrr": 0.9532
+    },
+    "ta": {
+     "meaning_mrr": 0.734,
+     "search_mrr": 0.7771
+    },
+    "te": {
+     "meaning_mrr": 0.7652,
+     "search_mrr": 0.8453
+    }
+   },
+   "value": 0.8112,
+   "seconds": 112
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.1731,
+   "val_loss": 0.9115,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9507,
+     "search_mrr": 0.9539
+    },
+    "ta": {
+     "meaning_mrr": 0.7246,
+     "search_mrr": 0.7754
+    },
+    "te": {
+     "meaning_mrr": 0.7612,
+     "search_mrr": 0.848
+    }
+   },
+   "value": 0.8117,
+   "seconds": 116
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.1358,
+   "val_loss": 0.8892,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9463,
+     "search_mrr": 0.956
+    },
+    "ta": {
+     "meaning_mrr": 0.7293,
+     "search_mrr": 0.7717
+    },
+    "te": {
+     "meaning_mrr": 0.7549,
+     "search_mrr": 0.8463
+    }
+   },
+   "value": 0.809,
+   "seconds": 115
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.1038,
+   "val_loss": 0.892,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9483,
+     "search_mrr": 0.9531
+    },
+    "ta": {
+     "meaning_mrr": 0.7423,
+     "search_mrr": 0.7795
+    },
+    "te": {
+     "meaning_mrr": 0.7679,
+     "search_mrr": 0.8473
+    }
+   },
+   "value": 0.8134,
+   "seconds": 108
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.0916,
+   "val_loss": 0.8907,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9422,
+     "search_mrr": 0.9511
+    },
+    "ta": {
+     "meaning_mrr": 0.7341,
+     "search_mrr": 0.7786
+    },
+    "te": {
+     "meaning_mrr": 0.7678,
+     "search_mrr": 0.8484
+    }
+   },
+   "value": 0.8135,
+   "seconds": 111
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.0838,
+   "val_loss": 0.8951,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9436,
+     "search_mrr": 0.9521
+    },
+    "ta": {
+     "meaning_mrr": 0.7345,
+     "search_mrr": 0.7797
+    },
+    "te": {
+     "meaning_mrr": 0.7661,
+     "search_mrr": 0.8526
+    }
+   },
+   "value": 0.8161,
+   "seconds": 108
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.0745,
+   "val_loss": 0.8957,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9428,
+     "search_mrr": 0.9521
+    },
+    "ta": {
+     "meaning_mrr": 0.7351,
+     "search_mrr": 0.7795
+    },
+    "te": {
+     "meaning_mrr": 0.769,
+     "search_mrr": 0.8525
+    }
+   },
+   "value": 0.816,
+   "seconds": 151
+  }
+ ],
+ "mixes": [
+  {
+   "epoch": 7,
+   "mix": 0.25,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9493,
+     "search_mrr": 0.9539
+    },
+    "ta": {
+     "meaning_mrr": 0.7338,
+     "search_mrr": 0.7732
+    },
+    "te": {
+     "meaning_mrr": 0.7751,
+     "search_mrr": 0.839
+    }
+   },
+   "value": 0.8061
+  },
+  {
+   "epoch": 7,
+   "mix": 0.5,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9515,
+     "search_mrr": 0.9559
+    },
+    "ta": {
+     "meaning_mrr": 0.7524,
+     "search_mrr": 0.7787
+    },
+    "te": {
+     "meaning_mrr": 0.7811,
+     "search_mrr": 0.8438
+    }
+   },
+   "value": 0.8113
+  },
+  {
+   "epoch": 7,
+   "mix": 0.75,
+   "dev": {
+    "en": {
+     "meaning_mrr": 0.9532,
+     "search_mrr": 0.9568
+    },
+    "ta": {
+     "meaning_mrr": 0.7476,
+     "search_mrr": 0.7813
+    },
+    "te": {
+     "meaning_mrr": 0.7733,
+     "search_mrr": 0.8453
+    }
+   },
+   "value": 0.8133
+  }
+ ],
+ "best": {
+  "value": 0.8161,
+  "epoch": 7,
+  "mix": 1.0
+ },
+ "before": 0.8091
+}
