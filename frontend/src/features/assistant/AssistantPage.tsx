@@ -17,6 +17,7 @@ import type { AiLevel, AiMode, Chat, ChatMessageRow, ChatSource, Grounding, Lang
 import { useAsk, useChat, useChatActions, useChats, type ChatFocus, type Live } from './hooks';
 import { useNoteActions } from '../notes/hooks';
 import { FILES_PATH } from '../materials/links';
+import { openOutside } from '../../lib/safeUrl';
 
 const LEVELS: AiLevel[] = ['simple', 'detailed', 'technical', 'exam'];
 const MODES: AiMode[] = ['grounded', 'learning'];
@@ -25,7 +26,7 @@ type Open = (id: string, page?: number) => void;
 const isOutside = (s: Pick<ChatSource, 'kind'>) => s.kind === 'open' || s.kind === 'web';
 
 function openSource(s: ChatSource, onOpen: Open) {
-  if (isOutside(s)) { if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer'); return; }
+  if (isOutside(s)) { openOutside(s.url); return; }
   if (s.material_id) onOpen(s.material_id, s.page_from ?? undefined);
 }
 

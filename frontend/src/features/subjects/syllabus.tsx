@@ -7,6 +7,7 @@ import type { ResourceKind, SyllabusExtras, SyllabusResource, SyllabusUnitNode, 
 import { Button, IconButton, Input, ProgressBar, Textarea } from '../../components/ui/primitives';
 import { cn } from '../../lib/cn';
 import type { SyllabusPayload } from './hooks';
+import { safeUrl } from '../../lib/safeUrl';
 
 const NEXT: Record<TopicStatus, TopicStatus> = { not_started: 'in_progress', in_progress: 'completed', completed: 'not_started' };
 
@@ -290,7 +291,7 @@ export function SyllabusDetails({ extras }: { extras: SyllabusExtras }) {
           <ul className="mt-1 space-y-0.5 text-nexora-text-secondary">
             {items.map((r) => (
               <li key={r.text}>{r.url
-                ? <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline break-all">{r.text}</a>
+                ? <a href={safeUrl(r.url)} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline break-all">{r.text}</a>
                 : r.text}</li>
             ))}
           </ul>

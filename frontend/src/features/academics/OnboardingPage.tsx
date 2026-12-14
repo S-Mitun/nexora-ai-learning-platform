@@ -6,6 +6,7 @@ import type { CatalogSource, CatalogSubject, Language, LearningPreferences } fro
 import { Notice, PrimaryButton } from '../auth/AuthLayout';
 import { useCatalog, useCatalogSubjects, useCreateContext, useMeContext, useSavePreferences, useSyllabusLookup } from './hooks';
 import { PreferenceToggles } from './PreferenceToggles';
+import { safeUrl } from '../../lib/safeUrl';
 
 const STEPS = ['Level', 'Board / University', 'Programme', 'Subjects', 'Language & learning style', 'Review'] as const;
 const TERM_LABEL: Record<string, string> = { class: 'Class', semester: 'Semester', year: 'Year' };
@@ -27,7 +28,7 @@ function SourceLine({ sources }: { sources: CatalogSource[] }) {
       {sources.map((s) => (
         <p key={s.id}>
           Official list:{' '}
-          <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-nexora-primary hover:underline">
+          <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" className="text-nexora-primary hover:underline">
             {s.title}<ExternalLink className="ml-0.5 inline h-3 w-3" aria-hidden />
           </a>
           {s.academic_year && <> · {s.academic_year}</>}
@@ -354,7 +355,7 @@ export function OnboardingPage() {
                     {lookup.data.sources[0] && (
                       <p className="flex flex-wrap items-center gap-1 text-xs text-nexora-text-secondary">
                         <Globe className="w-3 h-3" aria-hidden />
-                        <a href={lookup.data.sources[0].url} target="_blank" rel="noopener noreferrer" className="text-nexora-primary hover:underline">
+                        <a href={safeUrl(lookup.data.sources[0].url)} target="_blank" rel="noopener noreferrer" className="text-nexora-primary hover:underline">
                           {lookup.data.sources[0].title}
                         </a>
                         {lookup.data.sources[0].official

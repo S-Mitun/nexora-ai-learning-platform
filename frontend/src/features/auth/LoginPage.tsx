@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import { AuthLayout, Field, Notice, PrimaryButton } from './AuthLayout';
 import { supabaseConfigured } from '../../lib/supabase';
+import { innerPath } from '../../lib/safeUrl';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
@@ -29,7 +30,7 @@ export function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
 
   const from = (location.state as { from?: string } | null)?.from ?? '/';
-  if (!loading && session) return <Navigate to={from} replace />;
+  if (!loading && session) return <Navigate to={innerPath(from)} replace />;
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);

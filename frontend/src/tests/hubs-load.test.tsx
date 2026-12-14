@@ -1,0 +1,115 @@
+/** 23R: each hub's first screen asks the server only for its own things, and not too often. A hub that quietly loads
+ * another hub's data makes every page slower on a slow connection and breaks when that other hub has a problem.
+ *
+ * Labs and Pathways are not in this list: they are built in their own stages and bring their own test. */
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const auth = vi.hoisted(() => ({ getSession: vi.fn(), onAuthStateChange: vi.fn(), signOut: vi.fn(), getUserIdentities: vi.fn() }));
+const channel = vi.hoisted(() => ({ on: vi.fn(), subscribe: vi.fn() }));
+vi.mock('../lib/supabase', () => ({
+  supabaseConfigured: true, authRedirect: (p: string) => p,
+  supabase: { auth, channel: () => channel, removeChannel: vi.fn() },
+}));
+
+import { AppProviders, AppRoutes, ROUTER_FUTURE, createQueryClient } from '../App';
+import i18n from '../i18n';
+
+const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
+const subject = { id: 's1', context_id: 'ctx', name: 'Data Structures', code: 'CS3301', description: null, credits: null, color: null,
+  position: 0, archived_at: null, created_at: '2026-12-01T00:00:00Z', syllabus: null };
+const context = { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5, term_kind: 'semester',
+  institution: null, curriculum_name: null, is_active: true, archived_at: null, created_at: '2026-12-01T00:00:00Z', level_code: 'ug', stream: null, regulation: 'R2021' };
+const settings = { reminders_enabled: true, reminder_time: '18:00:00', timezone: 'Asia/Kolkata', new_per_day: 20, retention: 0.9 };
+
+/** What the server says to a student who has just started: real shapes, nothing in them. */
+const ANSWERS: [RegExp, unknown][] = [
+  [/^\/users\/me$/, { identity: { id: UID, email: 'a@example.com', provider: 'google', providers: ['google'], aal: 'aal1' },
+    profile: { id: UID, email: 'a@example.com', full_name: 'Asha', avatar_url: null, ui_language: 'en', ai_language: 'en', ai_level: 'detailed', ai_mode: 'grounded',
+      onboarding_completed: true, created_at: '', updated_at: '' }, active_context: context }],
+  [/^\/users\/me\/preferences$/, { visual: true, auditory: true, kinesthetic: true }],
+  [/^\/users\/me\/security$/, { available: true, has_password: true, sessions: [], providers: ['google'] }],
+  [/^\/users\/me\/data-settings$/, { trash_notice_seen: true, trash_purge: false, trash_days: 30, trash_starts_at: null, chat_keep_months: null, chat_starts_at: null }],
+  [/^\/ai\/usage$/, { activities: [], budget: { tokens: 0, limit: 1, share: 0, calls: 0 }, resets_at: '2026-12-14T18:30:00Z' }],
+  [/^\/academics\/contexts$/, [context]],
+  [/^\/notifications$/, { items: [], unread: 0 }],
+  [/^\/jobs$/, { jobs: [], counts: { queued: 0, running: 0, done: 0, failed: 0 } }],
+  [/^\/subjects$/, { context_id: 'ctx', regulation: 'R2021', subjects: [subject] }],
+  [/^\/subjects\/s1$/, { subject, versions: [], syllabus: null }],
+  [/^\/workspace\/home$/, { context, summary: { events_total: 0, events_7d: 0, active_days_30: 0, last_activity_at: null, daily: [], by_type: [], subjects: [] },
+    recent_activity: [], curriculum: [], other_contexts: [] }],
+  [/^\/workspace\/activity$/, { items: [], next_before: null }],
+  [/^\/workspace\/calendar$/, { daily: [], groups: [], years: [], from: '2025-12-14', to: '2026-12-14', total: 0 }],
+  [/^\/workspace\/current-subject$/, { subject_id: 's1' }],
+  [/^\/materials$/, { items: [], overview: { total: 0, unmapped: 0, no_subject: 0, needs_review: 0, subjects: [] } }],
+  [/^\/materials\/review$/, []],
+  [/^\/materials\/overview$/, { total: 0, unmapped: 0, no_subject: 0, needs_review: 0, subjects: [] }],
+  [/^\/assistant\/chats$/, { chats: [] }],
+  [/^\/notes\/overview$/, { total: 0, ai: 0, mine: 0, last_at: null, subjects: [] }],
+  [/^\/notes$/, { notes: [] }],
+  [/^\/practice\/overview$/, { unfinished: [], recent: [], subjects: [], bank: { total: 0, unanswered: 0 }, mistakes: 0 }],
+  [/^\/revision\/overview$/, { counts: { total: 0, due: 0, new_waiting: 0, new_today: 0, learning: 0, review: 0, suspended: 0, difficult: 0, mature: 0, reviewed_today: 0 },
+    next_due: null, streak: 0, settings, collections: [] }],
+  [/^\/revision\/settings$/, settings],
+  [/^\/revision\/personal$/, { status: 'not_enough', counted: 0, needed: 640, can_fit: false, in_use: false, result: null }],
+];
+let asked: string[] = [];
+
+function open(path: string) {
+  asked = [];
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
+    const route = url.replace('/api/v1', '').split('?')[0];
+    asked.push(route);
+    const found = ANSWERS.find(([pattern]) => pattern.test(route));
+    return new Response(JSON.stringify(found ? found[1] : {}), { status: 200 });
+  }));
+  return render(
+    <AppProviders client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><AppRoutes /></MemoryRouter>
+    </AppProviders>,
+  );
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  channel.on.mockReturnValue(channel);
+  channel.subscribe.mockReturnValue(channel);
+  auth.getSession.mockResolvedValue({ data: { session: { access_token: 'jwt', user: { id: UID, email: 'a@example.com', app_metadata: {} } } } });
+  auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+  auth.getUserIdentities.mockResolvedValue({ data: { identities: [] }, error: null });
+  await i18n.changeLanguage('en');
+});
+
+/** What every page needs: who you are, your courses (the switcher) and the bell. */
+const SHELL = ['/users/me', '/academics/contexts', '/notifications'];
+
+describe('each hub loads only its own endpoints', () => {
+  // the subject list and "the subject you work in" fill the pickers of Notes, Practice and Revision,
+  // and the chosen subject brings its units and topics (/subjects/s1)
+  it.each([
+    // Home is the overview of the day: today's practice and revision are its own content
+    ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects']],
+    ['/subjects', ['/subjects']],
+    ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects', '/users/me/data-settings']],
+    ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects']], // which files to ask about
+    ['/notes', ['/notes', '/subjects', '/workspace/current-subject']],
+    ['/practice', ['/practice/overview', '/subjects', '/subjects/s1', '/workspace/current-subject']],
+    ['/revision', ['/revision/overview', '/subjects', '/subjects/s1', '/workspace/current-subject']],
+    ['/progress', ['/workspace/home', '/workspace/activity', '/workspace/calendar']],
+    ['/settings/account', ['/ai/usage']],
+    ['/settings/academics', ['/users/me/preferences']],
+    ['/settings/notifications', ['/revision/settings', '/revision/personal']],
+    ['/settings/security', ['/users/me/security']],
+    ['/settings/data', ['/users/me/data-settings']],
+  ])('%s', async (path, own) => {
+    open(path);
+    await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(asked).toEqual(expect.arrayContaining([...SHELL, own[0]])));
+    await new Promise((r) => setTimeout(r, 300)); // anything that loads after the first answers
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+    expect(asked.filter((a) => !SHELL.includes(a) && !own.includes(a))).toEqual([]); // nothing of another hub
+    expect(asked.length).toBe(new Set(asked).size); // nothing asked twice
+    expect(asked.length).toBeLessThanOrEqual(9); // the budget for a first screen, the shell's three included
+  });
+});

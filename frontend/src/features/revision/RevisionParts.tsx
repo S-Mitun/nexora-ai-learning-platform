@@ -14,6 +14,7 @@ import { useSubject, useSubjects } from '../subjects/hooks';
 import { useCurrentSubjectId } from '../workspace/hooks';
 import { LevelBadge } from '../practice/QuestionView';
 import { gapText, useRevisionActions } from './hooks';
+import { safeUrl } from '../../lib/safeUrl';
 
 export const LEVELS: PracticeLevel[] = ['easy', 'moderate', 'difficult', 'advanced'];
 
@@ -26,7 +27,7 @@ export function SourceLabel({ card }: { card: RevisionCard }) {
   if (s?.kind === 'note' && s.note_id) {
     where = <Link to={`/notes?note=${s.note_id}`} className="hover:underline">{s.title}</Link>;
   } else if (s?.url) {
-    where = <a href={s.url} target="_blank" rel="noreferrer" className="hover:underline">{s.title}</a>;
+    where = <a href={safeUrl(s.url)} target="_blank" rel="noreferrer" className="hover:underline">{s.title}</a>;
   } else if (s?.title) {
     where = <span>{s.title}{s.page_from ? ` · ${t('revision.page', { page: s.page_from })}` : ''}</span>;
   }

@@ -6,6 +6,7 @@ import { Tooltip } from '../../components/ui/overlays';
 import { Markdown } from '../../components/ui/Markdown';
 import { cn } from '../../lib/cn';
 import type { PracticeAnswer, PracticeQuestion } from '../../types';
+import { safeUrl } from '../../lib/safeUrl';
 
 export type Response = unknown;
 
@@ -217,7 +218,7 @@ export function Explained({ q, answer, onOpenSource }: {
           {s.material_id && s.page_from && onOpenSource
             ? <button type="button" className="underline hover:text-nexora-primary" onClick={() => onOpenSource(s.material_id!, s.page_from!)}>
                 {s.title} · {t('practice.page', { page: s.page_from })}</button>
-            : s.url ? <a className="underline hover:text-nexora-primary" href={s.url} target="_blank" rel="noreferrer">{s.title}</a>
+            : s.url ? <a className="underline hover:text-nexora-primary" href={safeUrl(s.url)} target="_blank" rel="noreferrer">{s.title}</a>
               : <span>{s.title}</span>}
           {s.license && <span> · {s.license}</span>}
         </p>

@@ -42,6 +42,12 @@ async def timeline(
     return await db.select("learning_events", params)
 
 
+async def latest_subject(db: SupabaseRest, context_id: uuid.UUID) -> str | None:
+    rows = await db.select("learning_events", {"select": "subject_id", "context_id": f"eq.{context_id}",
+                                               "subject_id": "not.is.null", "order": "id.desc", "limit": "1"})
+    return rows[0]["subject_id"] if rows else None
+
+
 async def calendar(db: SupabaseRest, context_id: uuid.UUID, start: str, end: str) -> dict[str, Any]:
     """Events per day (India time) between two dates, the share of each activity group, and the years with activity."""
     return await db.rpc("activity_calendar", {"p_context_id": str(context_id), "p_from": start, "p_to": end})

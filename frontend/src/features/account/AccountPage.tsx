@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, ShieldCheck, UserRound } from 'lucide-react';
+import { ShieldCheck, UserRound } from 'lucide-react';
 import { api } from '../../lib/api';
 import { LANGUAGES, applyUiLanguage } from '../../i18n';
 import type { AiLevel, AiMode, Language, MeWithContext } from '../../types';
 import { useAuth } from '../auth/AuthProvider';
 import { keys, useMeContext } from '../academics/hooks';
-import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, PasswordInput, Select, Skeleton } from '../../components/ui/primitives';
+import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { AiUsageCard } from '../settings/AiUsageCard';
 
@@ -82,61 +82,6 @@ function ProfileForm({ me }: { me: MeWithContext }) {
   );
 }
 
-function PasswordForm({ providers }: { providers: string[] }) {
-  const { setPassword, requestReauthentication } = useAuth();
-  const { notify } = useToast();
-  const [password, setPw] = useState('');
-  const [nonce, setNonce] = useState('');
-  const [needsNonce, setNeedsNonce] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const googleOnly = providers.length > 0 && !providers.includes('email');
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (password.length < 8) return setError('Use at least 8 characters.');
-    setBusy(true);
-    setError(null);
-    try {
-      await setPassword(password, needsNonce ? nonce.trim() : undefined);
-      setPw('');
-      setNonce('');
-      setNeedsNonce(false);
-      notify({ kind: 'success', title: 'Password saved', description: 'You can now also sign in with e-mail and password.' });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not save the password.';
-      if (/reauthenticat/i.test(message)) {
-        await requestReauthentication();
-        setNeedsNonce(true);
-        notify({ kind: 'info', title: 'Verification code sent', description: 'Check your e-mail and enter the code.' });
-      } else {
-        setError(message);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <p className="text-sm text-nexora-text-secondary">
-        {googleOnly
-          ? 'You signed up with Google. Add a password to also sign in with e-mail. Your data stays the same.'
-          : 'Change the password used for e-mail sign-in.'}
-      </p>
-      <Field label="New password" error={error}>
-        {(p) => <PasswordInput {...p} value={password} autoComplete="new-password" onChange={(e) => setPw(e.target.value)} />}
-      </Field>
-      {needsNonce && (
-        <Field label="Verification code">
-          {(p) => <Input {...p} value={nonce} autoComplete="one-time-code" onChange={(e) => setNonce(e.target.value)} />}
-        </Field>
-      )}
-      <Button type="submit" loading={busy} disabled={!password}>{googleOnly ? 'Add password' : 'Change password'}</Button>
-    </form>
-  );
-}
-
 export function AccountPage() {
   const { user } = useAuth();
   const me = useMeContext();
@@ -165,10 +110,6 @@ export function AccountPage() {
         <CardBody><ProfileForm me={me.data} /></CardBody>
       </Card>
       <AiUsageCard />
-      <Card>
-        <CardHeader icon={<KeyRound className="w-5 h-5" aria-hidden />} title="Password" />
-        <CardBody><PasswordForm providers={ids} /></CardBody>
-      </Card>
       {me.data.active_context === null && <Alert tone="warning">No active academic context.</Alert>}
     </div>
   );

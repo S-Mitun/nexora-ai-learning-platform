@@ -61,6 +61,15 @@ def test_home_returns_real_aggregates_for_active_context(env) -> None:
     assert [(c["name"], c["has_syllabus"]) for c in body["curriculum"]] == [("Data Structures", True), ("Java", False)]
 
 
+def test_the_current_subject_is_one_small_question(env) -> None:
+    get = lambda: client.get("/api/v1/workspace/current-subject", headers=env["h"]).json()  # noqa: E731
+    assert get() == {"subject_id": None}  # nothing done in a subject yet
+    env["fake"].tables["learning_events"]["9"] = {"id": 9, "context_id": env["active"], "subject_id": "s2"}
+    before = len(env["fake"].requests)
+    assert get() == {"subject_id": "s2"} and len(env["fake"].requests) - before == 2  # the course and one event
+    assert env["fake"].requests[-1].url.params["limit"] == "1" and env["summaries"] == []
+
+
 def test_home_without_context_is_a_clear_conflict(env) -> None:
     for row in env["fake"].tables["academic_contexts"].values():
         row["is_active"] = False

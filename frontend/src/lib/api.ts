@@ -138,13 +138,39 @@ export async function apiBlob(path: string, body: unknown): Promise<Blob> {
   return response.blob();
 }
 
+/** GET a file (e.g. the ZIP of "Download my data"). Errors use the same envelope as apiFetch. */
+export async function apiFile(path: string): Promise<{ blob: Blob; name: string | null }> {
+  const headers = new Headers();
+  const token = await tokenProvider();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/v1${path}`, { headers });
+  } catch {
+    throw new ApiException({ code: 'NETWORK_ERROR', message: 'Cannot reach the Nexora server.' });
+  }
+  if (!response.ok) {
+    let error: ApiError = { code: `HTTP_${response.status}`, message: response.statusText || 'Request failed' };
+    try {
+      const body = await response.json();
+      if (body?.error) error = body.error;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new ApiException(error, response.status);
+  }
+  const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? null;
+  return { blob: await response.blob(), name };
+}
+
 export const api = {
   get: <T>(path: string) => apiFetch<T>(path),
   post: <T>(path: string, body?: unknown) =>
     apiFetch<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
   patch: <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
   put: <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
-  del: <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' }),
+  del: <T>(path: string, body?: unknown) =>
+    apiFetch<T>(path, { method: 'DELETE', body: body === undefined ? undefined : JSON.stringify(body) }),
 };
 
 export async function getHealthStatus(): Promise<{ data: HealthResponse; latencyMs: number }> {

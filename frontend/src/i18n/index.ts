@@ -15,6 +15,7 @@ import { limitStrings } from './limits';
 import { labsStrings } from './labs';
 import { mapsStrings } from './maps';
 import { pathwaysStrings } from './pathways';
+import { securityStrings } from './security';
 import type { Language } from '../types';
 
 export const LANGUAGES: { value: Language; label: string; native: string }[] = [
@@ -53,6 +54,7 @@ const BUNDLES: Record<Language, unknown>[] = [
   labsStrings,
   mapsStrings,
   pathwaysStrings,
+  securityStrings,
 ];
 
 const resources = Object.fromEntries(

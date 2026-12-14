@@ -14,6 +14,7 @@ import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
 import { useBuildArticle, useTopicArticle } from './hooks';
 import { fileLink } from '../materials/links';
+import { openOutside, safeUrl } from '../../lib/safeUrl';
 
 
 /** "Deck · slides 11–14" / "Book · page 42" for a material source. */
@@ -38,7 +39,7 @@ function SourceChips({ ids, sources }: { ids: string[]; sources: ArticleSource[]
             {id} · {label}
           </Link>
         ) : (
-          <a key={id} href={s.url} target="_blank" rel="noopener noreferrer nofollow" title={s.excerpt}
+          <a key={id} href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer nofollow" title={s.excerpt}
              className="rounded-full bg-nexora-surface-secondary px-2 py-0.5 text-[11px] text-nexora-primary hover:underline">
             {id} · {label}
           </a>
@@ -179,7 +180,7 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
       const s = byId[ref];
       if (!s) return;
       if (s.kind === 'material') navigate(fileLink(s.material_id, s.page));
-      else if (s.url) window.open(s.url, '_blank', 'noopener,noreferrer');
+      else if (s.url) openOutside(s.url);
     },
   };
   const checked = c.faithfulness;
@@ -282,7 +283,7 @@ export function TopicArticle({ topicId, level, onLevel, language }: {
           <ul className="mt-1 space-y-0.5">{sources.map((s) => (
             <li key={s.id}><strong>{s.id}</strong> · {s.kind === 'material'
               ? `${whereIn(s, t)} · ${s.linked ? (s.confirmed ? t('article.linked_confirmed') : t('article.linked_review')) : t('article.suggested')}`
-              : <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline">
+              : <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline">
                   {s.title}{s.kind === 'paper' ? '' : ` · Wikipedia${s.license ? ` (${s.license})` : ''}`}</a>}</li>))}</ul>
         </section>
 

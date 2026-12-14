@@ -104,6 +104,13 @@ async def home(_: CurrentUser, db: UserDB) -> dict[str, Any]:
     }
 
 
+@router.get("/current-subject", summary="The subject of your latest activity (forms start with it)")
+async def current_subject(_: CurrentUser, db: UserDB) -> dict[str, Any]:
+    """One row instead of the whole Home overview, which Notes, Practice and Revision used to load for this (23R)."""
+    ctx = await _active_context(db)
+    return {"subject_id": await events_repo.latest_subject(db, UUID(ctx["id"]))}
+
+
 @router.get("/activity", summary="Paged activity timeline of the active context")
 async def activity(
     _: CurrentUser,

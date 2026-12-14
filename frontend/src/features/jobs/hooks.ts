@@ -11,7 +11,7 @@ export interface Job {
 }
 export interface JobsResponse { jobs: Job[]; counts: Record<'queued' | 'running' | 'done' | 'failed', number> }
 export interface Notification {
-  id: string; kind: 'off_topic' | 'links_ready' | 'job_failed' | 'articles_ready' | 'revision_due'; title: string; body: string;
+  id: string; kind: 'off_topic' | 'links_ready' | 'job_failed' | 'articles_ready' | 'revision_due' | 'data_deleted'; title: string; body: string;
   link: string | null; data: Record<string, unknown>; read_at: string | null; created_at: string;
 }
 

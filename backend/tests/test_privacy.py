@@ -248,13 +248,33 @@ def test_a_token_without_the_sign_in_time_is_not_enough() -> None:
     assert refused.value.code == "SIGN_IN_AGAIN"
 
 
-def test_deleting_the_account_removes_every_row_of_the_student() -> None:
-    """Every `user_id` column is tied to the account with ON DELETE CASCADE, so no table can be forgotten."""
-    loose = []
+def user_tables() -> list[tuple[str, str, str]]:
+    """(migration, table, its SQL) for every table with rows of a student, and the SQL of all migrations."""
+    found = []
     for file in sorted(MIGRATIONS.glob("*.sql")):
         sql = re.sub(r"--[^\n]*", "", file.read_text(encoding="utf-8"))
-        for table, body in re.findall(r"create table (?:if not exists )?public\.(\w+)\s*\((.*?)\n\);", sql, re.S | re.I):
-            owner = re.search(r"^\s*user_id\s+uuid[^\n]*", body, re.M)
-            if owner and not re.search(r"references auth\.users\s*\(id\)\s+on delete cascade", owner.group(0)):
-                loose.append(f"{file.name}: {table}")
+        found += [(file.name, table, body) for table, body in
+                  re.findall(r"create table (?:if not exists )?public\.(\w+)\s*\((.*?)\n\);", sql, re.S | re.I)
+                  if re.search(r"^\s*user_id\s+uuid", body, re.M)]
+    return found
+
+
+def test_every_table_of_a_student_is_closed_to_everyone_else() -> None:
+    """Row Level Security on, a policy that compares with the signed-in student, nothing for visitors."""
+    sql = re.sub(r"--[^\n]*", "", "\n".join(f.read_text(encoding="utf-8") for f in sorted(MIGRATIONS.glob("*.sql"))))
+    revoked = " ".join(re.findall(r"revoke all on (.*?) from[^;]*\banon\b", sql, re.S | re.I))
+    open_tables = []
+    for _, table, _ in user_tables():
+        rls = re.search(rf"alter table public\.{table}\s+enable row level security", sql, re.I)
+        policies = re.findall(rf"create policy [^;]*? on public\.{table}\s[^;]*;", sql, re.S | re.I)
+        own = policies and all(re.search(r"\(select auth\.uid\(\)\) = user_id", p) for p in policies)
+        if not rls or not own or not re.search(rf"public\.{table}\b", revoked):
+            open_tables.append(table)
+    assert len(user_tables()) >= 35 and open_tables == []
+
+
+def test_deleting_the_account_removes_every_row_of_the_student() -> None:
+    """Every `user_id` column is tied to the account with ON DELETE CASCADE, so no table can be forgotten."""
+    loose = [f"{file}: {table}" for file, table, body in user_tables() if not re.search(
+        r"^\s*user_id\s+uuid[^\n]*references auth\.users\s*\(id\)\s+on delete cascade", body, re.M)]
     assert loose == []

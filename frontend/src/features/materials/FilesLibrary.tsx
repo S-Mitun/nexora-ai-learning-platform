@@ -12,11 +12,22 @@ import { ProcessingView } from '../jobs/ProcessingView';
 import { useJobs } from '../jobs/hooks';
 import { MaterialPanel } from './MaterialPanel';
 import { InsideSearch } from './InsideSearch';
+import { TrashNotice } from './TrashNotice';
+import { useDataSettings } from '../settings/dataSettings';
 import { formatSize, KindIcon, MappingBadge, StatusBadge, UploadPanel } from './parts';
 import { useLibrary, useMappingActions, useReviewQueue, type LibraryView } from './hooks';
 import type { Material } from '../../types';
 
 type OpenMaterial = (id: string, page?: number, view?: 'original' | 'read') => void;
+
+/** On which day a file in Trash is deleted for good (only when the student switched that on). */
+function TrashDate({ deletedAt }: { deletedAt: string }) {
+  const { t, i18n } = useTranslation();
+  const rule = useDataSettings().data;
+  if (!rule?.trash_purge || !rule.trash_starts_at) return null;
+  const due = Math.max(new Date(deletedAt).getTime() + rule.trash_days * 86_400_000, new Date(rule.trash_starts_at).getTime());
+  return <span className="text-nexora-warning">{` · ${t('trash.goes_on', { date: new Date(due).toLocaleDateString(i18n.language) })}`}</span>;
+}
 
 function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: OpenMaterial; empty: string }) {
   const { t, i18n } = useTranslation();
@@ -36,6 +47,7 @@ function MaterialList({ items, onOpen, empty }: { items: Material[]; onOpen: Ope
                 {m.current_version?.page_count ? ` · ${t(m.kind === 'pptx' || m.kind === 'ppt' ? 'materials.slides_count' : 'materials.pages_count', { count: m.current_version.page_count })}` : ''}
                 {m.current_version && m.current_version.version_no > 1 ? ` · v${m.current_version.version_no}` : ''}
                 {` · ${new Date(m.created_at).toLocaleDateString(i18n.language)}`}
+                {m.deleted_at && <TrashDate deletedAt={m.deleted_at} />}
               </span>
             </span>
             <StatusBadge material={m} />
@@ -221,7 +233,7 @@ export function FilesLibrary() {
         <TabsContent value="unmapped"><Library view="unmapped" onOpen={openMaterial} /></TabsContent>
         <TabsContent value="review"><ReviewQueue onOpen={openMaterial} /></TabsContent>
         <TabsContent value="processing"><ProcessingView titles={titles} /></TabsContent>
-        <TabsContent value="trash"><Library view="trash" onOpen={openMaterial} /></TabsContent>
+        <TabsContent value="trash"><TrashNotice /><Library view="trash" onOpen={openMaterial} /></TabsContent>
       </Tabs>
       <MaterialPanel materialId={open} page={page} view={view} onClose={() => setParams(keep)} />
     </>
