@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from app.providers import limits
+from app.providers import limits, usage
 from app.providers.base import ChatMessage, LLMResult, ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
@@ -101,22 +101,24 @@ class GroqLLM:
         body = self._body(messages, temperature=temperature, max_tokens=max_tokens,
                           fast=fast, stream=False, json_mode=json_mode)
         limits.check(self.name, body["model"])
-        try:
-            async with self._client() as client:
-                response = await client.post("/chat/completions", json=body)
-        except httpx.HTTPError as exc:
-            raise ProviderError(self.name, f"transport error: {exc}") from exc
-        if response.status_code != 200:
-            raise _status_error(self.name, response, body["model"])
-        data = response.json()
-        usage = data.get("usage") or {}
+        with usage.call(self.name, body["model"]) as used:
+            try:
+                async with self._client() as client:
+                    response = await client.post("/chat/completions", json=body)
+            except httpx.HTTPError as exc:
+                raise ProviderError(self.name, f"transport error: {exc}") from exc
+            if response.status_code != 200:
+                raise _status_error(self.name, response, body["model"])
+            data = response.json()
+            spent = data.get("usage") or {}
+            used.tokens(spent.get("prompt_tokens"), spent.get("completion_tokens"))
         return LLMResult(
             text=data["choices"][0]["message"].get("content") or "",
             model=data.get("model", body["model"]),
             provider=self.name,
             usage={
-                "prompt_tokens": int(usage.get("prompt_tokens", 0)),
-                "completion_tokens": int(usage.get("completion_tokens", 0)),
+                "prompt_tokens": int(spent.get("prompt_tokens", 0)),
+                "completion_tokens": int(spent.get("completion_tokens", 0)),
             },
         )
 
@@ -127,30 +129,35 @@ class GroqLLM:
         body = self._body(messages, temperature=temperature, max_tokens=max_tokens,
                           fast=fast, stream=True)
         limits.check(self.name, body["model"])
-        try:
-            async with self._client() as client, client.stream(
-                "POST", "/chat/completions", json=body
-            ) as response:
-                if response.status_code != 200:
-                    await response.aread()
-                    raise _status_error(self.name, response, body["model"])
-                async for line in response.aiter_lines():
-                    if not line.startswith("data:"):
-                        continue
-                    data = line[5:].strip()
-                    if data == "[DONE]":
-                        break
-                    try:
-                        chunk = json.loads(data)
-                    except json.JSONDecodeError:
-                        continue
-                    choices = chunk.get("choices") or []
-                    if choices:
-                        delta = choices[0].get("delta", {}).get("content")
-                        if delta:
-                            yield delta
-        except httpx.HTTPError as exc:
-            raise ProviderError(self.name, f"transport error: {exc}") from exc
+        with usage.call(self.name, body["model"]) as used:
+            try:
+                async with self._client() as client, client.stream(
+                    "POST", "/chat/completions", json=body
+                ) as response:
+                    if response.status_code != 200:
+                        await response.aread()
+                        raise _status_error(self.name, response, body["model"])
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        try:
+                            chunk = json.loads(data)
+                        except json.JSONDecodeError:
+                            continue
+                        # Groq reports the tokens of a streamed answer in its last chunk
+                        spent = chunk.get("usage") or (chunk.get("x_groq") or {}).get("usage")
+                        if spent:
+                            used.tokens(spent.get("prompt_tokens"), spent.get("completion_tokens"))
+                        choices = chunk.get("choices") or []
+                        if choices:
+                            delta = choices[0].get("delta", {}).get("content")
+                            if delta:
+                                yield delta
+            except httpx.HTTPError as exc:
+                raise ProviderError(self.name, f"transport error: {exc}") from exc
 
 
 class OllamaLLM:
@@ -193,14 +200,16 @@ class OllamaLLM:
         }
         if json_mode:
             body["format"] = "json"
-        try:
-            async with self._client() as client:
-                response = await client.post("/api/chat", json=body)
-        except httpx.HTTPError as exc:
-            raise ProviderUnavailable(self.name, f"not reachable: {exc}") from exc
-        if response.status_code != 200:
-            raise _status_error(self.name, response)
-        data = response.json()
+        with usage.call(self.name, self.model) as used:
+            try:
+                async with self._client() as client:
+                    response = await client.post("/api/chat", json=body)
+            except httpx.HTTPError as exc:
+                raise ProviderUnavailable(self.name, f"not reachable: {exc}") from exc
+            if response.status_code != 200:
+                raise _status_error(self.name, response)
+            data = response.json()
+            used.tokens(data.get("prompt_eval_count"), data.get("eval_count"))
         return LLMResult(
             text=data.get("message", {}).get("content", ""),
             model=self.model,
@@ -221,24 +230,26 @@ class OllamaLLM:
             "stream": True,
             "options": {"temperature": temperature, "num_predict": max_tokens},
         }
-        try:
-            async with self._client() as client, client.stream(
-                "POST", "/api/chat", json=body
-            ) as response:
-                if response.status_code != 200:
-                    await response.aread()
-                    raise _status_error(self.name, response)
-                async for line in response.aiter_lines():
-                    if not line.strip():
-                        continue
-                    chunk = json.loads(line)
-                    piece = chunk.get("message", {}).get("content")
-                    if piece:
-                        yield piece
-                    if chunk.get("done"):
-                        break
-        except httpx.HTTPError as exc:
-            raise ProviderUnavailable(self.name, f"not reachable: {exc}") from exc
+        with usage.call(self.name, self.model) as used:
+            try:
+                async with self._client() as client, client.stream(
+                    "POST", "/api/chat", json=body
+                ) as response:
+                    if response.status_code != 200:
+                        await response.aread()
+                        raise _status_error(self.name, response)
+                    async for line in response.aiter_lines():
+                        if not line.strip():
+                            continue
+                        chunk = json.loads(line)
+                        piece = chunk.get("message", {}).get("content")
+                        if piece:
+                            yield piece
+                        if chunk.get("done"):
+                            used.tokens(chunk.get("prompt_eval_count"), chunk.get("eval_count"))
+                            break
+            except httpx.HTTPError as exc:
+                raise ProviderUnavailable(self.name, f"not reachable: {exc}") from exc
 
 
 class FallbackLLM:

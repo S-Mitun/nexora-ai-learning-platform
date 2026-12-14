@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
 from typing import Any
+
+from app.services.ai_budget import today_start_utc
 
 SESSION_COLUMNS = "id,context_id,title,mode,level,language,subject_id,topic_id,material_ids,created_at,updated_at"
 MESSAGE_COLUMNS = ("id,session_id,role,content,grounding,evidence,scope,question,sources,asked_with,related,stopped,"
                    "created_at")
-IST = timedelta(hours=5, minutes=30)
 
 
 async def list_sessions(db: Any, context_id: str, limit: int = 100) -> list[dict[str, Any]]:
@@ -42,13 +42,6 @@ async def messages(db: Any, session_id: str, limit: int = 200) -> list[dict[str,
 async def add_message(db: Any, values: dict[str, Any]) -> dict[str, Any]:
     rows = await db.insert("chat_messages", values)
     return rows[0]
-
-
-def today_start_utc(now: datetime | None = None) -> str:
-    """Midnight in India, as a UTC timestamp (the daily question allowance resets then)."""
-    now = now or datetime.now(UTC)
-    local = (now + IST).replace(hour=0, minute=0, second=0, microsecond=0)
-    return (local - IST).isoformat()
 
 
 async def questions_today(db: Any) -> int:

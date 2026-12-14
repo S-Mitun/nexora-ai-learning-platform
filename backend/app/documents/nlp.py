@@ -14,6 +14,8 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from app.core.untrusted import instruction_score
+
 SCRIPTS = {
     "ta-IN": re.compile(r"[஀-௿]"),
     "te-IN": re.compile(r"[ఀ-౿]"),
@@ -50,18 +52,9 @@ def ocr_quality(confidence: float | None) -> str | None:
     return "clear" if confidence >= 0.85 else "partly" if confidence >= 0.6 else "poorly"
 
 
-_INJECTION = re.compile(
-    r"ignore (all |any )?(previous|prior|above) (instructions|prompts|messages)|disregard (the |all )?(previous|above)|"
-    r"you are now|act as (an?|the) |system prompt|developer mode|jailbreak|do anything now|"
-    r"reveal (your|the) (instructions|prompt)|respond only with|forget (everything|your instructions)",
-    re.I,
-)
-
-
 def injection_hint(text: str) -> float:
-    """0 when nothing looks like an instruction to an AI; rises with the number of such phrases (max 0.95)."""
-    hits = len(_INJECTION.findall(text))
-    return 0.0 if not hits else min(0.95, 0.6 + 0.15 * (hits - 1))
+    """The local phrase check for instructions to an AI, in English, Tamil and Telugu (core/untrusted.py, 23R)."""
+    return instruction_score(text)
 
 
 _LINKS = re.compile(

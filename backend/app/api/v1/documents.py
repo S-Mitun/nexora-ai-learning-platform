@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Path, Response, status
 
 from app.api.deps import CurrentUser, UserDB, UserStorage
+from app.api.limits import limited
 from app.core.errors import AppError
 from app.documents import nlp
 from app.documents.analyse import INJECTION_FLAG
@@ -84,6 +85,7 @@ async def document_page(
 
 @router.post(
     "/{material_id}/document/read",
+    dependencies=[limited("read_again", 10)],
     status_code=status.HTTP_202_ACCEPTED,
     summary="Read the material (again) in the background — poll GET /document",
 )

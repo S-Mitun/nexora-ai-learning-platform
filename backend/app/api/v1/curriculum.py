@@ -9,6 +9,7 @@ from fastapi import APIRouter, File, Form, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import CurrentUser, UserDB
+from app.api.limits import ai_route
 from app.core.errors import AppError
 from app.curriculum.extract import MAX_SYLLABUS_BYTES, ExtractionError, extract_syllabus_text
 from app.curriculum.matching import suggest
@@ -16,6 +17,7 @@ from app.curriculum.parser import parse_syllabus
 from app.providers.registry import get_llm
 from app.repositories import academics as academics_repo
 from app.repositories import curriculum as repo
+from app.services import ai_budget
 from app.services import curriculum as service
 from app.services.academics import shape_context
 
@@ -49,7 +51,8 @@ async def overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
     }
 
 
-@router.post("/parse", summary="Parse a syllabus (file or pasted text) into a reviewable structure — nothing is saved")
+@router.post("/parse", dependencies=[ai_route("syllabus", budget=False)],
+             summary="Parse a syllabus (file or pasted text) into a reviewable structure (nothing is saved)")
 async def parse(
     _: CurrentUser,
     db: UserDB,
@@ -80,7 +83,8 @@ async def parse(
     courses = [c.to_dict() for c in result.courses]
     method = "rules"
     warnings = extraction_warnings + list(result.warnings)
-    if not any(c["units"] for c in courses) and await service.safe_for_ai(source_text, warnings):
+    needs_ai = not any(c["units"] for c in courses) and not await ai_budget.is_used_up(db)
+    if needs_ai and await service.safe_for_ai(source_text, warnings):
         structured = await service.structure_with_llm(get_llm(), source_text)
         if structured is not None:
             method = "ai"

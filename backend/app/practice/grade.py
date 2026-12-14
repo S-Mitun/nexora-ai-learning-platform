@@ -16,6 +16,7 @@ import re
 from typing import Any
 
 from app.core.style import PLAIN_STYLE
+from app.core.untrusted import fence
 from app.practice.questions import AUTO_GRADED, norm
 from app.providers.base import ChatMessage, ProviderError
 
@@ -112,9 +113,8 @@ async def written(llm: Any, question: dict[str, Any], response: Any) -> tuple[fl
     teacher = (f"QUESTION: {question['stem']}\nMODEL ANSWER: {key.get('model', '')}\nRUBRIC:\n"
                + "\n".join(f"{i}. {p['point']} ({p['marks']} marks)" for i, p in enumerate(rubric))
                + f"\nREFERENCE (from the source): {key.get('evidence', '')}")
-    student = text.replace("</answer>", "")
     messages = [ChatMessage("system", GRADER_RULES),
-                ChatMessage("user", f"{teacher}\n\nSTUDENT ANSWER:\n<answer>\n{student}\n</answer>")]
+                ChatMessage("user", f"{teacher}\n\nSTUDENT ANSWER:\n{fence('answer', text)}")]
     try:
         result = await llm.complete(messages, json_mode=True, temperature=0, max_tokens=900)
         data = json.loads(result.text)

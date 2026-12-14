@@ -14,6 +14,7 @@ from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, UserDB
+from app.api.limits import ai_route
 from app.assistant import repo as chat_repo
 from app.core.errors import AppError
 from app.notes import generate as writer
@@ -22,11 +23,11 @@ from app.providers.base import ProviderError
 from app.providers.registry import get_groq_services, get_llm, get_sarvam
 from app.repositories import academics as academics_repo
 from app.repositories import events
+from app.services import ai_budget
 
 router = APIRouter(prefix="/notes")
 logger = logging.getLogger("nexora.notes")
 
-AI_NOTES_PER_DAY = 30
 Format = Literal["detailed", "revision", "summary", "glossary", "formulas", "comparison", "examples"]
 Lang = Literal["en", "ta", "te"]
 
@@ -186,16 +187,15 @@ async def restore_version(note_id: UUID, version_id: UUID, _: CurrentUser, db: U
     return {"note": await repo.update_note(db, note["id"], {"title": old["title"], "body": old["body"]})}
 
 
-@router.post("/generate", status_code=status.HTTP_201_CREATED,
+@router.post("/generate", status_code=status.HTTP_201_CREATED, dependencies=[ai_route("notes")],
              summary="AI notes from your materials in a chosen format, cited to the page")
 async def generate_note(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
     if not body.topic_id and not body.subject_id:
         raise AppError("CHOOSE_TOPIC", "Choose a subject or a topic first.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     place = await _place(db, ctx["id"], body.subject_id, body.topic_id)
-    if await repo.ai_notes_today(db, chat_repo.today_start_utc()) >= AI_NOTES_PER_DAY:
-        raise AppError("DAILY_LIMIT", f"Daily limit reached ({AI_NOTES_PER_DAY} AI notes). It resets at midnight.",
-                       status.HTTP_429_TOO_MANY_REQUESTS)
+    if await repo.ai_notes_today(db, ai_budget.today_start_utc()) >= ai_budget.DAILY["notes"]:
+        raise ai_budget.limit_reached("notes")
     llm = get_llm()
     if llm is None:
         raise AppError("AI_NOT_CONFIGURED", "AI notes are not set up on the server yet.",

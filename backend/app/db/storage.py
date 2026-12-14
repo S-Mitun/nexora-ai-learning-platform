@@ -111,6 +111,29 @@ class StorageClient:
         )
         return response.content
 
+    async def list_all(self, folder: str, *, cap: int = 100_000) -> list[str]:
+        """Every object under a folder, with its full path (Storage lists one folder at a time)."""
+        self._key(f"{folder}/")  # the same ownership check as for single objects
+        found: list[str] = []
+        waiting = [folder.strip("/")]
+        while waiting and len(found) < cap:
+            here = waiting.pop()
+            offset = 0
+            while True:
+                response = await self._call(
+                    "POST", f"{self._base}/object/list/{BUCKET}", headers=self._headers,
+                    json={"prefix": here, "limit": 1000, "offset": offset,
+                          "sortBy": {"column": "name", "order": "asc"}})
+                items = response.json() or []
+                for item in items:  # a folder has no id
+                    (found if item.get("id") else waiting).append(f"{here}/{item['name']}")
+                offset += len(items)
+                if len(items) < 1000:
+                    break
+        return found
+
     async def remove(self, paths: list[str]) -> None:
+        for path in paths:
+            self._key(path)  # the worker's client refuses files of another student here too
         if paths:
             await self._call("DELETE", f"{self._base}/object/{BUCKET}", json={"prefixes": paths}, headers=self._headers)

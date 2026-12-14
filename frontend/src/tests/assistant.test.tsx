@@ -285,6 +285,17 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
       .toEqual({ question: 'What is the Turing test in simple words?', replace: true }));
   });
 
+  it('says when an answer is a saved one, and asks again on request', async () => {
+    chats = [chat];
+    messages = answered({ asked_with: { mode: 'grounded', level: 'exam', language: 'en', subject_id: null, topic_id: null,
+      material_ids: [], scope: 'library', tried: [], widened: false, reused_at: '2026-12-10T10:00:00Z' } });
+    mount('/assistant?chat=c1');
+    expect(await screen.findByText(/Saved answer from .*: same question, same pages\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Regenerate' })).toBeNull(); // one button for it, not two
+    await userEvent.click(screen.getByRole('button', { name: 'Ask again' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/ask'))?.body).toEqual({ question: 'What is the Turing test?', replace: true }));
+  });
+
   it('shows web pages as web sources with their site and a stopped answer as stopped', async () => {
     chats = [chat];
     const page = { ref: 'S2', kind: 'web', material_id: null, title: 'Turing test', url: 'https://plato.stanford.edu/entries/turing-test/',

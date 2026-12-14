@@ -9,6 +9,7 @@ import uuid
 from typing import Any
 
 from app.core.config import settings
+from app.services import ai_budget
 from app.worker import queue
 
 logger = logging.getLogger("nexora.worker")
@@ -20,6 +21,14 @@ class RetryLater(Exception):
 
     def __init__(self, message: str, seconds: float) -> None:
         super().__init__(message)
+        self.seconds = seconds
+
+
+class BudgetWait(Exception):
+    """The student's daily AI budget is used up: the job waits for the next day and keeps its tries."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__("today's AI budget is used up; this continues tomorrow")
         self.seconds = seconds
 
 
@@ -101,6 +110,9 @@ async def build_article(db: Any, storage: Any, job: dict[str, Any], progress: qu
     current = await knowledge_repo.get_article(db, topic_id, language, level)
     if current and current["status"] == "ready" and not t.get("refresh"):
         return {"skipped": "already built"}
+    share = ai_budget.BACKGROUND_SHARE["night" if t.get("night") else "prepare"]
+    if await ai_budget.is_used_up(db, share):  # background articles leave the rest of the day's budget to the student
+        raise BudgetWait(ai_budget.seconds_left() + 600)
     await progress.stage("gather sources")
     await knowledge_repo.start_article(db, topic_id, language, level)
     await service.generate(db, storage, topic_id, language, level)
@@ -254,6 +266,33 @@ async def index_material(
             raise RetryLater(str(exc), getattr(exc, "retry_after", None) or 60) from exc
         raise
 
+
+async def fit_revision(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    """U5: the student's own FSRS settings from their reviews, kept only when they predict the newest reviews better
+    than the defaults (app/revision/personal.py)."""
+    from app.revision import personal
+
+    await progress.stage("read your reviews")
+    rows = await personal.load_reviews(db)
+    await progress.stage("read your reviews", "done", note=f"{len(rows)} reviews")
+    await progress.stage("fit")
+    result = await asyncio.to_thread(personal.fit, rows)
+    await progress.stage("fit", "done")
+    await progress.stage("compare with the defaults")
+    if result["status"] == "fitted":
+        await personal.save(db, result)
+    await progress.stage("compare with the defaults", "done", note="kept" if result.get("kept") else "defaults stay")
+    return {k: result.get(k) for k in ("status", "kept", "counted", "needed", "held_out", "loss_default",
+                                       "loss_personal")}
+
+
+async def apply_retention(db: Any, storage: Any, job: dict[str, Any], progress: queue.Progress) -> dict[str, Any]:
+    """23R: delete old files in Trash and unused chats, only by rules the student switched on."""
+    from app.privacy import retention
+
+    return await retention.apply(db, storage, progress)
+
+
 HANDLERS = {
     "read_document": read_document,
     "check_relevance": check_relevance,
@@ -262,4 +301,6 @@ HANDLERS = {
     "export_link_labels": export_link_labels,
     "render_original": render_original,
     "index_material": index_material,
+    "fit_revision": fit_revision,
+    "apply_retention": apply_retention,
 }

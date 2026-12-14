@@ -18,7 +18,7 @@ from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, UserDB
-from app.assistant import repo as chat_repo
+from app.api.limits import ai_route
 from app.core.errors import AppError
 from app.practice import generate, grade, irt, repo
 from app.practice import questions as qs
@@ -26,11 +26,11 @@ from app.providers.base import ProviderError
 from app.providers.registry import get_embeddings, get_groq_services, get_practice_llm, get_sarvam
 from app.repositories import academics as academics_repo
 from app.repositories import events
+from app.services import ai_budget
 
 router = APIRouter(prefix="/practice")
 logger = logging.getLogger("nexora.practice")
 
-SETS_PER_DAY = 30  # generated tests per day (the free AI allowance is shared by everyone)
 GRACE_SECONDS = 15  # answers saved this long after the time limit still count (network delay)
 Level = Literal["easy", "moderate", "difficult", "advanced"]
 QType = Literal["single", "multi", "true_false", "fill_blank", "matching", "ordering", "numerical", "short", "long"]
@@ -243,7 +243,7 @@ async def overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
 
 
 # ----------------------------------------------------------------- creating tests
-@router.post("/sets", status_code=status.HTTP_201_CREATED,
+@router.post("/sets", status_code=status.HTTP_201_CREATED, dependencies=[ai_route("practice", budget=False)],
              summary="A topic / unit / subject test: unanswered bank questions first, new ones written from your "
                      "materials")
 async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
@@ -267,9 +267,10 @@ async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, An
     made: dict[str, Any] = {"questions": [], "grounding": "material", "level_match": "exact", "rejected": {}}
     need = body.count - len(reused)
     if need > 0:
-        if await repo.sets_created_since(db, ctx["id"], chat_repo.today_start_utc()) >= SETS_PER_DAY:
-            raise AppError("DAILY_LIMIT", f"Daily limit reached ({SETS_PER_DAY} tests). It resets at midnight.",
-                           status.HTTP_429_TOO_MANY_REQUESTS)
+        made_today, _used = await asyncio.gather(  # a test of questions already in the bank needs no AI budget
+            repo.sets_created_since(db, ctx["id"], ai_budget.today_start_utc()), ai_budget.check(db))
+        if made_today >= ai_budget.DAILY["practice"]:
+            raise ai_budget.limit_reached("practice")
         llm = get_practice_llm()
         if llm is None:
             raise AppError("AI_NOT_CONFIGURED", "Practice questions are not set up on the server yet.",
@@ -390,6 +391,8 @@ async def _grade_all(db: UserDB, practice_set: dict[str, Any], only_pending: boo
     by_id = await repo.questions_by_id(db, practice_set["question_ids"])
     answers = await repo.answers_for_set(db, practice_set["id"])
     llm = get_practice_llm()
+    if any(q["type"] not in qs.AUTO_GRADED for q in by_id.values()) and await ai_budget.is_used_up(db):
+        llm = None  # today's AI budget is used up: written answers wait, everything else is marked now
     limit = asyncio.Semaphore(2)  # written answers: two at a time (free per-minute allowance)
 
     async def one(qid: str) -> None:
@@ -469,7 +472,8 @@ async def submit_set(set_id: UUID, body: SubmitIn, _: CurrentUser, db: UserDB) -
     return await _full(db, practice_set, await _results(db, practice_set))
 
 
-@router.post("/sets/{set_id}/regrade", summary="Grade again the written answers the AI could not grade yet")
+@router.post("/sets/{set_id}/regrade", dependencies=[ai_route("practice")],
+             summary="Grade again the written answers the AI could not grade yet")
 async def regrade_set(set_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     practice_set = await _set_or_404(db, set_id)
     if practice_set["status"] != "submitted":

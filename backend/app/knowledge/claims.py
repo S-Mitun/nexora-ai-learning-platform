@@ -21,6 +21,7 @@ import re
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from app.core.untrusted import clean
 from app.rag.terms import STOPWORDS
 
 logger = logging.getLogger("nexora.knowledge.claims")
@@ -279,6 +280,9 @@ JUDGE_SYSTEM = (
 )
 
 
+_LABEL = re.compile(r"(?mi)^\s*(ID|CONTEXT|CLAIM|PASSAGE)\s*:")  # a passage must not write its own claim to judge
+
+
 def groq_judge(groq: Any) -> Judge | None:
     if groq is None or not getattr(groq, "configured", False):
         return None
@@ -291,7 +295,7 @@ def groq_judge(groq: Any) -> Judge | None:
         prompt = "\n\n".join(
             f"ID: {x['id']}\n" + (f"CONTEXT (the sentence before, not to be judged): {x['context']}\n"
                                   if x.get("context") else "")
-            + f"CLAIM: {x['claim']}\nPASSAGE: {x['passage']}" for x in items)
+            + f"CLAIM: {x['claim']}\nPASSAGE: {_LABEL.sub(r'(\1)', clean(x['passage']))}" for x in items)
         # gpt-oss-120b first (most consistent); when its free daily allowance is used up, gpt-oss-20b (its own
         # allowance) — with short evidence quotes the question is narrow enough for the smaller model
         models = [m for m in (groq.reasoning_model, getattr(groq, "tools_model", None)) if m]

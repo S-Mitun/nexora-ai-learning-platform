@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, status
 from pydantic import BaseModel
 
 from app.api.deps import CurrentUser, UserDB, UserStorage
+from app.api.limits import ai_route
 from app.core.errors import AppError
 from app.knowledge import articles as engine
 from app.knowledge import service
@@ -103,6 +104,7 @@ class BuildIn(BaseModel):
 @router.post(
     "/syllabus/topics/{topic_id}/article",
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[ai_route("articles")],
     summary="Build (or rebuild) the topic article in the background — poll GET for the result",
 )
 async def build_article(
@@ -145,6 +147,7 @@ async def material_pages(material_id: UUID, _: CurrentUser, db: UserDB, storage:
 
 @router.post(
     "/syllabus/topics/{topic_id}/find-pages",
+    dependencies=[ai_route("links", per_minute=10)],
     summary="Look through the subject's materials for the exact pages that teach this topic (suggestions to confirm)",
 )
 async def find_pages(topic_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:

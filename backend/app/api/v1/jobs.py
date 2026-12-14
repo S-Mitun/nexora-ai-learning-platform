@@ -12,6 +12,7 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, UserDB
+from app.api.limits import limited
 from app.core.errors import AppError
 from app.repositories import academics as academics_repo
 from app.repositories import curriculum as curriculum_repo
@@ -58,7 +59,7 @@ class PrepareIn(BaseModel):
     language: Literal["en-IN", "ta-IN", "te-IN", "hi-IN"] = "en-IN"
 
 
-@router.post("/syllabus/prepare-all", status_code=status.HTTP_202_ACCEPTED,
+@router.post("/syllabus/prepare-all", status_code=status.HTTP_202_ACCEPTED, dependencies=[limited("prepare_all", 4)],
              summary="Build every topic's article at every level in the background (paced to the AI services' limits)")
 async def prepare_all(body: PrepareIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await academics_repo.get_active_context(db)
@@ -89,6 +90,29 @@ async def prepare_all(body: PrepareIn, _: CurrentUser, db: UserDB) -> dict[str, 
             await asyncio.sleep(0)
     return {"topics": len(topic_ids), "levels": body.levels, "already_ready": len(topic_ids) * len(body.levels)
             - len(wanted), "queued": queued, "minutes_estimate": queued}
+
+
+NIGHT = "enabled,level,language,per_night"
+NIGHT_OFF = {"enabled": False, "level": "moderate", "language": "en-IN", "per_night": 4}
+
+
+class NightIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+    level: Literal["easy", "moderate", "difficult", "advanced"] = "moderate"
+    language: Literal["en-IN", "ta-IN", "te-IN", "hi-IN"] = "en-IN"
+    per_night: int = Field(default=4, ge=1, le=10)
+
+
+@router.get("/syllabus/night-articles", summary="Articles prepared at night: on or off, level, language, how many")
+async def get_night_articles(_: CurrentUser, db: UserDB) -> dict[str, Any]:
+    return await db.select_one("night_articles", {"select": NIGHT}) or dict(NIGHT_OFF)
+
+
+@router.put("/syllabus/night-articles", summary="Switch articles at night on or off (off until you choose it)")
+async def put_night_articles(body: NightIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
+    rows = await db.insert("night_articles", body.model_dump(), upsert=True, on_conflict="user_id")
+    return {k: (rows[0] if rows else body.model_dump())[k] for k in NIGHT_OFF}
 
 
 @router.get("/notifications", summary="The student's inbox (newest first) and how many are unread")

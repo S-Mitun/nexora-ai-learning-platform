@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import re
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from typing import Any
 
 import httpx
 
-from app.providers import limits
+from app.providers import limits, usage
 from app.providers.base import ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
@@ -121,13 +122,19 @@ class GroqServices:
     async def _post(self, path: str, **kwargs: Any) -> httpx.Response:
         model = (kwargs.get("json") or kwargs.get("data") or {}).get("model")
         limits.check(NAME, model)
-        try:
-            async with self._client() as client:
-                response = await client.post(path, **kwargs)
-        except httpx.HTTPError as exc:
-            raise ProviderError(NAME, f"transport error: {type(exc).__name__} {exc}".strip()) from exc
-        if response.status_code >= 300:
-            raise _error(response, model)
+        with usage.call(NAME, model) as used:
+            try:
+                async with self._client() as client:
+                    response = await client.post(path, **kwargs)
+            except httpx.HTTPError as exc:
+                raise ProviderError(NAME, f"transport error: {type(exc).__name__} {exc}".strip()) from exc
+            if response.status_code >= 300:
+                raise _error(response, model)
+            if "json" in response.headers.get("content-type", ""):  # speech answers with audio and has no tokens
+                with contextlib.suppress(ValueError, AttributeError):
+                    spent = response.json().get("usage") or {}
+                    used.tokens(spent.get("prompt_tokens", spent.get("input_tokens")),
+                                spent.get("completion_tokens", spent.get("output_tokens")))
         return response
 
     async def _chat(self, body: dict[str, Any]) -> dict[str, Any]:

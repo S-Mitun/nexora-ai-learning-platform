@@ -25,8 +25,8 @@ from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, UserDB
+from app.api.limits import ai_route, limited
 from app.api.v1.practice import _scope
-from app.assistant import repo as chat_repo
 from app.core.errors import AppError
 from app.notes import repo as notes_repo
 from app.practice import generate as practice_gen
@@ -35,12 +35,13 @@ from app.providers.registry import get_embeddings, get_groq_services, get_practi
 from app.repositories import academics as academics_repo
 from app.repositories import events
 from app.revision import cards as writer
-from app.revision import repo, srs
+from app.revision import personal, repo, srs
+from app.services import ai_budget
+from app.worker import queue as jobs
 
 router = APIRouter(prefix="/revision")
 logger = logging.getLogger("nexora.revision")
 
-AI_CARDS_PER_DAY = 300  # the free AI allowance is shared by everyone
 LEARN_AHEAD = timedelta(minutes=20)  # a learning step due within 20 minutes is shown now (as Anki does)
 Level = Literal["easy", "moderate", "difficult", "advanced"]
 Lang = Literal["en", "ta", "te"]
@@ -109,6 +110,12 @@ async def _context(db: UserDB) -> dict[str, Any]:
     if ctx is None:
         raise AppError("NO_ACTIVE_CONTEXT", "Choose your class or course first.", status.HTTP_409_CONFLICT)
     return ctx
+
+
+async def _schedule(db: UserDB) -> tuple[dict[str, Any], Any]:
+    """The student's settings and their FSRS scheduler (their own fitted numbers when those won)."""
+    settings, own = await asyncio.gather(repo.settings(db), personal.row(db))
+    return settings, srs.scheduler(settings["retention"], personal.in_use(own))
 
 
 def _now() -> datetime:
@@ -268,8 +275,7 @@ async def queue(_: CurrentUser, db: UserDB, subject_id: UUID | None = None, topi
                 ) -> dict[str, Any]:
     ctx = await _context(db)
     now = _now()
-    settings = await repo.settings(db)
-    sched = srs.scheduler(settings["retention"])
+    settings, sched = await _schedule(db)
     rows = [c for c in await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None,
                                         topic_id=str(topic_id) if topic_id else None) if not c["suspended"]]
     if mode == "difficult":  # reviewing a difficult card early is allowed: FSRS counts the shorter gap
@@ -291,8 +297,7 @@ async def review_card(card_id: UUID, body: ReviewIn, _: CurrentUser, db: UserDB)
     card = await _card_or_404(db, card_id)
     if card["suspended"]:
         raise AppError("SUSPENDED", "This card is paused. Resume it to review.", status.HTTP_409_CONFLICT)
-    settings = await repo.settings(db)
-    sched = srs.scheduler(settings["retention"])
+    settings, sched = await _schedule(db)
     now = _now()
     values, log = srs.review(card, body.rating, now, sched, body.duration_ms)
     updated = await repo.update_card(db, card["id"], values) or {**card, **values}
@@ -328,7 +333,7 @@ async def list_cards(
 ) -> dict[str, Any]:
     ctx = await _context(db)
     now = _now()
-    sched = srs.scheduler((await repo.settings(db))["retention"])
+    _settings, sched = await _schedule(db)
     rows = await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None,
                             topic_id=str(topic_id) if topic_id else None, note_id=str(note_id) if note_id else None)
     words = [w for w in (q or "").lower().split() if w][:8]
@@ -396,9 +401,8 @@ async def delete_card(card_id: UUID, _: CurrentUser, db: UserDB) -> Response:
 
 
 async def _allowance(db: UserDB, context_id: str) -> None:
-    if await repo.ai_cards_since(db, context_id, chat_repo.today_start_utc()) >= AI_CARDS_PER_DAY:
-        raise AppError("DAILY_LIMIT", f"Daily limit reached ({AI_CARDS_PER_DAY} AI cards). It resets at midnight.",
-                       status.HTTP_429_TOO_MANY_REQUESTS)
+    if await repo.ai_cards_since(db, context_id, ai_budget.today_start_utc()) >= ai_budget.DAILY["cards"]:
+        raise ai_budget.limit_reached("cards")
 
 
 def _llm() -> Any:
@@ -435,7 +439,7 @@ async def _save(db: UserDB, ctx: dict[str, Any], made: dict[str, Any], *, subjec
                                                               "rejected": made["rejected"]}}
 
 
-@router.post("/cards/generate", status_code=status.HTTP_201_CREATED,
+@router.post("/cards/generate", status_code=status.HTTP_201_CREATED, dependencies=[ai_route("cards")],
              summary="AI cards on a topic / unit / subject from your materials, at the level you choose")
 async def generate_cards(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
@@ -482,7 +486,7 @@ def _about_course(rejected: dict[str, int]) -> AppError:
                     status.HTTP_422_UNPROCESSABLE_CONTENT, details={"rejected": rejected})
 
 
-@router.post("/cards/from-note/{note_id}", status_code=status.HTTP_201_CREATED,
+@router.post("/cards/from-note/{note_id}", status_code=status.HTTP_201_CREATED, dependencies=[ai_route("cards")],
              summary="Turn a note into revision cards")
 async def cards_from_note(note_id: UUID, body: FromNoteIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
@@ -549,9 +553,8 @@ async def stats(_: CurrentUser, db: UserDB, days: int = Query(default=30, ge=7, 
                 subject_id: UUID | None = None) -> dict[str, Any]:
     ctx = await _context(db)
     now = _now()
-    settings = await repo.settings(db)
+    settings, sched = await _schedule(db)
     tz = zone(settings["timezone"])
-    sched = srs.scheduler(settings["retention"])
     start = day_start(now, tz)
     rows = await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None)
     by_id = {c["id"]: c for c in rows}
@@ -628,3 +631,54 @@ async def put_settings(body: SettingsIn, _: CurrentUser, db: UserDB) -> dict[str
     saved = await repo.save_settings(db, {**{k: current[k] for k in ("reminders_enabled", "reminder_time", "timezone",
                                                                     "new_per_day", "retention")}, **values})
     return {k: saved[k] for k in ("reminders_enabled", "reminder_time", "timezone", "new_per_day", "retention")}
+
+
+# ----------------------------------------------------------------- personal FSRS settings (U5)
+class PersonalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
+async def _personal(db: UserDB) -> dict[str, Any]:
+    """Where the student's own settings stand, with the numbers each statement is based on."""
+    saved, counted, running = await asyncio.gather(
+        personal.row(db), db.rpc("revision_spaced_reviews"),
+        db.select("processing_jobs", {"select": "id,status", "kind": "eq.fit_revision",
+                                      "status": "in.(queued,running)", "limit": "1"}))
+    counted = int(counted or 0)
+    working = bool(running)
+    state = "working" if working else "not_enough" if counted < personal.NEEDED and not saved else (
+        "kept" if saved and saved["kept"] else "defaults_better" if saved else "ready")
+    return {"status": state, "counted": counted, "needed": personal.NEEDED,
+            # worth fitting again once there is a tenth more to learn from
+            "can_fit": not working and counted >= personal.NEEDED and (not saved or counted >= saved["reviews"] * 1.1),
+            "in_use": personal.in_use(saved) is not None,
+            "result": {k: saved[k] for k in ("kept", "enabled", "reviews", "held_out", "loss_default", "loss_personal",
+                                             "fitted_at")} if saved else None}
+
+
+@router.get("/personal", summary="Your own FSRS settings: how many reviews there are, and if they beat the defaults")
+async def get_personal(_: CurrentUser, db: UserDB) -> dict[str, Any]:
+    return await _personal(db)
+
+
+@router.post("/personal/fit", status_code=status.HTTP_202_ACCEPTED, dependencies=[limited("fit_revision", 3)],
+             summary="Work out your own FSRS settings in the background")
+async def fit_personal(_: CurrentUser, db: UserDB) -> dict[str, Any]:
+    now = await _personal(db)
+    if now["counted"] < personal.NEEDED:
+        raise AppError("NOT_ENOUGH_REVIEWS", f"Not enough reviews yet: {now['counted']} of {personal.NEEDED}.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT, details={"counted": now["counted"],
+                                                                      "needed": personal.NEEDED})
+    if now["can_fit"]:
+        await jobs.enqueue(db, "fit_revision", {}, dedupe="fit_revision")
+        now = {**now, "status": "working", "can_fit": False}
+    return now
+
+
+@router.patch("/personal", summary="Use your own settings, or go back to the defaults")
+async def switch_personal(body: PersonalIn, user: CurrentUser, db: UserDB) -> dict[str, Any]:
+    rows = await db.update("revision_personal", {"enabled": body.enabled}, {"user_id": f"eq.{user.id}"})
+    if not rows:
+        raise AppError("NOT_FOUND", "Your own settings are not worked out yet.", status.HTTP_404_NOT_FOUND)
+    return await _personal(db)

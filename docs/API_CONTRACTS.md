@@ -36,6 +36,7 @@ Context-scoped endpoints operate on the caller's **active academic context** unl
 | 14R | `POST /notes/generate` · CRUD `/notes` · `GET /notes/{id}/versions` · `GET /notes/{id}/export?format=md` | notes studio |
 | 15R | `POST /practice/assessments` (generate) · `GET /practice/assessments/{id}` · `POST …/attempts` · `POST /practice/attempts/{id}/submit` · `GET /practice/history` | assessment engine |
 | 16R | `POST /revision/cards/generate` · CRUD `/revision/cards` · `GET /revision/due` · `POST /revision/cards/{id}/review` | FSRS revision |
+| U5 | `GET /ai/usage` (today's limits, shared budget, reset time) · `GET/PUT /syllabus/night-articles` · `GET/PATCH /revision/personal` · `POST /revision/personal/fit` (422 `NOT_ENOUGH_REVIEWS`) | limits, night articles, own FSRS settings |
 | 17R | `GET /labs` · `GET /labs/{key}` · CRUD `/labs/sessions` | lab registry + sessions |
 | 18R | `GET /visuals` · CRUD `/visuals/sessions` | visual studio |
 | 19R | `POST /maps/generate` · CRUD `/maps` · `POST /maps/{id}/expand` · `POST /compare` | mind maps & comparisons |
@@ -45,4 +46,6 @@ Context-scoped endpoints operate on the caller's **active academic context** unl
 | 23R | `GET /users/me/export` · `DELETE /users/me` | privacy |
 
 Pagination: `?limit=` (≤100) and `?cursor=` (opaque). Timestamps are ISO-8601 UTC.
-Rate limits: 120 req/min per user; 20 req/min on AI generation endpoints (`429` with `Retry-After`).
+Rate limits (U5, per student, shared in Postgres): 20 a minute for each AI activity, 30 for `/ai/*`, 10 for finding links,
+60 for uploads, 12 an hour for the syllabus lookup. Refused calls answer `429` with `Retry-After` and
+`details.retry_after`. Codes: `TOO_FAST`, `LOOKUP_LIMIT`, `DAILY_LIMIT`, `AI_BUDGET_USED`.

@@ -11,16 +11,26 @@ Embeddings stay in providers/embeddings.py (one active embedding space at a time
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 
+from app.providers import usage
 from app.providers.base import LLMResult, ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
 NAME = "gemini"
+
+
+def _count(used: usage.Call, data: dict[str, Any]) -> None:
+    """Gemini's `usageMetadata`: prompt, answer and thinking tokens (thinking counts against the allowance too)."""
+    meta = data.get("usageMetadata")
+    if isinstance(meta, dict) and meta.get("promptTokenCount") is not None:
+        used.tokens(meta["promptTokenCount"],
+                    int(meta.get("candidatesTokenCount") or 0) + int(meta.get("thoughtsTokenCount") or 0))
 
 
 class GeminiText:
@@ -112,6 +122,10 @@ class GeminiText:
         return {**body, "generationConfig": config}
 
     async def _call(self, model: str, body: dict[str, Any], timeout: float | None = None) -> str:
+        with usage.call(NAME, model) as used:
+            return await self._send(model, body, timeout, used)
+
+    async def _send(self, model: str, body: dict[str, Any], timeout: float | None, used: usage.Call) -> str:
         try:
             async with pooled(timeout=timeout or self._timeout, transport=self._transport) as client:
                 response = await client.post(
@@ -130,7 +144,9 @@ class GeminiText:
                 message = response.text[:200]
             retryable = response.status_code in (408, 429) or response.status_code >= 500
             raise ProviderError(NAME, f"{model}: HTTP {response.status_code}: {message[:200]}", retryable=retryable)
-        candidates = response.json().get("candidates") or []
+        data = response.json()
+        _count(used, data)
+        candidates = data.get("candidates") or []
         if not candidates:
             raise ProviderError(NAME, "no answer (blocked or empty)", retryable=False)
         text = "".join(
@@ -203,6 +219,13 @@ class GeminiText:
         raise last or ProviderError(NAME, "no model available")
 
     async def _stream_call(self, model: str, body: dict[str, Any], timeout: float | None) -> AsyncIterator[str]:
+        with usage.call(NAME, model) as used:
+            async with contextlib.aclosing(self._stream_send(model, body, timeout, used)) as pieces:
+                async for piece in pieces:
+                    yield piece
+
+    async def _stream_send(self, model: str, body: dict[str, Any], timeout: float | None,
+                           used: usage.Call) -> AsyncIterator[str]:
         url = f"{self._base}/models/{model}:streamGenerateContent"
         try:
             async with pooled(timeout=timeout or self._timeout, transport=self._transport) as client, client.stream(
@@ -224,6 +247,7 @@ class GeminiText:
                         chunk = json.loads(line[5:].strip())
                     except json.JSONDecodeError:
                         continue
+                    _count(used, chunk)  # every chunk carries the running total; the last one is the final count
                     for candidate in (chunk.get("candidates") or [])[:1]:
                         for part in candidate.get("content", {}).get("parts", []):
                             if part.get("text") and not part.get("thought"):

@@ -24,6 +24,7 @@ from typing import Any
 
 import httpx
 
+from app.providers import usage
 from app.providers.base import ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
@@ -114,6 +115,17 @@ class SarvamClient:
                       timeout=self._timeout, transport=self._transport)
 
     async def _call(self, method: str, path: str, **kwargs: Any) -> Any:
+        if method == "GET":  # asking how a job is doing uses no allowance
+            return await self._send(method, path, **kwargs)
+        sent = kwargs.get("json") or kwargs.get("data") or {}
+        with usage.call(NAME, sent.get("model") or path.strip("/").split("/")[0]) as used:
+            data = await self._send(method, path, **kwargs)
+            spent = data.get("usage") if isinstance(data, dict) else None
+            if isinstance(spent, dict):
+                used.tokens(spent.get("prompt_tokens"), spent.get("completion_tokens"))
+            return data
+
+    async def _send(self, method: str, path: str, **kwargs: Any) -> Any:
         try:
             async with self._client() as client:
                 response = await client.request(method, path, **kwargs)

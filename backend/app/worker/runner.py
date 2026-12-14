@@ -18,8 +18,10 @@ import uuid
 from typing import Any
 
 from app.db.service_client import ScopedServiceRest, ScopedServiceStorage, ServiceRest
+from app.providers import usage
+from app.services import ai_budget
 from app.worker import queue
-from app.worker.handlers import HANDLERS, RetryLater, notify
+from app.worker.handlers import HANDLERS, BudgetWait, RetryLater, notify
 
 logger = logging.getLogger("nexora.worker")
 IDLE_SECONDS = 2.0
@@ -34,7 +36,11 @@ FAILED_TEXT = {
     "build_article": "Article not written. Open the topic to retry.",
     "render_original": "Exact view failed. Quick preview shown.",
     "export_link_labels": "Link decisions not saved.",
+    "apply_retention": "Old files were not deleted. Nexora tries again tomorrow.",
+    "fit_revision": "Your revision settings were not worked out. Try again later.",
 }
+# What a job's AI use is recorded as (the daily budget counts it for the job's student)
+PURPOSES = {"build_article": "articles", "suggest_links": "links", "check_relevance": "links"}
 
 
 class Worker:
@@ -86,10 +92,13 @@ class Worker:
                 await heart
 
         try:
-            result = await HANDLERS[job["kind"]](db, storage, job, progress)
+            async with usage.measure(PURPOSES.get(job["kind"], "files"), db):
+                result = await HANDLERS[job["kind"]](db, storage, job, progress)
             await stop_heart()  # no lease renewal may land after the job is recorded as finished
             await queue.finish(self.service, job, result)
             logger.info("job %s %s done: %s", job["kind"], job["id"], result)
+        except BudgetWait as exc:
+            await queue.postpone(self.service, job, exc.seconds, str(exc))
         except RetryLater as exc:
             await queue.fail(self.service, job, str(exc), retry_after=exc.seconds)
         except Exception as exc:  # noqa: BLE001 — a job failure is recorded, never crashes the worker
@@ -124,7 +133,10 @@ class Worker:
         done = 0
         for row in rows:
             db = ScopedServiceRest(self.base_url, self.secret, row["user_id"], client=self.client)
-            stats = await knowledge.finish_checks(db, _uuid.UUID(row["topic_id"]), row["level"])
+            if await ai_budget.is_used_up(db):
+                continue  # this student's budget is used up today; the citations wait for tomorrow
+            async with usage.measure("articles", db):
+                stats = await knowledge.finish_checks(db, _uuid.UUID(row["topic_id"]), row["level"])
             done += 1
             if stats and stats.get("pending"):
                 break  # Groq's free tier is busy: try again next round

@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.security import AuthenticatedUser, AuthError, JWKSCache, TokenVerifier
 from app.db.storage import StorageClient
 from app.db.supabase import SupabaseRest
+from app.providers import usage
 
 _bearer = HTTPBearer(auto_error=False, description="Supabase access token")
 
@@ -56,7 +57,9 @@ def get_user_db(user: CurrentUser) -> SupabaseRest:
     if not settings.supabase_configured:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Supabase is not configured.")
     assert settings.SUPABASE_URL and settings.SUPABASE_PUBLISHABLE_KEY
-    return SupabaseRest(settings.SUPABASE_URL, settings.SUPABASE_PUBLISHABLE_KEY, user.token)
+    db = SupabaseRest(settings.SUPABASE_URL, settings.SUPABASE_PUBLISHABLE_KEY, user.token)
+    usage.attach(db)  # AI calls of this request are recorded as this student's
+    return db
 
 
 UserDB = Annotated[SupabaseRest, Depends(get_user_db)]

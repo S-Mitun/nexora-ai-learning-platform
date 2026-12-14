@@ -103,6 +103,8 @@ class FakePostgrest:
             return str(row.get(key)) in cond[4:-1].split(",")
         if cond.startswith("lt."):
             return row.get(key) is not None and str(row.get(key)) < cond[3:]
+        if cond.startswith("lte."):
+            return row.get(key) is not None and str(row.get(key)) <= cond[4:]
         if cond.startswith("gte."):
             value = row.get(key)
             try:
@@ -182,6 +184,14 @@ class FakeStorage:
             if key not in self.objects:
                 return httpx.Response(404, json={"message": "not found"})
             return httpx.Response(200, json={"signedURL": f"/object/sign/materials/{key}?token=t"})
+        if request.method == "POST" and path == "object/list/materials":  # one folder at a time, as Storage does
+            prefix = json.loads(request.content)["prefix"].rstrip("/") + "/"
+            names: dict[str, str | None] = {}
+            for key in self.objects:
+                if key.startswith(prefix):
+                    name, _, rest = key[len(prefix):].partition("/")
+                    names[name] = None if rest else "object-id"
+            return httpx.Response(200, json=[{"name": n, "id": i} for n, i in sorted(names.items())])
         if request.method == "POST" and path.startswith("object/materials/"):
             if self.fail_uploads:
                 return httpx.Response(500, json={"message": "boom"})

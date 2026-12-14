@@ -11,10 +11,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.core.untrusted import clean, fence
 from app.documents.chunking import estimate_tokens
 
 BUDGET_TOKENS = 3000
-_TAG = re.compile(r"<\s*(/?)\s*source", re.IGNORECASE)
+# U5: a short explanation needs the matching passages, not everything around them. Assistant levels: simple = Easy,
+# detailed = Moderate; Difficult and Advanced (technical, exam) read the full pack.
+SHORT_BUDGETS = {"simple": 1400, "detailed": 2200}
 
 
 async def parents(db: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
@@ -58,17 +61,41 @@ async def pack(db: Any, hits: list[dict[str, Any]], budget: int = BUDGET_TOKENS)
     return sources
 
 
+def shorten(sources: list[dict[str, Any]], hits: list[dict[str, Any]], level: str) -> list[dict[str, Any]]:
+    """A shorter pack for Easy and Moderate answers. No source is dropped: from the weakest match up, a wide parent
+    passage is replaced by the passages inside it that really matched, until the pack fits the level's budget. Ids,
+    pages and citations stay the same, so every page the answer may cite is still there."""
+    budget = SHORT_BUDGETS.get(level)
+    total = sum(estimate_tokens(s["text"]) for s in sources)
+    if budget is None or total <= budget:
+        return sources
+    matched = {h["chunk_id"]: h for h in hits}
+    out = [dict(s) for s in sources]
+    for s in reversed(out):
+        if total <= budget:
+            break
+        inside = [matched[c] for c in s["chunk_ids"] if c in matched]
+        text = "\n\n".join(dict.fromkeys(h["text"] for h in inside))
+        before, after = estimate_tokens(s["text"]), estimate_tokens(text)
+        if not text or after >= before:
+            continue
+        s["text"] = text
+        s["context_from"] = min(h["page_from"] for h in inside)
+        s["context_to"] = max(h["page_to"] for h in inside)
+        total += after - before
+    return out
+
+
 def as_prompt(sources: list[dict[str, Any]]) -> str:
-    """Sources as delimited data blocks for a model prompt."""
+    """Sources as delimited data blocks for a model prompt. A passage can neither close its own block nor open a fake
+    one ("<source id=S9 ...>"), also not with look-alike brackets or hidden characters (core/untrusted.py)."""
     blocks = []
     for s in sources:
-        # a passage can neither close its own block nor open a fake one ("<source id=S9 ...>")
-        body = _TAG.sub(r"< \1source", s["text"])
-        title = re.sub(r'["<>\r\n]', "", s.get("title") or "")
+        title = re.sub(r'["<>\r\n]', "", clean(s.get("title") or ""))
         if s.get("kind") in ("open", "web", "note"):  # a reference, web page or the student's note: no pages
-            blocks.append(f'<source id="{s["ref"]}" kind="{s["kind"]}" title="{title}">\n{body}\n</source>')
+            blocks.append(fence("source", s["text"], f'id="{s["ref"]}" kind="{s["kind"]}" title="{title}"'))
             continue
         lo, hi = s.get("context_from", s["page_from"]), s.get("context_to", s["page_to"])
         pages = f"{lo}" if lo == hi else f"{lo}-{hi}"
-        blocks.append(f'<source id="{s["ref"]}" title="{title}" pages="{pages}">\n{body}\n</source>')
+        blocks.append(fence("source", s["text"], f'id="{s["ref"]}" title="{title}" pages="{pages}"'))
     return "\n\n".join(blocks)
