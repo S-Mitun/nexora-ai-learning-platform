@@ -122,7 +122,10 @@ class Settings(BaseSettings):
     # --- Limits -----------------------------------------------------------------------------
     MAX_UPLOAD_MB: int = 50
     RATE_LIMIT_PER_MINUTE: int = 120
-    AI_RATE_LIMIT_PER_MINUTE: int = 20
+    AI_RATE_LIMIT_PER_MINUTE: int = 20  # per student and activity (U5, shared in Postgres)
+    # Tokens one student may use in a day over every AI service (U5). Large enough for the 150 questions a day that
+    # were always allowed (about 5 to 6 thousand tokens each); bulk articles are what it really holds back.
+    AI_DAILY_TOKENS: int = 1_000_000
 
     model_config = SettingsConfigDict(
         # NEXORA_ENV_FILE="" disables .env loading (hermetic tests).

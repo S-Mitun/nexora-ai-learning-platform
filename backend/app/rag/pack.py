@@ -14,6 +14,9 @@ from typing import Any
 from app.documents.chunking import estimate_tokens
 
 BUDGET_TOKENS = 3000
+# U5: a short explanation needs the matching passages, not everything around them. Assistant levels: simple = Easy,
+# detailed = Moderate; Difficult and Advanced (technical, exam) read the full pack.
+SHORT_BUDGETS = {"simple": 1400, "detailed": 2200}
 _TAG = re.compile(r"<\s*(/?)\s*source", re.IGNORECASE)
 
 
@@ -56,6 +59,31 @@ async def pack(db: Any, hits: list[dict[str, Any]], budget: int = BUDGET_TOKENS)
         if whole_parent:  # only then is a sibling hit's text already inside this source
             by_parent[parent["id"]] = source
     return sources
+
+
+def shorten(sources: list[dict[str, Any]], hits: list[dict[str, Any]], level: str) -> list[dict[str, Any]]:
+    """A shorter pack for Easy and Moderate answers. No source is dropped: from the weakest match up, a wide parent
+    passage is replaced by the passages inside it that really matched, until the pack fits the level's budget. Ids,
+    pages and citations stay the same, so every page the answer may cite is still there."""
+    budget = SHORT_BUDGETS.get(level)
+    total = sum(estimate_tokens(s["text"]) for s in sources)
+    if budget is None or total <= budget:
+        return sources
+    matched = {h["chunk_id"]: h for h in hits}
+    out = [dict(s) for s in sources]
+    for s in reversed(out):
+        if total <= budget:
+            break
+        inside = [matched[c] for c in s["chunk_ids"] if c in matched]
+        text = "\n\n".join(dict.fromkeys(h["text"] for h in inside))
+        before, after = estimate_tokens(s["text"]), estimate_tokens(text)
+        if not text or after >= before:
+            continue
+        s["text"] = text
+        s["context_from"] = min(h["page_from"] for h in inside)
+        s["context_to"] = max(h["page_to"] for h in inside)
+        total += after - before
+    return out
 
 
 def as_prompt(sources: list[dict[str, Any]]) -> str:

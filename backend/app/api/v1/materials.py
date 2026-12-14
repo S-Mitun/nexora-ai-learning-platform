@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, Query, UploadFile, s
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.deps import CurrentUser, UserDB, UserStorage
+from app.api.limits import ai_route, limited
 from app.core.errors import AppError
 from app.documents import convert
 from app.materials.files import MAX_MATERIAL_BYTES, MaterialRejected, default_title, inspect_upload, safe_filename
@@ -180,7 +181,8 @@ async def overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
 
 
 @router.post(
-    "", status_code=status.HTTP_201_CREATED, summary="Upload a material (validated by content, private storage)"
+    "", status_code=status.HTTP_201_CREATED, dependencies=[limited("upload", 60)],
+    summary="Upload a material (validated by content, private storage)"
 )
 async def upload_material(
     user: CurrentUser,
@@ -279,7 +281,8 @@ class MaterialUpdate(BaseModel):
     link_mode: Literal["suggest", "manual"] | None = None  # how the student wants this material linked to topics
 
 
-@router.post("/{material_id}/links/suggest", summary="Find the topics this material teaches (suggestions to confirm)")
+@router.post("/{material_id}/links/suggest", dependencies=[ai_route("links", per_minute=10)],
+             summary="Find the topics this material teaches (suggestions to confirm)")
 async def suggest_links(material_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     from app.linking.suggest import suggest
 

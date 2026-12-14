@@ -11,6 +11,7 @@ os.environ["OFFICE_CONVERTER"] = "off"  # tests never drive PowerPoint/Word
 
 import pytest  # noqa: E402 — after the environment above
 
+from app.core import rate_limit  # noqa: E402
 from app.providers import limits  # noqa: E402
 
 
@@ -20,3 +21,11 @@ def _fresh_model_limits():
     limits.reset()
     yield
     limits.reset()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    """The in-process limit (used when the database does not answer) starts empty in every test."""
+    rate_limit.reset()
+    yield
+    rate_limit.reset()

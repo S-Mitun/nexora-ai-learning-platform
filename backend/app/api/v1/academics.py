@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -10,12 +11,13 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.deps import CurrentUser, UserDB
+from app.core import rate_limit
 from app.core.errors import AppError
 from app.providers.registry import get_groq_services, get_llm
 from app.repositories import academics as repo
 from app.repositories import events as events_repo
 from app.services import academics as service
-from app.services import syllabus_lookup
+from app.services import ai_budget, syllabus_lookup
 
 router = APIRouter(prefix="/academics")
 prefs_router = APIRouter(prefix="/users/me")
@@ -132,10 +134,11 @@ class LookupIn(BaseModel):
 
 
 @router.post("/catalog/lookup", summary="Find the official subject list on the web (student confirms before use)")
-async def lookup_subjects(body: LookupIn, user: CurrentUser) -> dict[str, Any]:
-    if not syllabus_lookup.allow(str(user.id)):
-        raise AppError("LOOKUP_LIMIT", "You have looked up many syllabi in a short time. Please try again in an hour.",
-                       status.HTTP_429_TOO_MANY_REQUESTS)
+async def lookup_subjects(body: LookupIn, user: CurrentUser, db: UserDB) -> dict[str, Any]:
+    await asyncio.gather(
+        rate_limit.enforce(db, str(user.id), "syllabus_lookup", syllabus_lookup.LOOKUPS_PER_HOUR, 3600,
+                           code="LOOKUP_LIMIT", message="You have looked up many syllabi in a short time."),
+        ai_budget.check(db))
     return await syllabus_lookup.lookup(get_groq_services(), get_llm(), body.model_dump())
 
 

@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from app.providers import usage
 from app.providers.base import ProviderError, ProviderUnavailable
 from app.providers.http import pooled
 
@@ -74,19 +75,20 @@ class GeminiEmbeddings:
             }
             for t in texts
         ]
-        try:
-            async with pooled(base_url=self._base_url, timeout=self._timeout, transport=self._transport,
-                              headers={"x-goog-api-key": self._api_key}) as client:
-                response = await client.post(
-                    f"/models/{self.model}:batchEmbedContents", json={"requests": requests}
-                )
-        except httpx.HTTPError as exc:
-            raise ProviderError(self.name, f"transport error: {exc}") from exc
-        if response.status_code != 200:
-            retryable = response.status_code == 429 or response.status_code >= 500
-            error = ProviderError(self.name, f"HTTP {response.status_code}", retryable=retryable)
-            error.retry_after = _retry_delay(response)  # free tier: 100 texts/minute/model — Google says how long
-            raise error
+        with usage.call(self.name, self.model):  # no token count: this endpoint does not report one
+            try:
+                async with pooled(base_url=self._base_url, timeout=self._timeout, transport=self._transport,
+                                  headers={"x-goog-api-key": self._api_key}) as client:
+                    response = await client.post(
+                        f"/models/{self.model}:batchEmbedContents", json={"requests": requests}
+                    )
+            except httpx.HTTPError as exc:
+                raise ProviderError(self.name, f"transport error: {exc}") from exc
+            if response.status_code != 200:
+                retryable = response.status_code == 429 or response.status_code >= 500
+                error = ProviderError(self.name, f"HTTP {response.status_code}", retryable=retryable)
+                error.retry_after = _retry_delay(response)  # free tier: 100 texts/minute/model; Google says how long
+                raise error
         embeddings = response.json().get("embeddings", [])
         if len(embeddings) != len(texts):
             raise ProviderError(self.name, "embedding count mismatch", retryable=False)

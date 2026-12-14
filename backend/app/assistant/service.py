@@ -31,17 +31,18 @@ from collections import OrderedDict
 from collections.abc import AsyncIterator
 from typing import Any
 
-from app.assistant import citations, prompts
+from app.assistant import citations, prompts, reuse
 from app.assistant import repo as chat_repo
 from app.documents.chunking import sha
 from app.providers.base import ChatMessage, ProviderError
 from app.rag import pack, retrieve, web, wiki
 from app.repositories import events
 from app.repositories import knowledge as knowledge_repo
+from app.services.ai_budget import DAILY
 
 logger = logging.getLogger("nexora.assistant")
 
-DAILY_QUESTIONS = 150
+DAILY_QUESTIONS = DAILY["assistant"]
 HISTORY_MESSAGES = 8  # the last four exchanges travel with a follow-up
 TRANSLATE_PARALLEL = 3  # Tamil/Telugu paragraphs translated at once while the answer is still being written
 RELATED_TIMEOUT = 6.0
@@ -407,6 +408,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
     clock = Clock()
     lang = session.get("language") or "en"
     mode = session.get("mode") or "grounded"
+    level = session.get("level") or "detailed"
     sid = session["id"]
     question = " ".join(question.split())
     checking = groq is not None and getattr(groq, "configured", False)
@@ -476,6 +478,25 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
 
         hits = found["results"] if found["evidence"] != "none" else []
         mine = await pack.pack(db, hits) if hits else []
+        # the same question over the same pages, level, language and mode: the checked answer already exists (U5)
+        answer_key = None if follow_up else reuse.key(question, mine, session, level)
+        earlier = None if replace else await reuse.find(db, answer_key, mode)
+        if earlier is not None:
+            for t in pending:
+                t.cancel()
+            sources = earlier.get("sources") or []
+            yield {"event": "sources", "data": {"sources": sources, "evidence": found["evidence"],
+                                                "scope": found["scope"], "widened": found["widened"]}}
+            yield {"event": "delta", "data": {"text": earlier["content"]}}
+            saved = await chat_repo.add_message(db, {
+                **base, "grounding": earlier["grounding"], "content": earlier["content"], "sources": sources,
+                "related": earlier.get("related") or [],
+                "asked_with": {**base["asked_with"], "reused_at": earlier["created_at"]}})
+            await _touch(db, session, question)
+            clock.mark("reused")
+            yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
+            return
+        mine = pack.shorten(mine, hits, level)
         mine_screened = asyncio.create_task(_screened(groq, mine))
         pending.append(mine_screened)
         by_chunk = {h["chunk_id"]: h for h in hits}
@@ -542,7 +563,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
             yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
             return
 
-        messages = [ChatMessage("system", prompts.system_prompt(mode, session.get("level") or "detailed",
+        messages = [ChatMessage("system", prompts.system_prompt(mode, level,
                                                          has_materials=bool(mine)))]
         for m in history[-HISTORY_MESSAGES:]:
             messages.append(ChatMessage("user" if m["role"] == "user" else "assistant", _plain(m["content"])))
@@ -642,6 +663,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                 content = await translator.whole(content)
             except ProviderError as exc:  # keep the English answer rather than losing it
                 logger.warning("translation failed: %s", exc)
+                answer_key = None  # an answer in the wrong language is not one to show again
     related: list[str] = []
     if not related_task.cancelled():
         with contextlib.suppress(asyncio.CancelledError):
@@ -649,6 +671,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
     final_sources = [{**p, "cited": p["ref"] in cited} for p in shown]
     saved = await chat_repo.add_message(db, {**base, "grounding": grounding, "content": content[:20000],
                                              "sources": final_sources, "related": related})
+    await reuse.remember(db, answer_key, saved)
     await _touch(db, session, question)
     clock.mark("saved")
     logger.info("assistant timings (ms): %s", clock.marks)

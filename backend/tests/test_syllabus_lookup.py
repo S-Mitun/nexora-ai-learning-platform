@@ -52,7 +52,6 @@ REQ = {"curriculum": "CISCE (ICSE / ISC)", "programme": "Classes 11–12", "depa
 @pytest.fixture(autouse=True)
 def fresh():
     lookup._CACHE.clear()
-    lookup._RECENT.clear()
 
 
 def run(coro):

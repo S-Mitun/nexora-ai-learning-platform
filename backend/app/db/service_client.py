@@ -28,6 +28,7 @@ USER_TABLES = frozenset({
     "learning_events", "learning_preferences", "material_mapping_history", "material_pages", "material_topic_mappings",
     "material_versions", "materials", "notifications", "processing_jobs", "subjects", "syllabus_items",
     "syllabus_topics", "syllabus_units", "syllabus_versions", "topic_articles", "topic_progress", "topic_sources",
+    "provider_usage", "revision_reviews", "revision_personal",
 })
 OWNER_KEY = {"user_profiles": "id"}  # tables keyed by the user's own id
 SHARED_TABLES = frozenset({"catalog_subjects", "curricula", "departments", "education_levels", "programmes",

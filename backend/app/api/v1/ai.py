@@ -5,18 +5,27 @@ All endpoints need a signed-in user. Inputs are size-limited; provider keys neve
 
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, Response, UploadFile, status
 from pydantic import BaseModel, Field
 
-from app.api.deps import CurrentUser
+from app.api.deps import CurrentUser, UserDB
+from app.api.limits import ai_route
+from app.assistant import repo as chat_repo
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.notes import repo as notes_repo
+from app.practice import repo as practice_repo
 from app.providers.base import ProviderError
 from app.providers.registry import capabilities, get_groq_services, get_sarvam
+from app.repositories import academics as academics_repo
+from app.revision import repo as revision_repo
+from app.services import ai_budget
 
 router = APIRouter(prefix="/ai")
+LANGUAGE = [ai_route("language", per_minute=30)]  # read aloud, translate and voice share one limit
 
 # Languages Nexora offers today (UI: en/ta/te; Sarvam supports more for translation and speech).
 Lang = Literal["en-IN", "ta-IN", "te-IN", "hi-IN", "kn-IN", "ml-IN", "mr-IN", "bn-IN", "gu-IN", "pa-IN", "od-IN"]
@@ -49,13 +58,39 @@ async def ai_capabilities(_: CurrentUser) -> dict[str, Any]:
     return {"capabilities": capabilities(get_settings())}
 
 
+@router.get("/usage", summary="Your AI use today: every daily limit, the shared budget and when it starts again")
+async def ai_usage(_: CurrentUser, db: UserDB) -> dict[str, Any]:
+    ctx = await academics_repo.get_active_context(db)
+    since = ai_budget.today_start_utc()
+
+    async def nothing() -> int:
+        return 0
+
+    used, questions, notes, tests, cards = await asyncio.gather(
+        ai_budget.usage_today(db), chat_repo.questions_today(db), notes_repo.ai_notes_today(db, since),
+        practice_repo.sets_created_since(db, ctx["id"], since) if ctx else nothing(),
+        revision_repo.ai_cards_since(db, ctx["id"], since) if ctx else nothing())
+    made = {"assistant": questions, "notes": notes, "practice": tests, "cards": cards}
+    tokens = None if used is None else int(used.get("tokens") or 0)  # None: today's use could not be read
+    limit = get_settings().AI_DAILY_TOKENS
+    return {
+        "activities": [{"key": k, "used": min(made[k], n), "limit": n} for k, n in ai_budget.DAILY.items()],
+        "budget": {"tokens": tokens, "limit": limit,
+                   "share": None if tokens is None else round(min(1.0, tokens / limit), 4),
+                   "calls": None if used is None else int(used.get("calls") or 0),
+                   "by_purpose": {} if used is None else used.get("by_purpose") or {}},
+        "resets_at": ai_budget.resets_at().isoformat(),
+    }
+
+
 class TranslateIn(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_TRANSLATE_CHARS)
     target: Lang
     source: Lang | Literal["auto"] = "auto"
 
 
-@router.post("/translate", summary="Translate text (Sarvam) — long text is split into safe chunks")
+@router.post("/translate", dependencies=LANGUAGE,
+             summary="Translate text (Sarvam): long text is split into safe chunks")
 async def translate(body: TranslateIn, _: CurrentUser) -> dict[str, Any]:
     client = _sarvam()
     try:
@@ -82,7 +117,8 @@ class SpeakIn(BaseModel):
     pace: float = Field(default=1.0, ge=0.5, le=2.0)
 
 
-@router.post("/speak", summary="Read text aloud (Sarvam Bulbul) — returns WAV audio", response_class=Response)
+@router.post("/speak", dependencies=LANGUAGE, response_class=Response,
+             summary="Read text aloud (Sarvam Bulbul): returns WAV audio")
 async def speak(body: SpeakIn, _: CurrentUser) -> Response:
     client = _sarvam()
     try:
@@ -92,7 +128,8 @@ async def speak(body: SpeakIn, _: CurrentUser) -> Response:
     return Response(content=audio, media_type="audio/wav", headers={"Cache-Control": "private, max-age=3600"})
 
 
-@router.post("/transcribe", summary="Speech to text: Indian languages via Sarvam, otherwise Groq Whisper")
+@router.post("/transcribe", dependencies=LANGUAGE,
+             summary="Speech to text: Indian languages via Sarvam, otherwise Groq Whisper")
 async def transcribe(
     _: CurrentUser,
     file: Annotated[UploadFile, File(description="Short audio clip (≤ 10 MB; under 30 s for Indian languages)")],

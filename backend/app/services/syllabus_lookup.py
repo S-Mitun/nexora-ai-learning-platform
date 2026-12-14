@@ -32,8 +32,9 @@ MAX_SUBJECTS = 40
 WINDOW_CHARS = 2400
 MAX_EXCERPT_CHARS = 9000  # ≈ 2.5K tokens: fits the free per-minute allowance
 _CACHE: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
-LOOKUPS_PER_HOUR = 12  # per student: each lookup reads whole official documents with the free web-search allowance
-_RECENT: dict[str, list[float]] = {}
+# per student (shared limit, core/rate_limit.py): each lookup reads whole official documents with the free web-search
+# allowance; remembered answers count too, the student already has that result on screen
+LOOKUPS_PER_HOUR = 12
 
 SEARCH_INSTRUCTIONS = (
     "You help a student find the OFFICIAL list of subjects or courses for their board, university or exam. Search the "
@@ -54,18 +55,6 @@ EXTRACT_PROMPT = (
 _OFFICIAL_HOSTS = {"cisce.org", "aicte-india.org", "ibo.org", "cambridgeinternational.org", "annauniv.edu",
                    "jntuh.ac.in", "jntuk.edu.in", "nta.ac.in", "nmc.org.in", "upsc.gov.in", "tnpsc.gov.in"}
 _OFFICIAL_SUFFIXES = (".gov.in", ".nic.in", ".ac.in", ".edu.in", ".edu", ".gov", ".res.in", ".gov.uk", ".ac.uk")
-
-
-def allow(user_id: str) -> bool:
-    """At most LOOKUPS_PER_HOUR lookups per student per hour (remembered answers count too: they are cheap, but a
-    student repeating the same lookup is better served by the result already shown)."""
-    now = time.monotonic()
-    recent = [t for t in _RECENT.get(user_id, []) if now - t < 3600]
-    if len(recent) >= LOOKUPS_PER_HOUR:
-        _RECENT[user_id] = recent
-        return False
-    _RECENT[user_id] = [*recent, now]
-    return True
 
 
 def domain(url: str) -> str:

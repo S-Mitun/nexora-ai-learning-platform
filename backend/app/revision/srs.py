@@ -11,11 +11,13 @@ it is exactly the gap that is saved.
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from typing import Any
 
 from fsrs import Card, Rating, Scheduler, State
 
+logger = logging.getLogger("nexora.revision.srs")
 RATINGS = {"again": Rating.Again, "hard": Rating.Hard, "good": Rating.Good, "easy": Rating.Easy}
 DEFAULT_RETENTION = 0.9
 MATURE_DAYS = 21  # a card whose stability reaches three weeks is "well learned"
@@ -23,8 +25,16 @@ DIFFICULT = 7.0   # FSRS difficulty from which a card counts as a difficult conc
 DIFFICULT_LAPSES = 2
 
 
-def scheduler(retention: float = DEFAULT_RETENTION) -> Scheduler:
-    return Scheduler(desired_retention=min(0.97, max(0.75, float(retention))), enable_fuzzing=False)
+def scheduler(retention: float = DEFAULT_RETENTION, parameters: Any = None) -> Scheduler:
+    """`parameters`: the student's own 21 FSRS numbers (revision/personal.py); without them the defaults are used,
+    also when they are not valid (FSRS checks their range)."""
+    target = min(0.97, max(0.75, float(retention)))
+    if parameters is not None:
+        try:
+            return Scheduler(parameters=tuple(parameters), desired_retention=target, enable_fuzzing=False)
+        except (ValueError, TypeError):
+            logger.warning("personal revision settings are not valid; using the defaults")
+    return Scheduler(desired_retention=target, enable_fuzzing=False)
 
 
 def parse(ts: Any) -> datetime | None:

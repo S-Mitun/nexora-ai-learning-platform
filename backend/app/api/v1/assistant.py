@@ -21,10 +21,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, UserDB
+from app.api.limits import guard
 from app.assistant import repo, service
 from app.core.errors import AppError
 from app.providers.registry import get_groq_services, get_llm, get_sarvam
 from app.repositories import academics as academics_repo
+from app.services import ai_budget
 
 router = APIRouter(prefix="/assistant")
 logger = logging.getLogger("nexora.assistant.api")
@@ -167,15 +169,14 @@ def _sse(event: str, data: Any) -> bytes:
 
 
 @router.post("/chats/{chat_id}/ask", summary="Ask a question; the answer streams as Server-Sent Events")
-async def ask(chat_id: UUID, body: AskIn, _: CurrentUser, db: UserDB) -> StreamingResponse:
+async def ask(chat_id: UUID, body: AskIn, user: CurrentUser, db: UserDB) -> StreamingResponse:
     question = " ".join(body.question.split())
     if len(question) < 2:
         raise AppError("QUESTION_TOO_SHORT", "Type a question first.", status.HTTP_422_UNPROCESSABLE_CONTENT)
-    chat, asked = await asyncio.gather(_chat_or_404(db, chat_id), repo.questions_today(db))
-    if asked >= service.DAILY_QUESTIONS:
-        raise AppError("DAILY_LIMIT",
-                       f"Daily limit reached ({service.DAILY_QUESTIONS} questions). It resets at midnight.",
-                       status.HTTP_429_TOO_MANY_REQUESTS)
+    chat, asked, _ = await asyncio.gather(_chat_or_404(db, chat_id), repo.questions_today(db),
+                                          guard(user, db, "assistant"))
+    if asked >= ai_budget.DAILY["assistant"]:
+        raise ai_budget.limit_reached("assistant")
     llm = get_llm()
     if llm is None:
         raise AppError("AI_NOT_CONFIGURED", "The assistant is not set up on the server yet.",

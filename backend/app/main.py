@@ -18,6 +18,7 @@ from app.core.logging import configure_logging
 from app.core.timing import TimingMiddleware
 from app.db.supabase import close_shared_http_client
 from app.providers.http import close_all as close_provider_clients
+from app.providers.usage import UsageMiddleware
 
 logger = logging.getLogger("nexora")
 
@@ -94,6 +95,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             "health": f"{settings.API_V1_PREFIX}/health",
         }
 
+    app.add_middleware(UsageMiddleware)  # what the AI services were used for, saved after the answer is sent (U5)
     app.add_middleware(TimingMiddleware)  # every API request's time and database round trips (14R review)
     # CORS is added last so it is the outermost middleware (also wraps error responses).
     app.add_middleware(
@@ -102,7 +104,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Context-ID"],
-        expose_headers=["Server-Timing"],
+        expose_headers=["Server-Timing", "Retry-After"],
     )
     return app
 
