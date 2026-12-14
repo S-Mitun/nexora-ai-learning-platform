@@ -85,13 +85,22 @@ function Canvas({ graph, hidden, closed, selected, label, onSelect, onMove, onCo
   }), [graph.edges, hidden, t]);
 
   const connect = useCallback((c: Connection) => onConnect(c.source, c.target), [onConnect]);
+  const moved = (n: { id: string; position: { x: number; y: number } }) => {
+    const [x, y] = [Math.round(n.position.x), Math.round(n.position.y)];
+    const before = graph.nodes.find((g) => g.id === n.id);
+    if (before && (before.x !== x || before.y !== y)) onMove(n.id, x, y);
+  };
   const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const move = { duration: still ? 0 : 200 };
 
   return (
     <ReactFlow<IdeaNode> nodes={nodes} edges={edges} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange}
       onNodeClick={(_, n) => onSelect(n.id)} onNodeDoubleClick={(_, n) => onToggle(n.id)} onPaneClick={() => onSelect(null)}
-      onNodeDragStop={(_, n) => onMove(n.id, Math.round(n.position.x), Math.round(n.position.y))}
+      onNodeDragStop={(_, n) => moved(n)}
+      onKeyUp={(e) => { // moved with the arrow keys: keep the new place, as after a drag
+        const n = e.key.startsWith('Arrow') && selected ? flow.getNode(selected) : undefined;
+        if (n) moved(n);
+      }}
       onSelectionChange={({ nodes: picked }) => { if (picked.length === 1 && picked[0].id !== selected) onSelect(picked[0].id); }}
       onConnect={connect} deleteKeyCode={null} fitView minZoom={0.1} maxZoom={2} forceColorMode="light" aria-label={label}
       ariaLabelConfig={{ 'node.a11yDescription.default': t('maps.key_help'), 'node.a11yDescription.keyboardDisabled': t('maps.key_help') }}>

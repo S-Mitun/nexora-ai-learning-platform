@@ -57,4 +57,15 @@ describe('the map drawing', () => {
     fireEvent.doubleClick(node);
     expect(onToggle).toHaveBeenCalledWith('a');
   });
+
+  it('an idea moved with the arrow keys keeps its new place', async () => {
+    const { onMove } = draw({ selected: 'a' });
+    const node = await screen.findByLabelText('Stacks. Topic');
+    node.focus();
+    fireEvent.keyDown(node, { key: 'ArrowRight' });
+    fireEvent.keyUp(node, { key: 'ArrowRight' });
+    await waitFor(() => expect(onMove).toHaveBeenCalled());
+    expect(onMove.mock.calls[0][0]).toBe('a');
+    expect(onMove.mock.calls[0][1]).toBeGreaterThan(0);
+  });
 });

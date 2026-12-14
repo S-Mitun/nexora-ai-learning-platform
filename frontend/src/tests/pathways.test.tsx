@@ -68,6 +68,8 @@ function mount(at: string) {
     else if (p.endsWith('/subjects')) out = subjects;
     else if (p.endsWith('/subjects/s1')) out = detail;
     else if (p.endsWith('/workspace/home')) out = home;
+    else if (p.endsWith('/materials/overview')) out = { total: 0, unmapped: 0, no_subject: 0, needs_review: 0, subjects: [] };
+    else if (p.endsWith('/notes/overview')) out = { total: 0, ai: 0, mine: 0, last_at: null, subjects: [] };
     else if (p.endsWith('/pathways/next')) out = { suggestions, basis };
     else if (p.endsWith('/next/feedback')) { out = { saved: true }; if (body.status !== 'opened') suggestions = suggestions.filter((s) => (s as { key: string }).key !== body.key); }
     else if (p.endsWith('/pathways/order')) out = order;
@@ -133,6 +135,13 @@ describe('Home', () => {
     expect(next).toHaveAttribute('data-from', 'engine');
     expect(next).toHaveTextContent('Practise Stacks');
     expect(within(next).getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/pathways');
+  });
+
+  it('My learning shows the next exam and the own pathways', async () => {
+    mount('/?tab=learning');
+    const card = await screen.findByTestId('learning-pathways');
+    expect(await within(card).findByRole('link', { name: 'End exam: 6 days left' })).toHaveAttribute('href', '/pathways?tab=exam&plan=x1');
+    expect(await within(card).findByText('1 pathway of your own')).toBeInTheDocument();
   });
 
   it('falls back to the old rule while there are no signals', async () => {

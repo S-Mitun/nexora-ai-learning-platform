@@ -235,3 +235,41 @@ def test_replanning_after_missed_days_keeps_what_was_ticked() -> None:
     second = next(t for t in plan["tasks"] if t["topic_id"] == "a" and t["kind"] == "revise")
     assert second["reason"]["n"] == 2 and second["day"] == "2026-12-16"  # 2 days after the first revision
     assert plan["summary"]["enough"]
+
+
+def test_every_plan_keeps_its_promises() -> None:
+    """Many different students (fixed seed): no day over the limit, nothing before what it needs, every topic is either
+    planned in full or named as left out, and revisions never come on a day off or after the exam."""
+    import random
+
+    rng = random.Random(22)
+    for _ in range(300):
+        n = rng.randint(1, 18)
+        rows = [PlanTopic(id=str(i), title=f"T{i}", status=rng.choice(["not_started"] * 3 + ["in_progress", "completed"]),
+                          needs=tuple({str(rng.randrange(i)) for _ in range(rng.randint(0, 2))}) if i else (),
+                          weak=rng.random() < 0.2, wanted=rng.random() < 0.8) for i in range(n)]
+        r = Request(topics=rows, today=TODAY, exam=TODAY + timedelta(days=rng.randint(0, 40)),
+                    daily_minutes=rng.choice([15, 20, 30, 45, 60, 90, 180]), topic_minutes=rng.choice([15, 25, 40, 60, 95, 120]),
+                    days_off=frozenset(rng.sample(range(7), rng.randint(0, 5))), used_today=rng.choice([0, 0, 15, 60]))
+        plan = planner.make_plan(r)
+        s, by_id = plan["summary"], {t.id: t for t in rows}
+        days = {d.isoformat() for d in planner.study_days(r)}
+        assert all(t["day"] in days and t["minutes"] > 0 for t in plan["tasks"])
+        for day, tasks in by_day(plan).items():
+            room = r.daily_minutes - (min(r.used_today, r.daily_minutes) if day == TODAY.isoformat() else 0)
+            assert sum(m for _, _, m in tasks) <= room
+        study = [t for t in plan["tasks"] if t["kind"] in ("study", "rescue")]
+        left = {x["topic_id"] for x in s["left_out"]}
+        open_wanted = {t.id for t in rows if t.wanted and t.status != "completed"}
+        planned = {t["topic_id"] for t in study}
+        assert planned.isdisjoint(left) and open_wanted <= planned | left
+        assert s["enough"] == (not left)
+        last = {i: max(k for k, t in enumerate(study) if t["topic_id"] == i) for i in planned}
+        first = {i: min(k for k, t in enumerate(study) if t["topic_id"] == i) for i in planned}
+        for i in planned:
+            assert sum(t["minutes"] for t in study if t["topic_id"] == i) >= planner._minutes(by_id[i], r) - 5
+            for need in by_id[i].needs:
+                if need in planned:
+                    assert last[need] < first[i]
+                else:
+                    assert by_id[need].status == "completed"  # known already, so it needs no place in the plan

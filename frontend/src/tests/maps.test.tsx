@@ -114,7 +114,7 @@ const aiMap: ConceptMap = { id: 'map1', subject_id: 's1', unit_id: 'u1', topic_i
   report: { ai: 'used', kept: 2, rejected: { 'evidence not in the source': 3 } } };
 const myMap: ConceptMap = { ...aiMap, id: 'map2', origin: 'mine', title: 'My stacks', rev: 4 };
 const links = {
-  subject: { id: 's1', name: 'Data Structures', has_syllabus: true }, topics: [],
+  subject: { id: 's1', name: 'Data Structures', has_syllabus: true }, topics: [{ id: 't1', title: 'Stacks', unit: 1, unit_title: 'U' }, { id: 't2', title: 'Recursion', unit: 1, unit_title: 'U' }, { id: 't3', title: 'Queues', unit: 1, unit_title: 'U' }],
   links: [
     { topic_id: 't2', needs_topic_id: 't1', topic: 'Recursion', needs: 'Stacks', unit: 1, needs_unit: 1, basis: 'quote_and_order', confidence: 'high', shared: null, evidence: [proof], status: 'suggested' },
     { topic_id: 't3', needs_topic_id: 't2', topic: 'Queues', needs: 'Recursion', unit: 1, needs_unit: 1, basis: 'order', confidence: 'low', shared: null, evidence: [], status: 'removed' },
@@ -229,6 +229,11 @@ describe('what comes first', () => {
     expect(screen.getByText(/needs 400 checked pairs to train its own model/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Other way round' }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/label'))?.body).toEqual({ topic_id: 't2', needs_topic_id: 't1', decision: 'reverse' }));
+    await user.click(screen.getByText('Add a link of your own'));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'First' }), 't2');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'then' }), 't3');
+    await user.click(screen.getByRole('button', { name: 'Add link' }));
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/label'))[1]?.body).toEqual({ topic_id: 't3', needs_topic_id: 't2', decision: 'confirm' }));
     await user.click(screen.getByRole('button', { name: 'Not needed (1)' }));
     expect(screen.getByText('It comes just before in your syllabus.')).toBeInTheDocument();
     expect(screen.getByText('A guess')).toBeInTheDocument();

@@ -4,14 +4,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftRight, Check, FileSearch, X } from 'lucide-react';
-import { Alert, Badge, Button, buttonClass, Card, CardBody, CardHeader, EmptyState, ErrorState, ProgressBar, Select, Skeleton } from '../../components/ui/primitives';
+import { ArrowLeftRight, Check, FileSearch, Plus, X } from 'lucide-react';
+import { Alert, Badge, Button, buttonClass, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, ProgressBar, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { useFocusSubject } from '../subjects/focus';
 import { useSubjects } from '../subjects/hooks';
 import { ProofList } from './ConceptPanel';
 import { useLinkActions, useTopicLinks } from './hooks';
-import type { TopicLink } from './types';
+import type { TopicLink, TopicLinks } from './types';
 
 const SHOW = ['open', 'confirmed', 'removed'] as const;
 
@@ -55,6 +55,29 @@ function LinkRow({ link, subjectId }: { link: TopicLink; subjectId: string }) {
   );
 }
 
+/** The student adds a link of their own: "first this, then that". */
+function AddLink({ topics, subjectId }: { topics: TopicLinks['topics']; subjectId: string }) {
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const { label } = useLinkActions(subjectId);
+  const [first, setFirst] = useState('');
+  const [then, setThen] = useState('');
+  const options = topics.map((x) => <option key={x.id} value={x.id}>{x.unit ? `${x.unit}. ` : ''}{x.title}</option>);
+  return (
+    <form className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => {
+      e.preventDefault();
+      label.mutate({ topic_id: then, needs_topic_id: first, decision: 'confirm' }, {
+        onSuccess: () => { setFirst(''); setThen(''); notify({ kind: 'success', title: t('maps.link_added') }); },
+        onError: (err) => notify({ kind: 'error', title: (err as Error).message }),
+      });
+    }}>
+      <Field label={t('maps.link_first')}>{(p) => <Select {...p} value={first} onChange={(e) => setFirst(e.target.value)}><option value="">{t('maps.choose_topic')}</option>{options}</Select>}</Field>
+      <Field label={t('maps.link_then')}>{(p) => <Select {...p} value={then} onChange={(e) => setThen(e.target.value)}><option value="">{t('maps.choose_topic')}</option>{options}</Select>}</Field>
+      <Button type="submit" variant="secondary" loading={label.isPending} disabled={!first || !then || first === then} icon={<Plus className="h-4 w-4" aria-hidden />}>{t('maps.link_add')}</Button>
+    </form>
+  );
+}
+
 export function TopicLinksTab({ subjectId: fixed }: { subjectId?: string }) {
   const { t } = useTranslation();
   const { notify } = useToast();
@@ -90,7 +113,8 @@ export function TopicLinksTab({ subjectId: fixed }: { subjectId?: string }) {
                 {SHOW.map((s) => <Button key={s} size="sm" variant={show === s ? 'primary' : 'ghost'} aria-pressed={show === s} onClick={() => setShow(s)}>{t(`maps.show_${s}`)} ({count(s)})</Button>)}
               </div>
               {rows.length === 0 ? <p className="text-sm text-nexora-text-secondary">{t('maps.links_none')}</p>
-                : <ul className="divide-y divide-nexora-border">{rows.map((l) => <LinkRow key={`${l.needs_topic_id}-${l.topic_id}`} link={l} subjectId={subjectId} />)}</ul>}
+                : <ul className="max-h-[70vh] divide-y divide-nexora-border overflow-y-auto">{rows.map((l) => <LinkRow key={`${l.needs_topic_id}-${l.topic_id}`} link={l} subjectId={subjectId} />)}</ul>}
+              {data.topics.length > 1 && <details className="text-sm"><summary className="cursor-pointer text-nexora-primary">{t('maps.link_own')}</summary><div className="mt-2"><AddLink topics={data.topics} subjectId={subjectId} /></div></details>}
             </CardBody>
           </Card>
           <Alert title={t('maps.labels_n', { count: data.labels.total, needed: data.labels.needed })}>
