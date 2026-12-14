@@ -272,7 +272,6 @@ export function SubjectWorkspacePage() {
         <TabsContent value="syllabus"><SyllabusTab detail={detail.data} /></TabsContent>
         <TabsContent value="materials"><SubjectMaterialsTab subjectId={subject.id} /></TabsContent>
         {SCOPED_TABS.map((key) => {
-          const hub = NAV_ITEMS.find((n) => n.key === key)!;
           if (key === 'notes') {
             return <TabsContent key={key} value={key}><SubjectNotes subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
           }
@@ -288,16 +287,7 @@ export function SubjectWorkspacePage() {
           if (key === 'pathways') {
             return <TabsContent key={key} value={key}><SubjectPathways subjectId={subject.id} /></TabsContent>;
           }
-          if (key === 'assistant') {
-            return <TabsContent key={key} value={key}><AskCard subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
-          }
-          return (
-            <TabsContent key={key} value={key}>
-              <Card><EmptyState icon={<hub.icon className="w-6 h-6" aria-hidden />}
-                                title={t(`nav.${key}`)}
-                                description={t('subject.scoped_text', { subject: subject.name })} /></Card>
-            </TabsContent>
-          );
+          return <TabsContent key={key} value={key}><AskCard subjectId={subject.id} subjectName={subject.name} /></TabsContent>;
         })}
       </Tabs>
     </>

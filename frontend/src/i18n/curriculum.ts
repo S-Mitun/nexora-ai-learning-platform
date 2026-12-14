@@ -28,7 +28,6 @@ export const curriculumStrings = {
       no_versions: 'No versions yet.', current: 'Current', view: 'View', make_current: 'Make current',
       version_activated: 'Version {{version}} is now current', source_import: 'Imported', source_import_ai: 'Imported (AI-structured)', source_manual: 'Edited manually',
       archived_notice: 'Archived. Restore it in Subjects to edit.',
-      scoped_text: 'Not ready yet for {{subject}}.',
     },
     syllabus: {
       unit: 'Unit', topics_count: '{{count}} topics', hours: '{{count}} hours', completed: 'completed', hours_short: 'Hours',
@@ -94,7 +93,6 @@ export const curriculumStrings = {
       no_versions: 'இன்னும் பதிப்புகள் இல்லை.', current: 'தற்போதையது', view: 'காண்', make_current: 'தற்போதையதாக்கு',
       version_activated: 'பதிப்பு {{version}} இப்போது தற்போதையது', source_import: 'இறக்குமதி', source_import_ai: 'இறக்குமதி (AI அமைத்தது)', source_manual: 'கையால் திருத்தியது',
       archived_notice: 'காப்பகத்தில் உள்ளது. திருத்த பாடங்களில் மீட்டெடு.',
-      scoped_text: '{{subject}} க்கு இன்னும் தயாராகவில்லை.',
     },
     syllabus: {
       unit: 'அலகு', topics_count: '{{count}} தலைப்புகள்', hours: '{{count}} மணி நேரம்', completed: 'முடிந்தது', hours_short: 'மணி',
@@ -160,7 +158,6 @@ export const curriculumStrings = {
       no_versions: 'ఇంకా వెర్షన్లు లేవు.', current: 'ప్రస్తుతం', view: 'చూడండి', make_current: 'ప్రస్తుతంగా చేయండి',
       version_activated: 'వెర్షన్ {{version}} ఇప్పుడు ప్రస్తుతం', source_import: 'దిగుమతి', source_import_ai: 'దిగుమతి (AI అమర్చింది)', source_manual: 'చేతితో సవరించారు',
       archived_notice: 'ఆర్కైవ్‌లో ఉంది. సవరించడానికి సబ్జెక్టులలో పునరుద్ధరించండి.',
-      scoped_text: '{{subject}}కి ఇంకా సిద్ధం కాలేదు.',
     },
     syllabus: {
       unit: 'యూనిట్', topics_count: '{{count}} అంశాలు', hours: '{{count}} గంటలు', completed: 'పూర్తయింది', hours_short: 'గంటలు',
