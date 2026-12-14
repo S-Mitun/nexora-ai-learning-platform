@@ -473,6 +473,8 @@ export interface ChatMessageRow {
   asked_with?: {
     mode: AiMode; level: AiLevel; language: Language; subject_id: string | null; topic_id: string | null;
     material_ids: string[]; scope: string | null; tried: string[]; widened: boolean;
+    /** U5: this is the saved answer to the same question over the same pages, first written then */
+    reused_at?: string;
   } | null;
 }
 

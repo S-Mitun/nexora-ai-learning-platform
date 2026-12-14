@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { Button, Card, CardBody, CardHeader } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { usePrepareAll, type JobsResponse } from './hooks';
+import { NightArticles } from './NightArticles';
 
 export function PrepareAllCard() {
   const { t } = useTranslation();
@@ -30,6 +31,7 @@ export function PrepareAllCard() {
         {left > 0 && <span className="text-sm text-nexora-text-secondary" role="status">
           {t('prepare.progress', { left: left >= 100 ? '100+' : left })}
         </span>}
+        <NightArticles />
       </CardBody>
     </Card>
   );

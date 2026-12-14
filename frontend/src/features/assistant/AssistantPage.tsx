@@ -291,7 +291,7 @@ function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegene
   m: ChatMessageRow; onOpen: Open; selected: boolean; onSelect: () => void; describe: Describe;
   last: boolean; onAsk: (q: string) => void; onRegenerate?: () => void; onWorld?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const where = useWhere();
   const [copied, setCopied] = useState(false);
   const { fromAnswer } = useNoteActions();
@@ -339,6 +339,16 @@ function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegene
           <Search className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />{describe(m.asked_with)}
         </p>
       )}
+      {m.asked_with?.reused_at && (
+        <p className="mb-2 text-xs text-nexora-text-secondary">
+          {t('assistant.reused', { date: new Date(m.asked_with.reused_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' }) })}
+          {last && onRegenerate && (
+            <button type="button" className="ml-1 text-nexora-primary hover:underline" onClick={(e) => { e.stopPropagation(); onRegenerate(); }}>
+              {t('assistant.ask_again')}
+            </button>
+          )}
+        </p>
+      )}
       <SourceStrip sources={m.sources} onOpen={onOpen} />
       <CiteContext.Provider value={cite}>
         <Markdown text={m.content} className="text-sm text-nexora-text-main" />
@@ -348,7 +358,7 @@ function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegene
           <Globe className="mr-1.5 h-4 w-4" aria-hidden />{t('assistant.world')}
         </Button>
       )}
-      {last && onRegenerate && (
+      {last && onRegenerate && !m.asked_with?.reused_at && (
         <div className="mt-2 flex">
           <button type="button" className="text-xs text-nexora-text-secondary hover:text-nexora-text-main"
                   onClick={(e) => { e.stopPropagation(); onRegenerate(); }}>

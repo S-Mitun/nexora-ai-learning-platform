@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { keys, useMeContext } from '../academics/hooks';
 import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, PasswordInput, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
+import { AiUsageCard } from '../settings/AiUsageCard';
 
 function ProfileForm({ me }: { me: MeWithContext }) {
   const qc = useQueryClient();
@@ -163,6 +164,7 @@ export function AccountPage() {
         <CardHeader icon={<UserRound className="w-5 h-5" aria-hidden />} title="Profile & languages" />
         <CardBody><ProfileForm me={me.data} /></CardBody>
       </Card>
+      <AiUsageCard />
       <Card>
         <CardHeader icon={<KeyRound className="w-5 h-5" aria-hidden />} title="Password" />
         <CardBody><PasswordForm providers={ids} /></CardBody>

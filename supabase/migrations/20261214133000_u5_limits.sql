@@ -76,7 +76,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   me   uuid := (select auth.uid());
   kept timestamptz[];
-  at   timestamptz;
+  turn timestamptz;
 begin
   if me is null then
     raise exception 'sign in first' using errcode = '42501';
@@ -89,15 +89,15 @@ begin
   select r.hits into kept from public.rate_limits r
     where r.user_id = me and r.bucket = p_bucket and r.window_s = p_window_s
     for update;
-  at := clock_timestamp();  -- after the lock: the time this call really got its turn
-  kept := array(select h from unnest(kept) as h where h > at - make_interval(secs => p_window_s) order by h);
+  turn := clock_timestamp();  -- after the lock: the time this call really got its turn
+  kept := array(select h from unnest(kept) as h where h > turn - make_interval(secs => p_window_s) order by h);
   if cardinality(kept) >= p_limit then
-    update public.rate_limits set hits = kept, updated_at = at
+    update public.rate_limits set hits = kept, updated_at = turn
       where user_id = me and bucket = p_bucket and window_s = p_window_s;
     return jsonb_build_object('allowed', false, 'remaining', 0, 'retry_after', greatest(1, ceil(extract(epoch from
-      kept[cardinality(kept) - p_limit + 1] + make_interval(secs => p_window_s) - at)))::integer);
+      kept[cardinality(kept) - p_limit + 1] + make_interval(secs => p_window_s) - turn)))::integer);
   end if;
-  update public.rate_limits set hits = kept || at, updated_at = at
+  update public.rate_limits set hits = kept || turn, updated_at = turn
     where user_id = me and bucket = p_bucket and window_s = p_window_s;
   return jsonb_build_object('allowed', true, 'remaining', p_limit - cardinality(kept) - 1, 'retry_after', 0);
 end;
