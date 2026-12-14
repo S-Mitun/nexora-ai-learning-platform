@@ -475,6 +475,17 @@ def marks() -> list:
             ["192.168.10.0/25", "192.168.10.128/26", "192.168.10.192/27"],
         )
     ]
+    # 192.168.10.64/26: a reserved address was taken, and something else is wrong too, so no rule may claim it
+    asked = {"kind": "range", "address": "192.168.10.77", "prefix": 26}
+    for network, broadcast, first, last in (
+        (64, 127, 64, 125),
+        (64, 127, 66, 127),
+        (64, 126, 64, 126),
+        (64, 128, 65, 127),
+        (64, 127, 127, 64),
+    ):
+        said = {"network": network, "broadcast": broadcast, "first": first, "last": last}
+        rows.append([asked, {k: f"192.168.10.{v}" for k, v in said.items()}])
     rows = [[t, a, *judge(t, a)] for t, a in rows]
     for make, kinds in (
         (size_case, ("correct", "reserved", "too_small", "larger")),
