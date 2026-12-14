@@ -1,7 +1,5 @@
 /** 23R: each hub's first screen asks the server only for its own things, and not too often. A hub that quietly loads
- * another hub's data makes every page slower on a slow connection and breaks when that other hub has a problem.
- *
- * Labs and Pathways are not in this list: they are built in their own stages and bring their own test. */
+ * another hub's data makes every page slower on a slow connection and breaks when that other hub has a problem. */
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +49,8 @@ const ANSWERS: [RegExp, unknown][] = [
   [/^\/practice\/overview$/, { unfinished: [], recent: [], subjects: [], bank: { total: 0, unanswered: 0 }, mistakes: 0 }],
   [/^\/revision\/overview$/, { counts: { total: 0, due: 0, new_waiting: 0, new_today: 0, learning: 0, review: 0, suspended: 0, difficult: 0, mature: 0, reviewed_today: 0 },
     next_due: null, streak: 0, settings, collections: [] }],
+  [/^\/pathways\/next$/, { suggestions: [], basis: { topics: 0, done: 0, answers: 0, due: 0, files: 0, min_answers: 5, level_answers: 0 } }],
+  [/^\/labs\/relevant$/, { topics: [] }],
   [/^\/revision\/settings$/, settings],
   [/^\/revision\/personal$/, { status: 'not_enough', counted: 0, needed: 640, can_fit: false, in_use: false, result: null }],
 ];
@@ -88,8 +88,10 @@ describe('each hub loads only its own endpoints', () => {
   // the subject list and "the subject you work in" fill the pickers of Notes, Practice and Revision,
   // and the chosen subject brings its units and topics (/subjects/s1)
   it.each([
-    // Home is the overview of the day: today's practice and revision are its own content
-    ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects']],
+    // Home is the overview of the day: today's practice, revision and next step (22R) are its own content
+    ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects', '/pathways/next']],
+    ['/pathways', ['/pathways/next', '/subjects']],
+    ['/labs', ['/subjects']], // which labs suit your subjects
     ['/subjects', ['/subjects']],
     ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects']],
     ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects']], // which files to ask about
@@ -105,11 +107,11 @@ describe('each hub loads only its own endpoints', () => {
   ])('%s', async (path, own) => {
     open(path);
     await screen.findByRole('heading', { level: 1 });
-    await waitFor(() => expect(asked).toEqual(expect.arrayContaining([...SHELL, own[0]])));
+    await waitFor(() => expect(asked).toEqual(expect.arrayContaining([...SHELL, ...own.slice(0, 1)])));
     await new Promise((r) => setTimeout(r, 300)); // anything that loads after the first answers
     expect(screen.queryByText('Something went wrong')).toBeNull();
     expect(asked.filter((a) => !SHELL.includes(a) && !own.includes(a))).toEqual([]); // nothing of another hub
-    expect(asked.length).toBe(new Set(asked).size); // nothing asked twice
+    expect(asked.filter((a, i) => asked.indexOf(a) !== i)).toEqual([]); // nothing asked twice
     expect(asked.length).toBeLessThanOrEqual(9); // the budget for a first screen, the shell's three included
   });
 });

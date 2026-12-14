@@ -4,15 +4,17 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { Skeleton } from '../../components/ui/primitives';
+import { useSubjects } from '../subjects/hooks';
 import { useNextSteps, useSuggestionFeedback } from './hooks';
 import { suggestionLink, suggestionTitle, suggestionWhy } from './NextSteps';
 
 export function HomeNextStep({ focus, fallback }: { focus: string; fallback: { title: string; why: string; to: string } }) {
   const { t } = useTranslation();
-  const next = useNextSteps({ focus: focus || undefined, limit: 1 });
+  const subjects = useSubjects();
+  const next = useNextSteps({ focus: focus || undefined, limit: 1, enabled: !subjects.isLoading }); // asked once, with the subject
   const feedback = useSuggestionFeedback();
   const best = next.data?.suggestions?.[0];
-  if (next.isLoading) return <Skeleton className="h-16" />;
+  if (next.isPending) return <Skeleton className="h-16" />;
   const shown = best ? { title: suggestionTitle(best, t), why: suggestionWhy(best, t), to: suggestionLink(best) } : fallback;
   return (
     <div data-testid="home-next" data-from={best ? 'engine' : 'rule'}>

@@ -8,7 +8,7 @@ import { Badge, Button, buttonClass, Card, CardBody, EmptyState, ErrorState, Ske
 import { useToast } from '../../components/ui/toast';
 import { fileLink } from '../materials/links';
 import { useFocusSubject } from '../subjects/focus';
-import { useTopicProgress } from '../subjects/hooks';
+import { useSubjects, useTopicProgress } from '../subjects/hooks';
 import { useNextSteps, useSuggestionFeedback } from './hooks';
 import type { Suggestion, SuggestionKind } from './types';
 
@@ -90,8 +90,11 @@ function SuggestionCard({ s }: { s: Suggestion }) {
 export function NextStepsList({ subjectId, limit }: { subjectId?: string; limit?: number }) {
   const { t } = useTranslation();
   const [focus] = useFocusSubject();
-  const next = useNextSteps({ subjectId, focus: subjectId ? undefined : focus || undefined, limit });
-  if (next.isLoading) return <div className="space-y-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>;
+  const subjects = useSubjects();
+  // wait for the subject you work on, so the engine (a heavy request) is asked once, not once without it and once with
+  const next = useNextSteps({ subjectId, focus: subjectId ? undefined : focus || undefined, limit,
+    enabled: Boolean(subjectId) || !subjects.isLoading });
+  if (next.isPending) return <div className="space-y-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>;
   if (next.error || !next.data?.basis) return <ErrorState error={next.error} onRetry={() => void next.refetch()} />;
   const { suggestions, basis } = next.data;
   return (

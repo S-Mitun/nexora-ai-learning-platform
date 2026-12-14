@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CheckCircle2, CircleAlert, FileText } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, ProgressBar, Skeleton, Textarea } from '../../../components/ui/primitives';
 import { CiteContext, Markdown } from '../../../components/ui/Markdown';
+import { openOutside } from '../../../lib/safeUrl';
 import { MaterialPanel } from '../../materials/MaterialPanel';
 import { relativeTime } from '../../workspace/activity';
 import { LevelBadge } from '../QuestionView';
@@ -142,7 +143,7 @@ export function CoachWriting({ taskId, onBack }: { taskId: string; onBack: () =>
   const openSource: OpenSource = (ref) => {
     const s = byRef[ref];
     if (s?.material_id) setOpen({ id: s.material_id, page: s.page_from ?? 1 });
-    else if (s?.url) window.open(s.url, '_blank', 'noopener,noreferrer');
+    else openOutside(s?.url);
   };
   const cite = {
     known: (ref: string) => ref in byRef,

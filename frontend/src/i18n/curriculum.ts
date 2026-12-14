@@ -16,6 +16,10 @@ export const curriculumStrings = {
       open: 'Open workspace', import_syllabus: 'Import syllabus', archive: 'Archive', restore: 'Restore',
       tab_list: 'My subjects', tab_syllabus: 'Syllabus', tab_files: 'Files',
     },
+    topicsTab: {
+      title: 'Topics', find: 'Find a topic', all_units: 'All units', status: 'Status', any_status: 'Any status',
+      shown: '{{shown}} of {{total}} topics', none: 'No topic matches.', change: 'Status of {{topic}}',
+    },
     subject: {
       details: 'Subject details', credits: 'Credits', save: 'Save details', save_failed: 'Not saved',
       progress: 'Syllabus progress',
@@ -81,6 +85,10 @@ export const curriculumStrings = {
       open: 'பணியிடத்தைத் திற', import_syllabus: 'பாடத்திட்டத்தை இறக்குமதி செய்', archive: 'காப்பகப்படுத்து', restore: 'மீட்டெடு',
       tab_list: 'என் பாடங்கள்', tab_syllabus: 'பாடத்திட்டம்', tab_files: 'கோப்புகள்',
     },
+    topicsTab: {
+      title: 'தலைப்புகள்', find: 'தலைப்பைத் தேடு', all_units: 'எல்லா அலகுகளும்', status: 'நிலை', any_status: 'எந்த நிலையும்',
+      shown: '{{total}} தலைப்புகளில் {{shown}}', none: 'எந்தத் தலைப்பும் பொருந்தவில்லை.', change: '{{topic}}: நிலை',
+    },
     subject: {
       details: 'பாட விவரங்கள்', credits: 'வரவுகள்', save: 'விவரங்களைச் சேமி', save_failed: 'சேமிக்கப்படவில்லை',
       progress: 'பாடத்திட்ட முன்னேற்றம்',
@@ -145,6 +153,10 @@ export const curriculumStrings = {
       structure: '{{units}} యూనిట్లు · {{topics}} అంశాలు', completed_of: '{{total}} అంశాల్లో {{done}} పూర్తయ్యాయి',
       open: 'కార్యస్థలం తెరవండి', import_syllabus: 'పాఠ్యప్రణాళిక దిగుమతి చేయండి', archive: 'ఆర్కైవ్ చేయండి', restore: 'పునరుద్ధరించండి',
       tab_list: 'నా సబ్జెక్టులు', tab_syllabus: 'పాఠ్యప్రణాళిక', tab_files: 'ఫైళ్లు',
+    },
+    topicsTab: {
+      title: 'అంశాలు', find: 'అంశాన్ని వెతకండి', all_units: 'అన్ని యూనిట్లు', status: 'స్థితి', any_status: 'ఏ స్థితైనా',
+      shown: '{{total}} అంశాలలో {{shown}}', none: 'ఏ అంశం సరిపోలలేదు.', change: '{{topic}} స్థితి',
     },
     subject: {
       details: 'సబ్జెక్టు వివరాలు', credits: 'క్రెడిట్లు', save: 'వివరాలు సేవ్ చేయండి', save_failed: 'సేవ్ కాలేదు',

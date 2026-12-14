@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BookOpenText, ExternalLink, FileText, Layers, Link2, ListChecks, Pencil, Plus, Quote, Sparkles, Trash2, X } from 'lucide-react';
 import { Badge, Button, buttonClass, Card, CardBody, IconButton, Input, Select, Skeleton, Textarea } from '../../components/ui/primitives';
 import { Markdown } from '../../components/ui/Markdown';
+import { safeUrl } from '../../lib/safeUrl';
 import { fileLink } from '../materials/links';
 import { DRAW_KINDS, TREE_KINDS } from './graph';
 import { edgeSentence } from './exporters';
@@ -25,8 +26,8 @@ export function ProofList({ proofs }: { proofs?: Proof[] | null }) {
             <Link to={fileLink(p.material_id, p.page_from)} className="mt-1 inline-flex items-center gap-1 text-nexora-primary hover:underline">
               <FileText className="h-3 w-3" aria-hidden />{p.title || t('maps.your_file')}{p.page_from ? ` · ${t('maps.page_n', { page: p.page_from })}` : ''}
             </Link>
-          ) : p.url ? (
-            <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-flex items-center gap-1 text-nexora-primary hover:underline">
+          ) : safeUrl(p.url) ? (
+            <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-flex items-center gap-1 text-nexora-primary hover:underline">
               <ExternalLink className="h-3 w-3" aria-hidden />{p.title || p.url}{p.license ? ` (${p.license})` : ''}
             </a>
           ) : null}
@@ -134,8 +135,8 @@ export function ConceptPanel({ graph, node, topicId, subjectId, busy, actions }:
           </form>
         )}
 
-        {node.url && (
-          <a href={node.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-sm text-nexora-primary hover:underline">
+        {safeUrl(node.url) && (
+          <a href={safeUrl(node.url)} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-sm text-nexora-primary hover:underline">
             <ExternalLink className="h-4 w-4" aria-hidden />{t('maps.open_paper')}
           </a>
         )}
@@ -153,7 +154,7 @@ export function ConceptPanel({ graph, node, topicId, subjectId, busy, actions }:
                     {info.data.explanation.sources.map((s) => (
                       <li key={s.id}>{s.material_id
                         ? <Link to={fileLink(s.material_id, s.page)} className="text-nexora-primary hover:underline">{s.id}: {s.title}{s.page ? ` · ${t('maps.page_n', { page: s.page })}` : ''}</Link>
-                        : s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline">{s.id}: {s.title}</a> : null}</li>
+                        : safeUrl(s.url) ? <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer nofollow" className="text-nexora-primary hover:underline">{s.id}: {s.title}</a> : null}</li>
                     ))}
                   </ul>
                 </>

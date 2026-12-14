@@ -119,6 +119,40 @@ describe('Subject workspace', () => {
     expect(screen.getByRole('tab', { name: 'AI Study Assistant' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Files' })).toBeInTheDocument();
   });
+
+  it('finds topics by name, unit and status in the Topics tab, and changes a status there', async () => {
+    const version = { id: 'v1', subject_id: 's1', version_no: 1, regulation: 'R2021', course_code: 'CS3401', course_title: null,
+      source: 'import', source_filename: null, is_active: true, created_at: '2026-11-16T10:00:00Z' };
+    const statuses: Record<string, string> = { t1: 'completed', t2: 'not_started', t3: 'not_started' };
+    routes['GET /subjects/s1'] = () => ({
+      subject: subject('s1', 'Algorithms', { code: 'CS3401' }), versions: [version],
+      syllabus: { version, outcomes: [], topic_count: 3, completed_count: 1, units: [
+        { id: 'u1', number: 1, title: 'INTRODUCTION', hours: 9, position: 1, completed: 1, topics: [
+          { id: 't1', title: 'Asymptotic notations', position: 1, status: statuses.t1, subtopics: [] },
+          { id: 't2', title: 'Searching', position: 2, status: statuses.t2, subtopics: [{ id: 'st', title: 'binary search', position: 1 }] }] },
+        { id: 'u2', number: 2, title: 'GRAPHS', hours: 9, position: 2, completed: 0, topics: [
+          { id: 't3', title: 'Shortest paths', position: 1, status: statuses.t3, subtopics: [] }] }] },
+    });
+    routes['PUT /progress'] = (url, init) => {
+      statuses[/topics\/(\w+)\/progress/.exec(url)![1]] = JSON.parse(String(init?.body)).status;
+      return {};
+    };
+    mount('/subjects/s1?tab=topics');
+    expect(await screen.findByRole('tab', { name: 'Topics' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('3 of 3 topics')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Searching' })).toHaveAttribute('href', '/subjects/s1/topics/t2');
+    await userEvent.type(screen.getByLabelText('Find a topic'), 'BINARY');  // a subtopic counts, in any case
+    expect(screen.getByText('1 of 3 topics')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Shortest paths' })).toBeNull();
+    await userEvent.clear(screen.getByLabelText('Find a topic'));
+    await userEvent.selectOptions(screen.getByLabelText('Unit'), 'u2');
+    expect(screen.getByRole('link', { name: 'Shortest paths' })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Status of Shortest paths'), 'in_progress');
+    await waitFor(() => expect(screen.getByLabelText('Status of Shortest paths')).toHaveValue('in_progress'));
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ status: 'in_progress' });
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'completed');
+    expect(screen.getByText('No topic matches.')).toBeInTheDocument();  // none completed in unit 2
+  });
 });
 
 describe('Syllabus import review', () => {
