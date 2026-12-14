@@ -45,7 +45,7 @@ def _loop_key() -> int:
 
 def pooled(*, base_url: str = "", headers: Mapping[str, str] | None = None, timeout: Any = 60.0,
            transport: httpx.AsyncBaseTransport | None = None) -> Any:
-    """A client to use as `async with pooled(...) as client:` — shared and kept alive unless a transport is given.
+    """A client to use as `async with pooled(...) as client:`: shared and kept alive unless a transport is given.
     A plain number of seconds is the wait for an answer; connecting has its own, shorter limit (23R)."""
     if isinstance(timeout, int | float):
         timeout = httpx.Timeout(timeout, connect=min(float(timeout), CONNECT_SECONDS))

@@ -91,7 +91,7 @@ describe('each hub loads only its own endpoints', () => {
     // Home is the overview of the day: today's practice and revision are its own content
     ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects']],
     ['/subjects', ['/subjects']],
-    ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects', '/users/me/data-settings']],
+    ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects']],
     ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects']], // which files to ask about
     ['/notes', ['/notes', '/subjects', '/workspace/current-subject']],
     ['/practice', ['/practice/overview', '/subjects', '/subjects/s1', '/workspace/current-subject']],

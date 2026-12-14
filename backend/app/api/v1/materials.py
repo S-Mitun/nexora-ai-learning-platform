@@ -326,7 +326,8 @@ async def update_material(material_id: UUID, body: MaterialUpdate, _: CurrentUse
 
 
 @router.post(
-    "/{material_id}/versions", status_code=status.HTTP_201_CREATED, summary="Upload a newer version of a material"
+    "/{material_id}/versions", status_code=status.HTTP_201_CREATED, dependencies=[limited("upload", 60)],
+    summary="Upload a newer version of a material"
 )
 async def add_version(
     material_id: UUID,
