@@ -33,19 +33,20 @@ Branch: `feature/nexora-development` (from MP02 `7e4ca36`)
 | **Upgrade pass** | Plan: [docs/plans/upgrade-and-17R-26R-plan.md](docs/plans/upgrade-and-17R-26R-plan.md) (owner approved 2026-12-08; branch `feature/nexora-17r-onward`) | | | | |
 | U1 | Safety net: GitHub Actions CI, isolation check over every user table, policy lint, no drive paths, model registry | 16R-N | ✅ 2026-12-10 (CI green; 0 leaks over 45 tables; 50/50 policies wrapped; 452 + 131 tests) | `5949af3` | [U1](docs/reports/U1-safety-net.md) |
 | U2 | Hub merge: Subjects + Curriculum + Materials into Subjects, My Learning into Home; 10 hubs | U1 | ✅ 2026-12-10 (10 hubs; old links redirect; ta/te gap 191 to 0; 137 + 452 tests; browser check by owner pending) | `6c58560` | [U2](docs/reports/U2-hub-merge.md) |
-| U3 | Search retune: tuned fusion per language, Tamil/Telugu over English files, e5 fine-tune, reranker test, answerability model | U1 | ⬜ | | |
-| U4 | Own models retrain: level model (+ Tamil/Telugu), mapping model, IRT refit, practice checker | U1 | ⬜ | | |
-| U5 | Answers, revision, free-tier limits: personal FSRS, AI budget per student, shared rate limits, answer reuse | U3 | ⬜ | | |
-| 17R | Virtual laboratory & simulation framework (+ features 1 to 3) | U1-U5 | ⬜ | | |
-| 18R | Visuals inside the Labs hub (Explore tab, incl. comparison view) | 17R | ⬜ | | |
-| 19R | Mind maps & knowledge graph inside the Pathways hub | 12R | ⬜ | | |
-| 20R | Multilingual (EN/TA/TE) & accessible learning | 13R–19R | ⬜ | | |
-| 21R | Learning analytics & mastery | 15R, 16R, 17R | ⬜ | | |
-| 22R | Learning Pathways hub, personalisation & recommendations | 19R, 21R | ⬜ | | |
-| 23R | Security, privacy, reliability & performance | all | ⬜ | | |
-| 24R | End-to-end integration, validation & release | all | ⬜ | | |
-| 25R | Derivation and numerical checker + formula sheet with unit checks (feature 9) | 17R | ⬜ | | |
-| 26R | Answer-writing coach: answers by marks for every board (feature 10) | 21R, 22R | ⬜ | | |
+| U3 | Search retune: tuned fusion per language, Tamil/Telugu over English files, e5 fine-tune, reranker test, answerability model | U1 | 🟡 2026-12-14 (rebuilt on the new laptop: settings per language, two-language search, answer model; reranker retired; last test run of the fine-tuned model open; not checked live) | `51dbeec` | [U3](docs/reports/U3-search-retune.md) |
+| U4 | Own models retrain: level model (+ Tamil/Telugu), mapping model, IRT refit, practice checker | U1 | 🟡 2026-12-14 (question checker done: 99.5 % of broken questions stopped; level model training not finished; topic matching waits for 10 labelled files; IRT: 14 answers, too few) | `1eb9aff` | see U3 and LOOP reports |
+| U5 | Answers, revision, free-tier limits: personal FSRS, AI budget per student, shared rate limits, answer reuse | U3 | 🟡 2026-12-14 (built and tested; migration not applied, not checked live) | `2410dc6` | [U5](docs/reports/U5-answers-revision-limits.md) |
+| 17R | Virtual laboratory & simulation framework (+ features 1 to 3) | U1-U5 | 🟡 2026-12-14 (21 labs, notebook, AI lab designer; migration not applied; SQL and Python labs parked on `wip/labs`) | `140316b` | [LOOP](docs/reports/LOOP-gap-map-run-my-mistake.md) |
+| 18R | Visuals inside the Labs hub (Explore tab, incl. comparison view) | 17R | 🟡 parked on `wip/visuals` (owner decision 2026-12-14) |  |  |
+| 19R | Mind maps & knowledge graph inside the Pathways hub | 12R | 🟡 2026-12-14 (built and tested; migration not applied; 0 of 400 labels, so no trained model) | `f82e623` | [19R](docs/reports/19R-mind-maps.md) |
+| 20R | Multilingual (EN/TA/TE) & accessible learning | 13R–19R | ⬜ started, parked on `wip/multilingual` |  |  |
+| 21R | Learning analytics & mastery | 15R, 16R, 17R | 🟡 2026-12-14 (mastery, progress, mistakes, exam-day forecast; published starting values, not trained; past papers parked on `wip/mastery`) | `7441733` | [LOOP](docs/reports/LOOP-gap-map-run-my-mistake.md) |
+| 22R | Learning Pathways hub, personalisation & recommendations | 19R, 21R | 🟡 2026-12-14 (built and tested; migration not applied; mock papers need past papers) | `f82e623` | [22R](docs/reports/22R-pathways.md) |
+| 23R | Security, privacy, reliability & performance | all | 🟡 2026-12-14 (built and tested; migration not applied; react-router 7 open) | `2410dc6` | [23R](docs/reports/23R-security-privacy.md) |
+| 24R | End-to-end integration, validation & release | all | 🟡 drafts only: containers, runbook, backup, rollback (never built or tried) | `929838f` | `docs/release/` |
+| 25R | Derivation and numerical checker + formula sheet with unit checks (feature 9) | 17R | ⬜ started, parked on `wip/coach` |  |  |
+| 26R | Answer-writing coach: answers by marks for every board (feature 10) | 21R, 22R | 🟡 2026-12-14 (built and tested; migration not applied; agreement with teachers not measured) | `14aa935` | [26R](docs/reports/26R-answer-coach.md) |
+| **LOOP** | **Gap Map, Run My Mistake (subnetting), Alone Score, focused menu** (owner decision 2026-12-14: one loop first, Networking in depth) | 17R, 21R | 🟡 2026-12-14 (built and tested, Gap Map checked on real data; migration not applied, not clicked through signed in) | `3bcf184` | [LOOP](docs/reports/LOOP-gap-map-run-my-mistake.md) |
 
 Critical dependency chain: 03R → 04R → 07R → 08R → 09R → 10R → 11R → 12R → 13R.
 The AI assistant cannot be "complete" before extraction, chunk storage, embeddings and retrieval work.

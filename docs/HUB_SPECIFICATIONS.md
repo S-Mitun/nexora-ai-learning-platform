@@ -31,13 +31,11 @@ Old saved notifications and bookmarks keep working through these redirects. New 
 `fileLink()` in `frontend/src/features/materials/links.ts`.
 
 ## Sidebar
+Since 2026-12-14 the loop comes first. Gap Map is a page of its own, not an eleventh hub: it reads the hubs' data and
+sends the student to the right one.
 ```
-OVERVIEW        Home
-ACADEMIC        Subjects · Learning Pathways
-AI LEARNING     AI Study Assistant · Notes · Practice · Revision
-INTERACTIVE     Virtual Labs
-ANALYTICS       Progress
-ACCOUNT         Settings
+Home · Gap Map · Virtual Labs · Practice · AI Study Assistant
+MORE            Subjects · Revision · Notes · Learning Pathways · Progress · Settings
 ```
 
 ## Cross-hub rules

@@ -1,6 +1,12 @@
 # PROJECT_STATE — Nexora
 
-_Last updated: 2026-12-08 · 01R to 16R finished on `feature/nexora-development` (`6d75225`). Work continues on `feature/nexora-17r-onward` (see docs/HANDOVER.md for moving to another laptop). Approved order: upgrade pass U1 to U5 (retrain, tune, 10 hubs), then 17R to 24R, then 25R and 26R. Plan: docs/plans/upgrade-and-17R-26R-plan.md. U1 safety net done 2026-12-10 (CI, isolation check 0 leaks, model registry, NEXORA_DATA_DIR). U2 hub merge done 2026-12-10 (15 hubs to 10, old links redirect, Tamil and Telugu complete). Next: U3 search retune_
+_Last updated: 2026-12-14. Work moved to a new laptop. **Direction (owner, 2026-12-14): one loop first**: find the weak topic (Gap Map), fix it (Run My Mistake), prove it alone. Networking and Communication gets the depth first. Plan: the report "Nexora: what to change to stand out" and `docs/reports/LOOP-gap-map-run-my-mistake.md`. Facts for the pitch: `docs/pitch/FACTS.md`._
+
+**Waiting for the owner:** apply 7 database changes to nexora-dev (`20261214133000_u5_limits` to `20261215090000_loop`, in time order), then advisors and the isolation check · sign in once so the new screens can be checked · about 10 real course files to measure topic matching.
+
+**Parked, saved on GitHub:** `wip/visuals` (18R), `wip/multilingual` (20R), `wip/coach` (25R), `wip/mastery` (past papers), `wip/labs` (SQL and Python labs). The U3 work on the old laptop must not be pushed to this branch.
+
+_State before 2026-12-14: 2026-12-08 · 01R to 16R finished on `feature/nexora-development` (`6d75225`). Work continues on `feature/nexora-17r-onward` (see docs/HANDOVER.md for moving to another laptop). Approved order: upgrade pass U1 to U5 (retrain, tune, 10 hubs), then 17R to 24R, then 25R and 26R. Plan: docs/plans/upgrade-and-17R-26R-plan.md. U1 safety net done 2026-12-10 (CI, isolation check 0 leaks, model registry, NEXORA_DATA_DIR). U2 hub merge done 2026-12-10 (15 hubs to 10, old links redirect, Tamil and Telugu complete). Next: U3 search retune_
 
 ## Baseline
 - Branch `feature/nexora-development` created from **MP02 `7e4ca36`** (= `origin/main`).
