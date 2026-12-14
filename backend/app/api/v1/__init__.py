@@ -6,6 +6,8 @@ from app.api.v1.academics import prefs_router as preferences_router
 from app.api.v1.academics import router as academics_router
 from app.api.v1.ai import router as ai_router
 from app.api.v1.assistant import router as assistant_router
+from app.api.v1.checker import formula_router
+from app.api.v1.checker import router as checker_router
 from app.api.v1.coach import router as coach_router
 from app.api.v1.curriculum import router as curriculum_router
 from app.api.v1.documents import router as documents_router
@@ -44,3 +46,5 @@ api_v1_router.include_router(practice_router, tags=["Practice"])
 api_v1_router.include_router(coach_router, tags=["Answer coach"])
 api_v1_router.include_router(revision_router, tags=["Revision"])
 api_v1_router.include_router(labs_router, tags=["Virtual Labs"])
+api_v1_router.include_router(checker_router, tags=["Checker"])
+api_v1_router.include_router(formula_router, tags=["Formula sheet"])

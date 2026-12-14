@@ -22,6 +22,8 @@ dependencies = [
     "python-pptx>=1.0.0",
     # revision: FSRS spaced-repetition scheduler (MIT, pure Python)
     "fsrs>=6.3",
+    # derivation checker: algebra on trees built by our own parser (BSD, pure Python; brings mpmath)
+    "sympy>=1.13",
 ]
 
 [project.optional-dependencies]
