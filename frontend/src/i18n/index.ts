@@ -10,6 +10,7 @@ import { jobStrings } from './jobs';
 import { assistantStrings } from './assistant';
 import { notesStrings } from './notes';
 import { practiceStrings } from './practice';
+import { coachStrings } from './coach';
 import { revisionStrings } from './revision';
 import { labsStrings } from './labs';
 import type { Language } from '../types';
@@ -41,7 +42,8 @@ const resources = Object.fromEntries(
       syllabusDetailsStrings[lng] as unknown as Tree, documentStrings[lng] as unknown as Tree,
       jobStrings[lng] as unknown as Tree, assistantStrings[lng] as unknown as Tree,
       notesStrings[lng] as unknown as Tree, practiceStrings[lng] as unknown as Tree,
-      revisionStrings[lng] as unknown as Tree, labsStrings[lng] as unknown as Tree) },
+      revisionStrings[lng] as unknown as Tree, labsStrings[lng] as unknown as Tree,
+      coachStrings[lng] as unknown as Tree) },
   ]),
 );
 

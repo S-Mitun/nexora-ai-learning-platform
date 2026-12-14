@@ -10,6 +10,8 @@
 import { dehydrate, hydrate, type DehydratedState, type Query, type QueryClient } from '@tanstack/react-query';
 
 const KEY = 'nexora.cache.v1';
+/** Answers being written in the answer coach (26R), kept until they are handed in; dropped with the cache. */
+export const DRAFTS_KEY = 'nexora.coach.drafts.v1';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_BYTES = 1_500_000;
 const SAVE_EVERY_MS = 1_000;
@@ -44,7 +46,7 @@ export function restoreCache(client: QueryClient): string | null {
 }
 
 export function forgetCache(): void {
-  try { window.localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+  try { window.localStorage.removeItem(KEY); window.localStorage.removeItem(DRAFTS_KEY); } catch { /* storage unavailable */ }
 }
 
 const keep = (q: Query) => q.state.status === 'success' && typeof q.queryKey[0] === 'string' && KEEP.has(q.queryKey[0])

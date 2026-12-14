@@ -20,7 +20,7 @@ from app.providers.base import ChatMessage, ProviderError
 
 logger = logging.getLogger("nexora.coach.marking")
 
-MAX_CHARS = 14_000  # about 2100 words, the cap of the longest question
+MAX_CHARS = 30_000  # the longest answer that can be handed in: nothing the student wrote is cut off
 _REPLY = 'Reply as JSON: {"points": [{"index": 0, "awarded": 1, "quote": "..."}], "feedback": "..."}'
 RULES = grade.GRADER_RULES.replace(_REPLY, (
     "For every point that did not earn all its marks, write in 'missing' what the student should add, in at most 25 "

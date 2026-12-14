@@ -14,6 +14,7 @@ import type { MistakeGroup, PracticeSetSummary } from '../../types';
 import { useMistakes, usePracticeActions, usePracticeOverview, useQuestionBank } from './hooks';
 import { NewTest, TYPES } from './NewTest';
 import { Explained, LevelBadge, QuestionMeta } from './QuestionView';
+import { CoachTab } from './coach/CoachTab';
 
 export function SetRow({ set }: { set: PracticeSetSummary }) {
   const { t, i18n } = useTranslation();
@@ -288,10 +289,12 @@ export function PracticePage() {
       <Tabs value={tab} onValueChange={(v) => setParams((p) => { p.set('tab', v); return p; }, { replace: true })}>
         <TabsList label={t('nav.practice')}>
           <TabsTrigger value="home">{t('practice.tab_home')}</TabsTrigger>
+          <TabsTrigger value="coach">{t('coach.tab')}</TabsTrigger>
           <TabsTrigger value="bank">{t('practice.tab_bank')}</TabsTrigger>
           <TabsTrigger value="mistakes">{t('practice.tab_mistakes')}</TabsTrigger>
         </TabsList>
         <TabsContent value="home"><Home subjectId={subjectId} topicId={topicId} /></TabsContent>
+        <TabsContent value="coach"><CoachTab subjectId={subjectId} topicId={topicId} /></TabsContent>
         <TabsContent value="bank"><Bank subjectId={subjectId} /></TabsContent>
         <TabsContent value="mistakes"><Mistakes subjectId={subjectId} /></TabsContent>
       </Tabs>
