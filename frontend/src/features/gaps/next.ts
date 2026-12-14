@@ -14,12 +14,17 @@ export function nextLink(topic: GapTopic, subjectId: string): string {
     case 'alone': case 'check_again': return lab ? `/labs/${lab}?${place}&step=prove` : `/practice?${place}`;
     case 'try_first': return lab ? `/labs/${lab}?${place}` : `/practice?${place}`;
     case 'cards': return '/revision';
-    case 'add_notes': return `/subjects/${subjectId}?tab=files`;
+    case 'add_notes': return lab ? `/labs/${lab}?${place}` : `/subjects/${subjectId}?tab=files`; // a lab needs no file
     case 'one_more': case 'practise': return `/practice?${place}`;
     default: return `/subjects/${subjectId}/topics/${topic.id}`;
   }
 }
 
-/** The words on the button: a wrong topic without a lab cannot "run" the mistake, it shows the mistakes instead. */
-export const nextLabel = (topic: GapTopic): string =>
-  (topic.next === 'run_mistake' && !mistakeLab(topic.title) ? 'see_mistakes' : topic.next === 'none' ? 'open' : topic.next);
+/** The words on the button. A wrong topic without a lab cannot "run" the mistake: it shows the mistakes instead.
+ *  A topic without a file can still be tried when it has a lab. */
+export function nextLabel(topic: GapTopic): string {
+  const lab = mistakeLab(topic.title);
+  if (topic.next === 'run_mistake' && !lab) return 'see_mistakes';
+  if (topic.next === 'add_notes' && lab) return 'try_first';
+  return topic.next === 'none' ? 'open' : topic.next;
+}

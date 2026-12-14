@@ -201,3 +201,12 @@ def test_one_subject_is_not_assigned_twice() -> None:
 def test_abbreviations_expand_for_similarity() -> None:
     assert name_similarity("DBMS", "Database Management Systems") >= 0.75
     assert name_similarity("Computer Networks", "Operating Systems") < 0.45
+
+
+def test_a_dash_inside_brackets_does_not_cut_a_topic() -> None:
+    """Anna University CS3591, unit I: the four mail protocols belong to one topic."""
+    topics = [t.title for t in split_topics(
+        "HTTP \u2013 FTP \u2013 Email protocols (SMTP \u2013 POP3 \u2013 IMAP \u2013 MIME) \u2013 DNS")]
+    assert topics == ["HTTP", "FTP", "Email protocols (SMTP \u2013 POP3 \u2013 IMAP \u2013 MIME)", "DNS"]
+    # a bracket that is never closed (bad scan) must not swallow the rest of the unit
+    assert [t.title for t in split_topics("Framing (bits \u2013 Flow control \u2013 HDLC")][-2:] == ["Flow control", "HDLC"]

@@ -237,13 +237,15 @@ def split_topics(body: str) -> list[ParsedTopic]:
     protected = text
     for i, abbr in enumerate(ABBREVIATIONS):
         protected = protected.replace(abbr, f"\u0000{i}\u0000")
+    # "Email protocols (SMTP – POP3 – IMAP)": a dash inside closed brackets belongs to the topic.
+    protected = re.sub(r"\([^()]*\)", lambda m: re.sub(r"\s([–—-])\s", "\u0001\\1\u0001", m[0]), protected)
     # Segment boundaries: spaced dashes, semicolons, sentence ends.
     segments = re.split(r"\s+[–—-]\s+|;|\.\s+(?=[A-Z0-9(])|\.$", protected)
 
     def restore(s: str) -> str:
         for i, abbr in enumerate(ABBREVIATIONS):
             s = s.replace(f"\u0000{i}\u0000", abbr)
-        return s
+        return s.replace("\u0001", " ")
 
     topics: list[ParsedTopic] = []
     seen: set[str] = set()

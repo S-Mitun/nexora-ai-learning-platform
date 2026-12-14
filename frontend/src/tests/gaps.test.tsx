@@ -93,6 +93,11 @@ describe('Gap Map', () => {
     expect(nextLink({ ...subnetting, next: 'check_again' }, 's1')).toBe('/labs/subnet?subject=s1&topic=t9&step=prove');
     expect(nextLink(MAP.units[1].topics[0], 's1')).toBe('/subjects/s1?tab=files');
     expect(nextLink(topic('x', 'QoS concepts', { next: 'try_first' }), 's1')).toBe('/practice?subject=s1&topic=x');
+    // no file yet: the lab needs none, so the student can start there; any other topic asks for a file
+    expect(nextLink(topic('t9', 'Subnetting', {}), 's1')).toBe('/labs/subnet?subject=s1&topic=t9');
+    expect(nextLabel(topic('t9', 'Subnetting', {}))).toBe('try_first');
+    expect(nextLink(topic('x', 'QoS concepts', {}), 's1')).toBe('/subjects/s1?tab=files');
+    expect(nextLabel(topic('x', 'QoS concepts', {}))).toBe('add_notes');
   });
 
   it('speaks Tamil and Telugu', async () => {
