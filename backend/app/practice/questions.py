@@ -49,6 +49,13 @@ _QUANTITATIVE = re.compile(r"\d|=|[×÷∝^/]|\b(ratio|product|per|formula|equat
                            re.IGNORECASE)
 
 
+# Word-matching thresholds for single and multiple choice (shares of an option's words), tuned in
+# ml/practice_quality/tune.py.
+SOURCE_SUPPORT = 0.5  # the right option needs at least this share of its words in the cited source
+KEY_IN_EVIDENCE = 1.0  # below this the right option counts as missing from the quoted evidence ...
+OTHER_IN_EVIDENCE = 0.67  # ... and from this share on another option counts as found there: the key is probably wrong
+
+
 class Rejected(ValueError):
     """The generated question failed a check (the reason is logged and counted, the question dropped)."""
 
@@ -160,10 +167,10 @@ def clean(raw: dict[str, Any], *, level: str, sources: dict[str, str], seed: str
         data["options"] = [{"id": OPTION_IDS[pos], "text": options[i]} for pos, i in enumerate(order)]
         answer["correct"] = sorted(OPTION_IDS[pos] for pos, i in enumerate(order) if i in correct)
         key_text = " ".join(options[i] for i in correct)
-        if coverage(key_text, source_text) < 0.5:
+        if coverage(key_text, source_text) < SOURCE_SUPPORT:
             raise Rejected("the right option is not supported by the source")
-        if kind == "single" and coverage(key_text, evidence) < 0.5 and any(
-                coverage(o, evidence) >= 0.8 for i, o in enumerate(options) if i not in correct):
+        if kind == "single" and coverage(key_text, evidence) < KEY_IN_EVIDENCE and any(
+                coverage(o, evidence) >= OTHER_IN_EVIDENCE for i, o in enumerate(options) if i not in correct):
             raise Rejected("the quoted evidence points to a different option")  # the key is probably wrong
     elif kind == "true_false":
         value = raw.get("answer")

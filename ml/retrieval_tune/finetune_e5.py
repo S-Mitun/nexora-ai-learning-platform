@@ -1,8 +1,8 @@
 """U3 (M16): fine-tune the search model (multilingual-e5-small, MIT) on question and passage pairs in en, ta and te.
 
 Training pairs: the train split only (data.py): IndicQA Tamil and Telugu, SciQ English. Each question is pulled towards
-the passage that answers it and pushed away from the other passages in the batch and from two "hard" ones: passages
-today's search ranks high for it although they do not hold the answer.
+the passage that answers it and pushed away from the other passages in the batch and from a "hard" one: a passage
+today's search ranks high for it although it does not hold the answer.
 
 Tamil and Telugu have few pairs (about 520 each), so every epoch sees them three times and English once.
 After each epoch: validation loss and dev MRR by meaning alone and through the whole search. After training, the new
@@ -41,8 +41,9 @@ OUT = data.settings.data_dir / "models/e5-small-nexora"
 REPORT = Path(__file__).with_name("finetune_report.json")
 TEMPERATURE = 0.02
 BATCH = 24
-MAX_TOKENS = 384
-HARD = 2
+MAX_TOKENS = 256  # fits a 6 GB card together with the gradients
+HARD = 1
+ENGLISH_PAIRS = 1500  # English is strong already; enough of it to keep it that way
 REPEAT = {"en": 1, "ta": 3, "te": 3}
 
 
@@ -50,7 +51,7 @@ def pairs(split: str) -> list[dict]:
     out = []
     for lang in data.LANGS:
         c = data.build(lang, split, model_name="", tag="e5")
-        for it in c["items"]:
+        for it in c["items"][:ENGLISH_PAIRS if lang == "en" else None]:
             gold = it["gold"]
             hard = [i for i, _ in it["present"]["meaning"][:12] if i != gold and c["group"][i] != c["group"][gold]]
             out.append({"lang": lang, "q": it["q"], "p": c["passages"][gold],
@@ -112,6 +113,7 @@ class Dev:
 
     def __call__(self, model: SentenceTransformer) -> dict:
         model.eval()
+        trained_at, model.max_seq_length = model.max_seq_length, 512  # scored on whole passages, as the app does
         out = {}
         for lang, d in self.sets.items():
             pv = data.encode(model, d["passages"], "passage")
@@ -120,6 +122,7 @@ class Dev:
             alone = [rank_of([i for i, _ in it["present"]["meaning"][:10]], it["gold"]) for it in c["items"]]
             out[lang] = {"meaning_mrr": metrics(alone)["mrr"],
                          "search_mrr": metrics(ranks(c, app_params(lang), self.overlap[lang]))["mrr"]}
+        model.max_seq_length = trained_at
         return out
 
 

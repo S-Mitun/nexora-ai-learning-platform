@@ -10,20 +10,21 @@
     "genuine": {
       "items": 1697,
       "expected": "accepted",
-      "rate": 0.9929,
+      "rate": 0.9923,
       "reasons": {
         "repeated option": 8,
         "the question talks about the sources": 3,
-        "all/none of the above": 1
+        "all/none of the above": 1,
+        "the quoted evidence points to a different option": 1
       }
     },
     "wrong_key": {
       "items": 1697,
       "expected": "rejected",
-      "rate": 0.7484,
+      "rate": 0.9817,
       "reasons": {
         "the right option is not supported by the source": 1209,
-        "the quoted evidence points to a different option": 49,
+        "the quoted evidence points to a different option": 445,
         "repeated option": 8,
         "the question talks about the sources": 3,
         "all/none of the above": 1
@@ -59,11 +60,11 @@
       }
     }
   },
-  "good_kept": 0.9929,
-  "broken_stopped": 0.9371,
+  "good_kept": 0.9923,
+  "broken_stopped": 0.9954,
   "notes": [
     "A wrong key slips through when the quoted sentence mentions the wrong option as well as the right one, so word matching cannot tell which is meant; Nexora's blind solve check by a second model (not measured here) is the next gate for those.",
     "The few genuine items dropped repeat an option word for word, mention 'the passage', or use 'all of the above' — flaws the checker is meant to stop."
   ],
-  "seconds": 0.9
+  "seconds": 1.5
 }

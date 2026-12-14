@@ -705,5 +705,27 @@
         }
       }
     }
+  },
+  "reranker": {
+    "model": "BAAI/bge-reranker-v2-m3",
+    "decision": "retired: too slow on a processor",
+    "seconds_per_question_cpu": {
+      "en.5": 4.83,
+      "en.10": 7.91,
+      "ta.5": 2.62,
+      "ta.10": 4.88,
+      "te.5": 3.54,
+      "te.10": 9.11
+    },
+    "cpu": "AMD Ryzen 7 7840HS, half precision, other jobs running",
+    "budget_seconds": "first words of an answer in about 3",
+    "en_dev_mrr": {
+      "without": 0.9523,
+      "with": 0.9712,
+      "depth": 20,
+      "weight": 0.9
+    },
+    "test": "not run: ruled out before the frozen test",
+    "ta_te_dev": "not scored"
   }
 }

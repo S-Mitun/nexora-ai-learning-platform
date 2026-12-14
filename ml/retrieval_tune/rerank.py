@@ -34,7 +34,7 @@ MAX_TOKENS = 512
 
 def load(device: str):
     tok = AutoTokenizer.from_pretrained(MODEL)
-    dtype = torch.float16 if device == "cuda" else torch.float32
+    dtype = torch.float16 if device == "cuda" else torch.bfloat16  # 1.1 GB instead of 2.3 GB of memory
     model = AutoModelForSequenceClassification.from_pretrained(MODEL, dtype=dtype, low_cpu_mem_usage=True)
     return tok, model.to(device).eval()
 
@@ -84,9 +84,9 @@ def speed() -> None:
     out = {}
     for lang in data.LANGS:
         cands = data.build(lang, "dev", model_name="", tag="e5")
-        for depth in (10, 20):
+        for depth in (5, 10):
             times = []
-            for it in cands["items"][:6]:
+            for it in cands["items"][:4]:
                 ids = [i for i, _ in fused(it["present"], Params())[:depth]]
                 t = time.perf_counter()
                 score(tok, model, [(it["q"], cands["passages"][i]) for i in ids], "cpu", depth)
