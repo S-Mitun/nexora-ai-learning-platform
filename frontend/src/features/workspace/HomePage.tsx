@@ -179,7 +179,7 @@ export function HomePage() {
 
           <Card>
             <CardHeader icon={<History className="w-5 h-5" aria-hidden />} title={t('home.recent')}
-                        action={<Link to="/progress" className="text-sm text-nexora-primary hover:underline">{t('home.see_all')}</Link>} />
+                        action={<Link to="/progress?tab=activity" className="text-sm text-nexora-primary hover:underline">{t('home.see_all')}</Link>} />
             <CardBody className="pt-2">
               {recent.length === 0
                 ? <p className="text-sm text-nexora-text-secondary">{t('home.no_activity')}</p>

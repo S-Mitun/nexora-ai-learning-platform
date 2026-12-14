@@ -13,8 +13,9 @@ import type { RevisionCollection } from '../../types';
 import { gapText, useDifficultCards, useRevisionCards, useRevisionHistory, useRevisionOverview, useRevisionStats } from './hooks';
 import { CardEditor, CardRow, MakeCards } from './RevisionParts';
 import { ReviewSession } from './ReviewSession';
+import { MemoryForecast } from '../progress/MemoryForecast';
 
-const TABS = ['today', 'cards', 'difficult', 'schedule', 'history', 'stats'] as const;
+const TABS = ['today', 'cards', 'difficult', 'schedule', 'exam', 'history', 'stats'] as const;
 type Tab = (typeof TABS)[number];
 type Session = { subject?: string; topic?: string; mode: 'today' | 'difficult' };
 
@@ -331,6 +332,7 @@ export function RevisionPage() {
           <TabsContent value="cards"><CardsList noteId={params.get('note') ?? undefined} /></TabsContent>
           <TabsContent value="difficult"><Difficult onStart={setSession} /></TabsContent>
           <TabsContent value="schedule"><Schedule /></TabsContent>
+          <TabsContent value="exam"><MemoryForecast onStart={() => setSession({ mode: 'today' })} /></TabsContent>
           <TabsContent value="history"><History /></TabsContent>
           <TabsContent value="stats"><Stats /></TabsContent>
         </Tabs>

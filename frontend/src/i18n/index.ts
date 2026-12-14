@@ -12,6 +12,7 @@ import { notesStrings } from './notes';
 import { practiceStrings } from './practice';
 import { revisionStrings } from './revision';
 import { limitStrings } from './limits';
+import { progressStrings } from './progress';
 import type { Language } from '../types';
 
 export const LANGUAGES: { value: Language; label: string; native: string }[] = [
@@ -41,7 +42,8 @@ const resources = Object.fromEntries(
       syllabusDetailsStrings[lng] as unknown as Tree, documentStrings[lng] as unknown as Tree,
       jobStrings[lng] as unknown as Tree, assistantStrings[lng] as unknown as Tree,
       notesStrings[lng] as unknown as Tree, practiceStrings[lng] as unknown as Tree,
-      revisionStrings[lng] as unknown as Tree, limitStrings[lng] as unknown as Tree) },
+      revisionStrings[lng] as unknown as Tree, limitStrings[lng] as unknown as Tree,
+      progressStrings[lng] as unknown as Tree) },
   ]),
 );
 

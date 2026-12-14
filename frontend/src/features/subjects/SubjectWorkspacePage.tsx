@@ -22,6 +22,7 @@ import { AskCard } from '../assistant/AskCard';
 import { SubjectNotes } from '../notes/SubjectNotes';
 import { SubjectPractice } from '../practice/SubjectPractice';
 import { SubjectRevision } from '../revision/SubjectRevision';
+import { Learned } from '../progress/Learned';
 import { cleanPayloadUnits, extrasFrom, levelWord, SyllabusDetails, SyllabusEditor, SyllabusTree } from './syllabus';
 
 function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
@@ -265,10 +266,12 @@ export function SubjectWorkspacePage() {
           <TabsTrigger value="syllabus">{t('subject.tab_syllabus')}</TabsTrigger>
           <TabsTrigger value="materials">{t('subjects.tab_files')}</TabsTrigger>
           {SCOPED_TABS.map((key) => <TabsTrigger key={key} value={key}>{t(`nav.${key}`)}</TabsTrigger>)}
+          <TabsTrigger value="progress">{t('subject.tab_progress')}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview"><OverviewTab detail={detail.data} /></TabsContent>
         <TabsContent value="syllabus"><SyllabusTab detail={detail.data} /></TabsContent>
         <TabsContent value="materials"><SubjectMaterialsTab subjectId={subject.id} /></TabsContent>
+        <TabsContent value="progress"><Learned subjectId={subject.id} /></TabsContent>
         {SCOPED_TABS.map((key) => {
           const hub = NAV_ITEMS.find((n) => n.key === key)!;
           if (key === 'notes') {

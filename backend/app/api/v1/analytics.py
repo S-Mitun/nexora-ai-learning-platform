@@ -20,7 +20,7 @@ from app.api.limits import ai_route
 from app.api.v1 import practice as practice_api
 from app.api.v1.revision import _context, _schedule, zone
 from app.core.errors import AppError
-from app.mastery import bkt
+from app.mastery import bkt, model
 from app.mastery import topic as mastery
 from app.revision import forecast as memory
 
@@ -77,6 +77,7 @@ async def overview(_: CurrentUser, db: UserDB, days: Literal["7", "28", "84", "1
                    "before_to": (period.start - timedelta(days=1)).isoformat()},
         "minimum": {"answers": mastery.MIN_ANSWERS, "share": progress.MIN_SHARE, "compare": progress.MIN_COMPARE},
         "mastery_source": next((m.source for m in known.values()), bkt.params().source),
+        "mastery_trained": bkt.params().trained or model.shipped() is not None,
         "subjects": subjects, "gaps": gaps[:12],
         "practice": progress.practice(questions, answers, period),
         "revision": progress.revision(cards, reviews, period),
