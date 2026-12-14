@@ -10,7 +10,7 @@ Mark each feature on the slides as **Working**, **In progress** or **Planned**.
 | 714 subjects from official syllabus documents are stored | live database: 714 subjects, from 44 of the 45 stored official sources |
 | The question checker stops 99.5 % of broken questions and keeps 99.2 % of good ones | `ml/practice_quality/report.json`, 1,697 science questions, each also broken in 4 ways |
 | It now stops 98.6 % of wrong answer keys, before it was 75 % | `ml/practice_quality/tune_report.json`, 843 questions that were never used for tuning |
-| Our own text level model is right for 89 of 100 passages it never saw, before it was 84 | `ml/level_classifier/report_v3.json`, 351 English passages from public texts |
+| Our own text level model is right for 89 of 100 new passages, before it was 84. Say with it: the levels are set by the kind of source (Simple Wikipedia to arXiv), and on teacher-written levels the step is small (0.63 to 0.65) | `ml/level_classifier/report_v3.json`, 351 English passages and 567 teacher-written texts |
 | A Tamil question finds the right English page in the top 3 for 90 of 100 questions, a Telugu question for 91 of 100 | `ml/retrieval_tune/report.json`, 100 test questions per language |
 | Without our two-language search it was 40 and 28 of 100 | the same file |
 | Subnetting answers are worked out by code, not by AI, and agree with Python's own network library | `frontend/src/features/labs/engine/subnetCases.json`, see the lab tests |

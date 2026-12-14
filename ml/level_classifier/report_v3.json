@@ -365,5 +365,20 @@
    "v3": 0.205
   },
   "extra_memory_mb": 1897
+ },
+ "outside_check_onestop_english": {
+  "texts": 567,
+  "passages": 2972,
+  "spearman_rho": 0.6523,
+  "spearman_rho_v2": 0.6291,
+  "gain_95": [
+   0.0073,
+   0.0403
+  ],
+  "mean_predicted_level_0_to_3": {
+   "elementary": 0.302,
+   "intermediate": 0.567,
+   "advanced": 1.066
+  }
  }
 }

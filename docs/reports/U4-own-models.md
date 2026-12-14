@@ -36,6 +36,17 @@ It reads a page and says easy, moderate, difficult or advanced.
 On the same passages the gain is 0.057, 95 % range 0.022 to 0.091. 24 passages are right only with the new model, 6 only
 with the old one. The app's own loader gives the same table as the training run.
 
+**The check that matters more.** The labels above come from where a text was published (Simple Wikipedia, Wikipedia
+introductions, technical sections, arXiv abstracts), not from people. A model can score well by knowing the style of the
+source. So both models also read OneStopEnglish: 567 news texts that teachers wrote at three levels, never used for
+training. The number says how well the order of the levels is found (1 is perfect, 0 is chance).
+
+| Teacher-written levels, 567 texts | Old | New |
+|---|---|---|
+| Rank agreement (Spearman) | 0.629 | **0.652** (gain 0.007 to 0.040) |
+
+Better here too, but only a little. Expect this smaller step on real files, not the bigger one in the table above.
+
 **What it costs:** 0.2 seconds per passage instead of 0.03, and about 1.9 GB of memory once it is loaded. It loads when a
 file is read or an article is written, not for the Gap Map, labs or practice. To switch it off, set
 `LEVEL_MODEL_V3_DIR` in `backend/.env` to an empty folder: the old model is used again.
@@ -72,7 +83,7 @@ passage, and measuring the two-language search and the answer check again. Searc
 `ml/retrieval_tune/report.json`, `ml/registry.json`. Weights are in `NexoraData/models`, outside git. No database change.
 
 ## Limits
-- The level labels come from public texts, not from your lecture files.
+- The level labels come from the kind of source, not from people, and not from your lecture files.
 - 351 passages is a small test: the real number is somewhere in the range above.
 - The level model was trained on English. Tamil and Telugu pages were not measured.
 

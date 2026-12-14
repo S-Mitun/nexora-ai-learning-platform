@@ -30,7 +30,8 @@
         "f1_moderate": 0.7541,
         "f1_difficult": 0.8114,
         "f1_advanced": 0.9959,
-        "cpu_seconds_per_passage": 0.205
+        "cpu_seconds_per_passage": 0.205,
+        "onestop_spearman_rho": 0.6523
       },
       "baseline": {
         "name": "v2+v1",
