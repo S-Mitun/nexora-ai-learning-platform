@@ -88,9 +88,11 @@ def from_answers(questions: list[dict[str, Any]], answers: list[dict[str, Any]])
 
 
 def from_model(found: dict[str, model.TopicMastery]) -> dict[str, TopicMastery]:
+    def levels(m: model.TopicMastery) -> dict[str, LevelResult]:
+        return {lv: LevelResult(r.answers, r.score) for lv, r in m.by_level.items()}
+
     return {i: TopicMastery(topic_id=i, score=m.score, answers=m.answers, basis="model", said=WORD[m.word],
-                            right=m.right, by_level={lv: LevelResult(r.answers, r.score) for lv, r in m.by_level.items()})
-            for i, m in found.items()}
+                            right=m.right, by_level=levels(m)) for i, m in found.items()}
 
 
 async def read_mastery(db: Any, context_id: str) -> dict[str, TopicMastery]:

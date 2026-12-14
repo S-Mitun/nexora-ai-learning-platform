@@ -10,6 +10,7 @@ from app.api.v1.assistant import router as assistant_router
 from app.api.v1.coach import router as coach_router
 from app.api.v1.curriculum import router as curriculum_router
 from app.api.v1.documents import router as documents_router
+from app.api.v1.gaps import router as gaps_router
 from app.api.v1.health import router as health_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.knowledge import router as knowledge_router
@@ -47,6 +48,7 @@ api_v1_router.include_router(search_router, tags=["Search"])
 api_v1_router.include_router(assistant_router, tags=["AI Study Assistant"])
 api_v1_router.include_router(notes_router, tags=["Notes"])
 api_v1_router.include_router(practice_router, tags=["Practice"])
+api_v1_router.include_router(gaps_router, tags=["Gap Map"])
 api_v1_router.include_router(coach_router, tags=["Answer coach"])
 api_v1_router.include_router(revision_router, tags=["Revision"])
 api_v1_router.include_router(labs_router, tags=["Virtual Labs"])

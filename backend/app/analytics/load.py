@@ -10,7 +10,6 @@ from app.core.errors import AppError
 
 logger = logging.getLogger("nexora.analytics")
 PART = 100  # ids per request: longer lists do not fit into one address
-QUESTION = "id,context_id,subject_id,topic_id,type,level,difficulty,options:data->options"
 ANSWER = "id,question_id,response,score,correct,graded_at"
 
 
@@ -59,20 +58,6 @@ async def course(db: Any, context_id: str, subject_id: str | None = None) -> lis
     return [{"id": s["id"], "name": s["name"], "version_id": (v := version_of.get(s["id"])),
              "units": [u for u in units if v and u["version_id"] == v],
              "topics": [t for t in topics if v and t["version_id"] == v]} for s in subjects]
-
-
-async def practice(db: Any, context_id: str, subject_id: str | None = None,
-                   ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(questions of the course, the student's graded answers to them, oldest first)."""
-    where = {"select": QUESTION, "context_id": f"eq.{context_id}"}
-    if subject_id:
-        where["subject_id"] = f"eq.{subject_id}"
-    questions, answers = await asyncio.gather(
-        db.select_all("practice_questions", where, cap=20_000),
-        db.select_all("practice_answers", {"select": ANSWER, "graded_by": "neq.pending",
-                                           "order": "graded_at.asc,id"}, cap=20_000))
-    mine = {q["id"] for q in questions}
-    return questions, [a for a in answers if a["question_id"] in mine]
 
 
 async def cards(db: Any, context_id: str, subject_id: str | None = None) -> list[dict[str, Any]]:

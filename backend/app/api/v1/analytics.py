@@ -20,7 +20,7 @@ from app.api.limits import ai_route
 from app.api.v1 import practice as practice_api
 from app.api.v1.revision import _context, _schedule, zone
 from app.core.errors import AppError
-from app.mastery import bkt, model
+from app.mastery import bkt, evidence, model
 from app.mastery import topic as mastery
 from app.revision import forecast as memory
 
@@ -55,14 +55,16 @@ async def overview(_: CurrentUser, db: UserDB, days: Literal["7", "28", "84", "1
     settings, sched = await _schedule(db)
     tz = zone(settings["timezone"])
     period = progress.Period(now.astimezone(tz).date(), int(days), tz)
-    course, (questions, answers), cards, reviews, labs = await asyncio.gather(
-        load.course(db, ctx["id"], subject), load.practice(db, ctx["id"], subject), load.cards(db, ctx["id"], subject),
+    course, (shown, given), cards, reviews, labs = await asyncio.gather(
+        load.course(db, ctx["id"], subject), evidence.read(db, ctx["id"], subject), load.cards(db, ctx["id"], subject),
         load.reviews(db, period.since), load.labs(db, ctx["id"], period.since, subject))
     topics = [t for s in course for t in s["topics"]]
     links = await load.links(db, [t["id"] for t in topics])
     recalls = mastery.recalls_of(cards, now, sched)
     parents = {t["id"]: t["parent_id"] for t in topics if t.get("parent_id")}
-    known = mastery.build(questions, answers, recalls, parents)
+    known = mastery.build(shown, evidence.alone(given), recalls, parents)
+    questions = [q for q in shown if q["type"] != "lab"]  # the practice numbers are about practice only
+    answers = [a for a in given if a["source"] == "practice"]
     subjects, gaps = [], []
     for s in course:
         units = progress.topic_rows(s, known, links, recalls, questions, cards)

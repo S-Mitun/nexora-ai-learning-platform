@@ -23,6 +23,8 @@ What counts as evidence:
 * the same question again only when a day or more has passed. Right after reading the solution it tests memory of the
   solution, not the topic.
 * answers to a subtopic also count for its topic.
+* only answers given alone. With the page or a worked solution open they count for the Alone Score, not for mastery.
+* lab questions too, when the server checked the answer (evidence.py).
 
 The words: below MIN_ANSWERS answers "few" (not enough answers yet). Confident needs CONFIDENT_ANSWERS answers,
 Mastered also right answers to Difficult or Advanced questions: easy questions alone never prove mastery. After two
@@ -38,7 +40,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from app.mastery import bkt, model
+from app.mastery import bkt, evidence, model
 from app.practice.grade import PASS
 from app.revision import srs
 
@@ -52,9 +54,6 @@ LEVEL_ANSWERS, LEVEL_SCORE = 5, 0.7  # a level counts as reached (the pathways h
 MIN_CARDS = 3
 CARD_WEIGHT = 1 / 3  # cards show what is remembered, answers what can be used: cards count for a third at most
 REPEAT_GAP = timedelta(days=1)
-
-QUESTION = "id,topic_id,subject_id,type,level,difficulty,options:data->options"
-ANSWER = "id,question_id,response,score,correct,graded_at"
 
 
 @dataclass(frozen=True)
@@ -198,14 +197,13 @@ async def topic_mastery(db: Any, context_id: str, subject_id: str | None = None,
     where = {"context_id": f"eq.{context_id}", "topic_id": "not.is.null"}
     if subject_id:
         where["subject_id"] = f"eq.{subject_id}"
-    questions, answers, cards = await asyncio.gather(
-        db.select_all("practice_questions", {"select": QUESTION, **where}, cap=20_000),
-        db.select_all("practice_answers", {"select": ANSWER, "graded_by": "neq.pending",
-                                           "order": "graded_at.asc,id"}, cap=20_000),
+    (questions, answers), cards = await asyncio.gather(
+        evidence.read(db, context_id, subject_id),
         db.select_all("revision_cards", {"select": "id,topic_id,state,step,stability,difficulty,due,last_review,"
                                                    "suspended", **where, "last_review": "not.is.null"}, cap=20_000))
-    parents = await _parents(db, {r["topic_id"] for r in (*questions, *cards)})
-    return await asyncio.to_thread(build, questions, answers, recalls_of(cards, now or datetime.now(UTC)), parents)
+    parents = await _parents(db, {r["topic_id"] for r in (*questions, *cards) if r.get("topic_id")})
+    recalls = recalls_of(cards, now or datetime.now(UTC))
+    return await asyncio.to_thread(build, questions, evidence.alone(answers), recalls, parents)
 
 
 async def _parents(db: Any, topic_ids: set[str]) -> dict[str, str]:
