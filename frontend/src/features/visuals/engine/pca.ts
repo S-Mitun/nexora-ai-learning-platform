@@ -5,7 +5,7 @@ import { FROM_DIFFICULT, FROM_MODERATE, short, type Frame } from './frames';
 export type XY = [number, number];
 export interface PcaState {
   kind: 'points' | 'bars' | 'weights'; points: XY[]; target: number[]; classes: string[];
-  axes: [string, string]; line: number | null; drop: boolean; bars: { label: string; value: number }[];
+  axes: [string, string]; line: number | null; drop: boolean; scaled: boolean; bars: { label: string; value: number }[];
 }
 
 /** How every pair of columns moves together (columns already scaled). */
@@ -62,9 +62,9 @@ export function pca(name: DataName): Frame<PcaState>[] {
   const scaled = scale(d.rows).rows;
   const two = (rows: number[][]): XY[] => rows.map((r) => [r[ids[0]], r[ids[1]]]);
   const flat = two(scaled);
-  const s = (more: Partial<PcaState>): PcaState => ({ kind: 'points', points: flat, target: d.target, classes: d.classes, axes: pair, line: null, drop: false, bars: [], ...more });
+  const s = (more: Partial<PcaState>): PcaState => ({ kind: 'points', points: flat, target: d.target, classes: d.classes, axes: pair, line: null, drop: false, scaled: true, bars: [], ...more });
   const frames: Frame<PcaState>[] = [
-    { say: { key: 'pca_raw', values: { n: d.rows.length } }, state: s({ points: two(d.rows) }) },
+    { say: { key: 'pca_raw', values: { n: d.rows.length } }, state: s({ points: two(d.rows), scaled: false }) },
     { say: { key: 'pca_scale' }, work: 'z = (x - μ) / σ', state: s({}) },
   ];
   for (let i = 0; i <= TURNS; i += 1) { // from flat to straight up

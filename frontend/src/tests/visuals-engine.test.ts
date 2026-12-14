@@ -144,6 +144,13 @@ describe('maths', () => {
     expect([...off].sort((a, b) => b - a)).toEqual(off);
     expect(last(off)).toBeLessThan(0.02);
   });
+  it('a flat place is shown exactly where the slope is 0, and only once', () => {
+    const flat = (f: string, range: [number, number]) => tangent({ f, range }).filter((x) => x.say.key === 'der_flat' && !x.tween).map((x) => [Number(x.state.x.toFixed(3)), x.state.slope]);
+    expect(flat('x^2', [-3, 3])).toEqual([[0, 0]]);
+    expect(flat('x^3 - 3*x', [-2.2, 2.2])).toEqual([[-1, 0], [1, 0]]);
+    expect(flat('abs(x - 0.03)', [-3, 3])).toEqual([]); // a corner has no slope of 0
+    expect(flat('3', [-3, 3]).length).toBeLessThan(8);
+  });
   it('a formula with a gap draws what exists, and nothing at all gives no frames', () => {
     expect(tangent({ f: 'sqrt(x)', range: [-5, 5] }).length).toBeGreaterThan(5);
     expect(tangent({ f: 'sqrt(0 - 1 - x^2)', range: [-5, 5] })).toEqual([]);

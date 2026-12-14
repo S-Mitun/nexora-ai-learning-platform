@@ -11,7 +11,7 @@ const isPart = (name: string) => /^PC\d$/.test(name);
 
 export function PcaView({ state, label }: ViewProps<PcaState>) {
   const { t } = useTranslation();
-  const name = (f: string) => (isPart(f) ? f : t(`visuals.col.${f}`));
+  const name = (f: string) => (isPart(f) ? f : t(`visuals.col.${f}`).replace(state.scaled ? / \(cm\)$/ : /$^/, '')); // scaled values have no unit
   if (state.kind !== 'points') {
     const top = state.kind === 'bars' ? 100 : 1;
     return (

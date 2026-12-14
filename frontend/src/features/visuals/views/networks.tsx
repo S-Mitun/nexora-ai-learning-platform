@@ -20,7 +20,7 @@ export function signColor(v: number, top: number): [number, number, number] {
 export function NetView({ state, label }: ViewProps<NetState>) {
   const { t } = useTranslation();
   const { kind, net, pass, shown, focus, inputs, outputs, back, curve } = state;
-  const col = (f: string) => (/^Iris /.test(f) ? f : t(`visuals.col.${f}`));
+  const col = (f: string) => (/^Iris /.test(f) ? f : t(`visuals.col.${f}`).replace(/ \(cm\)$/, '')); // the values here are scaled
   if (kind === 'curve') {
     const y: [number, number] = [0, Math.max(...curve.map((c) => Math.max(c.train, c.valid))) * 1.05];
     return (

@@ -21,10 +21,27 @@ export function curveOf(f: Expr, [a, b]: [number, number], n = 120): Point[] {
   return Array.from({ length: n + 1 }, (_, i) => { const x = a + ((b - a) * i) / n; return [x, at(f, x)] as Point; });
 }
 
-/** Slope from two close points on both sides. null where the curve has a gap. */
+/** Slope from two close points, one on each side. null where the curve has a gap, or a corner (the two sides disagree). */
 export function slopeAt(f: Expr, x: number, h = 1e-5): number | null {
-  const [l, r] = [at(f, x - h), at(f, x + h)];
-  return l === null || r === null ? null : (r - l) / (2 * h);
+  const [l, m, r] = [at(f, x - h), at(f, x), at(f, x + h)];
+  if (l === null || m === null || r === null) return null;
+  const slope = (r - l) / (2 * h);
+  return Math.abs((r - m) / h - (m - l) / h) > 0.01 * (1 + Math.abs(slope)) ? null : slope;
+}
+
+/** Where the slope is 0 between two points, by halving. null when it jumps over 0 instead (a corner or a gap). */
+export function turningPoint(f: Expr, from: number, to: number): number | null {
+  let [lo, hi] = [from, to];
+  const first = slopeAt(f, lo);
+  if (first === null) return null;
+  for (let i = 0; i < 50; i += 1) {
+    const mid = (lo + hi) / 2;
+    const s = slopeAt(f, mid);
+    if (s === null) return null;
+    if (s * first > 0) lo = mid; else hi = mid;
+  }
+  const s = slopeAt(f, hi);
+  return s !== null && Math.abs(s) < 1e-3 && at(f, hi) !== null ? hi : null;
 }
 
 /** A formula in x for a picture: every other name is refused. Throws ExprError for text it cannot read. */
@@ -60,12 +77,15 @@ export function tangent({ f: text, range }: Curve): Frame<TangentState>[] {
     const s = slopeAt(f, x);
     trace.push([x, s]);
     if (s === null || at(f, x) === null) { last = null; continue; }
-    const turned = last !== null && Math.sign(last) !== Math.sign(s) && Math.abs(last - s) < 2;
     const still = i % 12 === 0;
-    if (turned) add('der_flat', x, s, null, {}, { x: short(x, 1) });
-    else if (still) add(s > 0.005 ? 'der_up' : s < -0.005 ? 'der_down' : 'der_flat', x, s, null);
+    const flat = Math.abs(s) < 1e-4;
+    if (last !== null && !flat && last * s < 0) { // it turned between the last point and this one: show the place itself
+      const zero = turningPoint(f, x - (b - a) / steps, x);
+      if (zero !== null) add('der_flat', zero, 0, null);
+    }
+    if (still || (flat && last !== 0)) add(flat ? 'der_flat' : s > 0 ? 'der_up' : 'der_down', x, flat ? 0 : s, null);
     else add('der_move', x, s, null, { tween: true });
-    last = s;
+    last = flat ? 0 : s;
   }
   const end = frames[frames.length - 1].state;
   add('der_done', end.x, end.slope, null);
