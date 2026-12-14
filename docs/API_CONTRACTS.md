@@ -43,7 +43,7 @@ Context-scoped endpoints operate on the caller's **active academic context** unl
 | 20R | `POST /i18n/translate` | translate generated content |
 | 21R | `GET /analytics/overview` · `GET /analytics/subjects/{id}` · `GET /analytics/topics` | progress |
 | 22R | `GET /recommendations` · `POST /recommendations/{id}/dismiss` · `POST …/complete` | recommendations |
-| 23R | `GET /users/me/export` · `DELETE /users/me` | privacy |
+| 23R | `GET /users/me/security` · `GET/PUT /users/me/data-settings` (422 `READ_WARNING_FIRST`) · `GET /users/me/export` (ZIP; 503 `EXPORT_NOT_READY`) · `DELETE /users/me` {confirm_email} (422 `CONFIRMATION_REQUIRED`, 403 `SIGN_IN_AGAIN`, 502 `ERASE_FAILED`) · `GET /workspace/current-subject` | security, privacy, hub independence |
 
 Pagination: `?limit=` (≤100) and `?cursor=` (opaque). Timestamps are ISO-8601 UTC.
 Rate limits (U5, per student, shared in Postgres): 20 a minute for each AI activity, 30 for `/ai/*`, 10 for finding links,
