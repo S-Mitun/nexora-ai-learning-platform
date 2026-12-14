@@ -119,6 +119,9 @@ def test_lab_answers_count_only_when_the_server_checked_them_and_help_is_kept_ap
     assert len(questions) == 1 and questions[0]["type"] == "lab"  # the same task, whatever was answered
     assert [(a["help"], a["correct"], a["mistake"]) for a in answers] == [("none", False, "reserved"), ("full", True, None)]
     assert [a["id"] for a in evidence.alone(answers)] == ["1"]
+    asked = {"lab_key": "subnet", "settings": {"task": task, "step": "try"}}
+    assert evidence.task_id(asked) == evidence.task_id({**asked, "settings": {"task": task, "step": "prove"}})
+    assert evidence.task_id(asked) != evidence.task_id({**asked, "settings": {"task": {**task, "hosts": 50}}})
 
 
 @pytest.fixture

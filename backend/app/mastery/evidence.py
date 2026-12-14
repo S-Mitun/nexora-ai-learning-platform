@@ -31,7 +31,9 @@ logger = logging.getLogger("nexora.mastery")
 QUESTION = "id,topic_id,subject_id,type,level,difficulty,options:data->options"
 ANSWER = "id,question_id,response,score,correct,graded_at"
 LAB = "id,lab_key,topic_id,subject_id,level,help,correct,settings,result,created_at"
-ANSWER_KEYS = ("answer", "answers", "given", "response")  # what the student wrote is not part of the task
+# Not part of the task: what the student wrote, the question in words, and the step of the lab it was asked in. The same
+# question asked again in another step must stay the same question, or it could count as "a different one solved".
+ANSWER_KEYS = ("answer", "answers", "given", "response", "step")
 
 
 def alone(answers: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
