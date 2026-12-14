@@ -159,3 +159,20 @@ def test_without_a_shipped_model_bkt_is_used_and_says_so() -> None:
     model.shipped.cache_clear()
     known, source = model.known([bkt.Answer(1, 0.0)])
     assert known == bkt.trace([bkt.Answer(1, 0.0)])[-1] and source == bkt.params().source
+
+
+def test_the_answers_of_one_test_count_in_the_order_they_were_given() -> None:
+    from app.mastery import topic
+
+    when = NOW.isoformat()  # a test is marked at one moment
+
+    def row(n: int, score: float, answer_id: str) -> dict:
+        return {"id": answer_id, "question_id": f"q{n}", "score": score, "response": "A", "graded_at": when,
+                "answered_at": (NOW - timedelta(minutes=10 - n)).isoformat()}
+
+    first_wrong = [row(1, 0, "z"), row(2, 1, "y"), row(3, 1, "x")]
+    renamed = [{**r, "id": i} for r, i in zip(first_wrong, "abc", strict=True)]
+    assert [x["question_id"] for x in topic.counted(first_wrong)] == ["q1", "q2", "q3"]
+    questions = [q(f"q{n}") for n in (1, 2, 3)]
+    one, two = (topic.build(questions, rows)["t1"] for rows in (first_wrong, renamed))
+    assert one.score == two.score and one.wrong_in_a_row == 0  # the database's ids must not change the result

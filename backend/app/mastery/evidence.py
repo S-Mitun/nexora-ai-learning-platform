@@ -29,7 +29,7 @@ from app.practice import irt
 
 logger = logging.getLogger("nexora.mastery")
 QUESTION = "id,topic_id,subject_id,type,level,difficulty,options:data->options"
-ANSWER = "id,question_id,response,score,correct,graded_at"
+ANSWER = "id,set_id,question_id,response,score,correct,answered_at,graded_at"
 LAB = "id,lab_key,topic_id,subject_id,level,help,correct,settings,result,created_at"
 # Not part of the task: what the student wrote, the question in words, and the step of the lab it was asked in. The same
 # question asked again in another step must stay the same question, or it could count as "a different one solved".
@@ -58,7 +58,8 @@ def from_labs(rows: Iterable[dict[str, Any]]) -> tuple[list[dict[str, Any]], lis
         questions[qid] = {"id": qid, "topic_id": r["topic_id"], "subject_id": r.get("subject_id"), "type": "lab",
                           "level": r["level"], "difficulty": irt.prior(r["level"])[0], "options": None}
         answers.append({"id": r["id"], "question_id": qid, "response": "lab", "score": float(bool(r["correct"])),
-                        "correct": bool(r["correct"]), "graded_at": r["created_at"], "source": "lab", "sure": None,
+                        "correct": bool(r["correct"]), "graded_at": r["created_at"], "answered_at": r["created_at"],
+                        "set_id": r["id"], "source": "lab", "sure": None,
                         "help": "none" if r.get("help") == "own" else r.get("help") or "full",
                         "mistake": (r.get("result") or {}).get("mistake")})
     return list(questions.values()), answers

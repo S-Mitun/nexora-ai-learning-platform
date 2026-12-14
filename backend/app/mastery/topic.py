@@ -115,7 +115,8 @@ def counted(answers: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     last: dict[str, datetime] = {}
     out = []
     timed = [(srs.parse(a["graded_at"]), a) for a in answers if a.get("score") is not None and a.get("graded_at")]
-    for at, a in sorted(timed, key=lambda t: (t[0], str(t[1].get("id")))):
+    # in the order they were answered: a whole test is marked at one moment, so the marking time says nothing about it
+    for at, a in sorted(timed, key=lambda t: (srs.parse(t[1].get("answered_at")) or t[0], t[0], str(t[1].get("id")))):
         if is_blank(a.get("response")):
             continue
         before = last.get(a["question_id"])

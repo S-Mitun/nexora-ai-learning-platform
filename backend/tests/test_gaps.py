@@ -13,10 +13,10 @@ NOW = datetime(2026, 12, 15, 9, 0, tzinfo=UTC)
 
 
 def t(right: bool, days_ago: float, q: str | None = None, *, alone: bool = True, sure: int | None = None,
-      chance: float = 0.0, mistake: str | None = None) -> Try:
+      chance: float = 0.0, mistake: str | None = None, test: str | None = None) -> Try:
     at = NOW - timedelta(days=days_ago)
     return Try(at=at, right=right, alone=alone, question=q or f"q{days_ago}{right}{alone}", sure=sure, chance=chance,
-               mistake=mistake)
+               mistake=mistake, test=test)
 
 
 def gap(*tries: Try, files: int = 1, due: int = 0, word: str = "getting_there"):
@@ -73,6 +73,12 @@ def test_fixed_needs_a_different_question_solved_alone_days_later() -> None:
     assert gap(wrong, t(True, 1, "b"), word="few").reason == "fixed"
     assert gap(wrong, t(True, 1, "a"), word="few").reason == "few"  # the same question again: memory, not understanding
     assert gap(wrong, t(True, 1, "b", alone=False), word="few").reason == "few"  # with help is not alone
+
+
+def test_right_answers_of_the_same_test_do_not_come_after_its_mistake() -> None:
+    same = gap(t(False, 5, "a", test="T1"), t(True, 4.999, "b", test="T1"), word="few")
+    assert same.reason == "few"  # both were answered before anything was corrected
+    assert gap(t(False, 5, "a", test="T1"), t(True, 1, "b", test="T2"), word="few").reason == "fixed"
 
 
 def test_a_lucky_pick_is_no_proof() -> None:

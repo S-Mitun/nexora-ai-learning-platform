@@ -61,12 +61,12 @@ def set_status(site, topic, status):
 
 
 def answer(site, topic, scores, level="moderate"):
-    for s in scores:
+    for minute, s in enumerate(scores):  # one after the other: the order of the answers counts for mastery
         q = str(uuid.uuid4())
         site["fake"].tables.setdefault("practice_questions", {})[q] = {"id": q, "context_id": site["ctx"],
                                                                        "topic_id": topic, "level": level}
         site["fake"].tables.setdefault("practice_answers", {})[q] = {
-            "id": q, "question_id": q, "response": "written", "score": s, "graded_by": "auto", "graded_at": "2026-12-13T10:00:00+00:00"}
+            "id": q, "question_id": q, "response": "written", "score": s, "graded_by": "auto", "graded_at": f"2026-12-13T10:{minute:02}:00+00:00"}
 
 
 def test_next_steps_come_from_real_signals_and_are_not_repeated(site) -> None:

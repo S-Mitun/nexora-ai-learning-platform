@@ -29,7 +29,7 @@ def tries_by_topic(questions: list[dict[str, Any]], answers: list[dict[str, Any]
         one = Try(at=srs.parse(a["graded_at"]), right=float(a["score"]) >= PASS,
                   alone=(a.get("help") or "none") == "none", question=q["id"], sure=a.get("sure"),
                   chance=bkt.blind_chance(q.get("type") or "", {"options": q.get("options") or []}),
-                  mistake=a.get("mistake"))
+                  mistake=a.get("mistake"), test=a.get("set_id"))
         topic_id = q["topic_id"]
         for t in {topic_id, parents.get(topic_id) or topic_id}:
             out[t].append(one)

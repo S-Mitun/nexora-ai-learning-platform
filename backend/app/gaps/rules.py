@@ -18,7 +18,8 @@ A topic gets the first reason that fits:
 
 **Fixed means fixed later.** A right answer minutes after reading the solution proves little. And one lucky pick among
 four options proves little: each right answer counts for 1 minus the chance of a blind hit, and PROOF is needed, which
-is one worked answer or two right picks. The question has to be a different one than the one answered wrongly.
+is one worked answer or two right picks. The question has to be a different one than the one answered wrongly, and from
+another test: the answers of one test are given before any of them is corrected.
 """
 
 from __future__ import annotations
@@ -50,6 +51,7 @@ class Try:
     sure: int | None = None
     chance: float = 0.0  # chance of a blind hit
     mistake: str | None = None  # the named mistake of a lab
+    test: str | None = None  # the practice test it belongs to
 
 
 @dataclass(frozen=True)
@@ -95,13 +97,15 @@ def judge(topic: Topic, now: datetime) -> Gap:
         return Gap(reason, {k: v for k, v in facts.items() if v is not None}, alone, helped, check_from)
 
     if last_wrong is not None:
-        after = [t for t in by_self if t.right and t.at > last_wrong.at and t.question != last_wrong.question]
+        after = [t for t in by_self if t.right and t.at > last_wrong.at and t.question != last_wrong.question
+                 and (t.test is None or t.test != last_wrong.test)]
         from_then = last_wrong.at + timedelta(days=FIX_DAYS)
         if proven([t for t in after if t.at >= from_then]):
             return gap("fading", cards=topic.cards_due) if topic.cards_due else gap("fixed", **alone)
         if proven(after):
             return gap("checking", from_then, **alone)
-        since_right = [t for t in by_self if not t.right and not any(a.right and a.at > t.at for a in by_self)]
+        since_right = [t for t in by_self if not t.right and not any(
+            a.right and a.at > t.at and (a.test is None or a.test != t.test) for a in by_self)]
         sure_wrong = sum(1 for t in since_right if t.sure == SURE)
         if sure_wrong or last_wrong.mistake:
             return gap("wrong", **alone, sure_wrong=sure_wrong or None, mistake=last_wrong.mistake)
