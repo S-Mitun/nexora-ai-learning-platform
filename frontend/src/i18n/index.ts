@@ -10,6 +10,7 @@ import { jobStrings } from './jobs';
 import { assistantStrings } from './assistant';
 import { notesStrings } from './notes';
 import { practiceStrings } from './practice';
+import { coachStrings } from './coach';
 import { revisionStrings } from './revision';
 import { limitStrings } from './limits';
 import { labsStrings } from './labs';
@@ -49,6 +50,7 @@ const BUNDLES: Record<Language, unknown>[] = [
   assistantStrings,
   notesStrings,
   practiceStrings,
+  coachStrings,
   revisionStrings,
   limitStrings,
   labsStrings,
