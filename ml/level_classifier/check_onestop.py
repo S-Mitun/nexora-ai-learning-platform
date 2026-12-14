@@ -14,8 +14,9 @@ from scipy.stats import spearmanr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import train_v3 as v3  # noqa: E402
-from app.ml.level import LEVELS, EnsembleLevelModel, TransformerLevelModel, load, passages  # noqa: E402
 from train import DATA  # noqa: E402
+
+from app.ml.level import LEVELS, EnsembleLevelModel, TransformerLevelModel, load, passages  # noqa: E402
 
 if __name__ == "__main__":
     df = pd.read_parquet(DATA / "onestop.parquet")
