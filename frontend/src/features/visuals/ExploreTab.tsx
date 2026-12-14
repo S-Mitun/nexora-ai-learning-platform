@@ -10,11 +10,14 @@ import { useTranslation } from 'react-i18next';
 import { Card, EmptyState } from '../../components/ui/primitives';
 import { cn } from '../../lib/cn';
 import { LEVELS, type Level } from '../labs/engine/spec';
+import { ComparePanel } from './Compare';
+import { DiagramPanel } from './Diagrams';
 import { Gallery } from './Gallery';
 import { findVisual } from './registry';
+import { SavedPanel } from './Saved';
 import { VisualPage, type VisualChoice } from './VisualPage';
 
-export const SECTIONS = ['gallery'] as const;
+export const SECTIONS = ['gallery', 'compare', 'diagrams', 'saved'] as const;
 export type Section = (typeof SECTIONS)[number];
 type Change = Record<string, string | null>;
 
@@ -44,20 +47,24 @@ export function ExploreTab() {
   }, true);
   return (
     <div className="space-y-5">
-      {SECTIONS.length > 1 && (
-        <nav aria-label={t('visuals.sections')} className="flex flex-wrap gap-1.5">
-          {SECTIONS.map((s) => (
-            <button key={s} type="button" aria-current={s === section ? 'page' : undefined} onClick={() => change({ show: s === 'gallery' ? null : s, visual: null, ex: null, f: null })}
-                    className={cn('rounded-full border px-3 py-1.5 text-sm font-medium', s === section ? 'border-nexora-primary bg-nexora-surface-highlight text-nexora-primary' : 'border-nexora-border bg-white text-nexora-text-secondary hover:bg-nexora-surface-secondary')}>
-              {t(`visuals.show_${s}`)}
-            </button>
-          ))}
-        </nav>
-      )}
+      <nav aria-label={t('visuals.sections')} className="flex flex-wrap gap-1.5">
+        {SECTIONS.map((s) => (
+          <button key={s} type="button" aria-current={s === section ? 'page' : undefined} onClick={() => change({ show: s === 'gallery' ? null : s, visual: null, ex: null, f: null })}
+                  className={cn('rounded-full border px-3 py-1.5 text-sm font-medium', s === section ? 'border-nexora-primary bg-nexora-surface-highlight text-nexora-primary' : 'border-nexora-border bg-white text-nexora-text-secondary hover:bg-nexora-surface-secondary')}>
+            {t(`visuals.show_${s}`)}
+          </button>
+        ))}
+      </nav>
       {section === 'gallery' && (id && !visual ? <Card><EmptyState title={t('visuals.not_found')} action={<button type="button" className="text-sm text-nexora-primary hover:underline" onClick={toList}>{t('visuals.back')}</button>} /></Card>
-        : visual ? <VisualPage key={visual.id} visual={visual} subjectId={subjectId || null} onBack={toList} onChoice={onChoice} canSave={false}
+        : visual ? <VisualPage key={visual.id} visual={visual} subjectId={subjectId || null} onBack={toList} onChoice={onChoice}
                                choice={{ level, example: params.get('ex') ?? '', formula: params.get('f') ?? '' }} />
           : <Gallery subjectId={subjectId} onSubject={(s) => change({ subject: s || null }, true)} onOpen={(v) => change({ visual: v, ex: null, f: null })} />)}
+      {section === 'compare' && <ComparePanel subjectId={subjectId} onSubject={(s) => change({ subject: s || null }, true)} level={level} onLevel={(l) => change({ level: l }, true)} />}
+      {section === 'diagrams' && (
+        <DiagramPanel subjectId={subjectId} onSubject={(s) => change({ subject: s || null, topic: null }, true)} level={level} onLevel={(l) => change({ level: l }, true)}
+                      topicId={params.get('topic') ?? ''} onTopic={(x) => change({ topic: x || null }, true)} />
+      )}
+      {section === 'saved' && <SavedPanel onOpen={(s) => change({ show: null, visual: s.visual_id, level: s.level, ex: s.example || null, f: s.formula || null })} />}
     </div>
   );
 }

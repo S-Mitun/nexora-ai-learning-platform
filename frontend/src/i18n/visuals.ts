@@ -9,7 +9,7 @@ const en = {
   subject: 'Subject', all_subjects: 'All subjects', for_topics: 'For: {{topics}}',
   no_subject_visuals: 'None of the ready visuals match the topics of this subject. You can draw a diagram of a topic instead.',
   no_syllabus: 'Add the syllabus of this subject to see the visuals for its topics.', add_syllabus: 'Add syllabus', see_all: 'See all visuals',
-  open: 'Open', back: 'All visuals', not_found: 'This visual does not exist.', example: 'Example', own: 'My formula', own_label: 'Formula in x',
+  back: 'All visuals', not_found: 'This visual does not exist.', example: 'Example', own: 'My formula', own_label: 'Formula in x',
   own_hint: 'Try: x^2 - 4*x, sin(x)/x, exp(-x^2)', use: 'Draw it', formula_empty: 'Type a formula first.',
   formula_bad: 'This formula cannot be read. Use x, numbers, + - * / ^ and names such as sin, exp, sqrt.',
   formula_gap: 'This formula has no value in part of this range, so it cannot be drawn here.',
@@ -79,16 +79,16 @@ const en = {
     make: 'Compare', making: 'Reading your pages…', aspect: 'Compared by', not_covered: 'Not covered', page: 'p. {{page}}', material: 'Your pages', openly: 'Open source', quote: 'Words on the page',
     mine: 'Your comparisons', none: 'No comparisons yet.', same: 'Name two different things.', short: 'Name both things.', delete: 'Delete', confirm_delete: 'Delete this comparison?', deleted: 'Deleted',
     gaps: '{{count}} cells are not covered by the sources.', gaps_one: '1 cell is not covered by the sources.', gaps_other: '{{count}} cells are not covered by the sources.',
-    made_from: 'Written by AI from the sources below. Each cell was checked against its source.', sources: 'Sources', caption: '{{a}} and {{b}} compared', open: 'Open',
+    made_from: 'Written by AI from the sources below. Each cell was checked against its source.', sources: 'Sources', caption: '{{a}} and {{b}} compared',
     level_fallback: 'Few pages at this level, so the nearest level was used.',
   },
   dia: {
     title: 'Diagram of a topic', text: 'Drawn from the topic page. Parts that the page does not state are left out.', topic: 'Topic', choose_subject: 'Choose a subject', choose_topic: 'Choose a topic',
     kind: 'Kind', flow: 'Steps', parts: 'Parts', make: 'Draw it', making: 'Reading the topic page…', none: 'No diagrams yet.', mine: 'Your diagrams', as_text: 'The diagram in words',
-    open_topic: 'Open the topic page', general: 'The topic page uses open sources here', checked: 'Chosen by AI from the topic page. Every box and arrow was found in its text.',
-    other_level: 'Drawn from the {{level}} page: there is no page at your level yet.', delete: 'Delete', confirm_delete: 'Delete this diagram?', deleted: 'Deleted', again: 'Draw again',
+    open_topic: 'Open the topic page', checked: 'Chosen by AI from the topic page. Every box was found in its text. The arrows follow what it says, or its order.',
+    other_level: 'Drawn from the {{level}} page: there is no page at your level yet.', delete: 'Delete', confirm_delete: 'Delete this diagram?', deleted: 'Deleted',
   },
-  sav: { empty: 'Nothing saved yet.', empty_hint: 'Open a visual and choose Save.', visuals: 'Saved visuals', delete: 'Remove', deleted: 'Removed', open: 'Open' },
+  sav: { empty: 'Nothing saved yet.', empty_hint: 'Open a visual and choose Save.', visuals: 'Saved visuals', delete: 'Remove', deleted: 'Removed' },
 };
 
 const ta: typeof en = {
@@ -98,7 +98,7 @@ const ta: typeof en = {
   subject: 'பாடம்', all_subjects: 'எல்லாப் பாடங்களும்', for_topics: 'இதற்கு: {{topics}}',
   no_subject_visuals: 'இந்தப் பாடத்தின் தலைப்புகளுக்குப் பொருந்தும் தயார் காட்சி இல்லை. அதற்குப் பதிலாக ஒரு தலைப்பின் வரைபடத்தை வரையலாம்.',
   no_syllabus: 'இந்தப் பாடத்தின் தலைப்புகளுக்கான காட்சிகளைக் காணப் பாடத்திட்டத்தைச் சேருங்கள்.', add_syllabus: 'பாடத்திட்டம் சேர்', see_all: 'எல்லாக் காட்சிகளையும் காண்க',
-  open: 'திற', back: 'எல்லாக் காட்சிகளும்', not_found: 'இந்தக் காட்சி இல்லை.', example: 'எடுத்துக்காட்டு', own: 'என் சூத்திரம்', own_label: 'x இல் சூத்திரம்',
+  back: 'எல்லாக் காட்சிகளும்', not_found: 'இந்தக் காட்சி இல்லை.', example: 'எடுத்துக்காட்டு', own: 'என் சூத்திரம்', own_label: 'x இல் சூத்திரம்',
   own_hint: 'எ.கா: x^2 - 4*x, sin(x)/x, exp(-x^2)', use: 'வரை', formula_empty: 'முதலில் ஒரு சூத்திரத்தை எழுதுங்கள்.',
   formula_bad: 'இந்தச் சூத்திரத்தைப் படிக்க முடியவில்லை. x, எண்கள், + - * / ^ மற்றும் sin, exp, sqrt போன்ற பெயர்களைப் பயன்படுத்துங்கள்.',
   formula_gap: 'இந்த எல்லையின் ஒரு பகுதியில் இதற்கு மதிப்பு இல்லை. எனவே இங்கே வரைய முடியாது.',
@@ -168,16 +168,16 @@ const ta: typeof en = {
     make: 'ஒப்பிடு', making: 'உங்கள் பக்கங்களைப் படிக்கிறது…', aspect: 'ஒப்பீட்டுக் கூறு', not_covered: 'தகவல் இல்லை', page: 'ப. {{page}}', material: 'உங்கள் பக்கங்கள்', openly: 'திறந்த மூலம்', quote: 'பக்கத்தில் உள்ள சொற்கள்',
     mine: 'உங்கள் ஒப்பீடுகள்', none: 'இன்னும் ஒப்பீடுகள் இல்லை.', same: 'இரண்டு வெவ்வேறு பெயர்களை எழுதுங்கள்.', short: 'இரண்டின் பெயரையும் எழுதுங்கள்.', delete: 'நீக்கு', confirm_delete: 'இந்த ஒப்பீட்டை நீக்கவா?', deleted: 'நீக்கப்பட்டது',
     gaps: '{{count}} கட்டங்களுக்கு மூலங்களில் தகவல் இல்லை.', gaps_one: '1 கட்டத்துக்கு மூலங்களில் தகவல் இல்லை.', gaps_other: '{{count}} கட்டங்களுக்கு மூலங்களில் தகவல் இல்லை.',
-    made_from: 'கீழே உள்ள மூலங்களிலிருந்து AI எழுதியது. ஒவ்வொரு கட்டமும் அதன் மூலத்துடன் சரிபார்க்கப்பட்டது.', sources: 'மூலங்கள்', caption: '{{a}}, {{b}} ஒப்பீடு', open: 'திற',
+    made_from: 'கீழே உள்ள மூலங்களிலிருந்து AI எழுதியது. ஒவ்வொரு கட்டமும் அதன் மூலத்துடன் சரிபார்க்கப்பட்டது.', sources: 'மூலங்கள்', caption: '{{a}}, {{b}} ஒப்பீடு',
     level_fallback: 'இந்த நிலையில் பக்கங்கள் குறைவு. எனவே அருகிலுள்ள நிலை பயன்படுத்தப்பட்டது.',
   },
   dia: {
     title: 'ஒரு தலைப்பின் வரைபடம்', text: 'தலைப்புப் பக்கத்திலிருந்து வரையப்படுகிறது. பக்கம் சொல்லாத பகுதிகள் விடப்படுகின்றன.', topic: 'தலைப்பு', choose_subject: 'பாடத்தைத் தேர்வு செய்க', choose_topic: 'தலைப்பைத் தேர்வு செய்க',
     kind: 'வகை', flow: 'படிகள்', parts: 'பகுதிகள்', make: 'வரை', making: 'தலைப்புப் பக்கத்தைப் படிக்கிறது…', none: 'இன்னும் வரைபடங்கள் இல்லை.', mine: 'உங்கள் வரைபடங்கள்', as_text: 'வரைபடம் சொற்களில்',
-    open_topic: 'தலைப்புப் பக்கத்தைத் திற', general: 'இங்கே தலைப்புப் பக்கம் திறந்த மூலங்களைப் பயன்படுத்துகிறது', checked: 'தலைப்புப் பக்கத்திலிருந்து AI தேர்ந்தெடுத்தது. ஒவ்வொரு பெட்டியும் அம்பும் அதன் உரையில் உள்ளதா எனச் சரிபார்க்கப்பட்டது.',
-    other_level: '{{level}} பக்கத்திலிருந்து வரையப்பட்டது: உங்கள் நிலையில் இன்னும் பக்கம் இல்லை.', delete: 'நீக்கு', confirm_delete: 'இந்த வரைபடத்தை நீக்கவா?', deleted: 'நீக்கப்பட்டது', again: 'மீண்டும் வரை',
+    open_topic: 'தலைப்புப் பக்கத்தைத் திற', checked: 'தலைப்புப் பக்கத்திலிருந்து AI தேர்ந்தெடுத்தது. ஒவ்வொரு பெட்டியும் அதன் உரையில் உள்ளதா எனச் சரிபார்க்கப்பட்டது. அம்புகள் அது சொல்வதையோ அதன் வரிசையையோ பின்பற்றுகின்றன.',
+    other_level: '{{level}} பக்கத்திலிருந்து வரையப்பட்டது: உங்கள் நிலையில் இன்னும் பக்கம் இல்லை.', delete: 'நீக்கு', confirm_delete: 'இந்த வரைபடத்தை நீக்கவா?', deleted: 'நீக்கப்பட்டது',
   },
-  sav: { empty: 'இன்னும் எதுவும் சேமிக்கவில்லை.', empty_hint: 'ஒரு காட்சியைத் திறந்து சேமி என்பதைத் தேர்வு செய்க.', visuals: 'சேமித்த காட்சிகள்', delete: 'அகற்று', deleted: 'அகற்றப்பட்டது', open: 'திற' },
+  sav: { empty: 'இன்னும் எதுவும் சேமிக்கவில்லை.', empty_hint: 'ஒரு காட்சியைத் திறந்து சேமி என்பதைத் தேர்வு செய்க.', visuals: 'சேமித்த காட்சிகள்', delete: 'அகற்று', deleted: 'அகற்றப்பட்டது' },
 };
 
 const te: typeof en = {
@@ -187,7 +187,7 @@ const te: typeof en = {
   subject: 'సబ్జెక్ట్', all_subjects: 'అన్ని సబ్జెక్టులు', for_topics: 'వీటికి: {{topics}}',
   no_subject_visuals: 'ఈ సబ్జెక్ట్ అంశాలకు సరిపోయే సిద్ధమైన దృశ్యం లేదు. బదులుగా ఒక అంశం చిత్రాన్ని గీయవచ్చు.',
   no_syllabus: 'ఈ సబ్జెక్ట్ అంశాల దృశ్యాలు చూడటానికి సిలబస్ చేర్చండి.', add_syllabus: 'సిలబస్ చేర్చండి', see_all: 'అన్ని దృశ్యాలు చూడండి',
-  open: 'తెరవండి', back: 'అన్ని దృశ్యాలు', not_found: 'ఈ దృశ్యం లేదు.', example: 'ఉదాహరణ', own: 'నా సూత్రం', own_label: 'x లో సూత్రం',
+  back: 'అన్ని దృశ్యాలు', not_found: 'ఈ దృశ్యం లేదు.', example: 'ఉదాహరణ', own: 'నా సూత్రం', own_label: 'x లో సూత్రం',
   own_hint: 'ఉదా: x^2 - 4*x, sin(x)/x, exp(-x^2)', use: 'గీయండి', formula_empty: 'ముందుగా ఒక సూత్రం రాయండి.',
   formula_bad: 'ఈ సూత్రాన్ని చదవలేకపోయాం. x, సంఖ్యలు, + - * / ^ మరియు sin, exp, sqrt వంటి పేర్లు వాడండి.',
   formula_gap: 'ఈ పరిధిలో కొంత భాగంలో దీనికి విలువ లేదు. కాబట్టి ఇక్కడ గీయలేం.',
@@ -257,17 +257,20 @@ const te: typeof en = {
     make: 'పోల్చండి', making: 'మీ పేజీలు చదువుతోంది…', aspect: 'పోలిక అంశం', not_covered: 'సమాచారం లేదు', page: 'పే. {{page}}', material: 'మీ పేజీలు', openly: 'బహిరంగ మూలం', quote: 'పేజీలోని మాటలు',
     mine: 'మీ పోలికలు', none: 'ఇంకా పోలికలు లేవు.', same: 'రెండు వేర్వేరు పేర్లు రాయండి.', short: 'రెండింటి పేర్లూ రాయండి.', delete: 'తొలగించండి', confirm_delete: 'ఈ పోలికను తొలగించాలా?', deleted: 'తొలగించాం',
     gaps: '{{count}} గడులకు మూలాల్లో సమాచారం లేదు.', gaps_one: '1 గడికి మూలాల్లో సమాచారం లేదు.', gaps_other: '{{count}} గడులకు మూలాల్లో సమాచారం లేదు.',
-    made_from: 'కింది మూలాల నుండి AI రాసింది. ప్రతి గడినీ దాని మూలంతో సరిచూశాం.', sources: 'మూలాలు', caption: '{{a}}, {{b}} పోలిక', open: 'తెరవండి',
+    made_from: 'కింది మూలాల నుండి AI రాసింది. ప్రతి గడినీ దాని మూలంతో సరిచూశాం.', sources: 'మూలాలు', caption: '{{a}}, {{b}} పోలిక',
     level_fallback: 'ఈ స్థాయిలో పేజీలు తక్కువ. కాబట్టి దగ్గరి స్థాయిని వాడాం.',
   },
   dia: {
     title: 'ఒక అంశం చిత్రం', text: 'అంశం పేజీ నుండి గీస్తాం. పేజీ చెప్పని భాగాలను వదిలేస్తాం.', topic: 'అంశం', choose_subject: 'సబ్జెక్ట్ ఎంచుకోండి', choose_topic: 'అంశం ఎంచుకోండి',
     kind: 'రకం', flow: 'దశలు', parts: 'భాగాలు', make: 'గీయండి', making: 'అంశం పేజీ చదువుతోంది…', none: 'ఇంకా చిత్రాలు లేవు.', mine: 'మీ చిత్రాలు', as_text: 'చిత్రం మాటల్లో',
-    open_topic: 'అంశం పేజీ తెరవండి', general: 'ఇక్కడ అంశం పేజీ బహిరంగ మూలాలను వాడుతుంది', checked: 'అంశం పేజీ నుండి AI ఎంచుకుంది. ప్రతి పెట్టె, బాణం దాని పాఠంలో ఉన్నాయని సరిచూశాం.',
-    other_level: '{{level}} పేజీ నుండి గీశాం: మీ స్థాయిలో ఇంకా పేజీ లేదు.', delete: 'తొలగించండి', confirm_delete: 'ఈ చిత్రాన్ని తొలగించాలా?', deleted: 'తొలగించాం', again: 'మళ్లీ గీయండి',
+    open_topic: 'అంశం పేజీ తెరవండి', checked: 'అంశం పేజీ నుండి AI ఎంచుకుంది. ప్రతి పెట్టె దాని పాఠంలో ఉందని సరిచూశాం. బాణాలు అది చెప్పేదాన్ని లేదా దాని క్రమాన్ని అనుసరిస్తాయి.',
+    other_level: '{{level}} పేజీ నుండి గీశాం: మీ స్థాయిలో ఇంకా పేజీ లేదు.', delete: 'తొలగించండి', confirm_delete: 'ఈ చిత్రాన్ని తొలగించాలా?', deleted: 'తొలగించాం',
   },
-  sav: { empty: 'ఇంకా ఏమీ దాచలేదు.', empty_hint: 'ఒక దృశ్యాన్ని తెరిచి దాచండి అని ఎంచుకోండి.', visuals: 'దాచిన దృశ్యాలు', delete: 'తీసేయండి', deleted: 'తీసేశాం', open: 'తెరవండి' },
+  sav: { empty: 'ఇంకా ఏమీ దాచలేదు.', empty_hint: 'ఒక దృశ్యాన్ని తెరిచి దాచండి అని ఎంచుకోండి.', visuals: 'దాచిన దృశ్యాలు', delete: 'తీసేయండి', deleted: 'తీసేశాం' },
 };
 
-const bundle = (ui: typeof en, s: typeof visualSteps.en) => ({ visuals: { ...ui, s } });
-export const visualsStrings = { en: bundle(en, visualSteps.en), ta: bundle(ta, visualSteps.ta), te: bundle(te, visualSteps.te) };
+export const visualsStrings = {
+  en: { visuals: { ...en, s: visualSteps.en }, events: { visual_comparison_made: 'Compared: “{{title}}”', visual_diagram_made: 'Drew a topic: “{{title}}”' } },
+  ta: { visuals: { ...ta, s: visualSteps.ta }, events: { visual_comparison_made: 'ஒப்பிட்டது: “{{title}}”', visual_diagram_made: 'தலைப்பை வரைந்தது: “{{title}}”' } },
+  te: { visuals: { ...te, s: visualSteps.te }, events: { visual_comparison_made: 'పోల్చారు: “{{title}}”', visual_diagram_made: 'అంశాన్ని గీశారు: “{{title}}”' } },
+};

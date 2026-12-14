@@ -18,8 +18,8 @@ import { CnnView, MapCanvas } from './views/networks';
 
 export interface VisualChoice { level: Level; example: string; formula: string }
 
-export function VisualPage({ visual, choice, onChoice, onBack, subjectId, canSave = true }: {
-  visual: Visual; choice: VisualChoice; onChoice: (next: Partial<VisualChoice>) => void; onBack?: () => void; subjectId?: string | null; canSave?: boolean;
+export function VisualPage({ visual, choice, onChoice, onBack, subjectId }: {
+  visual: Visual; choice: VisualChoice; onChoice: (next: Partial<VisualChoice>) => void; onBack?: () => void; subjectId?: string | null;
 }) {
   const { t } = useTranslation();
   const { notify } = useToast();
@@ -41,10 +41,8 @@ export function VisualPage({ visual, choice, onChoice, onBack, subjectId, canSav
           <h2 className="text-lg font-semibold text-nexora-text-main">{title}</h2>
           <p className="text-sm text-nexora-text-secondary">{t(`visuals.v.${visual.id}.shows`)}</p>
         </div>
-        {canSave && (
-          <Button variant="secondary" size="sm" onClick={keep} loading={save.isPending} disabled={save.isSuccess}
-                  icon={save.isSuccess ? <Check className="h-4 w-4" aria-hidden /> : <Bookmark className="h-4 w-4" aria-hidden />}>{t(save.isSuccess ? 'visuals.saved' : 'visuals.save')}</Button>
-        )}
+        <Button variant="secondary" size="sm" onClick={keep} loading={save.isPending} disabled={save.isSuccess}
+                icon={save.isSuccess ? <Check className="h-4 w-4" aria-hidden /> : <Bookmark className="h-4 w-4" aria-hidden />}>{t(save.isSuccess ? 'visuals.saved' : 'visuals.save')}</Button>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <LevelPicker value={level} onChange={(l) => onChoice({ level: l })} />

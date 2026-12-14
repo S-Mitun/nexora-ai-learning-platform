@@ -36,13 +36,13 @@ RULES = (
 )
 KINDS = {
     "flow": "The parts are the STEPS of how it works or happens, in order. A link goes from one step to the next, or "
-            'to the step of a choice (then "label" is the condition, 1-3 words). The evidence of a link is the sentence '
-            "that says one follows the other.",
+            'to the step of a choice (then "label" is the condition, 1-3 words). The evidence of a link is the '
+            "sentence that says one follows the other.",
     "parts": "The parts are what the topic CONSISTS of: its kinds, components or main ideas. A link goes from a larger "
              "part to a part that belongs to it, and its evidence is the sentence that names both. Parts that belong "
              "straight to the topic need no link.",
 }
-_UNSAFE = re.compile(r"[\"'`<>#;\\{}\[\]|%$]|--+|==+")
+_UNSAFE = re.compile(r"[\"`<>#;\\{}\[\]|%$]|--+|==+")
 
 
 def article_text(content: dict[str, Any], kind: str) -> str:
