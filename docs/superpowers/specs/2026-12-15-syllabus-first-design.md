@@ -94,7 +94,9 @@ Rules:
 
 ## 5. Two sections in every hub
 
-**Section 1, "From your syllabus".** Organised by the syllabus units and topics. Its content comes only from:
+**Section 1, "From your syllabus".** Organised by the syllabus units and topics: **every topic, exactly as the syllabus
+names and orders it**, in every hub, for every subject and curriculum (owner, 2026-12-15). Nothing is renamed, merged
+or left out. Its content comes only from:
 1. the syllabus itself;
 2. for school boards, the official textbooks hosted by Nexora (NCERT English medium for classes 1 to 6 now; Tamil Nadu
    State Board syllabus documents, which are marked "draft" by the State Council and are labelled so);
@@ -152,6 +154,11 @@ The Gap Map, Progress and Pathways count Section 1 work only, so a quiz made fro
 **(builder's call)** Section 2 quizzes are kept and shown in their own list.
 
 ## 6. Simulations for key topics (owner chose option B)
+
+**Only the visual labs are limited to key topics** (owner, 2026-12-15: there is not enough AI throughput for a
+simulation per topic). The Labs hub still lists every syllabus topic; a topic outside the key ten shows its hand-built
+lab when one matches, otherwise "No simulation for this topic" with its article and practice one click away. Articles,
+practice, revision, the tutor, the Gap Map, pathways and progress cover every topic.
 
 **Which topics (owner: "analyse the important topics yourself, based on research").** At most 10 per subject, chosen
 by a fixed scoring rule, no AI in the choice. The rule combines signals that can be counted, each with its source:
