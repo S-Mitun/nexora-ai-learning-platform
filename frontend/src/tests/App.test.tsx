@@ -1,11 +1,36 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App from '../App';
 import * as api from '../services/api';
 
 describe('Nexora Application Shell', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    const saved = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+    });
+  });
+
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('restores the selected mode and only checks health in the workspace', async () => {
+    const health = vi.spyOn(api, 'getHealthStatus').mockRejectedValue(new Error('Offline'));
+    const first = render(<App />);
+    await screen.findByTestId('status-unavailable');
+    fireEvent.click(screen.getByText('Kids Mode'));
+    first.unmount();
+
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Welcome to Nexora Kids' })).toBeInTheDocument();
+    expect(health).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByLabelText('Pause bubbles'));
+    expect(screen.getByLabelText('Play bubbles')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Back to Nexora'));
+    await screen.findByTestId('status-unavailable');
+    expect(health).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem('nexora.kidsMode')).toBe('false');
   });
 
   it('renders application shell with Nexora branding', async () => {
