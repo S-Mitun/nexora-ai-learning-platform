@@ -155,6 +155,24 @@ describe('Home', () => {
     }
   });
 
+  it('every Pathways tab shows the same subject', async () => {
+    const store = new Map<string, string>([['nexora.hub.ctx.pathways', 's2']]);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k), clear: () => store.clear(), key: () => null, length: 0,
+    });
+    subjects.subjects.push({ ...subject, id: 's2', name: 'Operating Systems', code: 'CS3401' });
+    try {
+      for (const tab of ['order', 'links']) {
+        const view = mount(`/pathways?tab=${tab}`);
+        await waitFor(() => expect(screen.getByLabelText('Subject')).toHaveValue('s2'));
+        view.unmount();
+      }
+    } finally {
+      subjects.subjects.pop();
+    }
+  });
+
   it('My learning shows the next exam and the own pathways', async () => {
     mount('/?tab=learning');
     const card = await screen.findByTestId('learning-pathways');

@@ -10,7 +10,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useSubjects } from './hooks';
 
 export type HubKey = 'home' | 'syllabus' | 'files' | 'gaps' | 'labs' | 'practice' | 'tutor' | 'revision' |
-  'articles' | 'pathways' | 'progress' | 'coach' | 'maps';
+  'articles' | 'pathways' | 'progress' | 'coach';
 
 const key = (contextId: string, hub: HubKey) => `nexora.hub.${contextId}.${hub}`;
 

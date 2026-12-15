@@ -41,7 +41,7 @@ export function BuildMap({ fixedSubject, onMade }: { fixedSubject?: string; onMa
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const subjects = useSubjects();
-  const [focus] = useHubSubject('maps');
+  const [focus] = useHubSubject('pathways');
   const [subjectId, setSubjectId] = useState(fixedSubject ?? params.get('subject') ?? '');
   const subject = subjectId || focus;
   const detail = useSubject(subject);

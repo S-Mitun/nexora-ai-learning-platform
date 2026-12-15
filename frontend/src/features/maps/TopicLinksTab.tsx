@@ -81,7 +81,7 @@ function AddLink({ topics, subjectId }: { topics: TopicLinks['topics']; subjectI
 export function TopicLinksTab({ subjectId: fixed }: { subjectId?: string }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const [focus, setFocus] = useHubSubject('maps');
+  const [focus, setFocus] = useHubSubject('pathways');
   const subjectId = fixed ?? focus;
   const links = useTopicLinks(subjectId);
   const { find } = useLinkActions(subjectId);
