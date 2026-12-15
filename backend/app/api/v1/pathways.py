@@ -25,6 +25,7 @@ from app.maps import graph as g
 from app.maps import repo as maps_repo
 from app.pathways import engine, planner, repo, signals
 from app.pathways.mastery import LEVELS, TopicMastery, read_mastery
+from app.practice import sections
 from app.repositories import academics as academics_repo
 from app.repositories import curriculum as curriculum_repo
 from app.repositories import events
@@ -208,8 +209,9 @@ async def route(topic_id: UUID, _: CurrentUser, db: UserDB) -> dict[str, Any]:
         db.select("topic_articles", {"select": "id,level,language", "topic_id": f"eq.{tid}", "status": "eq.ready"}),
         db.select("practice_questions", {"select": "id,level", "context_id": f"eq.{ctx['id']}",
                                          "topic_id": f"eq.{tid}", "limit": "1000"}),
-        db.select("revision_cards", {"select": "id,level", "context_id": f"eq.{ctx['id']}", "topic_id": f"eq.{tid}",
-                                     "limit": "1000"}))
+        sections.filtered(lambda p: db.select("revision_cards", p),  # Section 1 cards only
+                          {"select": "id,level", "context_id": f"eq.{ctx['id']}", "topic_id": f"eq.{tid}",
+                           "limit": "1000"}, 1, "revision_cards"))
     m = mastery.get(tid)
     current = m.next_level if m else LEVELS[0]
     levels = []

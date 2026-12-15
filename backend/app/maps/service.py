@@ -12,6 +12,7 @@ from app.maps import extract, repo
 from app.maps import graph as g
 from app.practice import generate as practice_gen
 from app.practice import questions as qs
+from app.practice import sections
 from app.repositories import knowledge as knowledge_repo
 
 logger = logging.getLogger("nexora.maps")
@@ -224,8 +225,10 @@ async def concept(db: Any, *, context_id: str, topic_id: str | None, label: str,
     async def count(table: str) -> int:
         if not topic_id:
             return 0
-        return len(await db.select(table, {"select": "id", "context_id": f"eq.{context_id}",
-                                           "topic_id": f"eq.{topic_id}", "limit": "500"}))
+        params = {"select": "id", "context_id": f"eq.{context_id}", "topic_id": f"eq.{topic_id}", "limit": "500"}
+        if table == "revision_cards":  # the map is Section 1: cards from the student's files are not counted
+            return len(await sections.filtered(lambda p: db.select(table, p), params, 1, table))
+        return len(await db.select(table, params))
 
     topic = await db.select_one("syllabus_topics", {"select": "id,title,syllabus_versions(subject_id)",
                                                     "id": f"eq.{topic_id}"}) if topic_id else None

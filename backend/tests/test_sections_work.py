@@ -268,3 +268,29 @@ def test_the_syllabus_tutor_never_answers_without_a_source(env, monkeypatch) -> 
     cited = ask(env, "What is the capital of Australia?", llm=FakeLLM("Canberra is the capital [S1]."),
                 mode="syllabus")[-1]["data"]["message"]
     assert cited["grounding"] == "general" and cited["sources"][0]["url"].endswith("/Canberra")
+
+
+def test_section_2_cards_do_not_change_pathways_next_steps() -> None:
+    from app.pathways import signals
+
+    class Db:
+        def __init__(self, column: bool) -> None:
+            self.column = column
+
+        async def select_all(self, table, params, cap=0):
+            assert table == "revision_cards"
+            if "section" in params and not self.column:
+                raise AppError("DATABASE_ERROR", "no such column", 502)
+            rows = [{"id": "s", "subject_id": "s1", "due": (NOW - timedelta(days=1)).isoformat(), "reps": 3,
+                     "lapses": 4, "difficulty": 9.5, "state": 2, "section": 1, "grounding": "general"}] + [
+                {"id": f"n{i}", "subject_id": "s1", "due": (NOW - timedelta(days=1)).isoformat(), "reps": 3,
+                 "lapses": 4, "difficulty": 9.5, "state": 2, "section": 2, "grounding": g}
+                for i, g in enumerate(("note", "material", "mine"))]
+            if "section" in params:
+                return [r for r in rows if f"eq.{r['section']}" == params["section"]]
+            wanted = params["grounding"][8:-1].split(",")  # not.in.(...)
+            return [r for r in rows if r["grounding"] not in wanted]
+
+    for column in (True, False):
+        got = run(signals._cards(Db(column), "ctx", NOW))
+        assert got == {"s1": signals.Cards(due=1, difficult=got["s1"].difficult)} and got["s1"].due == 1

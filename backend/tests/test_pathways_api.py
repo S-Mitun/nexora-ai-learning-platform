@@ -103,7 +103,8 @@ def test_files_and_cards_are_signals_too(site) -> None:
     fake.tables["learning_events"] = {"e": {"id": "e", "context_id": site["ctx"], "event_type": "material.opened",
                                             "entity_id": "opened"}}
     fake.tables["revision_cards"] = {"c": {"id": "c", "context_id": site["ctx"], "subject_id": site["s1"], "due": day,
-                                           "reps": 2, "lapses": 5, "difficulty": 9, "state": 2, "suspended": False}}
+                                           "reps": 2, "lapses": 5, "difficulty": 9, "state": 2, "suspended": False,
+                                           "section": 1}}
     got = {s["kind"]: s for s in api.get(f"{BASE}/next", params={"limit": 20}, headers=site["h"]).json()["suggestions"]}
     assert got["link_file"]["material_id"] == "loose" and got["link_file"]["why"][0]["params"] == {"count": 1}
     assert got["open_file"]["material_id"] == "linked" and got["open_file"]["page"] == 3

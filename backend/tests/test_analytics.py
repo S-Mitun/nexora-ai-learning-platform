@@ -282,7 +282,7 @@ def test_the_memory_forecast_takes_the_next_exam_and_refuses_odd_dates(site) -> 
                                          "old": {"id": "old", "title": "Past", "subject_id": site["s1"],
                                                  "context_id": site["ctx"], "exam_date": "2025-01-01"}}
     site["fake"].tables["revision_cards"] = {"c1": {**reviewed("c1", 5.0, 5, 0), "context_id": site["ctx"],
-                                                    "subject_id": site["s1"], "topic_id": site["t1"]}}
+                                                    "subject_id": site["s1"], "topic_id": site["t1"], "section": 1}}
     data = api.get("/api/v1/analytics/memory-forecast", headers=site["h"]).json()
     assert data["exam"] == exam and [e["title"] for e in data["exams"]] == ["Semester exam"]
     assert data["forecast"]["cards"] == 1 and data["forecast"]["topics"][0]["title"] == "Stacks"
@@ -307,3 +307,12 @@ def test_progress_mistakes_leave_out_section_2_answers(site) -> None:
     after = api.get(f"/api/v1/analytics/mistakes?subject_id={site['s1']}", headers=h).json()
     assert after["answers"] == before["answers"] and after["wrong"] == before["wrong"]
     assert after["ideas"] == before["ideas"] and after["by_topic"] == before["by_topic"]
+
+
+def test_section_2_cards_do_not_change_the_memory_forecast(site) -> None:
+    rows = site["fake"].tables["revision_cards"] = {}
+    for cid, section, grounding in (("s1c", 1, "general"), ("n1", 2, "note"), ("n2", 2, "material"), ("m1", 2, "mine")):
+        rows[cid] = {**reviewed(cid, 5.0, 5, 0), "context_id": site["ctx"], "section": section,
+                     "grounding": grounding}
+    data = api.get("/api/v1/analytics/memory-forecast", headers=site["h"]).json()
+    assert data["all_cards"] == 1 and data["reviewed_cards"] == 1  # only the Section 1 card

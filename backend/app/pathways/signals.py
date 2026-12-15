@@ -14,6 +14,7 @@ from app.maps import repo as maps_repo
 from app.pathways import repo
 from app.pathways.engine import NEW_FILE_DAYS, Cards, NewFile, PlanToday, Signals, Topic
 from app.pathways.mastery import read_mastery
+from app.practice import sections
 from app.revision import repo as revision_repo
 from app.revision import srs
 
@@ -82,9 +83,10 @@ async def _files(db: Any, context_id: str, now: datetime) -> list[NewFile]:
 
 
 async def _cards(db: Any, context_id: str, now: datetime) -> dict[str | None, Cards]:
-    rows = await db.select_all("revision_cards", {
+    # Pathways count Section 1 work only: cards made from the student's files or written by them are left out
+    rows = await sections.filtered(lambda p: db.select_all("revision_cards", p, cap=20_000), {
         "select": "id,subject_id,due,reps,lapses,difficulty,state", "context_id": f"eq.{context_id}",
-        "suspended": "is.false", "reps": "gte.1"}, cap=20_000)
+        "suspended": "is.false", "reps": "gte.1"}, 1, "revision_cards")
     due: dict[str | None, int] = defaultdict(int)
     hard: dict[str | None, int] = defaultdict(int)
     for c in rows:

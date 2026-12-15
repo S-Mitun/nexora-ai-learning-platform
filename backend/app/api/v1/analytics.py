@@ -152,7 +152,8 @@ async def memory_forecast(_: CurrentUser, db: UserDB, exam: date | None = None,
     if subject:
         where["subject_id"] = f"eq.{subject}"
     (settings, sched), cards, plans = await asyncio.gather(
-        _schedule(db), db.select_all("revision_cards", where, cap=5_000),
+        _schedule(db), sections.filtered(lambda p: db.select_all("revision_cards", p, cap=5_000), where, 1,
+                          "revision_cards"),  # Progress counts Section 1 cards only
         load.optional(db, "exam_plans", {"select": "id,title,subject_id,exam_date", "context_id": f"eq.{ctx['id']}",
                                          "order": "exam_date,id"}))
     tz = zone(settings["timezone"])
