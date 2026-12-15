@@ -152,7 +152,7 @@ async def _file_sources(db: Any, *, about: str, level: str, topic_id: str | None
         levels = await page_levels(db, results)
         hits, match = by_level(results, levels, level, 6)
         mine = await assistant.screen(groq, await pack.pack(db, hits, budget=3000))
-    if not mine:
+    if sum(len(s["text"]) for s in mine) < THIN_MATERIAL_CHARS:  # a mention is not something to be tested on
         raise NotEnoughMaterial(about)
     return {"sources": mine, "hits": hits, "grounding": "material", "level_match": match}
 
@@ -177,6 +177,7 @@ async def _syllabus_sources(db: Any, *, about: str, topic_id: str | None, groq: 
     return {"sources": sources, "hits": [], "grounding": "official" if book else "general", "level_match": "unknown"}
 
 
+THIN_MATERIAL_CHARS = 1200  # less than this about the topic in the student's files is a mention, not a source
 OFFICIAL_SOURCES = {"ncert", "tn_scert"}
 
 

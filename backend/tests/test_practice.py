@@ -221,7 +221,7 @@ def test_a_question_whose_key_a_second_model_does_not_reach_is_dropped() -> None
     assert run(generate.solve_check(GraderLLM(ProviderError("g", "busy")), [q1], [])) == [None]
 
 
-def test_a_mere_mention_in_the_materials_adds_open_references(monkeypatch) -> None:
+def test_a_mere_mention_in_the_files_is_not_enough_to_test_on(monkeypatch) -> None:
     """Found 2026-12-06: with only the syllabus uploaded, a Subnetting test asked what the syllabus lists."""
     mention = [{"ref": "S1", "kind": "material", "material_id": "m1", "title": "25CYC02 syllabus",
                 "text": "Switching techniques: Circuit and Packet switching, Subnetting, Routing concepts: RIP, OSPF",
@@ -258,11 +258,17 @@ def test_a_mere_mention_in_the_materials_adds_open_references(monkeypatch) -> No
     monkeypatch.setattr(generate.wiki, "wiki_sources", wiki_sources)
     db = Pages()
     strength = "some"
-    # Section 2 reads the files only, even when they say little: open references never join them.
+    # Section 2 reads the files only: a one-line mention is under the floor, and open references never fill in.
+    with pytest.raises(generate.NotEnoughMaterial):
+        run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
+                                    groq=None, section=2))
+    # Real teaching text in the files is a source on its own.
+    mention[0]["text"] = "Subnetting divides one IP network into smaller networks. " * 40
     got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
                                       groq=None, section=2))
     assert [(s["ref"], s["kind"]) for s in got["sources"]] == [("S1", "material")]
     assert got["grounding"] == "material" and got["hits"] == [hit]
+    mention[0]["text"] = "Switching techniques: Circuit and Packet switching, Subnetting, Routing concepts: RIP, OSPF"
     assert "never about the course document" in generate.GEN_RULES
 
     # Section 1 reads open references, never the files.

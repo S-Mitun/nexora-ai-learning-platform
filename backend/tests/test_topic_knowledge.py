@@ -696,3 +696,70 @@ def test_a_running_deep_step_of_this_server_is_left_alone(env, monkeypatch) -> N
     body = api.get(f"/api/v1/syllabus/topics/{env['topic']}/article?language=en-IN&level=difficult",
                    headers=env["h"]).json()
     assert body["models"]["deepening"] is True and started == []  # still running here: no duplicate job
+
+
+# ----------------------------------------------------------------- a topic article is Section 1: no student files
+def _article_db(monkeypatch, calls: list[str], versions: list[dict]):
+    """The syllabus and the student's files, as the loader sees them. Any material call is recorded."""
+    from app.knowledge import service
+
+    topic_id = uuid.uuid4()
+
+    async def get_topic(db, tid):
+        return {"id": str(tid), "version_id": str(uuid.uuid4())}
+
+    async def get_version(db, vid):
+        return {"id": str(vid), "subject_id": str(uuid.uuid4()), "course_code": "C1"}
+
+    async def parts(db, vid):
+        return [{"id": "u1", "number": 1, "title": "U1"}], [], []
+
+    async def items(db, vid):
+        return []
+
+    async def get_subject(db, sid):
+        return {"id": str(sid), "name": "Networks", "context_id": str(uuid.uuid4())}
+
+    def view(**kw):
+        return {"parent": None, "topic": {"id": kw["topic_id"], "title": "OSI"}, "subtopics": [], "outcomes": [],
+                "unit": {"number": 1, "title": "U1"}, "sequence": {"siblings": []}}
+
+    def spy(name):
+        async def record(*a, **k):
+            calls.append(name)
+            return versions
+
+        return record
+
+    class Db:
+        async def select_one(self, table, params):
+            return {"level_code": "ug", "title": "BTech"}
+
+    monkeypatch.setattr(service.curriculum_repo, "get_topic", get_topic)
+    monkeypatch.setattr(service.curriculum_repo, "get_version", get_version)
+    monkeypatch.setattr(service.curriculum_repo, "version_parts", parts)
+    monkeypatch.setattr(service.curriculum_repo, "version_items", items)
+    monkeypatch.setattr(service.curriculum_repo, "get_subject", get_subject)
+    monkeypatch.setattr(service.topic_view, "topic_knowledge", view)
+    monkeypatch.setattr(service.repo, "pages_for_versions", spy("pages_for_versions"))
+    monkeypatch.setattr(service.repo, "subject_materials", spy("subject_materials"))
+    monkeypatch.setattr(service.engine, "ensure_material_pages", spy("ensure_material_pages"))
+    return service, Db(), topic_id
+
+
+def test_building_a_section_1_article_never_touches_the_students_files(monkeypatch) -> None:
+    calls: list[str] = []
+    service, db, topic_id = _article_db(monkeypatch, calls, [{"id": "v1", "current": {"id": "v1"}}])
+    data = run(service.load(db, None, topic_id))
+    assert calls == []
+    assert data["pages"] == [] and data["mappings"] == [] and data["version_ids"] == [] and data["titles"] == {}
+
+
+def test_uploading_a_file_does_not_change_a_section_1_articles_digest(monkeypatch) -> None:
+    service, db, topic_id = _article_db(monkeypatch, [], [])
+    before = run(service.load(db, None, topic_id))
+    service2, db2, _ = _article_db(monkeypatch, [], [{"id": "v9", "current": {"id": "v9"}}])  # a file was uploaded
+    after = run(service2.load(db2, None, topic_id))
+    digest = lambda d: service.engine.inputs_hash({"title": d["ctx"]["topic"]}, d["mappings"], d["version_ids"])  # noqa: E731
+    assert digest(before) == digest(after)
+    assert service.engine.mappings_hash(before["mappings"]) == service.engine.mappings_hash(after["mappings"])

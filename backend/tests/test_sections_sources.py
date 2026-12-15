@@ -106,6 +106,16 @@ def test_section_2_with_no_files_raises_not_enough_material(seen, monkeypatch) -
     assert seen["wiki"] == 0  # no fallback to open sources
 
 
+def test_section_2_with_only_a_mention_in_the_files_raises(seen, monkeypatch) -> None:
+    async def short(db, hits, budget):
+        return [{**MINE, "text": "Subnetting is listed in module 3."}]
+
+    monkeypatch.setattr(generate.pack, "pack", short)
+    with pytest.raises(generate.NotEnoughMaterial):
+        gather(2)
+    assert seen["wiki"] == 0
+
+
 def test_section_is_required_and_keyword_only() -> None:
     with pytest.raises(TypeError):
         run(generate.gather_sources(None, about="x", level="easy", topic_id=None, subject_id=None, groq=None))

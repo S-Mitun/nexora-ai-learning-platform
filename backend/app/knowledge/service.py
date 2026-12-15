@@ -11,7 +11,6 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from app.curriculum import detect
 from app.knowledge import articles as engine
 from app.knowledge import claims
 from app.ml.level import distance, get_level_model
@@ -19,7 +18,6 @@ from app.providers.base import ProviderError
 from app.providers.registry import get_gemini_fast, get_groq_services, get_sarvam
 from app.repositories import curriculum as curriculum_repo
 from app.repositories import knowledge as repo
-from app.repositories import materials as materials_repo
 from app.services import knowledge as topic_view
 from app.services.knowledge import terms
 
@@ -39,16 +37,16 @@ LEVELS = {
 
 
 async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | None:
-    """Everything the article and the Q&A need: syllabus context, linked mappings, material pages."""
+    """Everything a topic article needs: the syllabus context. No material work at all: no page extraction, no pages,
+    no links (Section 1 never reads the student's files), so the article's digest does not change on an upload."""
     topic = await curriculum_repo.get_topic(db, topic_id)
     if topic is None:
         return None
     version_id = uuid.UUID(topic["version_id"])
-    version, (units, topics, outcomes), items, mappings = await asyncio.gather(
+    version, (units, topics, outcomes), items = await asyncio.gather(
         curriculum_repo.get_version(db, version_id),
         curriculum_repo.version_parts(db, version_id),
         curriculum_repo.version_items(db, version_id),
-        materials_repo.mappings_for_topic(db, topic_id),
     )
     subject = await curriculum_repo.get_subject(db, uuid.UUID(version["subject_id"]))
     view = topic_view.topic_knowledge(
@@ -59,44 +57,19 @@ async def load(db: Any, storage: Any, topic_id: uuid.UUID) -> dict[str, Any] | N
         topics=topics,
         outcomes=outcomes,
         items=items,
-        mappings=mappings,
+        mappings=[],
     )
-    context, materials = await asyncio.gather(
-        db.select_one("academic_contexts", {"select": "level_code,title", "id": f"eq.{subject['context_id']}"}),
-        repo.subject_materials(db, subject["id"]),
-    )
-    known = {m["id"] for m in materials}
-    # Linked materials may belong to another subject of the same context — fetched together, not one by one.
-    others = list(dict.fromkeys(m["material_id"] for m in mappings if m["material_id"] not in known))
-    for extra in await asyncio.gather(*(materials_repo.get_material(db, uuid.UUID(i)) for i in others)):
-        if extra and not extra.get("deleted_at"):
-            materials.append({**extra, "current": extra.get("current")})
-    async def ready(material: dict[str, Any]) -> None:
-        if (material.get("current") or {}).get("id") and "storage_path" not in material["current"]:
-            versions = await materials_repo.versions(db, uuid.UUID(material["id"]))
-            current = next((v for v in versions if v["id"] == material["current"]["id"]), None)
-            material["current"] = current or material["current"]
-        await engine.ensure_material_pages(db, storage, material)
-
-    await asyncio.gather(*(ready(m) for m in materials[:15]))  # all at once: an article should be readable in ~15 s
-    version_ids = [m["current"]["id"] for m in materials if (m.get("current") or {}).get("id")]
-    pages = await repo.pages_for_versions(db, version_ids)
-    # A syllabus uploaded as a material names topics without teaching them: the article is not written from it.
-    by_version: dict[str, list[str]] = {}
-    for p in pages:
-        by_version.setdefault(p.get("material_version_id") or "", []).append(p.get("text") or "")
-    outlines = {v for v, texts in by_version.items() if detect.is_syllabus_document(texts)}
-    if outlines:
-        pages = [p for p in pages if (p.get("material_version_id") or "") not in outlines]
+    context = await db.select_one("academic_contexts",
+                                  {"select": "level_code,title", "id": f"eq.{subject['context_id']}"})
     main = view["parent"]["title"] if view["parent"] else view["topic"]["title"]
     topic_terms = set(terms(" ".join([view["topic"]["title"], main, *(s["title"] for s in view["subtopics"])])))
     return {
         "view": view,
-        "mappings": mappings,
-        "pages": pages,
-        "version_ids": version_ids,
+        "mappings": [],  # a topic article is Section 1: it never reads or depends on the student's files
+        "pages": [],
+        "version_ids": [],
         "topic_terms": topic_terms,
-        "titles": {m["id"]: m["title"] for m in materials},
+        "titles": {},
         "ctx": {
             "subject": subject["name"],
             "course_code": version.get("course_code") or subject.get("code"),

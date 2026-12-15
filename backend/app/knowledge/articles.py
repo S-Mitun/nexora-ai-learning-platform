@@ -280,10 +280,10 @@ async def propose_wikipedia_titles(topic: str, subtopics: list[str], subject: st
 # ------------------------------------------------------------------------------------------- writing
 SYSTEM = (
     "You write study articles for students, like a well-written encyclopedia article focused on ONE syllabus topic. "
-    "Use the numbered SOURCES as your evidence: [M#] are pages of the student's own materials, [W#] are Wikipedia "
-    "passages, [R#] are research-paper abstracts. Prefer [M#] where they cover something. CITE WITH EVIDENCE: right "
+    "Use the numbered SOURCES as your evidence: [W#] are Wikipedia passages (or other open references), [R#] are "
+    "research-paper abstracts. CITE WITH EVIDENCE: right "
     "after every sentence that uses a source, write the id and a quote COPIED WORD FOR WORD from that source, 4-25 "
-    "words, between « and »: 'BFS visits nodes level by level [M2 «explores the graph level by level»].' Use two "
+    "words, between « and »: 'BFS visits nodes level by level [W2 «explores the graph level by level»].' Use two "
     "citations when two sources are needed. The sentence must not say more than its quote(s): no extra names, dates, "
     "numbers or claims (each quote is checked against the source text and each sentence against its quote; anything "
     "unsupported loses its citation). Sentences from general knowledge carry no citation. Never put « » quotes "
@@ -308,16 +308,14 @@ SCHEMA_HINT = """Return JSON exactly in this shape:
  "worked_example": {"title": string, "markdown": string, "sources": [ids]} or null,
  "misconceptions": [{"mistake": string, "correction": string}],
  "applications": [string],
- "check_questions": [{"question": string, "answer": string}],
- "from_your_materials": [{"source": "M#", "takeaway": string}]
+ "check_questions": [{"question": string, "answer": string}]
 }
 Requirements: write a thorough article at the REQUESTED DIFFICULTY (include its mandatory sections; add other
 section keys when they help). Each section %s. 'parts' splits the topic into its sub-areas — include EVERY
 listed subtopic as a part (same name) plus
 other important sub-areas; each part is a mini-article of its own (definition, how it works step by step, a short
 example, properties, when to use it) using sub-points or numbered steps. 6-10 key terms, 3-6 misconceptions,
-4-6 applications, 5 check questions with full answers. 'from_your_materials' summarises what each [M#] source
-teaches about this topic (omit when there is no [M#])."""
+4-6 applications, 5 check questions with full answers."""
 
 
 QUICK_A = """Return JSON with ONLY these keys:
@@ -334,12 +332,11 @@ QUICK_B = """Return JSON with ONLY these keys:
  "worked_example": {"title": string, "markdown": string, "sources": [ids]} or null,
  "misconceptions": [{"mistake": string, "correction": string}],
  "applications": [string],
- "check_questions": [{"question": string, "answer": string}],
- "from_your_materials": [{"source": "M#", "takeaway": string}]
+ "check_questions": [{"question": string, "answer": string}]
 }
 'parts' splits the topic into its sub-areas — include EVERY listed subtopic as a part (same name) plus other
 important sub-areas; each part %s with sub-points or steps. 6-8 key terms, 3-5 misconceptions,
-4 applications, 5 check questions with answers. 'from_your_materials' only for [M#] sources."""
+4 applications, 5 check questions with answers."""
 
 
 def _obj(props: dict[str, Any], required: list[str] | None = None, nullable: bool = False) -> dict[str, Any]:
@@ -373,7 +370,6 @@ ARTICLE_SCHEMA = _obj(
         "misconceptions": {"type": "ARRAY", "items": _obj({"mistake": _STR, "correction": _STR})},
         "applications": {"type": "ARRAY", "items": _STR},
         "check_questions": {"type": "ARRAY", "items": _obj({"question": _STR, "answer": _STR})},
-        "from_your_materials": {"type": "ARRAY", "items": _obj({"source": _STR, "takeaway": _STR})},
     },
     required=["summary", "sections", "parts", "key_terms", "misconceptions", "applications", "check_questions"],
 )
@@ -520,12 +516,10 @@ QUICK_EXTRAS = """Return JSON with ONLY these keys:
  "worked_example": {"title": string, "markdown": string, "sources": [ids]} or null,
  "misconceptions": [{"mistake": string, "correction": string}],
  "applications": [string],
- "check_questions": [{"question": string, "answer": string}],
- "from_your_materials": [{"source": "M#", "takeaway": string}]
+ "check_questions": [{"question": string, "answer": string}]
 }
 At the REQUESTED DIFFICULTY: 6-8 key terms; one complete worked example showing every step; 3-5 misconceptions;
-4-5 applications; 5 check questions with full answers. 'from_your_materials' summarises what each [M#] source
-teaches about this topic (omit when there is no [M#])."""
+4-5 applications; 5 check questions with full answers."""
 
 
 async def write_groq(
@@ -593,7 +587,7 @@ def _half_schema(keys: list[str]) -> dict[str, Any]:
 
 SCHEMA_A = _half_schema(["summary", "sections"])
 SCHEMA_B = _half_schema(
-    ["parts", "key_terms", "worked_example", "misconceptions", "applications", "check_questions", "from_your_materials"]
+    ["parts", "key_terms", "worked_example", "misconceptions", "applications", "check_questions"]
 )
 DEEP_TIMEOUT = 40.0  # per half and model; both halves run at the same time
 # Measured 2026-12-06 on this key (both halves at once): flash-lite wrote a DIFFICULT article in 9.6 s and an ADVANCED
