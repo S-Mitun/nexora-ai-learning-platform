@@ -1,0 +1,158 @@
+.reef-content {
+  width: min(100%, 44rem);
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.reef-welcome .pip-float { width: min(62vw, 35svh, 22rem); }
+.reef-welcome .pip-speech { margin-top: .6rem; }
+.reef-welcome .pip-hint {
+  margin-top: .6rem;
+  background: #ecffff;
+  box-shadow: 0 3px #8ad3e0;
+}
+
+.reef-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  margin: 1.15rem auto 0;
+  min-height: 3.3rem;
+  padding: .45rem 1.4rem;
+  border-radius: 2rem;
+  background: #ffdf59;
+  box-shadow: 0 5px #ef9c29, 0 8px 15px #00518733;
+  font-size: 1.25rem;
+}
+
+.reef-action:hover:not(:disabled) { background: #ffed93; }
+.reef-action:disabled {
+  background: #e4eef6;
+  box-shadow: 0 4px #cbdfe9;
+  color: #52677a;
+}
+
+.reef-avatar {
+  display: block;
+  width: 2.5rem;
+  flex: none;
+  aspect-ratio: 1;
+  background: url('/reef-friends.webp') no-repeat;
+  background-size: 300% 200%;
+}
+
+.profile-guide {
+  margin: auto;
+  max-width: 27rem;
+}
+
+.profile-guide .pip-float {
+  display: block;
+  position: relative;
+  width: clamp(6rem, 22svh, 12rem);
+  margin: 0 auto -1.25rem;
+}
+
+.profile-panel, .profile-warning {
+  background: white;
+  padding: 1.2rem clamp(1rem, 4vw, 2rem) 1.8rem;
+  border-radius: 2rem;
+  box-shadow: 0 6px #97deea, 0 12px 30px #00518740;
+}
+
+.profile-warning { margin-top: 1rem; padding: .7rem; }
+.guide-toolbar, .guide-toolbar button, .suggest-name {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  color: #266098;
+}
+
+.guide-toolbar { justify-content: space-between; }
+.profile-panel h2 {
+  margin: .2rem 0 1.15rem;
+  font-size: clamp(1.45rem, 4svh, 1.9rem);
+  line-height: 1.15;
+  outline: none;
+}
+
+.profile-panel input {
+  width: 100%;
+  padding: .65rem;
+  text-align: center;
+  background: #f2fbff;
+  border: 2px solid #77b7dc;
+  border-radius: 1rem;
+  font-size: 1.3rem;
+}
+
+.profile-panel input::placeholder { color: #55718b; }
+.suggest-name { margin: .4rem auto 0; }
+.profile-panel .reef-action { width: 100%; }
+.age-grid, .avatar-grid, .profile-list {
+  display: grid;
+  gap: .65rem;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.avatar-grid { grid-template-columns: repeat(3, 1fr); }
+.profile-panel [aria-pressed] {
+  border: 2px solid #bcdfef;
+  border-radius: 1rem;
+  background: #f0faff;
+  min-height: 3rem;
+  font-size: 1.4rem;
+}
+
+.profile-panel [aria-pressed]:hover { border-color: #3481bb; }
+.profile-panel [aria-pressed="true"] {
+  border-color: #165bbb;
+  box-shadow: 0 0 0 1px #165bbb;
+  background: #fff2af;
+}
+
+.avatar-grid .reef-avatar, .profile-preview .reef-avatar {
+  margin: .25rem auto;
+  width: min(92%, 12svh, 5.5rem);
+}
+
+.profile-preview { font-size: 1.25rem; }
+.profile-preview p:last-child { font-size: 1rem; color: #466485; margin-top: .7rem; }
+.profile-list {
+  grid-template-columns: 1fr;
+  max-height: 34svh;
+  overflow-y: auto;
+  padding: .3rem;
+}
+
+.profile-list button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  text-align: left;
+  padding: .45rem .65rem;
+  font-size: 1.1rem;
+}
+
+@media (max-height: 600px) {
+  .reef-welcome .pip-float { width: 28svh; }
+  .profile-guide .pip-float { width: 6rem; }
+  .profile-panel { padding-block: .85rem 1.1rem; }
+  .reef-action { margin-top: .8rem; min-height: 2.8rem; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .profile-guide {
+    display: flex;
+    align-items: center;
+    max-width: 35rem;
+    padding-top: 3.6rem;
+  }
+  .profile-guide .pip-float { flex: none; }
+  .profile-panel { flex: 1; padding: .5rem 1rem 1rem; }
+  .profile-panel h2 { margin-bottom: .5rem; }
+  .reef-welcome .pip-float { width: 24svh; }
+}
