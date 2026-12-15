@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.core.errors import AppError
+from app.db import filters
 from app.db.newer import missing
 
 CARD = ("id,context_id,subject_id,topic_id,note_id,origin,grounding,level,kind,front,back,sources,language,"
@@ -22,10 +23,11 @@ def _in(ids: list[str] | set[str]) -> str:
 
 
 async def cards(db: Any, context_id: str, *, subject_id: str | None = None, topic_id: str | None = None,
-                note_id: str | None = None, extra: dict[str, str] | None = None) -> list[dict[str, Any]]:
-    params = {"select": CARD, "context_id": f"eq.{context_id}", "order": "created_at.desc", **(extra or {})}
-    if subject_id:
-        params["subject_id"] = f"eq.{subject_id}"
+                note_id: str | None = None, extra: dict[str, str] | None = None,
+                unfiled: bool = False) -> list[dict[str, Any]]:
+    """`unfiled`: with a subject, also the cards in no subject."""
+    params = {"select": CARD, "context_id": f"eq.{context_id}", "order": "created_at.desc", **(extra or {}),
+              **filters.subject(subject_id, unfiled=unfiled)}
     if topic_id:
         params["topic_id"] = f"eq.{topic_id}"
     if note_id:

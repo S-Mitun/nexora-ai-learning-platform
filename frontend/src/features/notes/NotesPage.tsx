@@ -323,7 +323,7 @@ function NoteStudio({ subjectId }: { subjectId: string }) {
   const [showGenerate, setShowGenerate] = useState(false);
   const [dirty, setDirty] = useState(false);
   useEffect(() => { const id = window.setTimeout(() => setDebounced(q), 300); return () => window.clearTimeout(id); }, [q]);
-  const notes = useNotes({ kind, subject_id: subjectId, topic_id: topic || undefined, q: debounced });
+  const notes = useNotes({ kind, subject_id: subjectId, unfiled: true, topic_id: topic || undefined, q: debounced });
   const noteId = params.get('note');
   const note = useNote(noteId);
   const { create } = useNoteActions();
@@ -381,6 +381,7 @@ function NoteStudio({ subjectId }: { subjectId: string }) {
                     <span className="flex items-center gap-1.5">
                       {n.pinned && <Pin className="h-3 w-3 text-nexora-primary" aria-hidden />}
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-nexora-text-main">{n.title}</span>
+                      {!n.subject_id && <Badge>{t('notes.no_subject')}</Badge>}
                       <Badge tone={KIND_TONE[n.kind]}>{t(`notes.kind_${n.kind}`)}</Badge>
                     </span>
                     <span className="flex items-center gap-1.5 text-xs text-nexora-text-secondary">

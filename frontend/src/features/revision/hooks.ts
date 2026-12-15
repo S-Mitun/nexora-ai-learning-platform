@@ -22,7 +22,8 @@ function query(filters: Record<string, string | undefined>): [Record<string, str
 export const useRevisionOverview = (enabled = true) =>
   useQuery({ queryKey: revisionKeys.overview, queryFn: () => api.get<RevisionOverview>('/revision/overview'), enabled });
 
-export function useRevisionQueue(filters: { subject_id?: string; topic_id?: string; mode?: 'today' | 'difficult' }, enabled = true) {
+/** `unfiled: 'true'`: with a subject, also the cards in no subject (the Revision hub's own subject). */
+export function useRevisionQueue(filters: { subject_id?: string; topic_id?: string; mode?: 'today' | 'difficult'; unfiled?: string }, enabled = true) {
   const [key, qs] = query(filters);
   return useQuery({
     queryKey: revisionKeys.queue(key),
@@ -31,7 +32,7 @@ export function useRevisionQueue(filters: { subject_id?: string; topic_id?: stri
   });
 }
 
-export function useRevisionCards(filters: { subject_id?: string; topic_id?: string; note_id?: string; origin?: string; state?: string; q?: string; section?: string }) {
+export function useRevisionCards(filters: { subject_id?: string; topic_id?: string; note_id?: string; origin?: string; state?: string; q?: string; section?: string; unfiled?: string }) {
   const [key, qs] = query(filters);
   return useQuery({
     queryKey: revisionKeys.cards(key),
@@ -39,11 +40,11 @@ export function useRevisionCards(filters: { subject_id?: string; topic_id?: stri
   });
 }
 
-export const useDifficultCards = (subjectId?: string) =>
+export const useDifficultCards = (subjectId?: string, unfiled = false) =>
   useQuery({
-    queryKey: revisionKeys.difficult(subjectId),
+    queryKey: [...revisionKeys.difficult(subjectId), unfiled],
     queryFn: () => api.get<{ cards: RevisionCard[]; forgotten: number; lapses: number }>(
-      `/revision/difficult${subjectId ? `?subject_id=${subjectId}` : ''}`),
+      `/revision/difficult${subjectId ? `?subject_id=${subjectId}${unfiled ? '&unfiled=true' : ''}` : ''}`),
   });
 
 export const useRevisionHistory = () =>
@@ -52,10 +53,11 @@ export const useRevisionHistory = () =>
     queryFn: () => api.get<{ reviews: RevisionReview[]; next_before: string | null }>('/revision/history?limit=100'),
   });
 
-export const useRevisionStats = (days = 30, subjectId?: string) =>
+export const useRevisionStats = (days = 30, subjectId?: string, unfiled = false) =>
   useQuery({
-    queryKey: revisionKeys.stats(days, subjectId),
-    queryFn: () => api.get<RevisionStats>(`/revision/stats?days=${days}${subjectId ? `&subject_id=${subjectId}` : ''}`),
+    queryKey: [...revisionKeys.stats(days, subjectId), unfiled],
+    queryFn: () => api.get<RevisionStats>(
+      `/revision/stats?days=${days}${subjectId ? `&subject_id=${subjectId}${unfiled ? '&unfiled=true' : ''}` : ''}`),
   });
 
 export const useRevisionSettings = () =>

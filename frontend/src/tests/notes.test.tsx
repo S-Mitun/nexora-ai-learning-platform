@@ -52,7 +52,8 @@ function mount(path: string) {
     else if (p.endsWith('/subjects/s1')) out = detail;
     else if (p.endsWith('/article') && method === 'GET') out = article;
     else if (p.endsWith('/notes') && method === 'GET' && url.includes('q=')) out = { notes: [{ ...aiNote, snippet: 'An agent perceives…', body: undefined, sources: undefined, match: 'meaning' }] };
-    else if (p.endsWith('/notes') && method === 'GET') out = { notes: [{ ...aiNote, snippet: 'An agent perceives…', body: undefined, sources: undefined }] };
+    else if (p.endsWith('/notes') && method === 'GET') out = { notes: [{ ...aiNote, snippet: 'An agent perceives…', body: undefined, sources: undefined },
+      { ...base, id: 'n4', subject_id: null, title: 'Loose thoughts', kind: 'quick', snippet: 'Ask about agents.' }] };
     else if (p.endsWith('/notes') && method === 'POST') out = { note: { ...base, id: 'n2', kind: body.kind, title: body.title, body: '', sources: [] } };
     else if (p.endsWith('/notes/n1') && method === 'GET') out = { note: aiNote };
     else if (p.endsWith('/notes/n2') && method === 'GET') out = { note: { ...base, id: 'n2', kind: 'quick', title: 'Quick note', body: '', sources: [] } };
@@ -163,6 +164,9 @@ describe('Notes studio', () => {
   it('section 2 shows your own notes by topic, even before any file is added', async () => {
     mount('/notes?section=2');
     expect(await screen.findByRole('button', { name: /Revision notes/ })).toBeInTheDocument();
+    // a note in no subject (a quick note, a saved answer) is listed too, and says so
+    expect(calls.find((c) => c.url.includes('/notes?'))!.url).toMatch(/subject_id=s1.*unfiled=true|unfiled=true.*subject_id=s1/);
+    expect(within(screen.getByRole('button', { name: /Loose thoughts/ })).getByText('No subject')).toBeInTheDocument();
     expect(screen.queryByText('Add teacher notes or your own files to ask doubts here')).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText('Show notes of a topic'), 't2');
     await waitFor(() => expect(calls.some((c) => c.url.includes('/notes?') && c.url.includes('topic_id=t2') && c.url.includes('subject_id=s1'))).toBe(true));

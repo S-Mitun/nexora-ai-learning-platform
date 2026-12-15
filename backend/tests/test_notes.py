@@ -292,3 +292,24 @@ def test_my_learning_counts_saved_knowledge_per_subject(site) -> None:
     got = api.get("/api/v1/notes/overview", headers=h).json()
     assert (got["total"], got["ai"], got["mine"], got["last_at"]) == (3, 1, 2, "2026-11-28T09:00:00+00:00")
     assert [(s["subject_id"], s["notes"]) for s in got["subjects"]] == [(site["s1"], 2), (None, 1)]
+
+
+def test_a_hub_also_lists_the_notes_in_no_subject(site) -> None:
+    """Fix round 1: Articles shows its subject's notes and the notes in no subject; a subject workspace asks for its
+    subject alone."""
+    h, fake = site["h"], site["fake"]
+    s3 = str(uuid.uuid4())
+    fake.tables["subjects"][s3] = {"id": s3, "context_id": site["ctx"], "name": "Networks"}
+    for title, body, subject in (("Agents", "Agents act.", site["s1"]), ("Agents, quick", "Agents sense.", None),
+                                 ("Agents elsewhere", "Agents route.", s3)):
+        r = api.post("/api/v1/notes", json={"title": title, "body": body, **({"subject_id": subject} if subject else {})},
+                     headers=h)
+        assert r.status_code == 201, r.text
+
+    def titles(**params):
+        return {n["title"] for n in api.get("/api/v1/notes", params=params, headers=h).json()["notes"]}
+
+    assert titles(subject_id=site["s1"]) == {"Agents"}
+    assert titles(subject_id=site["s1"], unfiled="true") == {"Agents", "Agents, quick"}
+    assert titles(subject_id=site["s1"], unfiled="true", q="agents") == {"Agents", "Agents, quick"}  # with a search
+    assert titles(subject_id=site["s1"], unfiled="true", q="agents sense") == {"Agents, quick"}

@@ -80,10 +80,13 @@ class FakePostgrest:
 
     @staticmethod
     def _match(row: dict[str, Any], key: str, cond: str) -> bool:
-        if key == "or":  # or=(col.ilike.*term*,col.ilike.*term*)
+        if key == "or":  # or=(col.ilike.*term*,col.ilike.*term*) or any other filter, e.g. (col.eq.x,col.is.null)
             for part in cond[1:-1].split(","):
-                col, _, pattern = part.split(".", 2)
-                if pattern.strip("*").lower() in str(row.get(col) or "").lower():
+                col, op, pattern = part.split(".", 2)
+                if op != "ilike":
+                    if FakePostgrest._match(row, col, f"{op}.{pattern}"):
+                        return True
+                elif pattern.strip("*").lower() in str(row.get(col) or "").lower():
                     return True
             return False
         if key == "and":  # and=(or(col.ilike.*a*,col.ilike.*a*),or(...))

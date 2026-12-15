@@ -203,6 +203,8 @@ describe('the notebook', () => {
   it('is empty until something is saved, and says how to begin', async () => {
     mount('/labs?view=mine');
     expect(await screen.findByText('No experiments yet.')).toBeInTheDocument();
+    // experiments saved from All labs or a direct link have no subject: they are listed with the hub's subject
+    expect(vi.mocked(fetch).mock.calls.map(([u]) => String(u)).find((u) => u.includes('/labs/experiments?'))).toMatch(/subject_id=s1.*unfiled=true/);
     cleanup();
     mount('/labs?view=results');
     expect(await screen.findByText('No results yet.')).toBeInTheDocument();
@@ -233,7 +235,7 @@ describe('the notebook', () => {
     rows = [saved(), saved({ id: 'e2', correct: false }), saved({ id: 'e3', kind: 'question', correct: true })];
     mount('/labs?view=results');
     expect(await screen.findByText('Counted from 3 saved results.')).toBeInTheDocument();
-    expect(vi.mocked(fetch).mock.calls.map(([u]) => String(u)).find((u) => u.includes('/labs/results'))).toContain('subject_id=s1');
+    expect(vi.mocked(fetch).mock.calls.map(([u]) => String(u)).find((u) => u.includes('/labs/results'))).toMatch(/subject_id=s1.*unfiled=true/);
     expect(screen.getAllByText('1 of 2').length).toBeGreaterThan(0);
     expect(screen.getByText('None yet')).toBeInTheDocument(); // no question without help yet
   });

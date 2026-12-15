@@ -18,7 +18,8 @@ import { MemoryForecast } from '../progress/MemoryForecast';
 
 const TABS = ['today', 'cards', 'difficult', 'schedule', 'exam', 'history', 'stats'] as const;
 type Tab = (typeof TABS)[number];
-type Session = { subject?: string; topic?: string; mode: 'today' | 'difficult' };
+/** `subject`: left out, the hub's subject (with the cards in no subject); null, the collection of cards in no subject. */
+type Session = { subject?: string | null; topic?: string; mode: 'today' | 'difficult' };
 
 /** Single-series bars (one hue), hover tooltip on each bar, and the same numbers as a table. */
 function Bars({ rows, label, highlightFirst }: { rows: { key: string; label: string; value: number; tip: string }[]; label: string; highlightFirst?: boolean }) {
@@ -110,7 +111,7 @@ function Today({ subjectId, onStart }: { subjectId: string; onStart: (s: Session
                   {t('revision.new_n', { count: g.new })}{g.difficult ? ` · ${t('revision.difficult_n', { count: g.difficult })}` : ''}
                 </p>
                 {g.subject_id && (g.due > 0 || g.new > 0) && (
-                  <Button size="sm" variant="secondary" onClick={() => onStart({ subject: g.subject_id ?? undefined, mode: 'today' })}>
+                  <Button size="sm" variant="secondary" onClick={() => onStart({ subject: g.subject_id, mode: 'today' })}>
                     {t('revision.start_subject', { subject: name(g) })}
                   </Button>
                 )}
@@ -121,7 +122,7 @@ function Today({ subjectId, onStart }: { subjectId: string; onStart: (s: Session
                       <span className="text-nexora-text-secondary">{t('revision.cards_n', { count: tp.total })}</span>
                       {tp.due > 0 && (
                         <button type="button" className="text-nexora-primary hover:underline"
-                          onClick={() => onStart({ subject: g.subject_id ?? undefined, topic: tp.topic_id, mode: 'today' })}>
+                          onClick={() => onStart({ subject: g.subject_id, topic: tp.topic_id, mode: 'today' })}>
                           {t('revision.due_n', { count: tp.due })}
                         </button>
                       )}
@@ -138,13 +139,14 @@ function Today({ subjectId, onStart }: { subjectId: string; onStart: (s: Session
 }
 
 /** The cards of one subject (of one section when given); a note's cards when a note is given. */
-export function CardsList({ subjectId, noteId, section }: { subjectId: string; noteId?: string; section?: Section }) {
+/** `unfiled`: also the cards in no subject (the Revision hub; a subject's own workspace lists its subject alone). */
+export function CardsList({ subjectId, noteId, section, unfiled = false }: { subjectId: string; noteId?: string; section?: Section; unfiled?: boolean }) {
   const { t } = useTranslation();
   const [origin, setOrigin] = useState('all');
   const [state, setState] = useState('all');
   const [q, setQ] = useState('');
   const cards = useRevisionCards({ subject_id: noteId ? undefined : subjectId, note_id: noteId, origin, state, q: q.trim() || undefined,
-    section: section ? String(section) : undefined });
+    section: section ? String(section) : undefined, unfiled: unfiled && !noteId ? 'true' : undefined });
   return (
     <Card>
       <CardBody className="space-y-3">
@@ -168,7 +170,7 @@ export function CardsList({ subjectId, noteId, section }: { subjectId: string; n
 
 function Difficult({ subjectId, onStart }: { subjectId: string; onStart: (s: Session) => void }) {
   const { t } = useTranslation();
-  const hard = useDifficultCards(subjectId);
+  const hard = useDifficultCards(subjectId, true);
   if (hard.isLoading) return <Skeleton className="h-24" />;
   if (hard.error || !hard.data) return <ErrorState error={hard.error} onRetry={() => void hard.refetch()} />;
   return (
@@ -189,7 +191,7 @@ function Difficult({ subjectId, onStart }: { subjectId: string; onStart: (s: Ses
 
 function Schedule({ subjectId }: { subjectId: string }) {
   const { t, i18n } = useTranslation();
-  const stats = useRevisionStats(30, subjectId);
+  const stats = useRevisionStats(30, subjectId, true);
   if (stats.isLoading) return <Skeleton className="h-48" />;
   if (stats.error || !stats.data) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
   const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -243,7 +245,7 @@ function History() {
 
 function Stats({ subjectId }: { subjectId: string }) {
   const { t, i18n } = useTranslation();
-  const stats = useRevisionStats(30, subjectId);
+  const stats = useRevisionStats(30, subjectId, true);
   if (stats.isLoading) return <Skeleton className="h-48" />;
   if (stats.error || !stats.data) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
   const s = stats.data;
@@ -310,15 +312,20 @@ function FromSyllabus({ subjectId }: { subjectId: string }) {
   const tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'today';
   const [session, setSession] = useState<Session | null>(null);
   const setTab = (value: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', value); return n; }, { replace: true });
-  // a session is on the hub's subject unless a collection of another subject was started
-  if (session) return <ReviewSession subjectId={session.subject ?? subjectId} topicId={session.topic} mode={session.mode} onClose={() => setSession(null)} />;
+  // a session is on the hub's subject (with the cards in no subject) unless a collection was started: then that
+  // collection's subject, or, for the cards in no subject, no subject filter at all
+  if (session) {
+    const own = session.subject === undefined;
+    return <ReviewSession subjectId={own ? subjectId : session.subject ?? undefined} unfiled={own} topicId={session.topic}
+                          mode={session.mode} onClose={() => setSession(null)} />;
+  }
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList label={t('nav.revision')}>
         {TABS.map((k) => <TabsTrigger key={k} value={k}>{t(`revision.tab_${k}`)}</TabsTrigger>)}
       </TabsList>
       <TabsContent value="today"><Today subjectId={subjectId} onStart={setSession} /></TabsContent>
-      <TabsContent value="cards"><CardsList key={subjectId} subjectId={subjectId} section={1} /></TabsContent>
+      <TabsContent value="cards"><CardsList key={subjectId} subjectId={subjectId} section={1} unfiled /></TabsContent>
       <TabsContent value="difficult"><Difficult subjectId={subjectId} onStart={setSession} /></TabsContent>
       <TabsContent value="schedule"><Schedule subjectId={subjectId} /></TabsContent>
       <TabsContent value="exam"><MemoryForecast subjectId={subjectId} onStart={() => setSession({ mode: 'today' })} /></TabsContent>
@@ -340,7 +347,7 @@ function FromNotes({ subjectId }: { subjectId: string }) {
         <Button variant="secondary" icon={<PenLine className="h-4 w-4" aria-hidden />} onClick={() => setWriting(true)}>{t('revision.write_own')}</Button>
       </div>
       <MakeCards key={subjectId} subjectId={subjectId} section={2} />
-      <CardsList key={`${subjectId}-${params.get('note') ?? ''}`} subjectId={subjectId} section={2} noteId={params.get('note') ?? undefined} />
+      <CardsList key={`${subjectId}-${params.get('note') ?? ''}`} subjectId={subjectId} section={2} unfiled noteId={params.get('note') ?? undefined} />
       {writing && <CardEditor open onOpenChange={setWriting} subjectId={subjectId} />}
     </div>
   );

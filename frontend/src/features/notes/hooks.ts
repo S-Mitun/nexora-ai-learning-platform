@@ -9,10 +9,12 @@ export const noteKeys = {
   versions: (id: string) => ['notes', 'versions', id] as const,
 };
 
-export function useNotes(filters: { kind?: string; subject_id?: string; topic_id?: string; q?: string }) {
+/** `unfiled`: with a subject, also the notes in no subject (a quick note, a saved answer from a chat with none). */
+export function useNotes(filters: { kind?: string; subject_id?: string; unfiled?: boolean; topic_id?: string; q?: string }) {
   const params = new URLSearchParams();
   if (filters.kind && filters.kind !== 'all') params.set('kind', filters.kind);
   if (filters.subject_id) params.set('subject_id', filters.subject_id);
+  if (filters.subject_id && filters.unfiled) params.set('unfiled', 'true');
   if (filters.topic_id) params.set('topic_id', filters.topic_id);
   if (filters.q?.trim()) params.set('q', filters.q.trim());
   const query = params.toString();

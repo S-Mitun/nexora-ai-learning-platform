@@ -165,10 +165,12 @@ def check_question(lab_key: str, settings: dict[str, Any], prediction: dict[str,
 async def list_experiments(
     _: CurrentUser, db: UserDB, lab_key: LabKey | None = None, subject_id: UUID | None = None,
     topic_id: UUID | None = None, kind: Literal["experiment", "question", "code"] | None = None,
-    limit: int = Query(default=30, ge=1, le=100), before: datetime | None = None,
+    limit: int = Query(default=30, ge=1, le=100), before: datetime | None = None, unfiled: bool = False,
 ) -> dict[str, Any]:
+    """`unfiled`: with a subject, also the experiments in no subject (saved from All labs or a direct link)."""
     ctx = await _context(db)
-    rows = await repo.experiments(db, ctx["id"], limit=limit, before=before.isoformat() if before else None, filters={
+    rows = await repo.experiments(db, ctx["id"], limit=limit, before=before.isoformat() if before else None,
+                                  unfiled=unfiled, filters={
         "lab_key": lab_key, "subject_id": str(subject_id) if subject_id else None,
         "topic_id": str(topic_id) if topic_id else None, "kind": kind})
     return {"experiments": rows, "next_before": rows[-1]["created_at"] if len(rows) == limit else None}
@@ -225,9 +227,10 @@ def _share(rows: list[dict[str, Any]]) -> dict[str, int]:
 
 
 @router.get("/results", summary="Results per lab: predictions and questions, counted from your saved work")
-async def results(_: CurrentUser, db: UserDB, subject_id: UUID | None = None) -> dict[str, Any]:
+async def results(_: CurrentUser, db: UserDB, subject_id: UUID | None = None, unfiled: bool = False) -> dict[str, Any]:
+    """`unfiled`: with a subject, also the experiments in no subject."""
     ctx = await _context(db)
-    rows = await repo.all_results(db, ctx["id"], str(subject_id) if subject_id else None)
+    rows = await repo.all_results(db, ctx["id"], str(subject_id) if subject_id else None, unfiled=unfiled)
     labs: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
         labs[r["lab_key"]].append(r)

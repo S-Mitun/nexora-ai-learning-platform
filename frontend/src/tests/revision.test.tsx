@@ -161,16 +161,39 @@ describe('Revision hub', () => {
     // "Again" on a new card is counted too (found live: the summary was silent about it)
     expect(screen.getByText('1 forgotten. It comes back soon.')).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith('/revision/sessions/done') && c.method === 'POST')).toBe(true);
-    expect(calls.find((c) => c.url.includes('/revision/queue'))!.url).toContain('subject_id=s1'); // the hub's subject
+    expect(calls.find((c) => c.url.includes('/revision/queue'))!.url).toMatch(/subject_id=s1.*unfiled=true/); // the hub's subject, and cards in none
   });
 
   it('difficult cards and the schedule are those of the hub subject', async () => {
     const first = mount('/revision?tab=difficult');
     expect(await screen.findByText('No difficult cards.')).toBeInTheDocument();
-    expect(calls.find((c) => c.url.includes('/revision/difficult'))!.url).toContain('subject_id=s1');
+    expect(calls.find((c) => c.url.includes('/revision/difficult'))!.url).toMatch(/subject_id=s1.*unfiled=true/);
     first.unmount();
     mount('/revision?tab=schedule');
-    await waitFor(() => expect(calls.find((c) => c.url.includes('/revision/stats'))?.url).toContain('subject_id=s1'));
+    await waitFor(() => expect(calls.find((c) => c.url.includes('/revision/stats'))?.url).toMatch(/subject_id=s1.*unfiled=true/));
+  });
+
+  it('a collection in no subject starts its own session, not the hub subject\'s', async () => {
+    const user = userEvent.setup();
+    overview.collections.push({ subject_id: null, name: null, total: 1, due: 1, new: 0, difficult: 0,
+      topics: [{ topic_id: 't7', title: 'Loose ends', total: 1, due: 1 }] } as never);
+    try {
+      mount('/revision');
+      expect(await screen.findByText('Not in a subject')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: '1 due' }));
+      await screen.findByTestId('review-session');
+      const queue = calls.find((c) => c.url.includes('/revision/queue'))!.url;
+      expect(queue).toContain('topic_id=t7');
+      expect(queue).not.toContain('subject_id='); // not the hub's subject
+    } finally {
+      overview.collections.pop();
+    }
+  });
+
+  it('the card lists take cards in no subject too', async () => {
+    mount('/revision?tab=cards');
+    await screen.findByText('What is a queue?');
+    expect(calls.find((c) => c.url.includes('/revision/cards?'))!.url).toMatch(/subject_id=s1.*unfiled=true/);
   });
 
   it('makes AI cards at the chosen level', async () => {

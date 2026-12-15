@@ -25,11 +25,12 @@ function spoken(text: string): string {
   return text.replace(/[#*_`>|$\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500);
 }
 
-export function ReviewSession({ subjectId, topicId, mode = 'today', onClose }: {
-  subjectId?: string; topicId?: string; mode?: 'today' | 'difficult'; onClose: () => void;
+/** `unfiled`: the session also takes the cards in no subject (a session on the Revision hub's own subject). */
+export function ReviewSession({ subjectId, topicId, mode = 'today', unfiled = false, onClose }: {
+  subjectId?: string; topicId?: string; mode?: 'today' | 'difficult'; unfiled?: boolean; onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const queue = useRevisionQueue({ subject_id: subjectId, topic_id: topicId, mode });
+  const queue = useRevisionQueue({ subject_id: subjectId, topic_id: topicId, mode, unfiled: unfiled ? 'true' : undefined });
   const { review, finish } = useRevisionActions();
   const speak = useSpeak();
   const [cards, setCards] = useState<RevisionCard[] | null>(null);

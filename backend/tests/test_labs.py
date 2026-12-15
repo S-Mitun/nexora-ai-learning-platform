@@ -388,3 +388,22 @@ def test_designer_errors_are_plain(designer) -> None:
         designer["fake"].tables["lab_events"][f"x{i}"] = {"context_id": designer["ctx"], "event": "designed",
                                                           "occurred_at": "2999-01-01T00:00:00+00:00"}
     assert ask(designer).json()["error"]["code"] == "DAILY_LIMIT"
+
+
+def test_a_hub_also_lists_the_experiments_in_no_subject(site) -> None:
+    """Fix round 1: an experiment saved from All labs or a direct link has no subject; the Labs hub still shows it."""
+    h = site["h"]
+    for subject in (site["s1"], None, site["s2"]):
+        r = api.post("/api/v1/labs/experiments", json=experiment(**({"subject_id": subject} if subject else {})),
+                     headers=h)
+        assert r.status_code == 201, r.text
+
+    def subjects(**params):
+        rows = api.get("/api/v1/labs/experiments", params=params, headers=h).json()["experiments"]
+        return sorted(str(r["subject_id"]) for r in rows)
+
+    assert subjects(subject_id=site["s1"]) == [site["s1"]]
+    assert subjects(subject_id=site["s1"], unfiled="true") == sorted([site["s1"], "None"])
+    assert api.get("/api/v1/labs/results", params={"subject_id": site["s1"]}, headers=h).json()["saved"] == 1
+    assert api.get("/api/v1/labs/results", params={"subject_id": site["s1"], "unfiled": "true"},
+                   headers=h).json()["saved"] == 2

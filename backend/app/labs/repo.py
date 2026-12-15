@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.db.filters import subject as subject_filter
+
 EXPERIMENT = ("id,context_id,subject_id,topic_id,topic_lab_id,lab_key,kind,level,help,title,settings,prediction,result,"
               "correct,checked_by,explanation,created_at,updated_at")
 DESIGN = ("id,context_id,subject_id,topic_id,level,language,outcome,title,reason,spec,sources,grounding,level_match,"
@@ -13,10 +15,13 @@ DESIGN_ROW = "id,subject_id,topic_id,level,language,outcome,title,reason,groundi
 
 
 async def experiments(db: Any, context_id: str, *, filters: dict[str, str | None], limit: int,
-                      before: str | None = None) -> list[dict[str, Any]]:
+                      before: str | None = None, unfiled: bool = False) -> list[dict[str, Any]]:
+    """`unfiled`: with a subject, also the experiments in no subject."""
     params = {"select": EXPERIMENT, "context_id": f"eq.{context_id}", "order": "created_at.desc", "limit": str(limit)}
     for key, value in filters.items():
-        if value:
+        if value and key == "subject_id":
+            params |= subject_filter(value, unfiled=unfiled)
+        elif value:
             params[key] = f"eq.{value}"
     if before:
         params["created_at"] = f"lt.{before}"
@@ -40,11 +45,11 @@ async def delete_experiment(db: Any, experiment_id: str) -> None:
     await db.delete("lab_experiments", {"id": f"eq.{experiment_id}"})
 
 
-async def all_results(db: Any, context_id: str, subject_id: str | None = None) -> list[dict[str, Any]]:
+async def all_results(db: Any, context_id: str, subject_id: str | None = None,
+                      unfiled: bool = False) -> list[dict[str, Any]]:
     params = {"select": "id,lab_key,kind,level,help,correct,subject_id,topic_id,topic_lab_id,created_at",
-              "context_id": f"eq.{context_id}", "order": "created_at.desc"}
-    if subject_id:
-        params["subject_id"] = f"eq.{subject_id}"
+              "context_id": f"eq.{context_id}", "order": "created_at.desc",
+              **subject_filter(subject_id, unfiled=unfiled)}
     return await db.select_all("lab_experiments", params, cap=20_000)
 
 

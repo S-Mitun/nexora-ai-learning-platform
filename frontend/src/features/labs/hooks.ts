@@ -50,8 +50,9 @@ export const useExperiments = (lab = '', subjectId = '') =>
   useInfiniteQuery({
     queryKey: [...labKeys.experiments(lab), subjectId],
     queryFn: ({ pageParam }) => {
-      const params = new URLSearchParams({ limit: '20', ...(lab ? { lab_key: lab } : {}), ...(subjectId ? { subject_id: subjectId } : {}),
-        ...(pageParam ? { before: pageParam } : {}) });
+      // with a subject (the Labs hub), also the experiments in no subject: saved from All labs or a direct link
+      const params = new URLSearchParams({ limit: '20', ...(lab ? { lab_key: lab } : {}),
+        ...(subjectId ? { subject_id: subjectId, unfiled: 'true' } : {}), ...(pageParam ? { before: pageParam } : {}) });
       return api.get<{ experiments: Experiment[]; next_before: string | null }>(`/labs/experiments?${params}`);
     },
     initialPageParam: '',
@@ -60,7 +61,7 @@ export const useExperiments = (lab = '', subjectId = '') =>
 
 export const useLabResults = (subjectId = '') =>
   useQuery({ queryKey: [...labKeys.results, subjectId],
-    queryFn: () => api.get<LabResults>(`/labs/results${subjectId ? `?subject_id=${subjectId}` : ''}`) });
+    queryFn: () => api.get<LabResults>(`/labs/results${subjectId ? `?subject_id=${subjectId}&unfiled=true` : ''}`) });
 
 export function useLabActions() {
   const qc = useQueryClient();

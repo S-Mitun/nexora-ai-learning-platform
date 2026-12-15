@@ -275,12 +275,14 @@ async def overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
 @router.get("/queue", summary="Today's revision: due cards first, then new cards up to your daily limit")
 async def queue(_: CurrentUser, db: UserDB, subject_id: UUID | None = None, topic_id: UUID | None = None,
                 mode: Literal["today", "difficult"] = "today", limit: int = Query(default=60, ge=1, le=200),
-                ) -> dict[str, Any]:
+                unfiled: bool = False) -> dict[str, Any]:
+    """`unfiled`: with a subject, also the cards in no subject (the Revision hub reviews them with its subject)."""
     ctx = await _context(db)
     now = _now()
     settings, sched = await _schedule(db)
     rows = [c for c in await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None,
-                                        topic_id=str(topic_id) if topic_id else None) if not c["suspended"]]
+                                        topic_id=str(topic_id) if topic_id else None, unfiled=unfiled)
+            if not c["suspended"]]
     if mode == "difficult":  # reviewing a difficult card early is allowed: FSRS counts the shorter gap
         picked = sorted((c for c in rows if c["reps"] and srs.is_difficult(c)),
                         key=lambda c: (-int(c["lapses"]), -float(c.get("difficulty") or 0)))[:limit]
@@ -333,13 +335,16 @@ async def list_cards(
     note_id: UUID | None = None, origin: Literal["ai", "mine"] | None = None,
     state: Literal["all", "due", "new", "learning", "review", "difficult", "suspended"] = "all",
     q: str | None = Query(default=None, max_length=100), section: int | None = Query(default=None, ge=1, le=2),
+    unfiled: bool = False,
 ) -> dict[str, Any]:
-    """`section`: only the cards of that section (1: from your syllabus, 2: from your notes)."""
+    """`section`: only the cards of that section (1: from your syllabus, 2: from your notes). `unfiled`: with a
+    subject, also the cards in no subject."""
     ctx = await _context(db)
     now = _now()
     _settings, sched = await _schedule(db)
     rows = await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None,
-                            topic_id=str(topic_id) if topic_id else None, note_id=str(note_id) if note_id else None)
+                            topic_id=str(topic_id) if topic_id else None, note_id=str(note_id) if note_id else None,
+                            unfiled=unfiled)
     words = [w for w in (q or "").lower().split() if w][:8]
     out = []
     for c in rows:
@@ -534,10 +539,13 @@ async def cards_from_note(note_id: UUID, body: FromNoteIn, _: CurrentUser, db: U
 
 # ----------------------------------------------------------------- difficult concepts, history, analytics
 @router.get("/difficult", summary="Difficult concepts: cards you forget again and again, or find hard")
-async def difficult(_: CurrentUser, db: UserDB, subject_id: UUID | None = None) -> dict[str, Any]:
+async def difficult(_: CurrentUser, db: UserDB, subject_id: UUID | None = None,
+                    unfiled: bool = False) -> dict[str, Any]:
+    """`unfiled`: with a subject, also the cards in no subject (the Revision hub reviews them with its subject)."""
     ctx = await _context(db)
     now = _now()
-    rows = [c for c in await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None)
+    rows = [c for c in await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None,
+                                        unfiled=unfiled)
             if c["reps"] and srs.is_difficult(c) and not c["suspended"]]
     rows.sort(key=lambda c: (-int(c["lapses"]), -float(c.get("difficulty") or 0)))
     forgotten = [c for c in rows if c["lapses"]]
@@ -560,13 +568,14 @@ async def history(_: CurrentUser, db: UserDB, before: datetime | None = None,
 
 @router.get("/stats", summary="Retention analytics and the schedule calendar")
 async def stats(_: CurrentUser, db: UserDB, days: int = Query(default=30, ge=7, le=180),
-                subject_id: UUID | None = None) -> dict[str, Any]:
+                subject_id: UUID | None = None, unfiled: bool = False) -> dict[str, Any]:
+    """`unfiled`: with a subject, also the cards in no subject (the Revision hub reviews them with its subject)."""
     ctx = await _context(db)
     now = _now()
     settings, sched = await _schedule(db)
     tz = zone(settings["timezone"])
     start = day_start(now, tz)
-    rows = await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None)
+    rows = await repo.cards(db, ctx["id"], subject_id=str(subject_id) if subject_id else None, unfiled=unfiled)
     by_id = {c["id"]: c for c in rows}
     since = start - timedelta(days=days - 1)
     done = [r for r in await repo.reviews(db, since=since.isoformat(), limit=20000) if r["card_id"] in by_id]

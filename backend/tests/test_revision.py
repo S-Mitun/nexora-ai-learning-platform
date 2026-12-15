@@ -394,3 +394,33 @@ def test_revision_cards_list_by_section(site) -> None:
         r = api.get("/api/v1/revision/cards", params={"section": section}, headers=site["h"]).json()
         assert {c["id"] for c in r["cards"]} == ids and r["total"] == 2
     assert api.get("/api/v1/revision/cards", params={"section": 3}, headers=site["h"]).status_code == 422
+
+
+def test_a_hub_also_reviews_the_cards_in_no_subject(site) -> None:
+    """Fix round 1: the Revision hub's queue, card list, difficult cards and stats take the cards in no subject too."""
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC).isoformat()
+
+    def card(cid: str, subject: str | None, **more) -> dict:
+        return {"id": cid, "context_id": site["ctx"], "subject_id": subject, "topic_id": None, "note_id": None,
+                "origin": "mine", "grounding": "mine", "level": "easy", "kind": "custom", "front": f"Front {cid}",
+                "back": "Back", "sources": [], "language": "en", "state": 1, "step": 0, "reps": 0, "lapses": 0,
+                "suspended": False, "due": now, "created_at": now, **more}
+
+    hard = {"reps": 3, "lapses": 5, "state": 2, "stability": 1.0, "difficulty": 9.0, "last_review": now}
+    site["fake"].tables["revision_cards"] = {
+        "a": card("a", site["s1"]), "b": card("b", None), "c": card("c", site["s2"]),
+        "ha": card("ha", site["s1"], **hard), "hb": card("hb", None, **hard), "hc": card("hc", site["s2"], **hard)}
+    alone, hub = {"subject_id": site["s1"]}, {"subject_id": site["s1"], "unfiled": "true"}
+
+    def ids(path, params, key="cards"):
+        return {c["id"] for c in api.get(path, params=params, headers=site["h"]).json()[key]}
+
+    assert ids("/api/v1/revision/queue", alone) == {"a", "ha"}
+    assert ids("/api/v1/revision/queue", hub) == {"a", "b", "ha", "hb"}
+    assert ids("/api/v1/revision/cards", hub) == {"a", "b", "ha", "hb"}
+    assert ids("/api/v1/revision/difficult", alone) == {"ha"}
+    assert ids("/api/v1/revision/difficult", hub) == {"ha", "hb"}
+    stats = api.get("/api/v1/revision/stats", params=hub, headers=site["h"]).json()
+    assert sum(f["due"] for f in stats["forecast"]) == 2  # the two reviewed cards: one in s1, one in no subject

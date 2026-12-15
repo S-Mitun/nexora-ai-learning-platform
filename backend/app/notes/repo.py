@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.db import filters
+
 NOTE_LIST = "id,context_id,subject_id,topic_id,title,kind,format,language,pinned,created_at,updated_at"
 NOTE_FULL = NOTE_LIST + ",body,sources"
 VERSION_COLUMNS = "id,note_id,title,body,created_at"
@@ -19,10 +21,15 @@ def _escape_like(text: str) -> str:
 
 
 async def list_notes(db: Any, context_id: str, *, subject_id: str | None = None, topic_id: str | None = None,
-                     kind: str | None = None, q: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
+                     kind: str | None = None, q: str | None = None, limit: int = 200,
+                     unfiled: bool = False) -> list[dict[str, Any]]:
+    """`unfiled`: with a subject, also the notes in no subject."""
     params = {"select": NOTE_LIST + ",body", "context_id": f"eq.{context_id}",
               "order": "pinned.desc,updated_at.desc", "limit": str(limit)}
-    if subject_id:
+    groups: list[str] = []  # `or` groups: all must hold
+    if subject_id and unfiled:
+        groups.append(filters.subject_group(subject_id))
+    elif subject_id:
         params["subject_id"] = f"eq.{subject_id}"
     if topic_id:
         params["topic_id"] = f"eq.{topic_id}"
@@ -30,11 +37,12 @@ async def list_notes(db: Any, context_id: str, *, subject_id: str | None = None,
         params["kind"] = "in.(ai,answer)"
     elif kind == "mine":
         params["kind"] = "in.(mine,quick)"
-    words = _escape_like(q or "")[:100].split()[:8]
-    if len(words) == 1:
-        params["or"] = f"(title.ilike.*{words[0]}*,body.ilike.*{words[0]}*)"
-    elif words:  # every word somewhere in the title or the text, in any order ("1NF 3NF" finds "1NF … 2NF … 3NF")
-        params["and"] = "(" + ",".join(f"or(title.ilike.*{w}*,body.ilike.*{w}*)" for w in words) + ")"
+    # every word somewhere in the title or the text, in any order ("1NF 3NF" finds "1NF … 2NF … 3NF")
+    groups += [f"(title.ilike.*{w}*,body.ilike.*{w}*)" for w in _escape_like(q or "")[:100].split()[:8]]
+    if len(groups) == 1:
+        params["or"] = groups[0]
+    elif groups:
+        params["and"] = "(" + ",".join(f"or{g}" for g in groups) + ")"
     rows = await db.select("notes", params)
     for r in rows:  # the list shows a snippet, not the whole body
         r["snippet"] = plain_snippet(r.pop("body", "") or "")

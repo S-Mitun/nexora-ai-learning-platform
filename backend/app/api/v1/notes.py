@@ -113,9 +113,11 @@ async def _log(db: UserDB, note: dict[str, Any], how: str) -> None:
 async def list_notes(
     _: CurrentUser, db: UserDB, subject_id: UUID | None = None, topic_id: UUID | None = None,
     kind: Literal["all", "ai", "mine"] = "all", q: str | None = Query(default=None, max_length=100),
+    unfiled: bool = False,
 ) -> dict[str, Any]:
+    """`unfiled`: with a subject, also the notes in no subject (the Articles hub shows them with its subject)."""
     ctx = await _context(db)
-    filters = {"subject_id": str(subject_id) if subject_id else None,
+    filters = {"subject_id": str(subject_id) if subject_id else None, "unfiled": unfiled,
                "topic_id": str(topic_id) if topic_id else None, "kind": None if kind == "all" else kind}
     q = " ".join((q or "").split())
     if not q:
