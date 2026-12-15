@@ -307,6 +307,18 @@ def _public(h: dict[str, Any], rank: int) -> dict[str, Any]:
     }
 
 
+async def open_query(db: Any, question: str, *, english: str | None = None) -> dict[str, Any]:
+    """What `open_passages` needs to search the open references for a question, without searching the student's files
+    (the tutor's syllabus mode). The result has no passages of the student's own and says so: evidence "none"."""
+    question = " ".join(question.split())
+    space = await spaces.active_space(db)
+    vector = await spaces.embedder(space).embed_query(question) if space else None
+    return {"results": [], "scope": "open", "tried": [], "widened": False, "evidence": "none",
+            "space": space["key"] if space else None, "terms": keyword_terms(question), "notes": [],
+            "english": False, "via_english": False, "space_id": space["id"] if space else None,
+            "query_vector": spaces.to_pg(vector) if vector is not None else None}
+
+
 async def open_passages(db: Any, found: dict[str, Any], *, k: int = 3) -> list[dict[str, Any]]:
     """Open-licence passages (Wikipedia, arXiv — 11R's shared corpus) that answer the same question, for Learning
     mode: cited as *open sources*, never as the student's materials. Only passages that pass the same calibrated

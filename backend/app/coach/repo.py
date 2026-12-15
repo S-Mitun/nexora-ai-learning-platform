@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.errors import AppError
+from app.db.newer import missing
+
 TASK = ("id,context_id,subject_id,unit_id,topic_id,board,marks,level,language,title,question,question_by,words_from,"
         "words_to,key_points,model_answer,sources,grounding,level_match,created_at,updated_at")
 TASK_ROW = "id,subject_id,topic_id,board,marks,level,language,title,question,created_at"
@@ -24,7 +27,13 @@ async def reset_guide(db: Any, board: str, marks: int) -> None:
 
 
 async def add_task(db: Any, row: dict[str, Any]) -> dict[str, Any]:
-    return (await db.insert("coach_tasks", row))[0]
+    try:
+        return (await db.insert("coach_tasks", row))[0]
+    except AppError as exc:
+        if not missing(exc) or "section" not in row:
+            raise
+        # the section column is not there yet: the task must not be lost because of it
+        return (await db.insert("coach_tasks", {k: v for k, v in row.items() if k != "section"}))[0]
 
 
 async def get_task(db: Any, task_id: str) -> dict[str, Any] | None:

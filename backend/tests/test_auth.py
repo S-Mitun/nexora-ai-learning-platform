@@ -115,7 +115,7 @@ def test_patch_me_updates_language_and_rejects_unknown_fields(key: SigningKey) -
         assert ok.status_code == 200
         assert ok.json()["profile"]["ui_language"] == "ta"
         ai = client.patch("/api/v1/users/me", json={"ai_level": "exam", "ai_mode": "learning"}, headers=headers)
-        assert (ai.json()["profile"]["ai_level"], ai.json()["profile"]["ai_mode"]) == ("exam", "learning")
+        assert (ai.json()["profile"]["ai_level"], ai.json()["profile"]["ai_mode"]) == ("exam", "syllabus")  # learning is the old name of syllabus
         assert client.patch("/api/v1/users/me", json={"ai_level": "genius"}, headers=headers).status_code == 422
         assert client.patch("/api/v1/users/me", json={"ui_language": "fr"}, headers=headers).status_code == 422
         assert client.patch("/api/v1/users/me", json={"id": str(uuid.uuid4())}, headers=headers).status_code == 422

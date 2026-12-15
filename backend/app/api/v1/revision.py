@@ -51,6 +51,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 class GenerateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    section: Literal[1, 2]  # 1: from your syllabus (syllabus, official books, open references) · 2: from your notes
     subject_id: UUID | None = None
     unit_id: UUID | None = None
     topic_id: UUID | None = None
@@ -415,7 +416,7 @@ def _llm() -> Any:
 
 async def _save(db: UserDB, ctx: dict[str, Any], made: dict[str, Any], *, subject_id: str | None,
                 topic_id: str | None, note_id: str | None, hits: list[dict[str, Any]],
-                allowed_topics: set[str] | None, how: str, title: str) -> dict[str, Any]:
+                allowed_topics: set[str] | None, how: str, title: str, section: Literal[1, 2]) -> dict[str, Any]:
     by_chunk = {h["chunk_id"]: h for h in hits}
     rows = []
     for c in made["cards"]:
@@ -426,7 +427,8 @@ async def _save(db: UserDB, ctx: dict[str, Any], made: dict[str, Any], *, subjec
         grounding = "note" if s.get("kind") == "note" else ("general" if s.get("kind") == "open" else "material")
         rows.append({"context_id": ctx["id"], "subject_id": subject_id,
                      "topic_id": topic_id or (topics[0] if topics else None), "note_id": note_id, "origin": "ai",
-                     "grounding": grounding, "level": c["level"], "kind": c["kind"], "front": c["front"],
+                     "section": section, "grounding": grounding, "level": c["level"], "kind": c["kind"],
+                     "front": c["front"],
                      "back": c["back"], "language": c["language"], "fingerprint": c["fingerprint"],
                      "sources": [{**writer.public_source(s, hit), "ref": "S1"}]})
     new, existed = await repo.insert_cards(db, rows)
@@ -451,7 +453,7 @@ async def generate_cards(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[s
     try:
         got = await writer.material_sources(db, about=place["about"], level=body.level, topic_id=place["topic_id"],
                                             subject_id=subject_id, groq=groq,
-                                            section=2)  # Task 5: the request's section
+                                            section=body.section)
         made = await writer.write_cards(sources=got["sources"], about=place["about"], level=body.level,
                                         count=body.count, existing=await repo.fronts(db, ctx["id"], subject_id),
                                         language=body.language, llm=llm, groq=groq, sarvam=get_sarvam(),
@@ -466,7 +468,8 @@ async def generate_cards(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[s
     if not made["cards"]:
         raise _no_cards(made["rejected"])
     out = await _save(db, ctx, made, subject_id=subject_id, topic_id=place["topic_id"], note_id=None,
-                      hits=got["hits"], allowed_topics=place["topics"], how="ai", title=place["title"])
+                      hits=got["hits"], allowed_topics=place["topics"], how="ai", title=place["title"],
+                      section=body.section)
     return {**out, "made": {**out["made"], "grounding": got["grounding"], "level_match": got["level_match"]}}
 
 
@@ -520,7 +523,8 @@ async def cards_from_note(note_id: UUID, body: FromNoteIn, _: CurrentUser, db: U
             raise _about_course(rejected)
         raise _no_cards(rejected)
     return await _save(db, ctx, made, subject_id=note.get("subject_id"), topic_id=note.get("topic_id"),
-                       note_id=note["id"], hits=[], allowed_topics=None, how="note", title=note["title"])
+                       note_id=note["id"], hits=[], allowed_topics=None, how="note", title=note["title"],
+                       section=2)  # a note is the student's own
 
 
 # ----------------------------------------------------------------- difficult concepts, history, analytics

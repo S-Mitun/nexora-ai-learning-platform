@@ -238,7 +238,7 @@ TWO = {"cards": [card(), card(front="What does FIFO order mean for a queue?",
 def test_ai_cards_are_made_reviewed_and_scheduled(site) -> None:
     h = site["h"]
     site["llm"].replies = [TWO]
-    r = api.post("/api/v1/revision/cards/generate", json={"topic_id": site["t1"], "level": "easy", "count": 3},
+    r = api.post("/api/v1/revision/cards/generate", json={"section": 2, "topic_id": site["t1"], "level": "easy", "count": 3},
                  headers=h)
     assert r.status_code == 201, r.text
     made = r.json()
@@ -250,13 +250,13 @@ def test_ai_cards_are_made_reviewed_and_scheduled(site) -> None:
     assert site["asked"][0]["about"] == "Stacks — Data Structures" and site["asked"][0]["level"] == "easy"
     # the same cards again are not added twice
     site["llm"].replies = [TWO]
-    again = api.post("/api/v1/revision/cards/generate", json={"topic_id": site["t1"], "level": "easy", "count": 3},
+    again = api.post("/api/v1/revision/cards/generate", json={"section": 2, "topic_id": site["t1"], "level": "easy", "count": 3},
                      headers=h)
     assert again.status_code == 422 and again.json()["error"]["code"] == "NO_CARDS"
     assert "already have" in again.json()["error"]["message"]
     # the AI found nothing to ask (found live: only short stubs to work from) — not blamed on the checks
     site["llm"].replies = [{"cards": []}, {"cards": []}]
-    empty = api.post("/api/v1/revision/cards/generate", json={"topic_id": site["t1"], "level": "easy"}, headers=h)
+    empty = api.post("/api/v1/revision/cards/generate", json={"section": 2, "topic_id": site["t1"], "level": "easy"}, headers=h)
     assert empty.json()["error"]["code"] == "NO_CARDS" and "Pick one topic" in empty.json()["error"]["message"]
 
     queue = api.get("/api/v1/revision/queue", headers=h).json()
@@ -290,7 +290,7 @@ def test_new_cards_per_day_and_difficult_mode(site) -> None:
     h = site["h"]
     assert api.put("/api/v1/revision/settings", json={"new_per_day": 1}, headers=h).json()["new_per_day"] == 1
     site["llm"].replies = [TWO]
-    cards = api.post("/api/v1/revision/cards/generate", json={"topic_id": site["t1"], "level": "easy"},
+    cards = api.post("/api/v1/revision/cards/generate", json={"section": 2, "topic_id": site["t1"], "level": "easy"},
                      headers=h).json()["cards"]
     assert len(api.get("/api/v1/revision/queue", headers=h).json()["cards"]) == 1  # 1 new card a day
     cid = cards[0]["id"]
@@ -362,7 +362,7 @@ def test_a_note_turns_into_cards_labelled_from_the_note(site) -> None:
 def test_busy_ai_and_settings_validation(site) -> None:
     h = site["h"]
     site["llm"].replies = [ProviderError("p", "busy"), ProviderError("p", "busy")]
-    busy = api.post("/api/v1/revision/cards/generate", json={"subject_id": site["s1"]}, headers=h)
+    busy = api.post("/api/v1/revision/cards/generate", json={"section": 2, "subject_id": site["s1"]}, headers=h)
     assert busy.status_code == 503 and busy.json()["error"]["code"] == "AI_BUSY"
     bad = api.put("/api/v1/revision/settings", json={"timezone": "Mars/Olympus"}, headers=h)
     assert bad.status_code == 422

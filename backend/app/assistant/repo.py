@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.assistant import modes
+from app.core.errors import AppError
+from app.db.newer import missing
 from app.services.ai_budget import today_start_utc
 
 SESSION_COLUMNS = "id,context_id,title,mode,level,language,subject_id,topic_id,material_ids,created_at,updated_at"
@@ -12,22 +15,38 @@ MESSAGE_COLUMNS = ("id,session_id,role,content,grounding,evidence,scope,question
 
 
 async def list_sessions(db: Any, context_id: str, limit: int = 100) -> list[dict[str, Any]]:
-    return await db.select("chat_sessions", {"select": SESSION_COLUMNS, "context_id": f"eq.{context_id}",
+    rows = await db.select("chat_sessions", {"select": SESSION_COLUMNS, "context_id": f"eq.{context_id}",
                                              "order": "updated_at.desc", "limit": str(limit)})
+    return [modes.shown(r) for r in rows]  # type: ignore[misc]
 
 
 async def get_session(db: Any, session_id: str) -> dict[str, Any] | None:
-    return await db.select_one("chat_sessions", {"select": SESSION_COLUMNS, "id": f"eq.{session_id}"})
+    return modes.shown(await db.select_one("chat_sessions", {"select": SESSION_COLUMNS, "id": f"eq.{session_id}"}))
 
 
 async def create_session(db: Any, values: dict[str, Any]) -> dict[str, Any]:
-    rows = await db.insert("chat_sessions", values)
-    return rows[0]
+    if "mode" in values:
+        values = {**values, "mode": modes.canonical(values["mode"])}
+    try:
+        rows = await db.insert("chat_sessions", values)
+    except AppError as exc:
+        if not missing(exc) or "mode" not in values:
+            raise
+        rows = await db.insert("chat_sessions", modes.old_names(values))  # the new mode names are not allowed yet
+    return modes.shown(rows[0])  # type: ignore[return-value]
 
 
 async def update_session(db: Any, session_id: str, values: dict[str, Any]) -> dict[str, Any] | None:
-    rows = await db.update("chat_sessions", values, {"id": f"eq.{session_id}", "select": SESSION_COLUMNS})
-    return rows[0] if rows else None
+    if "mode" in values:
+        values = {**values, "mode": modes.canonical(values["mode"])}
+    try:
+        rows = await db.update("chat_sessions", values, {"id": f"eq.{session_id}", "select": SESSION_COLUMNS})
+    except AppError as exc:
+        if not missing(exc) or "mode" not in values:
+            raise
+        rows = await db.update("chat_sessions", modes.old_names(values),
+                               {"id": f"eq.{session_id}", "select": SESSION_COLUMNS})
+    return modes.shown(rows[0]) if rows else None
 
 
 async def delete_session(db: Any, session_id: str) -> bool:

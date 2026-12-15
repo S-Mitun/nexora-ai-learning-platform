@@ -51,6 +51,7 @@ class GuideIn(BaseModel):
 
 class TaskIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    section: Literal[1, 2]  # 1: from your syllabus (syllabus, official books, open references) · 2: from your notes
     board: Board
     marks: int = Field(ge=guides.MIN_MARKS, le=guides.MAX_MARKS)
     level: Level = "moderate"
@@ -220,7 +221,7 @@ async def create_task(body: TaskIn, _: CurrentUser, db: UserDB) -> dict[str, Any
             db, about=place["about"], question=body.question, marks=body.marks, level=body.level,
             words=(guide["words_from"], guide["words_to"]), topic_id=place["topic_id"],
             subject_id=place["subject"]["id"], language=body.language, llm=llm, groq=groq, sarvam=get_sarvam(),
-            section=2)  # Task 5: the request's section
+            section=body.section)
     except write.NotCovered as exc:
         raise AppError("NOT_ENOUGH_MATERIAL", f"Your pages do not say enough for {body.marks} marks on this. Add pages "
                        "about it, or choose fewer marks.", status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
@@ -232,7 +233,8 @@ async def create_task(body: TaskIn, _: CurrentUser, db: UserDB) -> dict[str, Any
                        status.HTTP_422_UNPROCESSABLE_CONTENT)
     task = await repo.add_task(db, {
         **made, "context_id": ctx["id"], "subject_id": place["subject"]["id"], "unit_id": place["unit_id"],
-        "topic_id": place["topic_id"], "board": body.board, "marks": body.marks, "level": body.level,
+        "topic_id": place["topic_id"], "section": body.section, "board": body.board, "marks": body.marks,
+        "level": body.level,
         "title": place["title"][:200], "question_by": "student" if body.question else "ai",
         "words_from": guide["words_from"], "words_to": guide["words_to"]})
     return public(task, [])

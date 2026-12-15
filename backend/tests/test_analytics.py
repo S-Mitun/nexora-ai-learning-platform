@@ -59,7 +59,7 @@ def question(qid: str, page: int = 4, kind: str = "single", level: str = "easy",
     data = {"options": [{"id": "A", "text": "LIFO"}, {"id": "B", "text": "FIFO"}, {"id": "C", "text": "Random"}]}
     return {"id": qid, "type": kind, "level": level, "topic_id": topic, "subject_id": "s1", "stem": f"Question {qid}?",
             "data": data if kind in ("single", "multi") else {}, "explanation": "A stack is LIFO.",
-            "answer": {"correct": ["A"], "evidence": "A stack is last in, first out."}, "grounding": "material",
+            "answer": {"correct": ["A"], "evidence": "A stack is last in, first out."}, "grounding": "general",
             "sources": [{"material_id": "m1", "title": "DS book", "page_from": page, "page_to": page}], **more}
 
 

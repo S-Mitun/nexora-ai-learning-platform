@@ -22,6 +22,7 @@ from app.api.v1.revision import _context, _schedule, zone
 from app.core.errors import AppError
 from app.mastery import bkt, evidence, model
 from app.mastery import topic as mastery
+from app.practice import sections
 from app.revision import forecast as memory
 
 router = APIRouter(prefix="/analytics")
@@ -130,7 +131,8 @@ async def repair(body: RepairIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
                                                      "correct": "is.false"})
     if wrong is None:
         raise AppError("NOT_A_MISTAKE", "You have not answered this question wrongly.", status.HTTP_409_CONFLICT)
-    ask = practice_api.CreateIn(topic_id=question.get("topic_id"), subject_id=question.get("subject_id"),
+    ask = practice_api.CreateIn(section=sections.of_question(question), topic_id=question.get("topic_id"),
+                                subject_id=question.get("subject_id"),
                                 level=question["level"], count=body.count, language=body.language, reuse=False)
     place = await practice_api._scope(db, ctx["id"], ask)
     place = {**place, "about": f"{place['about']}: {mistakes.repair_focus(question)}"}

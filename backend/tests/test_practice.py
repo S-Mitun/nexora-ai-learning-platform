@@ -376,7 +376,7 @@ def _answer_all(site, data, right: bool) -> None:
 
 def test_a_topic_test_is_made_answered_graded_and_explained(site) -> None:
     h = site["h"]
-    r = api.post("/api/v1/practice/sets", json={"topic_id": site["t1"], "count": 3, "level": "easy"}, headers=h)
+    r = api.post("/api/v1/practice/sets", json={"section": 2, "topic_id": site["t1"], "count": 3, "level": "easy"}, headers=h)
     assert r.status_code == 201, r.text
     data = r.json()
     assert data["set"]["scope"] == "topic" and data["set"]["title"] == "Stacks" and data["set"]["subject_id"] == site["s1"]
@@ -403,7 +403,7 @@ def test_a_topic_test_is_made_answered_graded_and_explained(site) -> None:
 
 def test_answers_after_the_time_limit_do_not_count(site) -> None:
     h = site["h"]
-    data = api.post("/api/v1/practice/sets", json={"subject_id": site["s1"], "count": 3, "time_limit_min": 1},
+    data = api.post("/api/v1/practice/sets", json={"section": 2, "subject_id": site["s1"], "count": 3, "time_limit_min": 1},
                     headers=h).json()
     started = api.post(f"/api/v1/practice/sets/{data['set']['id']}/start", headers=h).json()["set"]
     assert started["deadline"] and started["time_limit_s"] == 60
@@ -419,7 +419,7 @@ def test_answers_after_the_time_limit_do_not_count(site) -> None:
 
 def test_mistakes_are_analysed_and_can_be_tried_again(site) -> None:
     h = site["h"]
-    data = api.post("/api/v1/practice/sets", json={"unit_id": site["u1"], "count": 3}, headers=h).json()
+    data = api.post("/api/v1/practice/sets", json={"section": 2, "unit_id": site["u1"], "count": 3}, headers=h).json()
     assert data["set"]["scope"] == "unit" and data["set"]["title"] == "Unit 1: Linear structures"
     assert data["set"]["level"] == "moderate"  # no answers yet → the default level
     _answer_all(site, data, right=False)
@@ -443,9 +443,9 @@ def test_mistakes_are_analysed_and_can_be_tried_again(site) -> None:
 
 def test_unanswered_bank_questions_are_used_before_new_ones_are_written(site) -> None:
     h = site["h"]
-    first = api.post("/api/v1/practice/sets", json={"topic_id": site["t1"], "count": 3, "level": "easy"},
+    first = api.post("/api/v1/practice/sets", json={"section": 2, "topic_id": site["t1"], "count": 3, "level": "easy"},
                      headers=h).json()
-    second = api.post("/api/v1/practice/sets", json={"topic_id": site["t1"], "count": 3, "level": "easy"},
+    second = api.post("/api/v1/practice/sets", json={"section": 2, "topic_id": site["t1"], "count": 3, "level": "easy"},
                       headers=h).json()
     assert second["made"]["reused"] == 3 and second["made"]["new"] == 0 and len(site["calls"]) == 1
     assert {q["id"] for q in second["questions"]} == {q["id"] for q in first["questions"]}
@@ -453,17 +453,17 @@ def test_unanswered_bank_questions_are_used_before_new_ones_are_written(site) ->
 
 def test_places_outside_the_course_and_missing_material_are_refused(site, monkeypatch) -> None:
     h = site["h"]
-    r = api.post("/api/v1/practice/sets", json={"subject_id": site["s2"]}, headers=h)
+    r = api.post("/api/v1/practice/sets", json={"section": 2, "subject_id": site["s2"]}, headers=h)
     assert r.status_code == 422 and r.json()["error"]["code"] == "WRONG_CONTEXT"
-    assert api.post("/api/v1/practice/sets", json={}, headers=h).json()["error"]["code"] == "CHOOSE_TOPIC"
-    assert api.post("/api/v1/practice/sets", json={"subject_id": site["s1"], "count": 99},
+    assert api.post("/api/v1/practice/sets", json={"section": 2}, headers=h).json()["error"]["code"] == "CHOOSE_TOPIC"
+    assert api.post("/api/v1/practice/sets", json={"section": 2, "subject_id": site["s1"], "count": 99},
                     headers=h).status_code == 422
 
     async def nothing(db, **kw):
         raise generate.NotEnoughMaterial("x")
 
     monkeypatch.setattr(generate, "make_questions", nothing)
-    r = api.post("/api/v1/practice/sets", json={"topic_id": site["t1"]}, headers=h)
+    r = api.post("/api/v1/practice/sets", json={"section": 2, "topic_id": site["t1"]}, headers=h)
     assert r.status_code == 422 and r.json()["error"]["code"] == "NOT_ENOUGH_MATERIAL"
     assert api.post("/api/v1/practice/sets/mistakes", json={}, headers=h).json()["error"]["code"] == "NO_MISTAKES"
 
@@ -482,7 +482,7 @@ def test_questions_about_the_passages_and_invented_calculations_are_dropped() ->
 
 # ----------------------------------------------------------------- the loop (2026-12-15): help, sureness, reports
 def _make(site, count=3):
-    r = api.post("/api/v1/practice/sets", json={"topic_id": site["t1"], "level": "easy", "count": count}, headers=site["h"])
+    r = api.post("/api/v1/practice/sets", json={"section": 2, "topic_id": site["t1"], "level": "easy", "count": count}, headers=site["h"])
     assert r.status_code == 201, r.text
     return r.json()
 

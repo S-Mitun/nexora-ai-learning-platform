@@ -5,6 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from app.core.errors import AppError
+from app.db.newer import missing
+
 CARD = ("id,context_id,subject_id,topic_id,note_id,origin,grounding,level,kind,front,back,sources,language,"
         "fingerprint,state,step,stability,difficulty,due,last_review,reps,lapses,suspended,created_at,updated_at")
 REVIEW = ("id,card_id,rating,state_before,state_after,retrievability,stability,difficulty,interval_s,duration_ms,"
@@ -47,8 +50,18 @@ async def insert_cards(db: Any, rows: list[dict[str, Any]]) -> tuple[list[dict[s
         if r["fingerprint"] not in have:  # a new card: due now, never studied
             new.setdefault(r["fingerprint"], {"state": 1, "step": 0, "reps": 0, "lapses": 0, "suspended": False,
                                               "due": now, **r})
-    made = await db.insert("revision_cards", list(new.values())) if new else []
+    made = await _insert(db, list(new.values())) if new else []
     return made, len(rows) - len(made)
+
+
+async def _insert(db: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    try:
+        return await db.insert("revision_cards", rows)
+    except AppError as exc:
+        if not missing(exc) or not any("section" in r for r in rows):
+            raise
+        # the section column is not there yet: the cards must not be lost because of it
+        return await db.insert("revision_cards", [{k: v for k, v in r.items() if k != "section"} for r in rows])
 
 
 async def update_card(db: Any, card_id: str, values: dict[str, Any]) -> dict[str, Any] | None:

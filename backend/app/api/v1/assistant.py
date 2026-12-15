@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, UserDB
 from app.api.limits import guard
-from app.assistant import repo, service
+from app.assistant import modes, repo, service
 from app.core.errors import AppError
 from app.providers.registry import get_groq_services, get_llm, get_sarvam
 from app.repositories import academics as academics_repo
@@ -31,7 +31,7 @@ from app.services import ai_budget
 router = APIRouter(prefix="/assistant")
 logger = logging.getLogger("nexora.assistant.api")
 
-Mode = Literal["grounded", "learning"]
+Mode = Literal["syllabus", "notes", "grounded", "learning"]  # the last two are the old names
 Level = Literal["simple", "detailed", "technical", "exam"]
 Lang = Literal["en", "ta", "te"]
 
@@ -129,7 +129,7 @@ async def create_chat(body: ChatIn, user: CurrentUser, db: UserDB) -> dict[str, 
     profile = profile or {}
     values = body.model_dump(exclude_unset=True)
     focus = await _focus(db, ctx["id"], values)
-    row = {"context_id": ctx["id"], "mode": body.mode or profile.get("ai_mode") or "grounded",
+    row = {"context_id": ctx["id"], "mode": modes.canonical(body.mode or profile.get("ai_mode")),
            "level": body.level or profile.get("ai_level") or "detailed",
            "language": body.language or profile.get("ai_language") or "en", **focus}
     return {"chat": await repo.create_session(db, row)}

@@ -31,7 +31,7 @@ from collections import OrderedDict
 from collections.abc import AsyncIterator
 from typing import Any
 
-from app.assistant import citations, prompts, reuse
+from app.assistant import citations, modes, prompts, reuse
 from app.assistant import repo as chat_repo
 from app.core.untrusted import instruction_score, window
 from app.documents.chunking import sha
@@ -133,7 +133,7 @@ def asked_with(session: dict[str, Any], found: dict[str, Any] | None) -> dict[st
     """What this answer was asked with — shown next to it, so the student always sees what was searched, in which
     mode and language (the chat's settings may change later)."""
     return {
-        "mode": session.get("mode") or "grounded", "level": session.get("level") or "detailed",
+        "mode": modes.canonical(session.get("mode")), "level": session.get("level") or "detailed",
         "language": session.get("language") or "en", "subject_id": session.get("subject_id"),
         "topic_id": session.get("topic_id"), "material_ids": list(session.get("material_ids") or []),
         "scope": (found or {}).get("scope"), "tried": (found or {}).get("tried") or [],
@@ -420,7 +420,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
     """Events: status · sources · delta · related · done · error (each a dict with `event` and `data`)."""
     clock = Clock()
     lang = session.get("language") or "en"
-    mode = session.get("mode") or "grounded"
+    mode = modes.canonical(session.get("mode"))  # notes (Section 2) or syllabus (Section 1)
     level = session.get("level") or "detailed"
     sid = session["id"]
     question = " ".join(question.split())
@@ -450,7 +450,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                         if script and getattr(sarvam, "configured", False) else None)
         web_task = world_task = None
         search_started = time.monotonic()
-        if mode == "learning":  # world knowledge is searched while the materials are
+        if mode == modes.SYLLABUS:  # world knowledge is searched; the student's files never are
             web_task = asyncio.create_task(web.web_sources(groq, standalone, k=3))
             world_task = asyncio.create_task(_wiki(standalone, english_task))
             pending += [web_task, world_task]
@@ -461,10 +461,13 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                       "context_id": session.get("context_id")}  # a chat always searches its own workspace
         # A Tamil/Telugu question is searched as asked and in English at once (the files may be in either language)
         english = await _in_time(english_task, ENGLISH_WAIT) if english_task is not None else ""
-        found = await retrieve.retrieve(db, standalone, english=english, **focus_args)
+        if mode == modes.SYLLABUS:  # Section 1: official and open sources only, never the files
+            found = await retrieve.open_query(db, standalone, english=english)
+        else:
+            found = await retrieve.retrieve(db, standalone, english=english, **focus_args)
         if found.get("via_english"):
             standalone = english
-        if found["evidence"] == "none" and english_task is not None and not english:
+        if mode == modes.NOTES and found["evidence"] == "none" and english_task is not None and not english:
             # the translation came too late for the first search: search once more with the question in English
             english = await english_task
             if english.strip():
@@ -486,7 +489,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
 
         base = {"session_id": sid, "role": "assistant", "evidence": found["evidence"], "scope": found["scope"],
                 "question": standalone[:1000], "asked_with": asked_with(session, found)}
-        if mode == "grounded" and found["evidence"] == "none":
+        if mode == modes.NOTES and found["evidence"] == "none":
             saved = await chat_repo.add_message(db, {**base, "grounding": "none",
                                                      "content": await _not_found(db, session, question, lang)})
             await _touch(db, session, question)
@@ -526,7 +529,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         found_web: list[dict[str, Any]] = []
         world_screened: asyncio.Task[list[dict[str, Any]]] | None = None
         opens_screened: asyncio.Task[list[dict[str, Any]]] | None = None
-        if mode == "learning":  # open references and web pages: cited as such, never as your materials
+        if mode == modes.SYLLABUS:  # open references and web pages: cited as such, never as your materials
             try:
                 opens = await retrieve.open_passages(db, found)
             except Exception as exc:  # noqa: BLE001 — the answer can still use the materials and general knowledge
@@ -573,15 +576,14 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         shown = [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in sources]
         yield {"event": "sources", "data": {"sources": shown, "evidence": found["evidence"], "scope": found["scope"],
                                             "widened": found["widened"]}}
-        if mode == "grounded" and not sources:
+        if mode == modes.NOTES and not sources:
             saved = await chat_repo.add_message(db, {**base, "grounding": "none",
                                                      "content": await _not_found(db, session, question, lang)})
             await _touch(db, session, question)
             yield {"event": "done", "data": {"message": saved, "timings": clock.marks}}
             return
 
-        messages = [ChatMessage("system", prompts.system_prompt(mode, level,
-                                                         has_materials=bool(mine)))]
+        messages = [ChatMessage("system", prompts.system_prompt(mode, level))]
         for m in history[-HISTORY_MESSAGES:]:
             messages.append(ChatMessage("user" if m["role"] == "user" else "assistant", _plain(m["content"])))
         messages.append(ChatMessage("user", prompts.user_prompt(question if standalone == question else
@@ -608,7 +610,8 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                 clock.mark("first_words")
             full += piece
             head = full.strip().upper()
-            maybe_none = mode == "grounded" and (head.startswith("NOT_IN_SOURCES") or "NOT_IN_SOURCES".startswith(head))
+            maybe_none = mode == modes.NOTES and (head.startswith("NOT_IN_SOURCES")
+                                                  or "NOT_IN_SOURCES".startswith(head))
             if translator is None:
                 held += piece
                 if maybe_none:
@@ -629,7 +632,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                     yield {"event": "delta", "data": {"text": text + "\n\n"}}
                 shown_paras += 1
         head = full.strip().upper()
-        if translator is not None and not (mode == "grounded" and head.startswith("NOT_IN_SOURCES")):
+        if translator is not None and not (mode == modes.NOTES and head.startswith("NOT_IN_SOURCES")):
             paras = citations.split_for_translation(full)  # the rest, in order, each as soon as it is translated
             while len(queued) < len(paras):
                 queued.append(translator.start(paras[len(queued)][0]))
@@ -667,7 +670,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         related_task.cancel()
     else:
         content, grounding, cited = checked.text, checked.grounding, checked.cited
-        if mode == "learning":  # open references and web pages are not the student's materials
+        if mode == modes.SYLLABUS:  # open references and web pages are not the student's materials
             opened = {s["ref"] for s in sources if s.get("kind") in ("open", "web")}
             from_materials = [r for r in cited if r not in opened]
             if not from_materials:
@@ -700,7 +703,7 @@ async def _save_stopped(db: Any, base: dict[str, Any], full: str, sources: list[
     """A stopped answer keeps what was written, with its real citations (in English: no time to translate)."""
     checked = citations.check(full, {s["ref"] for s in sources}, mode=mode,
                               sources={s["ref"]: s["text"] for s in sources})
-    grounding = checked.grounding if checked.grounding != "none" else ("general" if mode == "learning" else "none")
+    grounding = checked.grounding if checked.grounding != "none" else ("general" if mode == modes.SYLLABUS else "none")
     text = checked.text if checked.grounding != "none" else _plain(full)
     final_sources = [{**p, "cited": p["ref"] in checked.cited} for p in shown]
     await chat_repo.add_message(db, {**base, "grounding": grounding, "content": text[:20000], "stopped": True,

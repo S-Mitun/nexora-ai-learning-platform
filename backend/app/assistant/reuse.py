@@ -18,6 +18,8 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from app.assistant import modes
+
 logger = logging.getLogger("nexora.assistant.reuse")
 
 WORLD_FRESH = timedelta(days=1)
@@ -36,7 +38,7 @@ def key(question: str, pages: list[dict[str, Any]], session: dict[str, Any], lev
         return None
     seen = sorted({(str(p.get("material_id")), int(p.get("page_from") or 0), int(p.get("page_to") or 0),
                     hashlib.sha256((p.get("text") or "").encode()).hexdigest()) for p in pages})
-    parts = ["v1", _question(question), session.get("mode") or "grounded", level, session.get("language") or "en",
+    parts = ["v1", _question(question), modes.canonical(session.get("mode")), level, session.get("language") or "en",
              str(session.get("context_id") or ""), str(session.get("subject_id") or ""),
              str(session.get("topic_id") or ""), sorted(map(str, session.get("material_ids") or [])), seen]
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()
@@ -56,7 +58,7 @@ async def find(db: Any, answer_key: str | None, mode: str) -> dict[str, Any] | N
         return None
     if not row or row.get("stopped") or row.get("grounding") not in GOOD or not (row.get("content") or "").strip():
         return None
-    if mode != "grounded":
+    if modes.canonical(mode) != modes.NOTES:
         made = datetime.fromisoformat(str(row["created_at"]).replace("Z", "+00:00"))
         if datetime.now(UTC) - made > WORLD_FRESH:
             return None

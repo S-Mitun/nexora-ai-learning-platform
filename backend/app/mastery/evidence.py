@@ -12,6 +12,8 @@ Every mastery word and the Gap Map read from here, so no two screens can count d
 Lab answers get a question row of their own (kind "lab", the level's difficulty), and two answers to the same lab
 task share one question. Answers the browser marked by itself are left out: only the server's check counts.
 Questions the student reported as wrong are left out with their answers.
+Questions made from the student's own files (grounding "material", Section 2) are left out with their answers: the
+Gap Map, Progress and Pathways count Section 1 work only, so a quiz made from someone's notes cannot move the map.
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ from app.db.newer import missing
 from app.practice import irt
 
 logger = logging.getLogger("nexora.mastery")
-QUESTION = "id,topic_id,subject_id,type,level,difficulty,options:data->options"
+QUESTION = "id,topic_id,subject_id,type,level,difficulty,grounding,options:data->options"
 ANSWER = "id,set_id,question_id,response,score,correct,answered_at,graded_at"
 LAB = "id,lab_key,topic_id,subject_id,level,help,correct,settings,result,created_at"
 # Not part of the task: what the student wrote, the question in words, and the step of the lab it was asked in. The same
@@ -97,7 +99,7 @@ async def read(db: Any, context_id: str, subject_id: str | None = None,
         _with_new_columns(db, "practice_answers", ANSWER, "help,sure",
                           {"graded_by": "neq.pending", "order": "graded_at.asc,id"}),
         _labs(db, where))
-    questions = [q for q in questions if not q.get("reported_at")]
+    questions = [q for q in questions if not q.get("reported_at") and q.get("grounding") != "material"]
     mine = {q["id"] for q in questions}
     lab_questions, lab_answers = from_labs(labs)
     practice = [{"help": "none", "sure": None, **a, "source": "practice"} for a in answers if a["question_id"] in mine]

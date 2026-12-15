@@ -124,12 +124,17 @@ def env(monkeypatch):
         return {"results": found["results"], "evidence": found["evidence"], "scope": "library", "widened": False,
                 "tried": ["library"], "terms": [], "notes": [], "space": "s"}
 
+    async def fake_open_query(db, question, **kw):  # the syllabus mode never searches the files: only this
+        return {"results": [], "evidence": "none", "scope": "open", "widened": False, "tried": [], "terms": [],
+                "notes": [], "space": "s", "space_id": None, "query_vector": None}
+
     world: list[dict] = []
 
     async def fake_wiki(question, *, english=None, k=4):  # no network in tests: Wikipedia is given per test
         return [dict(w) for w in world]
 
     monkeypatch.setattr(service.retrieve, "retrieve", fake_retrieve)
+    monkeypatch.setattr(service.retrieve, "open_query", fake_open_query)
     monkeypatch.setattr(service.wiki, "wiki_sources", fake_wiki)
     return {"fake": fake, "db": as_student(fake), "sid": sid, "ctx": ctx, "found": found, "searched": searched,
             "world": world}
@@ -256,7 +261,7 @@ def test_the_daily_allowance_resets_at_midnight_in_india() -> None:
 def site(monkeypatch):
     key, fake = SigningKey(), FakePostgrest()
     user, ctx, other_ctx, s1, s2, topic = (str(uuid.uuid4()) for _ in range(6))
-    fake.tables["user_profiles"] = {user: {"id": user, "ai_language": "te", "ai_level": "exam", "ai_mode": "learning"}}
+    fake.tables["user_profiles"] = {user: {"id": user, "ai_language": "te", "ai_level": "exam", "ai_mode": "learning"}}  # saved before the new names
     fake.tables["academic_contexts"] = {ctx: {"id": ctx, "is_active": True, "title": "BE CSE"}}
     fake.tables["subjects"] = {s1: {"id": s1, "context_id": ctx, "name": "AI"},
                                s2: {"id": s2, "context_id": other_ctx, "name": "Old course"}}
@@ -275,7 +280,7 @@ def test_starting_a_chat_takes_your_ai_preferences_and_checks_its_focus(site) ->
     r = api.post("/api/v1/assistant/chats", json={"topic_id": site["topic"]}, headers=h)
     assert r.status_code == 201, r.text
     chat = r.json()["chat"]
-    assert (chat["language"], chat["level"], chat["mode"]) == ("te", "exam", "learning")
+    assert (chat["language"], chat["level"], chat["mode"]) == ("te", "exam", "syllabus")  # learning is the old name
     assert (chat["topic_id"], chat["subject_id"], chat["context_id"]) == (site["topic"], site["s1"], site["ctx"])
     wrong = api.post("/api/v1/assistant/chats", json={"subject_id": site["s2"]}, headers=h)
     assert wrong.status_code == 422 and wrong.json()["error"]["code"] == "WRONG_CONTEXT"
@@ -488,13 +493,14 @@ def test_learning_mode_cites_open_references_but_never_calls_them_your_materials
     assert '<source id="S1" kind="open" title="Photosynthesis">' in llm.streamed[0][-1].content
 
 
-def test_materials_and_open_references_together_are_labelled_mixed(env, monkeypatch) -> None:
+def test_syllabus_mode_leaves_the_students_files_out_even_when_they_cover_the_question(env, monkeypatch) -> None:
     async def opens(db, found, **kw):
         return [OPEN]
 
     monkeypatch.setattr(service.retrieve, "open_passages", opens)
-    done = ask(env, llm=FakeLLM("An agent perceives [S1]. Plants use light [S2]."), mode="learning")[-1]["data"]["message"]
-    assert done["grounding"] == "mixed" and [s["cited"] for s in done["sources"]] == [True, True]
+    done = ask(env, llm=FakeLLM("Plants use light [S1]."), mode="syllabus")[-1]["data"]["message"]
+    assert done["grounding"] == "general" and [(s["kind"], s["cited"]) for s in done["sources"]] == [("open", True)]
+    assert env["searched"] == []
 
 
 def test_materials_only_mode_never_looks_at_open_references(env, monkeypatch) -> None:
@@ -512,7 +518,7 @@ def test_materials_only_mode_never_looks_at_open_references(env, monkeypatch) ->
 def test_every_answer_records_what_it_was_asked_with_and_the_ai_writes_english_first(env) -> None:
     llm = FakeLLM("An agent perceives and acts [S1].")
     done = ask(env, llm=llm, language="ta", level="exam", subject_id="s1")[-1]["data"]["message"]
-    assert done["asked_with"] == {"mode": "grounded", "level": "exam", "language": "ta", "subject_id": "s1",
+    assert done["asked_with"] == {"mode": "notes", "level": "exam", "language": "ta", "subject_id": "s1",
                                   "topic_id": None, "material_ids": [], "scope": "library", "tried": ["library"],
                                   "widened": False}
     assert "Write the answer in English" in llm.streamed[0][0].content  # Tamil comes from the translation step
@@ -702,12 +708,12 @@ def test_any_question_is_answered_from_world_knowledge_when_the_materials_do_not
     assert 'kind="open"' in prompt
 
 
-def test_answers_that_use_the_materials_keep_the_beyond_your_materials_part(env) -> None:
+def test_syllabus_answers_never_speak_of_the_students_materials(env) -> None:
     env["world"].append(CANBERRA)
     llm = FakeLLM("An agent perceives and acts [S1].")
-    ask(env, llm=llm, mode="learning")
+    ask(env, llm=llm, mode="syllabus")
     system = llm.streamed[0][0].content
-    assert "base the answer on them first" in system and "'### Beyond your materials'" in system
+    assert "do not mention their materials" in system and "base the answer on them first" not in system
 
 
 def test_a_slow_web_search_does_not_hold_the_answer_up(env, monkeypatch) -> None:
@@ -724,9 +730,9 @@ def test_a_slow_web_search_does_not_hold_the_answer_up(env, monkeypatch) -> None
     monkeypatch.setattr(service.retrieve, "open_passages", no_open)
     monkeypatch.setattr(service, "WEB_BUDGET", 0.2)
     env["world"].append(CANBERRA)
-    events = ask(env, "What is the capital of Australia?", llm=FakeLLM("Canberra [S2]."), mode="learning")
+    events = ask(env, "What is the capital of Australia?", llm=FakeLLM("Canberra [S1]."), mode="learning")
     done = events[-1]["data"]["message"]
-    assert [s["kind"] for s in done["sources"]][1:] == ["open"]  # the material passage and Wikipedia, no web
+    assert [s["kind"] for s in done["sources"]] == ["open"]  # Wikipedia, no web (and never the files)
     assert "searching_web" in [e["data"].get("step") for e in events if e["event"] == "status"]
 
 
@@ -735,8 +741,8 @@ def test_a_failing_world_search_never_breaks_the_answer(env, monkeypatch) -> Non
         raise RuntimeError("network down")
 
     monkeypatch.setattr(service.wiki, "wiki_sources", broken)
-    events = ask(env, llm=FakeLLM("An agent perceives and acts [S1]."), mode="learning")
-    assert events[-1]["event"] == "done" and events[-1]["data"]["message"]["grounding"] in ("materials", "mixed")
+    events = ask(env, llm=FakeLLM("An agent perceives and acts."), mode="syllabus")
+    assert events[-1]["event"] == "done" and events[-1]["data"]["message"]["grounding"] == "general"
 
 
 def test_grounded_mode_still_answers_only_from_the_materials(env) -> None:

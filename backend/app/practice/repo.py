@@ -103,15 +103,36 @@ async def delete_question(db: Any, question_id: str) -> None:
 
 
 async def create_set(db: Any, values: dict[str, Any]) -> dict[str, Any]:
-    return (await db.insert("practice_sets", {"status": "ready", "started_at": None, **values}))[0]
+    row = {"status": "ready", "started_at": None, **values}
+    try:
+        return (await db.insert("practice_sets", row))[0]
+    except AppError as exc:
+        if not missing(exc) or "section" not in row:
+            raise
+        # the section column is not there yet: the set is kept without it (its section is read from its questions)
+        return (await db.insert("practice_sets", {k: v for k, v in row.items() if k != "section"}))[0]
+
+
+async def _sets_with_section(db: Any, ask: Any) -> Any:
+    """`ask(select)` with the section column, else without it (the section column is added by a later migration)."""
+    try:
+        return await ask(f"{SET},section")
+    except AppError as exc:
+        if not missing(exc):
+            raise
+        return await ask(SET)
 
 
 async def get_set(db: Any, set_id: str) -> dict[str, Any] | None:
-    return await db.select_one("practice_sets", {"select": SET, "id": f"eq.{set_id}"})
+    return await _sets_with_section(db, lambda cols: db.select_one("practice_sets", {"select": cols,
+                                                                                      "id": f"eq.{set_id}"}))
 
 
 async def update_set(db: Any, set_id: str, values: dict[str, Any]) -> dict[str, Any] | None:
-    rows = await db.update("practice_sets", values, {"id": f"eq.{set_id}", "select": SET})
+    async def ask(cols: str) -> list[dict[str, Any]]:
+        return await db.update("practice_sets", values, {"id": f"eq.{set_id}", "select": cols})
+
+    rows = await _sets_with_section(db, ask)
     return rows[0] if rows else None
 
 
@@ -121,12 +142,12 @@ async def delete_set(db: Any, set_id: str) -> None:
 
 async def list_sets(db: Any, context_id: str, *, subject_id: str | None = None, status: str | None = None,
                     limit: int = 50) -> list[dict[str, Any]]:
-    params = {"select": SET, "context_id": f"eq.{context_id}", "order": "created_at.desc", "limit": str(limit)}
+    params = {"order": "created_at.desc", "limit": str(limit), "context_id": f"eq.{context_id}"}
     if subject_id:
         params["subject_id"] = f"eq.{subject_id}"
     if status:
         params["status"] = f"eq.{status}"
-    return await db.select("practice_sets", params)
+    return await _sets_with_section(db, lambda cols: db.select("practice_sets", {"select": cols, **params}))
 
 
 async def sets_created_since(db: Any, context_id: str, since: str) -> int:

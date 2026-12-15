@@ -255,7 +255,7 @@ MARKS = {"points": [{"index": 0, "awarded": 2, "quote": "follows last in, first 
 
 def _task(site, **body):
     return api.post("/api/v1/coach/tasks", headers=site["h"],
-                    json={"board": "cbse", "marks": 5, "topic_id": site["t1"], **body})
+                    json={"section": 2, "board": "cbse", "marks": 5, "topic_id": site["t1"], **body})
 
 
 def test_write_first_then_see_the_marks_points_and_model_answer(site) -> None:

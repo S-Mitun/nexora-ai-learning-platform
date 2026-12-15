@@ -144,10 +144,10 @@ def test_every_caller_passes_a_section(monkeypatch) -> None:
                                        section=2),
         lambda: write.make_task(None, about="IP", question=None, marks=5, level="easy", words=(50, 80),
                                 topic_id=None, subject_id="s", language="en", llm=None, groq=None, sarvam=None,
-                                section=2),
+                                section=1),
         lambda: generate.make_questions(None, about="IP", level="easy", count=3, types=None, topic_id=None,
                                         subject_id="s", allowed_topics=None, existing=[], language="en", llm=None,
-                                        groq=None, sarvam=None, embedder=None, section=2),
+                                        groq=None, sarvam=None, embedder=None, section=1),
     ]
     for call in calls:
         try:
@@ -156,6 +156,8 @@ def test_every_caller_passes_a_section(monkeypatch) -> None:
             pass
     assert {s for _, s in asked} <= {1, 2} and len(asked) == 5
     assert [s for _, s in asked[:2]] == [1, 2]  # the map is Section 1; "more about this node" quotes the files
+    # the section the caller names is the one that arrives: nothing along the way fixes it
+    assert [s for _, s in asked[2:]] == [2, 1, 1]
 
 
 def test_every_call_site_in_the_app_names_its_section() -> None:

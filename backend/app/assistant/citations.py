@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.assistant import modes
 from app.assistant.prompts import BEYOND
 from app.rag.terms import STOPWORDS  # question/filler words in en/ta/te
 
@@ -60,6 +61,7 @@ def not_in_sources(text: str) -> bool:
 
 def check(text: str, valid: set[str], *, mode: str, sources: dict[str, str] | None = None) -> Checked:
     """`sources` (id → text) lets an answer that forgot its citations be credited to the passages it came from."""
+    notes = modes.canonical(mode) == modes.NOTES
     if not_in_sources(text):
         return Checked("", [], "none", [])
     text = normalise(text)
@@ -81,13 +83,13 @@ def check(text: str, valid: set[str], *, mode: str, sources: dict[str, str] | No
         return ""
 
     head, sep, tail = text.partition(BEYOND)
-    if mode == "grounded":  # "from my materials only": general knowledge is never shown, even if the model adds it
+    if notes:  # "from my materials only": general knowledge is never shown, even if the model adds it
         sep, tail = "", ""
     head = _CITE.sub(keep, head)
     tail = _CITE.sub("", tail)  # the general-knowledge part never carries material citations
     clean = re.sub(r"[ \t]+([.,;:])", r"\1", head + sep + tail).strip()
     beyond = bool(sep) and bool(tail.strip())
-    if mode == "grounded":
+    if notes:
         grounding = "materials" if cited else "none"
     elif cited:
         grounding = "mixed" if beyond else "materials"

@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.deps import CurrentUser, UserDB
 from app.api.limits import ai_route
 from app.core.errors import AppError
-from app.practice import generate, grade, irt, repo
+from app.practice import generate, grade, irt, repo, sections
 from app.practice import questions as qs
 from app.providers.base import ProviderError
 from app.providers.registry import get_embeddings, get_groq_services, get_practice_llm, get_sarvam
@@ -38,6 +38,7 @@ QType = Literal["single", "multi", "true_false", "fill_blank", "matching", "orde
 
 class CreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    section: Literal[1, 2]  # 1: from your syllabus (syllabus, official books, open references) · 2: from your notes
     subject_id: UUID | None = None
     unit_id: UUID | None = None
     topic_id: UUID | None = None
@@ -167,11 +168,12 @@ def latest_answers(answers: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _summary(practice_set: dict[str, Any], answered: int = 0) -> dict[str, Any]:
+def _summary(practice_set: dict[str, Any], answered: int = 0, section: int | None = None) -> dict[str, Any]:
     end = deadline(practice_set)
     return {**{k: practice_set.get(k) for k in ("id", "title", "scope", "level", "status", "subject_id", "unit_id",
                                                   "topic_id", "time_limit_s", "started_at", "submitted_at", "score",
                                                   "max_score", "created_at")},
+            "section": section or practice_set.get("section"),
             "count": len(practice_set["question_ids"]), "answered": answered,
             "deadline": end.isoformat() if end else None}
 
@@ -212,16 +214,23 @@ async def _full(db: UserDB, practice_set: dict[str, Any], extra: dict[str, Any] 
     keys = ("response", "score", "correct", "graded_by", "feedback", "seconds") if reveal else ("response", "seconds")
     saved = {qid: {**{k: a.get(k) for k in keys}, **how.get(qid, {"help": "none", "sure": None})}
              for qid, a in answers.items()}
-    return {"set": _summary(practice_set, len(answers)), "questions": shown, "answers": saved, **(extra or {})}
+    return {"set": _summary(practice_set, len(answers), sections.of_set(practice_set, by_id)),
+            "questions": shown, "answers": saved, **(extra or {})}
 
 
 # ----------------------------------------------------------------- overview
 @router.get("/overview", summary="Unfinished and recent tests, your level per subject, bank and mistakes")
-async def overview(_: CurrentUser, db: UserDB) -> dict[str, Any]:
+async def overview(_: CurrentUser, db: UserDB, section: int | None = Query(default=None, ge=1, le=2)) -> dict[str, Any]:
+    """`section`: only the work of that section (1: from your syllabus, 2: from your notes); none: everything."""
     ctx = await _context(db)
     sets, questions, answers, subjects = await asyncio.gather(
         repo.list_sets(db, ctx["id"], limit=60), repo.bank(db, ctx["id"], limit=1000), repo.graded_answers(db),
         db.select("subjects", {"select": "id,name", "context_id": f"eq.{ctx['id']}", "archived_at": "is.null"}))
+    everything = {q["id"]: q for q in questions}
+    sets = [{**s, "section": sections.of_set(s, everything)} for s in sets]
+    if section:
+        sets = [s for s in sets if s["section"] == section]
+        questions = [q for q in questions if sections.of_question(q) == section]
     by_q = {q["id"]: q for q in questions}
     mine = [a for a in answers if a["question_id"] in by_q]
     latest = latest_answers(mine)
@@ -273,7 +282,8 @@ async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body
     if body.reuse:  # questions of this place and level the student has not answered yet
         topic_ids = [place["topic_id"]] if place["topic_id"] else (sorted(place["topics"]) if place["scope"] == "unit"
                                                                     else None)
-        pool = await repo.bank(db, ctx["id"], subject_id=subject_id, topic_ids=topic_ids, level=level)
+        pool = [q for q in await repo.bank(db, ctx["id"], subject_id=subject_id, topic_ids=topic_ids, level=level)
+                if sections.of_question(q) == body.section]  # a test from your notes never reuses syllabus questions
         answered = {a["question_id"] for a in await repo.graded_answers(db)}
         fresh = [q for q in pool if q["id"] not in answered and (not wanted or q["type"] in wanted)
                  and q["language"] == body.language]
@@ -296,7 +306,7 @@ async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body
                 topic_id=place["topic_id"], subject_id=subject_id, allowed_topics=place["topics"],
                 existing=[q["stem"] for q in reused] + await repo.stems(db, ctx["id"], subject_id),
                 language=body.language, llm=llm, groq=get_groq_services(), sarvam=get_sarvam(),
-                embedder=get_embeddings(), section=2)  # Task 5: the request's section
+                embedder=get_embeddings(), section=body.section)
         except generate.NotEnoughMaterial as exc:
             if not reused:
                 raise AppError("NOT_ENOUGH_MATERIAL", "Nothing covers this yet. Upload a book or slides for it.",
@@ -315,7 +325,7 @@ async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body
                        details={"rejected": made["rejected"]})
     practice_set = await repo.create_set(db, {
         "context_id": ctx["id"], "subject_id": subject_id, "unit_id": place["unit_id"], "topic_id": place["topic_id"],
-        "scope": place["scope"], "title": place["title"][:200], "level": level,
+        "scope": place["scope"], "title": place["title"][:200], "level": level, "section": body.section,
         "question_ids": [q["id"] for q in chosen],
         "time_limit_s": body.time_limit_min * 60 if body.time_limit_min else None})
     return await _full(db, practice_set, {
@@ -337,6 +347,7 @@ async def mistakes_set(body: MistakesIn, _: CurrentUser, db: UserDB) -> dict[str
     subjects = {q.get("subject_id") for q in wrong}
     practice_set = await repo.create_set(db, {
         "context_id": ctx["id"], "subject_id": subjects.pop() if len(subjects) == 1 else None, "scope": "mistakes",
+        "section": sections.backfill("practice_sets", [q.get("grounding") for q in wrong]),
         "title": "Your mistakes, once more", "level": level, "question_ids": [q["id"] for q in wrong],
         "time_limit_s": body.time_limit_min * 60 if body.time_limit_min else None})
     return await _full(db, practice_set)
@@ -353,6 +364,7 @@ async def bank_set(body: BankSetIn, _: CurrentUser, db: UserDB) -> dict[str, Any
     subjects = {q.get("subject_id") for q in found.values()}
     practice_set = await repo.create_set(db, {
         "context_id": ctx["id"], "subject_id": subjects.pop() if len(subjects) == 1 else None, "scope": "bank",
+        "section": sections.backfill("practice_sets", [q.get("grounding") for q in found.values()]),
         "title": " ".join((body.title or "Questions you picked").split())[:200], "level": level, "question_ids": ids,
         "time_limit_s": body.time_limit_min * 60 if body.time_limit_min else None})
     return await _full(db, practice_set)
@@ -524,7 +536,7 @@ async def delete_set(set_id: UUID, _: CurrentUser, db: UserDB) -> Response:
 async def question_bank(
     _: CurrentUser, db: UserDB, subject_id: UUID | None = None, topic_id: UUID | None = None,
     level: Level | None = None, type: QType | None = None,  # noqa: A002 — the API's field name
-    grounding: Literal["material", "general"] | None = None,
+    grounding: Literal["material", "general", "official"] | None = None,
     state: Literal["all", "unanswered", "wrong", "right"] = "all",
 ) -> dict[str, Any]:
     ctx = await _context(db)

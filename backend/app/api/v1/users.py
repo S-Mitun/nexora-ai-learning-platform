@@ -20,7 +20,7 @@ router = APIRouter(prefix="/users")
 
 Language = Literal["en", "ta", "te"]
 AiLevel = Literal["simple", "detailed", "technical", "exam"]
-AiMode = Literal["grounded", "learning"]
+AiMode = Literal["syllabus", "notes", "grounded", "learning"]  # the last two are the old names
 
 
 class Identity(BaseModel):
@@ -39,7 +39,7 @@ class Profile(BaseModel):
     ui_language: Language
     ai_language: Language
     ai_level: AiLevel = "detailed"
-    ai_mode: AiMode = "grounded"
+    ai_mode: Literal["syllabus", "notes"] = "notes"  # syllabus: Section 1 sources only · notes: your files only
     onboarding_completed: bool
     created_at: datetime
     updated_at: datetime
