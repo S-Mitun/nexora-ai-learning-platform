@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Compass, Heart, RotateCcw, Star } from 'lucide-react';
 import { PipSprite } from './Pip';
+import { NumberReef } from './NumberReef';
 import type { Profile } from './profiles';
 import './world-map.css';
 
@@ -37,7 +38,14 @@ const islands = [
   },
 ] as const;
 
-export function WorldMap({ profile }: { profile?: Profile }) {
+interface MapProps {
+  profile?: Profile;
+  playing?: boolean;
+  onPlay?: () => void;
+  onReturn?: () => void;
+}
+
+export function WorldMap({ profile, playing, onPlay, onReturn }: MapProps) {
   const [visited, setVisited] = useState<number[]>([]);
   const [guess, setGuess] = useState<{ index: number; missed: boolean }>();
   const [hunting, setHunting] = useState(false);
@@ -49,7 +57,9 @@ export function WorldMap({ profile }: { profile?: Profile }) {
   const target = islands[found];
   const name = profile ? `, ${profile.nickname}` : '';
 
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { heading.current?.focus(); }, [playing]);
+
+  if (playing && onReturn) return <NumberReef profile={profile} onReturn={onReturn} />;
 
   function visit(index: number) {
     const wrong = hunting && !complete && index !== found;
@@ -113,6 +123,9 @@ export function WorldMap({ profile }: { profile?: Profile }) {
           <p>{complete ? 'High five! Reef explored!' : hunting ? 'Pip’s treasure hunt' : 'Explore with Pip'} · {found} / {islands.length}</p>
           {message()}
         </div>
+        {island?.id === 'numbers' && !missed && onPlay && (
+          <button className="play-maths" onClick={onPlay}>Play maths</button>
+        )}
         {complete ? (
           <button onClick={() => reset(hunting)}><RotateCcw /> Play again</button>
         ) : hunting && island && !missed ? (

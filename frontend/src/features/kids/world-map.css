@@ -214,6 +214,14 @@
   padding: .7rem 1.1rem;
 }
 .map-guide button:hover { background: #ffee88; }
+.map-guide .play-maths {
+  background: #1159b1;
+  box-shadow: 0 4px #073b7a;
+  color: white;
+  white-space: nowrap;
+}
+.map-guide .play-maths:hover { background: #074893; }
+.map-guide:has(.play-maths) { width: min(100%, 54rem); gap: .65rem; }
 .reef-stars { pointer-events: none; }
 .reef-stars svg {
   position: absolute;
@@ -282,6 +290,10 @@
   .map-speech { font-size: 1rem; }
   .map-speech p { font-size: .85rem; }
   .map-guide button { justify-self: start; padding: .25rem .9rem; font-size: 1rem; min-height: 44px; }
+  .map-guide:has(.play-maths) { grid-template-columns: auto 1fr; gap: .4rem; }
+  .map-speech { grid-column: 1 / -1; }
+  .map-guide:has(.play-maths) button { font-size: .92rem; padding-inline: .6rem; }
+  .map-guide:has(.play-maths) button svg { display: none; }
 }
 
 @media (max-width: 500px) {

@@ -11,14 +11,20 @@ import './profiles.css';
 export function KidsWelcome({ onExit }: { onExit: () => void }) {
   const [paused, setPaused] = useState(false);
   const [family, setFamily] = useState(loadProfiles);
-  const [view, setView] = useState<'welcome' | 'profiles' | 'map'>('welcome');
-  const exploring = view === 'map';
+  const [view, setView] = useState<'welcome' | 'profiles' | 'map' | 'maths'>('welcome');
+  const exploring = view === 'map' || view === 'maths';
   const active = family.profiles.find(profile => profile.id === family.activeId);
+
+  function back() {
+    if (view === 'maths') setView('map');
+    else if (exploring) setView('welcome');
+    else onExit();
+  }
 
   return (
     <main className={exploring ? 'reef ocean' : 'reef'} data-paused={paused}>
       <div className="reef-controls">
-        <button onClick={exploring ? () => setView('welcome') : onExit}>
+        <button onClick={back}>
           <ArrowLeft aria-hidden="true" /> {exploring ? 'Back' : 'Back to Nexora'}
         </button>
         <button
@@ -39,7 +45,9 @@ export function KidsWelcome({ onExit }: { onExit: () => void }) {
           }} />
         ))}
       </div>
-      {exploring ? <WorldMap profile={active} /> : (
+      {exploring ? (
+        <WorldMap profile={active} playing={view === 'maths'} onPlay={() => setView('maths')} onReturn={back} />
+      ) : (
         <div className="reef-content">
           {view === 'profiles' ? (
             <ProfileGuide
