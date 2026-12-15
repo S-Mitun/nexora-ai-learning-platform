@@ -231,6 +231,13 @@ describe('two sections', () => {
     await user.click(await screen.findByRole('button', { name: 'Look in my files' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/maps/prerequisites/find'))).toBe(true));
     second.unmount();
+    // making a map reads the syllabus sources: Section 1 only; Section 2 opens and explores the maps
+    for (const [path, builds] of [['/pathways?tab=maps', true], ['/pathways?section=2&tab=maps', false]] as const) {
+      const view = mount(path);
+      expect(await screen.findByRole('button', { name: /^Unit 1: Linear structures/ })).toBeInTheDocument();
+      expect(screen.queryAllByRole('heading', { name: 'Make a mind map' })).toHaveLength(builds ? 1 : 0);
+      view.unmount();
+    }
     for (const [path, offered] of [['/pathways?tab=maps&map=map1', false], ['/pathways?section=2&tab=maps&map=map1', true]] as const) {
       const view = mount(path);
       await screen.findByText(/2 links with a checked quote/);

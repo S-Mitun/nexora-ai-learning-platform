@@ -132,7 +132,8 @@ export function MapsTab({ subjectId, expand = false }: { subjectId?: string; exp
   const group = (origin: 'ai' | 'mine') => rows.filter((m) => m.origin === origin);
   return (
     <div className="space-y-4">
-      <BuildMap fixedSubject={subjectId} onMade={go} />
+      {/* making a map reads the syllabus sources, so it is Section 1 only; Section 2 opens and explores maps */}
+      {!expand && <BuildMap fixedSubject={subjectId} onMade={go} />}
       {maps.isLoading && <Skeleton className="h-32" />}
       {maps.error && <ErrorState error={maps.error} onRetry={() => void maps.refetch()} />}
       {maps.data && (
