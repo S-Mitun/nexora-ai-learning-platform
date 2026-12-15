@@ -320,7 +320,7 @@ function FromSyllabus({ subjectId }: { subjectId: string }) {
       <TabsContent value="cards"><CardsList key={subjectId} subjectId={subjectId} section={1} /></TabsContent>
       <TabsContent value="difficult"><Difficult onStart={setSession} /></TabsContent>
       <TabsContent value="schedule"><Schedule /></TabsContent>
-      <TabsContent value="exam"><MemoryForecast onStart={() => setSession({ mode: 'today' })} /></TabsContent>
+      <TabsContent value="exam"><MemoryForecast subjectId={subjectId} onStart={() => setSession({ mode: 'today' })} /></TabsContent>
       <TabsContent value="history"><History /></TabsContent>
       <TabsContent value="stats"><Stats /></TabsContent>
     </Tabs>

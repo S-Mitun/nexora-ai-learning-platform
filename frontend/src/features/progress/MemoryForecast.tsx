@@ -75,11 +75,13 @@ function BackTest({ test }: { test: Forecast['back_test'] }) {
   );
 }
 
-export function MemoryForecast({ onStart }: { onStart?: () => void }) {
+/** `subjectId`: the hub's subject (Revision); without it the student picks one or all. */
+export function MemoryForecast({ subjectId, onStart }: { subjectId?: string; onStart?: () => void }) {
   const { t, i18n } = useTranslation();
   const subjects = useSubjects();
   const [date, setDate] = useState('');
-  const [subject, setSubject] = useState('');
+  const [picked, setPicked] = useState('');
+  const subject = subjectId ?? picked;
   const result = useMemoryForecast(date || null, subject || undefined);
   const data = result.data;
   const f = data?.forecast;
@@ -96,14 +98,16 @@ export function MemoryForecast({ onStart }: { onStart?: () => void }) {
               {(p) => <Input {...p} type="date" value={date || data?.exam || ''} min={data?.today}
                              max={data?.today ? plusDays(data.today, 365) : undefined} onChange={(e) => setDate(e.target.value)} />}
             </Field>
-            <Field label={t('progress.filter_subject')}>
-              {(p) => (
-                <Select {...p} value={subject} onChange={(e) => setSubject(e.target.value)}>
-                  <option value="">{t('progress.all_subjects')}</option>
-                  {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </Select>
-              )}
-            </Field>
+            {!subjectId && (
+              <Field label={t('progress.filter_subject')}>
+                {(p) => (
+                  <Select {...p} value={picked} onChange={(e) => setPicked(e.target.value)}>
+                    <option value="">{t('progress.all_subjects')}</option>
+                    {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </Select>
+                )}
+              </Field>
+            )}
           </div>
           {data?.exams && data.exams.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label={t('memory.your_exams')}>

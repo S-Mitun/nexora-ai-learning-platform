@@ -22,7 +22,7 @@ const me = {
   active_context: { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5 },
 };
 const subject = { id: 's1', context_id: 'ctx', name: 'Data Structures', code: 'CS3301', description: null, credits: null, color: null,
-  position: 0, archived_at: null, created_at: '', syllabus: null };
+  position: 0, archived_at: null, created_at: '', syllabus: { version_id: 'v1' } };
 const home = {
   context: { id: 'ctx', title: 'CSE · Sem 5' }, summary: { events_total: 0, events_7d: 0, active_days_30: 0, last_activity_at: null, daily: [], by_type: [], subjects: [] },
   recent_activity: [], curriculum: [], other_contexts: [],
@@ -194,6 +194,7 @@ describe('Revision: exam day', () => {
     expect(screen.getByText(/2 new cards are left out/)).toBeInTheDocument();
     expect(screen.getByText(/Not enough reviews yet: 12 of 50/)).toBeInTheDocument();
     expect(screen.queryByText('Forecast between')).toBeNull();
+    // the forecast is for the Revision hub's subject (one picker, in the header)
     await user.selectOptions(screen.getByLabelText('Subject'), 'Data Structures');
     await waitFor(() => expect(calls.some((c) => c.url.includes('/analytics/memory-forecast') && c.url.includes('subject_id=s1'))).toBe(true));
   });
