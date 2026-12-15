@@ -101,4 +101,11 @@ describe('Hub subject', () => {
     const home = mountHub('home');
     await waitFor(() => expect(home.result.current[0]).toBe('s1'));
   });
+
+  it('an unknown subject in the address falls back to the first subject with a syllabus', async () => {
+    fakeApi([subject('s0', null), subject('s1', withSyllabus)]);
+    const labs = mountHub('labs', '/labs?subject=gone');
+    expect(labs.result.current[0]).toBe('gone');
+    await waitFor(() => expect(labs.result.current[0]).toBe('s1'));
+  });
 });

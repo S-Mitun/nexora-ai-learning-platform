@@ -5,6 +5,7 @@ import { useSubjects } from '../../features/subjects/hooks';
 export interface SetupSteps {
   syllabus: boolean; // a subject of the active context has an active syllabus version
   files: boolean;    // at least one file is in the library
+  loading: boolean;  // the library or the subjects are still loading: do not tell the student a step is missing yet
 }
 
 export function useSetupSteps(): SetupSteps {
@@ -13,5 +14,6 @@ export function useSetupSteps(): SetupSteps {
   return {
     syllabus: (subjects.data?.subjects ?? []).some((s) => !!s.syllabus?.version_id),
     files: (library.data?.items?.length ?? 0) > 0,
+    loading: subjects.isLoading || library.isLoading,
   };
 }

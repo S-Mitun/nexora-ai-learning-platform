@@ -93,4 +93,29 @@ describe('Hub frame', () => {
     expect(store.get('nexora.hub.ctx.labs')).toBe('s2');
     expect([...store.keys()].filter((k) => !k.endsWith('.labs'))).toEqual([]);
   });
+
+  it('a failed subject list shows the error with a retry', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(JSON.stringify({ detail: 'boom' }), { status: 500 })));
+    mount('/labs');
+    expect(await screen.findByRole('button', { name: /retry|try again/i })).toBeInTheDocument();
+    expect(screen.queryByText('Add a subject to begin')).toBeNull();
+  });
+
+  it('section 2 waits for the files list before asking to add files', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
+      const route = url.replace('/api/v1', '');
+      if (route.startsWith('/materials')) {
+        await gate;
+        return new Response(JSON.stringify({ items: [{ id: 'f1' }], overview: {} }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ context_id: 'ctx', regulation: null, subjects: [subject('s1', { version_id: 'v1' })] }), { status: 200 });
+    }));
+    mount('/labs?section=2');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText('Add teacher notes or your own files to ask doubts here')).toBeNull();
+    release();
+    expect(await screen.findByText('Section two of s1')).toBeInTheDocument();
+  });
 });

@@ -38,7 +38,9 @@ export function useHubSubject(hub: HubKey): [subjectId: string, choose: (id: str
   const [params, setParams] = useSearchParams();
   const contextId = subjects.data?.context_id;
   const list = subjects.data?.subjects ?? [];
-  const fromAddress = params.get('subject');
+  const asked = params.get('subject');
+  // once the list is here, an address id that is not one of the subjects is ignored
+  const fromAddress = asked && (!subjects.data || list.some((s) => s.id === asked)) ? asked : null;
   const remembered = read(contextId, hub);
   const subjectId = fromAddress
     || list.find((s) => s.id === remembered)?.id

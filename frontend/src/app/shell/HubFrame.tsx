@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card, EmptyState, PageHeader, Skeleton, buttonClass } from '../../components/ui/primitives';
+import { Card, EmptyState, ErrorState, PageHeader, Skeleton, buttonClass } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { SubjectPicker } from '../../features/maps/TopicLinksTab';
 import { useSubjects } from '../../features/subjects/hooks';
@@ -41,7 +41,7 @@ export function HubFrame({ hub, title, line, section1, section2, needsSyllabus =
   const [subjectId, choose] = useHubSubject(hub);
   const [params, setParams] = useSearchParams();
   const subjects = useSubjects();
-  const { files } = useSetupSteps();
+  const { files, loading: setupLoading } = useSetupSteps();
   const section: Section = params.get('section') === '2' ? 2 : 1;
   const subject = subjects.data?.subjects.find((s) => s.id === subjectId);
   const setSection = (value: string) => setParams((p) => {
@@ -51,7 +51,8 @@ export function HubFrame({ hub, title, line, section1, section2, needsSyllabus =
   }, { replace: true });
 
   let first: ReactNode;
-  if (!subject) first = subjects.isLoading ? <Skeleton className="h-48" /> : <Card><EmptyState title={t('sections.no_subjects')} /></Card>;
+  if (subjects.error) first = <ErrorState error={subjects.error} onRetry={() => void subjects.refetch()} />;
+  else if (!subject) first = subjects.isLoading ? <Skeleton className="h-48" /> : <Card><EmptyState title={t('sections.no_subjects')} /></Card>;
   else if (needsSyllabus && !subject.syllabus?.version_id) first = <NeedsSyllabus subjectId={subject.id} name={subject.name} />;
   else first = section1(subject.id);
 
@@ -64,7 +65,7 @@ export function HubFrame({ hub, title, line, section1, section2, needsSyllabus =
           <TabsTrigger value="2">{t('sections.notes')}</TabsTrigger>
         </TabsList>
         <TabsContent value="1">{first}</TabsContent>
-        <TabsContent value="2">{subject ? (files ? section2(subject.id) : <NeedsFiles />) : first}</TabsContent>
+        <TabsContent value="2">{!subject ? first : setupLoading ? <Skeleton className="h-48" /> : files ? section2(subject.id) : <NeedsFiles />}</TabsContent>
       </Tabs>
     </>
   );
