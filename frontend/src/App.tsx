@@ -1,11 +1,35 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Header } from './components/layout/Header';
+import { KidsWelcome } from './features/kids/KidsWelcome';
 import { HealthBadge } from './components/ui/HealthBadge';
 import { getHealthStatus } from './services/api';
 import { HealthResponse, ConnectionStatus } from './types';
 import { Layers, ShieldCheck, Palette, FileCode2 } from 'lucide-react';
 
+const modeKey = 'nexora.kidsMode';
+
 export const App: React.FC = () => {
+  const [kids, setKids] = useState(() => {
+    try {
+      return localStorage.getItem(modeKey) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  function switchMode() {
+    setKids(!kids);
+    try {
+      localStorage.setItem(modeKey, String(!kids));
+    } catch {
+      // Keep switching available when storage is blocked.
+    }
+  }
+
+  return kids ? <KidsWelcome onExit={switchMode} /> : <Workspace onEnter={switchMode} />;
+};
+
+function Workspace({ onEnter }: { onEnter: () => void }) {
   const [status, setStatus] = useState<ConnectionStatus>('loading');
   const [healthData, setHealthData] = useState<HealthResponse | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
@@ -33,7 +57,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-nexora-bg flex flex-col font-sans text-nexora-text-main">
-      <Header />
+      <Header onEnter={onEnter} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8">
         {/* Welcome & Status Banner */}

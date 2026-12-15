@@ -1,0 +1,326 @@
+.reef-links {
+  display: flex;
+  justify-content: center;
+  gap: .8rem;
+  flex-wrap: wrap;
+  margin-top: 1.2rem;
+}
+
+.reef-links .reef-action { margin: 0; }
+.reef-links .reef-action + .reef-action {
+  background: white;
+  box-shadow: 0 5px #92d9ec;
+}
+
+.reef.ocean {
+  padding: 0;
+  background: #008bdd url('/ocean-map.webp') center / 100% 100% no-repeat;
+}
+
+.ocean::before, .ocean::after { display: none; }
+.world-map {
+  width: min(100%, 100rem);
+  height: 100svh;
+  min-height: 35rem;
+  display: grid;
+  grid-template-rows: clamp(5rem, 13svh, 8rem) 1fr auto;
+  padding: 0 1rem clamp(1rem, 4svh, 3rem);
+}
+
+.reef .world-map h1 {
+  font-size: clamp(2.4rem, 6svh, 4.6rem);
+  align-self: center;
+  margin: 0;
+  outline: none;
+}
+
+.island-field { position: relative; container-type: size; }
+.reef-trail {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #ffffffc9;
+  stroke-linecap: round;
+  stroke-width: 6;
+  stroke-dasharray: 1 16;
+  filter: drop-shadow(0 2px 1px #0074ab80);
+}
+
+.reef-trail path {
+  vector-effect: non-scaling-stroke;
+  animation: flow 2s linear infinite;
+}
+.reef-trail path:last-child { display: none; }
+
+.island {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  border-radius: 2rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.island-numbers { left: 17%; top: 32%; --tile: 0 0; --delay: -1s; }
+.island-stories { left: 50%; top: 23%; --tile: 50% 0; --delay: -2s; }
+.island-science { left: 83%; top: 32%; --tile: 100% 0; --delay: -3s; }
+.island-memory { left: 68%; top: 74%; --tile: 0 100%; --delay: -4s; }
+.island-home { left: 32%; top: 74%; --tile: 50% 100%; --delay: -.5s; }
+
+.landmark {
+  position: relative;
+  width: min(19vw, 38cqh, 17rem);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 9px 6px #00358255);
+  animation: drift 4.5s ease-in-out var(--delay) infinite;
+}
+
+.island-art, .reef-school {
+  display: block;
+  aspect-ratio: 1;
+  background: url('/islands.webp') var(--tile) / 300% 200% no-repeat;
+}
+
+.island-art { position: relative; }
+.island-art svg, .island-art::after {
+  position: absolute;
+  pointer-events: none;
+}
+.island-art svg {
+  color: white;
+  width: 18%;
+  height: 18%;
+  left: 50%;
+  top: 4%;
+  fill: #ff718d;
+  animation: heart-puff 3s ease-out infinite;
+}
+.island-stories svg {
+  fill: #ffe157;
+  left: 29%;
+  top: 12%;
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+.island-numbers .island-art::after {
+  content: '';
+  inset: 28% 22% 32%;
+  background: linear-gradient(105deg, transparent 42%, #fff9 50%, transparent 58%) 0 0 / 300% 100%;
+  animation: shimmer 4s ease-in-out infinite;
+}
+.island-science .island-art::after {
+  content: '';
+  left: 82%;
+  top: 30%;
+  width: 55%;
+  height: 36%;
+  background: linear-gradient(90deg, #fff9, transparent);
+  transform-origin: left center;
+  clip-path: polygon(0 39%,100% 0,100% 100%,0 61%);
+  animation: scan 5s ease-in-out infinite;
+}
+.island-memory .island-art::after {
+  content: '';
+  left: 33%;
+  top: 33%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff9;
+  box-shadow: 0 0 20px 10px #fff6b9;
+  animation: pearl 3s ease-in-out infinite;
+}
+
+.reef-school {
+  --tile: 100% 100%;
+  width: min(9vw, 7rem);
+  position: absolute;
+  top: 43%;
+  pointer-events: none;
+  animation: school 24s linear infinite -10s;
+}
+
+.island-label {
+  position: relative;
+  margin-top: -.55rem;
+  padding: .38rem 1rem;
+  white-space: nowrap;
+  background: white;
+  box-shadow: 0 4px #91dfec, 0 6px 12px #00508f77;
+  border-radius: 1.5rem;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+}
+
+.island:is(:hover, :focus-visible, [data-selected="true"]) .island-label {
+  background: #ffe575;
+  box-shadow: 0 4px #ee912c, 0 6px 12px #00508f77;
+}
+
+.island[data-selected="true"] .island-art { animation: land .65s ease-out; }
+.island[data-hint="true"] .island-art {
+  filter: drop-shadow(0 0 9px #fff6a8) drop-shadow(0 0 12px #ffdc32);
+  animation: beacon 1.25s ease-in-out infinite;
+}
+
+.island-check {
+  position: absolute;
+  right: 1%;
+  top: 5%;
+  padding: .2rem;
+  color: white;
+  background: #00785f;
+  border: 3px solid white;
+  border-radius: 50%;
+  animation: land .55s ease-out;
+}
+
+.map-guide {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 1rem auto 0;
+  width: min(100%, 46rem);
+  min-height: 7rem;
+  padding: .9rem 1.25rem .9rem 8rem;
+  background: white;
+  box-shadow: 0 5px #98e2f8, 0 10px 20px #00559855;
+  border-radius: 2rem;
+}
+
+.map-guide .pip-float {
+  position: absolute;
+  width: 9.5rem;
+  left: -2rem;
+  bottom: 0;
+}
+
+.map-speech {
+  flex: 1;
+  font-size: 1.1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.map-speech p { color: #1466a4; font-size: .95rem; margin-bottom: .25rem; }
+.map-guide button {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  background: #ffdf59;
+  box-shadow: 0 4px #ec9b2c;
+  border-radius: 2rem;
+  font-size: 1.1rem;
+  padding: .7rem 1.1rem;
+}
+.map-guide button:hover { background: #ffee88; }
+.map-guide .play-maths {
+  background: #1159b1;
+  box-shadow: 0 4px #073b7a;
+  color: white;
+  white-space: nowrap;
+}
+.map-guide .play-maths:hover { background: #074893; }
+.map-guide:has(.play-maths) { width: min(100%, 54rem); gap: .65rem; }
+.reef-stars { pointer-events: none; }
+.reef-stars svg {
+  position: absolute;
+  top: 45%;
+  color: white;
+  fill: #ffda3d;
+  animation: star-shower 1.8s ease-in both;
+}
+
+@keyframes heart-puff {
+  from { transform: translate(-25%, 0) scale(.4); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: translate(70%, -140%) rotate(24deg); opacity: 0; }
+}
+@keyframes twinkle {
+  0%, 100% { transform: scale(.25); opacity: .3; }
+  50% { transform: scale(1.2) rotate(72deg); }
+}
+@keyframes scan {
+  0%, 100% { transform: translateY(-50%) rotate(-40deg); }
+  50% { transform: translateY(-50%) rotate(-12deg); }
+}
+@keyframes pearl { 0%, 100% { opacity: 0; } 50% { opacity: .8; } }
+@keyframes shimmer { 0%, 35% { background-position: 100% 0; } 75%, 100% { background-position: 0 0; } }
+@keyframes flow { to { stroke-dashoffset: -34; } }
+@keyframes drift { 50% { transform: translateY(-5%) rotate(2deg); } }
+@keyframes school {
+  from { left: -22%; transform: translateY(-25%); }
+  50% { transform: translateY(25%); }
+  to { left: 120%; transform: translateY(-25%); }
+}
+@keyframes beacon { 50% { transform: scale(1.1); } }
+@keyframes land {
+  30% { transform: translateY(-12%) rotate(-8deg) scale(1.08); }
+  65% { transform: rotate(5deg); }
+}
+@keyframes star-shower {
+  from { transform: translateY(-40vh) rotate(-100deg); }
+  to { transform: translateY(50vh) rotate(200deg); opacity: 0; }
+}
+
+@media (max-width: 820px) {
+  .map-guide { padding-left: 6rem; }
+  .map-guide .pip-float { width: 7rem; left: -1rem; }
+  .reef-links .reef-action { padding-inline: .8rem; font-size: 1rem; }
+}
+
+@media (max-width: 650px), (max-aspect-ratio: 4/5) {
+  .reef.ocean { background-size: 155% 100%; }
+  .world-map { padding: 0 .65rem .8rem; grid-template-rows: 5rem 1fr auto; min-height: 35rem; }
+  .reef .world-map h1 { font-size: clamp(1.45rem, 7vw, 2.7rem); }
+  .ocean .reef-controls { inset: 1rem .7rem auto; }
+  .ocean .reef-controls button { padding: .65rem; font-size: 1rem; gap: .25rem; }
+  .reef-trail path:first-child { display: none; }
+  .reef-trail path:last-child { display: block; }
+  .island-numbers { left: 23%; top: 17%; }
+  .island-stories { left: 77%; top: 17%; }
+  .island-science { left: 50%; top: 50%; }
+  .island-memory { left: 77%; top: 82%; }
+  .island-home { left: 23%; top: 82%; }
+  .landmark { width: min(31vw, 27cqh, 11rem); }
+  .island-label { font-size: clamp(.85rem, 3.7vw, 1.2rem); padding: .3rem .55rem; }
+  .island-check svg { width: 16px; height: 16px; }
+  .map-guide { display: grid; gap: .4rem; padding: .6rem .8rem .8rem 5.6rem; border-radius: 1.5rem; min-height: 9.5rem; }
+  .map-guide .pip-float { left: -.25rem; width: 5.7rem; bottom: 20%; }
+  .map-speech { font-size: 1rem; }
+  .map-speech p { font-size: .85rem; }
+  .map-guide button { justify-self: start; padding: .25rem .9rem; font-size: 1rem; min-height: 44px; }
+  .map-guide:has(.play-maths) { grid-template-columns: auto 1fr; gap: .4rem; }
+  .map-speech { grid-column: 1 / -1; }
+  .map-guide:has(.play-maths) button { font-size: .92rem; padding-inline: .6rem; }
+  .map-guide:has(.play-maths) button svg { display: none; }
+}
+
+@media (max-width: 500px) {
+  .reef-links { gap: .4rem; }
+  .reef-links .reef-action { gap: .3rem; font-size: .95rem; padding: .4rem .65rem; }
+  .reef-links .reef-avatar { width: 1.75rem; }
+  .reef-links svg { width: 18px; }
+}
+
+@media (max-width: 365px) {
+  .reef .world-map h1 { padding-left: 2rem; }
+  .map-guide { padding-left: 4.65rem; }
+  .map-guide .pip-float { width: 4.85rem; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 651px) {
+  .world-map { min-height: 22rem; grid-template-rows: 3.8rem 1fr auto; padding-bottom: .7rem; }
+  .map-guide { min-height: 5rem; margin-top: .2rem; padding-block: .5rem; }
+  .map-guide .pip-float { width: 6rem; left: 0; }
+  .map-speech { font-size: .95rem; }
+  .island-label { font-size: .85rem; padding: .2rem .5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-map *, .world-map *::after { animation: none !important; }
+  .reef-stars, .reef-school, .island-art::after, .island-art svg { display: none; }
+}
+.reef[data-paused="true"] .world-map *,
+.reef[data-paused="true"] .world-map *::after { animation-play-state: paused; }
+.reef[data-paused="true"] .reef-stars { display: none; }
