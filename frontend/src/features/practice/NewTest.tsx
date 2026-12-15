@@ -8,7 +8,7 @@ import { ApiException } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import type { PracticeLevel, QuestionType } from '../../types';
 import { useSubject, useSubjects } from '../subjects/hooks';
-import { useCurrentSubjectId } from '../workspace/hooks';
+import { useHubSubject } from '../subjects/hubSubject';
 import { usePracticeActions } from './hooks';
 
 const LEVELS: PracticeLevel[] = ['easy', 'moderate', 'difficult', 'advanced'];
@@ -37,8 +37,8 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { if (fixedSubject) setSubjectId(fixedSubject); }, [fixedSubject]);
-  // Nothing given: start with the subject the student is working in, unless they already chose one.
-  const current = useCurrentSubjectId();
+  // Nothing given: start with this hub's subject, unless they already chose one.
+  const [current, chooseHere] = useHubSubject('practice');
   const chosen = useRef(false);
   useEffect(() => {
     if (!chosen.current && !fixedSubject && !initialSubject && current) setSubjectId((s) => s || current);
@@ -74,7 +74,7 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
         <div className="grid gap-3 sm:grid-cols-3">
           {!fixedSubject && (
             <Field label={t('practice.subject')}>{(p) => (
-              <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
+              <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; if (!fixedSubject) chooseHere(e.target.value); setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
                 <option value="">{t('practice.choose_subject')}</option>
                 {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>

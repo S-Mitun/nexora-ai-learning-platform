@@ -1,12 +1,12 @@
 /** Gap Map (/gaps): every syllabus topic of a subject with the one reason it is weak, what that rests on, and one next
  *  step. Nothing here comes from an AI: each reason is worked out from counted answers, cards and files. */
 import { useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, CircleAlert, CircleHelp, Clock3, FileX2, Hourglass, LifeBuoy, ListChecks, ShieldCheck, TrendingUp } from 'lucide-react';
 import { buttonClass, Card, CardBody, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
 import { cn } from '../../lib/cn';
-import { useFocusSubject } from '../subjects/focus';
+import { useHubSubject } from '../subjects/hubSubject';
 import { useSubjects } from '../subjects/hooks';
 import { useGapMap } from './hooks';
 import { nextLabel, nextLink } from './next';
@@ -142,17 +142,15 @@ function Map({ map }: { map: GapMap }) {
 
 export function GapMapPage() {
   const { t } = useTranslation();
-  const [params, setParams] = useSearchParams();
   const subjects = useSubjects();
-  const [focus, setFocus] = useFocusSubject();
-  const subjectId = params.get('subject') ?? focus;
+  const [subjectId, setSubjectId] = useHubSubject('gaps');
   const gap = useGapMap(subjectId);
   const list = subjects.data?.subjects ?? [];
   return (
     <>
       <PageHeader title={t('nav.gaps')} description={t('hubs.gaps')} actions={list.length > 0 && (
         <Field label={t('gaps.subject')}>{(p) => (
-          <Select {...p} className="min-w-56" value={subjectId} onChange={(e) => { setFocus(e.target.value); setParams({}, { replace: true }); }}>
+          <Select {...p} className="min-w-56" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
             {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
         )}</Field>

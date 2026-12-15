@@ -10,7 +10,7 @@ import { LANGUAGES } from '../../../i18n';
 import type { PracticeLevel } from '../../../types';
 import { useSubject, useSubjects } from '../../subjects/hooks';
 import { relativeTime } from '../../workspace/activity';
-import { useCurrentSubjectId } from '../../workspace/hooks';
+import { useHubSubject } from '../../subjects/hubSubject';
 import { LevelBadge } from '../QuestionView';
 import { CoachWriting } from './CoachWriting';
 import { useCoachActions, useCoachGuide, useCoachGuides, useCoachTasks, type CoachBoard, type CoachGuide } from './hooks';
@@ -68,7 +68,7 @@ function NewQuestion({ subjectId: start, topicId: startTopic, onMade }: { subjec
   const { t, i18n } = useTranslation();
   const guides = useCoachGuides();
   const subjects = useSubjects();
-  const current = useCurrentSubjectId();
+  const [current, chooseHere] = useHubSubject('coach');
   const { create } = useCoachActions();
   const [board, setBoard] = useState<CoachBoard | null>(null);
   const [marks, setMarks] = useState<number | null>(null);
@@ -138,7 +138,7 @@ function NewQuestion({ subjectId: start, topicId: startTopic, onMade }: { subjec
         {guide && <LengthGuide key={`${guide.board}-${guide.marks}`} guide={guide} />}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={t('practice.subject')}>{(p) => (
-            <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
+            <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; if (!start) chooseHere(e.target.value); setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
               <option value="">{t('practice.choose_subject')}</option>
               {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>

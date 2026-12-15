@@ -8,7 +8,7 @@ import { ArrowLeft, CalendarClock, RefreshCw, Settings2, Trash2 } from 'lucide-r
 import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, IconButton, Input, ProgressBar, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { cn } from '../../lib/cn';
-import { useFocusSubject } from '../subjects/focus';
+import { useHubSubject } from '../subjects/hubSubject';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { useExamActions, useExamPlan, useExamPlans } from './hooks';
 import type { ExamPlan, PlanHead, PlanTask } from './types';
@@ -70,7 +70,7 @@ function PlanFields({ value, onChange }: { value: FormValues; onChange: (v: Form
 function NewPlan({ subjectId: fixed, onMade }: { subjectId?: string; onMade: (id: string) => void }) {
   const { t } = useTranslation();
   const subjects = useSubjects();
-  const [focus] = useFocusSubject();
+  const [focus] = useHubSubject('pathways');
   const [chosen, setChosen] = useState(fixed ?? '');
   const subjectId = chosen || focus;
   const detail = useSubject(subjectId);

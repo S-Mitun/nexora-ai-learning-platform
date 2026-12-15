@@ -11,7 +11,7 @@ import { ApiException } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import type { PracticeLevel, RevisionCard, RevisionMade } from '../../types';
 import { useSubject, useSubjects } from '../subjects/hooks';
-import { useCurrentSubjectId } from '../workspace/hooks';
+import { useHubSubject } from '../subjects/hubSubject';
 import { LevelBadge } from '../practice/QuestionView';
 import { gapText, useRevisionActions } from './hooks';
 import { safeUrl } from '../../lib/safeUrl';
@@ -158,7 +158,7 @@ export function MakeCards({ subjectId: fixedSubject, topicId: initialTopic, comp
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<RevisionMade['made'] | null>(null);
   const { generate } = useRevisionActions();
-  const current = useCurrentSubjectId();
+  const [current, chooseHere] = useHubSubject('revision');
   const chosen = useRef(false);
   useEffect(() => { if (!chosen.current && !fixedSubject && current) setSubjectId((s) => s || current); }, [current, fixedSubject]);
   useEffect(() => {
@@ -186,7 +186,7 @@ export function MakeCards({ subjectId: fixedSubject, topicId: initialTopic, comp
         <div className="grid gap-3 sm:grid-cols-3">
           {!fixedSubject && (
             <Field label={t('revision.subject')}>{(p) => (
-              <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
+              <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; if (!fixedSubject) chooseHere(e.target.value); setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
                 <option value="">{t('revision.choose_subject')}</option>
                 {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>

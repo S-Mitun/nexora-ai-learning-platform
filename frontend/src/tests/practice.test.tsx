@@ -67,7 +67,6 @@ function mount(path: string) {
     else if (p.endsWith('/subjects')) out = subjects;
     else if (p.includes('/materials/m1')) { out = { error: { code: 'NOT_FOUND', message: 'File not found.' } }; status = 404; }
     else if (p.endsWith('/workspace/home')) out = home;
-    else if (p.endsWith('/workspace/current-subject')) out = { subject_id: (home.recent_activity as { subject_id?: string }[])[0]?.subject_id ?? null };
     else if (p.endsWith('/subjects/s1')) out = { subject: subjects.subjects[0], versions: [], syllabus: null };
     else if (p.endsWith('/practice/overview')) {
       out = { unfinished: [set], recent: [], bank: { total: 2, unanswered: 2 }, mistakes: 1,
@@ -123,14 +122,17 @@ describe('Practice hub', () => {
     expect(screen.getByText('2 new questions, 0 from your bank.')).toBeInTheDocument();
   }, 15_000);  // many clicks: slower than 5 s when the whole suite runs at once
 
-  it('starts with the subject you are working in (your latest activity)', async () => {
-    home.recent_activity = [{ id: 1, event_type: 'note.generated', subject_id: 's1', subject_name: 'Data Structures',
+  it('starts with the practice hub subject, not the subject of your latest activity', async () => {
+    const second = { ...subjects.subjects[0], id: 's2', name: 'Operating Systems', code: 'CS3401' };
+    subjects.subjects.push(second);
+    home.recent_activity = [{ id: 1, event_type: 'note.generated', subject_id: 's2', subject_name: 'Operating Systems',
       entity_type: 'note', entity_id: 'n1', payload: { title: 'Summary' }, occurred_at: new Date().toISOString() }] as never[];
     try {
       mount('/practice');
       await waitFor(async () => expect(await screen.findByLabelText('Subject')).toHaveValue('s1'));
     } finally {
       home.recent_activity = [];
+      subjects.subjects.pop();
     }
   });
 

@@ -11,7 +11,7 @@ import { cn } from '../../lib/cn';
 import { LANGUAGES } from '../../i18n';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { relativeTime } from '../workspace/activity';
-import { useCurrentSubjectId } from '../workspace/hooks';
+import { useHubSubject } from '../subjects/hubSubject';
 import type { ChatSource, Language, Note, NoteFormat } from '../../types';
 import { useNote, useNoteActions, useNotes, useNoteVersions } from './hooks';
 import { NoteToCards } from '../revision/NoteToCards';
@@ -48,8 +48,8 @@ function GenerateDialog({ open, onOpenChange, subjectId, onMade }: {
   const [format, setFormat] = useState<NoteFormat>('revision');
   const [language, setLanguage] = useState<Language>((['ta', 'te'].includes(i18n.language) ? i18n.language : 'en') as Language);
   const topics = useTopics(subject);
-  const current = useCurrentSubjectId();
-  const start = subjectId || current;  // the list's subject filter, else the subject you are working in
+  const [current] = useHubSubject('articles');
+  const start = subjectId || current;  // the list's subject filter, else this hub's subject
   useEffect(() => { if (open) { setSubject(start); setTopic(''); } }, [open, start]);
   const make = () => generate.mutate({ subject_id: subject || null, topic_id: topic || null, format, language }, {
     onSuccess: (data) => { onOpenChange(false); onMade(data.note.id); },

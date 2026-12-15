@@ -9,7 +9,7 @@ import { useToast } from '../../components/ui/toast';
 import { cn } from '../../lib/cn';
 import type { TopicStatus } from '../../types';
 import { SubjectPicker } from '../maps/TopicLinksTab';
-import { useFocusSubject } from '../subjects/focus';
+import { useHubSubject } from '../subjects/hubSubject';
 import { useTopicProgress } from '../subjects/hooks';
 import { useStudyOrder, useTopicRoute } from './hooks';
 import type { MasteryWord, OrderTopic } from './types';
@@ -91,7 +91,7 @@ function TopicRow({ topic, subjectId }: { topic: OrderTopic; subjectId: string }
 
 export function OrderTab({ subjectId: fixed }: { subjectId?: string }) {
   const { t } = useTranslation();
-  const [focus, setFocus] = useFocusSubject();
+  const [focus, setFocus] = useHubSubject('pathways');
   const subjectId = fixed ?? focus;
   const order = useStudyOrder(subjectId);
   const [onlyOpen, setOnlyOpen] = useState(false);

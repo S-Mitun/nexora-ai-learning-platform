@@ -45,10 +45,10 @@ function useWhere() {
 /** "Searched … · mode · language · level" — what an answer was asked with, in plain words (13R clarity). */
 type Describe = (a: NonNullable<ChatMessageRow['asked_with']>) => string;
 
-function useDescribe(focusSubject: string | null | undefined): Describe {
+function useDescribe(subjectId: string | null | undefined): Describe {
   const { t } = useTranslation();
   const subjects = useSubjects();
-  const subject = useSubject(focusSubject ?? '');
+  const subject = useSubject(subjectId ?? '');
   const files = useLibrary('all');
   const topics = Object.fromEntries((subject.data?.syllabus?.units ?? []).flatMap((u) => u.topics).map((tp) => [tp.id, tp.title]));
   const subjectName = (id: string | null) => subjects.data?.subjects.find((x) => x.id === id)?.name ?? t('assistant.this_subject');

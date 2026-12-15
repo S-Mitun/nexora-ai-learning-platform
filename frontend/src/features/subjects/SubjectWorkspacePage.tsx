@@ -17,7 +17,6 @@ import { useActivateVersion, useSaveSyllabus, useSubject, useSubjects, useTopicP
 import { UploadPanel } from '../materials/parts';
 import { CoverageTree } from '../materials/CoverageTree';
 import { MaterialPanel } from '../materials/MaterialPanel';
-import { useFocusSubject } from './focus';
 import { AskCard } from '../assistant/AskCard';
 import { SubjectNotes } from '../notes/SubjectNotes';
 import { SubjectPractice } from '../practice/SubjectPractice';
@@ -238,11 +237,6 @@ export function SubjectWorkspacePage() {
   const detail = useSubject(subjectId);
   const [search] = useSearchParams();
   const tabParam = search.get('tab');
-  const [focus, setFocus] = useFocusSubject();
-  // Opening a subject makes it the focus for every other hub (coverage, materials by topic, Home's next step).
-  useEffect(() => {
-    if (detail.data && focus && focus !== subjectId) setFocus(subjectId);
-  }, [detail.data, focus, subjectId, setFocus]);
 
   if (detail.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-80" /></div>;
   if (detail.isError || !detail.data) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />;

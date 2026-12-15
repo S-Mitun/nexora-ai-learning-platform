@@ -39,7 +39,6 @@ const ANSWERS: [RegExp, unknown][] = [
     recent_activity: [], curriculum: [], other_contexts: [] }],
   [/^\/workspace\/activity$/, { items: [], next_before: null }],
   [/^\/workspace\/calendar$/, { daily: [], groups: [], years: [], from: '2025-12-14', to: '2026-12-14', total: 0 }],
-  [/^\/workspace\/current-subject$/, { subject_id: 's1' }],
   [/^\/materials$/, { items: [], overview: { total: 0, unmapped: 0, no_subject: 0, needs_review: 0, subjects: [] } }],
   [/^\/materials\/review$/, []],
   [/^\/materials\/overview$/, { total: 0, unmapped: 0, no_subject: 0, needs_review: 0, subjects: [] }],
@@ -86,7 +85,7 @@ beforeEach(async () => {
 const SHELL = ['/users/me', '/academics/contexts', '/notifications'];
 
 describe('each hub loads only its own endpoints', () => {
-  // the subject list and "the subject you work in" fill the pickers of Notes, Practice and Revision,
+  // the subject list fills the pickers of Notes, Practice and Revision,
   // and the chosen subject brings its units and topics (/subjects/s1)
   it.each([
     // Home is the overview of the day: today's practice, revision and the topic to fix next are its own content
@@ -96,9 +95,9 @@ describe('each hub loads only its own endpoints', () => {
     ['/subjects', ['/subjects']],
     ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects']],
     ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects']], // which files to ask about
-    ['/notes', ['/notes', '/subjects', '/workspace/current-subject']],
-    ['/practice', ['/practice/overview', '/subjects', '/subjects/s1', '/workspace/current-subject']],
-    ['/revision', ['/revision/overview', '/subjects', '/subjects/s1', '/workspace/current-subject']],
+    ['/notes', ['/notes', '/subjects']],
+    ['/practice', ['/practice/overview', '/subjects', '/subjects/s1']],
+    ['/revision', ['/revision/overview', '/subjects', '/subjects/s1']],
     ['/progress', ['/analytics/overview', '/workspace/home', '/subjects']], // what you know (21R); home names the course
     ['/progress?tab=activity', ['/workspace/home', '/workspace/activity', '/workspace/calendar']],
     ['/gaps', ['/gaps', '/subjects']],

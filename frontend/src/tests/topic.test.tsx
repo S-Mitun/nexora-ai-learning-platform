@@ -161,8 +161,8 @@ describe('Topic knowledge page', () => {
   });
 });
 
-describe('Focus subject', () => {
-  it('defaults to a subject with a syllabus (not simply the first) and is remembered across hubs', async () => {
+describe('Files hub subject', () => {
+  it('defaults to a subject with a syllabus (not simply the first) and is remembered for this hub only', async () => {
     mount('/materials');
     await screen.findByLabelText('Subject for these files');
     // The upload panel is re-created once the focus subject is known, so look it up again each time.
@@ -171,7 +171,7 @@ describe('Focus subject', () => {
     const picker = await screen.findByLabelText('Subject');
     expect(picker).toHaveValue('ai');
     await userEvent.selectOptions(picker, 'os');
-    expect(window.localStorage.getItem('nexora.focusSubject.ctx')).toBe('os');
+    expect(window.localStorage.getItem('nexora.hub.ctx.files')).toBe('os');
   });
 });
 

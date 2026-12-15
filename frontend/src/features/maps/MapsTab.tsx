@@ -6,7 +6,7 @@ import { Network, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, IconButton, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { Dialog } from '../../components/ui/overlays';
 import { useToast } from '../../components/ui/toast';
-import { useFocusSubject } from '../subjects/focus';
+import { useHubSubject } from '../subjects/hubSubject';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { relativeTime } from '../workspace/activity';
 import { useConceptMap, useMapActions, useMaps } from './hooks';
@@ -41,7 +41,7 @@ export function BuildMap({ fixedSubject, onMade }: { fixedSubject?: string; onMa
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const subjects = useSubjects();
-  const [focus] = useFocusSubject();
+  const [focus] = useHubSubject('maps');
   const [subjectId, setSubjectId] = useState(fixedSubject ?? params.get('subject') ?? '');
   const subject = subjectId || focus;
   const detail = useSubject(subject);

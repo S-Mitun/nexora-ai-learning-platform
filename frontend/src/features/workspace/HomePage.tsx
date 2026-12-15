@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/ov
 import { cn } from '../../lib/cn';
 import { ActivityList, relativeTime } from './activity';
 import { useHome, useLiveWorkspace } from './hooks';
-import { useFocusSubject } from '../subjects/focus';
+import { useHubSubject } from '../subjects/hubSubject';
 import { UnfinishedPractice } from '../practice/UnfinishedPractice';
 import { DueRevision } from '../revision/DueRevision';
 import { HomeNextStep } from '../pathways/HomeNextStep';
@@ -76,7 +76,7 @@ export function HomePage() {
   const tab = params.get('tab') === 'learning' ? 'learning' : 'today';
   const me = useMeContext();
   const home = useHome();
-  const [focus] = useFocusSubject();
+  const [focus] = useHubSubject('home');
   useLiveWorkspace();
 
   if (home.isLoading) {

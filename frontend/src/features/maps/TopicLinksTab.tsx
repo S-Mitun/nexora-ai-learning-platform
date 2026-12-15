@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeftRight, Check, FileSearch, Plus, X } from 'lucide-react';
 import { Alert, Badge, Button, buttonClass, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, ProgressBar, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
-import { useFocusSubject } from '../subjects/focus';
+import { useHubSubject } from '../subjects/hubSubject';
 import { useSubjects } from '../subjects/hooks';
 import { ProofList } from './ConceptPanel';
 import { useLinkActions, useTopicLinks } from './hooks';
@@ -81,7 +81,7 @@ function AddLink({ topics, subjectId }: { topics: TopicLinks['topics']; subjectI
 export function TopicLinksTab({ subjectId: fixed }: { subjectId?: string }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const [focus, setFocus] = useFocusSubject();
+  const [focus, setFocus] = useHubSubject('maps');
   const subjectId = fixed ?? focus;
   const links = useTopicLinks(subjectId);
   const { find } = useLinkActions(subjectId);

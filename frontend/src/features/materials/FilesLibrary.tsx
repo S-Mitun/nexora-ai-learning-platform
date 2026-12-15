@@ -6,7 +6,7 @@ import { BookOpenText, Check, Eye, FolderOpen, Search, X } from 'lucide-react';
 import { Badge, Button, Card, CardBody, EmptyState, ErrorState, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
 import { useSubjects } from '../subjects/hooks';
-import { useFocusSubject } from '../subjects/focus';
+import { useHubSubject } from '../subjects/hubSubject';
 import { CoverageTree } from './CoverageTree';
 import { ProcessingView } from '../jobs/ProcessingView';
 import { useJobs } from '../jobs/hooks';
@@ -143,7 +143,7 @@ function BySubject({ onOpen }: { onOpen: (id: string) => void }) {
 function ByTopic({ onOpen }: { onOpen: (id: string, page?: number) => void }) {
   const { t } = useTranslation();
   const subjects = useSubjects();
-  const [subject, setSubject] = useFocusSubject();
+  const [subject, setSubject] = useHubSubject('files');
   return (
     <Card>
       <CardBody className="space-y-4">
@@ -195,7 +195,7 @@ export function FilesLibrary() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const subjects = useSubjects();
-  const [focus] = useFocusSubject();
+  const [focus] = useHubSubject('files');
   const overview = useLibrary('all');
   const queue = useReviewQueue();
   const jobs = useJobs();
