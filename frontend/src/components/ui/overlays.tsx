@@ -129,7 +129,7 @@ export function TabsList({ children, label }: { children: ReactNode; label: stri
 export function TabsTrigger({ value, children }: { value: string; children: ReactNode }) {
   return (
     <TabsPrimitive.Trigger value={value}
-                           className="whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm text-nexora-text-secondary
+                           className="whitespace-nowrap border-b-2 border-transparent px-3 py-2 min-h-[44px] text-sm text-nexora-text-secondary
                                       data-[state=active]:border-nexora-primary data-[state=active]:text-nexora-primary
                                       hover:text-nexora-text-main">
       {children}
