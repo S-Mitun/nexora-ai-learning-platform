@@ -87,6 +87,14 @@ describe('menu in the order a student works', () => {
     expect(within(within(nav).getByRole('link', { name: 'My notes' })).queryByLabelText('Done')).toBeNull();
   });
 
+  it('the brand leads to Home', async () => {
+    mountAt('/labs', { syllabus: false, files: 0 });
+    const nav = await screen.findByRole('navigation', { name: 'Primary' });
+    expect(screen.getAllByRole('link', { name: 'Home' })[0]).toHaveAttribute('href', '/');
+    expect(within(nav).queryByRole('link', { name: 'Home' })).toBeNull();
+    expect(within(nav).getAllByRole('link')[0]).toHaveTextContent('My syllabus');
+  });
+
   it('the old Materials address opens the Files page', async () => {
     mountAt('/materials', { syllabus: true, files: 0 });
     expect(await screen.findByRole('heading', { name: 'My notes' })).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Check } from 'lucide-react';
 import { cn } from '../../lib/cn';
@@ -8,7 +8,7 @@ import { useSetupSteps } from './setup';
 export function Brand({ compact }: { compact?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-2.5 px-4 h-16 shrink-0">
+    <Link to="/" aria-label={t('nav.home')} className="flex items-center gap-2.5 px-4 h-16 shrink-0">
       <div className="grid h-9 w-9 place-items-center rounded-xl bg-nexora-primary text-white shadow-sm">
         <BookOpen className="w-[18px] h-[18px]" aria-hidden />
       </div>
@@ -18,7 +18,7 @@ export function Brand({ compact }: { compact?: boolean }) {
           <p className="text-[11px] text-nexora-text-secondary">{t('app.tagline')}</p>
         </div>
       )}
-    </div>
+    </Link>
   );
 }
 
