@@ -397,7 +397,23 @@ def test_coach_tasks_list_by_section(site) -> None:
     h = site["h"]
     got = api.get("/api/v1/coach/tasks", headers=h).json()["tasks"]
     assert {t["id"]: t["section"] for t in got} == {"a": 1, "b": 2, "old-file": 2, "old-open": 1}
-    for section, ids in ((1, {"a", "old-open"}), (2, {"b", "old-file"})):
+    for section, ids in ((1, {"a"}), (2, {"b"})):  # the filter is in the database: only rows with the column match
         r = api.get("/api/v1/coach/tasks", params={"section": section}, headers=h).json()["tasks"]
         assert {t["id"] for t in r} == ids
     assert api.get("/api/v1/coach/tasks", params={"section": 3}, headers=h).status_code == 422
+
+
+def test_the_coach_list_by_section_is_filtered_before_the_limit(site) -> None:
+    rows = site["fake"].tables.setdefault("coach_tasks", {})
+    for i in range(35):  # the newest 35 are Section 1, the older 3 are Section 2
+        rows[f"s1-{i}"] = {"id": f"s1-{i}", "context_id": site["ctx"], "subject_id": site["s1"], "topic_id": site["t1"],
+                           "board": "cbse", "marks": 5, "level": "moderate", "language": "en", "title": "t",
+                           "question": "q", "grounding": "general", "section": 1,
+                           "created_at": f"2026-12-15T10:{i:02}:00Z"}
+    for i in range(3):
+        rows[f"s2-{i}"] = {**rows["s1-0"], "id": f"s2-{i}", "grounding": "material", "section": 2,
+                           "created_at": f"2026-12-14T10:0{i}:00Z"}
+    got = api.get("/api/v1/coach/tasks", params={"section": 2}, headers=site["h"]).json()["tasks"]
+    assert sorted(t["id"] for t in got) == ["s2-0", "s2-1", "s2-2"]
+    one = api.get("/api/v1/coach/tasks", params={"section": 1, "limit": 5}, headers=site["h"]).json()["tasks"]
+    assert len(one) == 5 and all(t["section"] == 1 for t in one)

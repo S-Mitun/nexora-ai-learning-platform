@@ -49,9 +49,8 @@ def prepared(env) -> str:  # noqa: F811
     return other
 
 
-@pytest.mark.parametrize("change", [{"level": "simple"}, {"language": "te"}, {"mode": "learning"},
-                                    {"subject_id": "another"}])
-def test_another_level_language_mode_or_subject_is_another_answer(env, change) -> None:  # noqa: F811
+@pytest.mark.parametrize("change", [{"level": "simple"}, {"language": "te"}, {"subject_id": "another"}])
+def test_another_level_language_or_subject_is_another_answer(env, change) -> None:  # noqa: F811
     other, llm = prepared(env), FakeLLM("New answer [S1].")
     ask(env, llm=llm, id=other, **change)
     assert len(llm.streamed) == 1

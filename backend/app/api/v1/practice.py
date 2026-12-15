@@ -224,13 +224,15 @@ async def overview(_: CurrentUser, db: UserDB, section: int | None = Query(defau
     """`section`: only the work of that section (1: from your syllabus, 2: from your notes); none: everything."""
     ctx = await _context(db)
     sets, questions, answers, subjects = await asyncio.gather(
-        repo.list_sets(db, ctx["id"], limit=60), repo.bank(db, ctx["id"], limit=1000), repo.graded_answers(db),
+        repo.list_sets(db, ctx["id"], limit=60, section=section),
+        repo.bank(db, ctx["id"], section=section, limit=1000), repo.graded_answers(db),
         db.select("subjects", {"select": "id,name", "context_id": f"eq.{ctx['id']}", "archived_at": "is.null"}))
-    everything = {q["id"]: q for q in questions}
-    sets = [{**s, "section": sections.of_set(s, everything)} for s in sets]
-    if section:
-        sets = [s for s in sets if s["section"] == section]
-        questions = [q for q in questions if sections.of_question(q) == section]
+    if any("section" not in s for s in sets):  # before the column exists: marked by what their questions were made from
+        everything = {q["id"]: q for q in await repo.bank(db, ctx["id"], limit=1000)} if section else \
+            {q["id"]: q for q in questions}
+        sets = [{**s, "section": sections.of_set(s, everything)} for s in sets]
+        if section:
+            sets = [s for s in sets if s["section"] == section]
     by_q = {q["id"]: q for q in questions}
     mine = [a for a in answers if a["question_id"] in by_q]
     latest = latest_answers(mine)

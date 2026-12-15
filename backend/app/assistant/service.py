@@ -7,8 +7,8 @@ Everything that does not depend on an earlier step runs at the same time:
 * **Follow-ups** ("and its disadvantages?") are rewritten into a stand-alone question only when the message looks
   like a follow-up (short, or refers back) — a full question is searched as it is, saving an AI call.
 * **Search** — 12R retrieval within the chat's focus (files → topic → subject → library, active workspace only).
-  *Materials + world knowledge* mode also searches Wikipedia (free, ≈ 1 s), the web (Groq browser search) and the
-  open references at the same time; the answer waits for each only up to its time budget, then goes on.
+  *Syllabus* mode (Section 1) never searches the files: it searches Wikipedia (free, ≈ 1 s) and the open references
+  and official books at the same time; the answer waits for each only up to its time budget, then goes on.
 * **Evidence** — in *From my materials* mode, no evidence means no AI call at all: an honest "not found".
 * **Sources** — passages numbered S1, S2 …, screened for hidden instructions (prompt-guard, cached), given as data.
 * **Answer** — streamed from Groq (gpt-oss-120b → faster model when rate-limited). Tamil/Telugu: each finished
@@ -36,7 +36,7 @@ from app.assistant import repo as chat_repo
 from app.core.untrusted import instruction_score, window
 from app.documents.chunking import sha
 from app.providers.base import ChatMessage, ProviderError
-from app.rag import pack, retrieve, web, wiki
+from app.rag import pack, retrieve, wiki
 from app.repositories import events
 from app.repositories import knowledge as knowledge_repo
 from app.services.ai_budget import DAILY
@@ -49,7 +49,6 @@ ENGLISH_WAIT = 2.5  # seconds the search waits for a Tamil/Telugu question in En
 TRANSLATE_PARALLEL = 3  # Tamil/Telugu paragraphs translated at once while the answer is still being written
 RELATED_TIMEOUT = 6.0
 WORLD_BUDGET = 4.0  # seconds (from the start of the search) the answer waits for Wikipedia
-WEB_BUDGET = 5.0  # … and for the live web search; a slower search finishes in the background and is cached
 REWRITE_BUDGET = 1.5
 _FOLLOW_UP = re.compile(
     r"^(and|but|so|also|then|why|how about|what about|what if|more|explain (it|this|that|more)|give (an )?example)\b|"
@@ -90,6 +89,15 @@ TEXT = {
         "te": "**{subject}** కోసం ఇంకా సామగ్రి లేదు. **సామగ్రి** లో నోట్స్, స్లైడ్‌లు లేదా పాఠ్యపుస్తకం అప్‌లోడ్ "
               "చేయండి, లేదా **ప్రపంచ జ్ఞానంతో సమాధానం** నొక్కండి.",
     },
+    "no_syllabus": {
+        "en": "This is not in the syllabus sources I can read (official books and open references). Try other words, "
+              "or switch to **Doubts from your notes** to ask about your own files.",
+        "ta": "இது நான் படிக்கக்கூடிய பாடத்திட்ட ஆதாரங்களில் (அதிகாரப்பூர்வ நூல்கள், திறந்த குறிப்புகள்) இல்லை. "
+              "வேறு சொற்களை முயலுங்கள், அல்லது உங்கள் கோப்புகளைப் பற்றி கேட்க **உங்கள் குறிப்புகளிலிருந்து "
+              "சந்தேகங்கள்** க்கு மாறுங்கள்.",
+        "te": "ఇది నేను చదవగల సిలబస్ మూలాల్లో (అధికారిక పుస్తకాలు, ఓపెన్ రిఫరెన్సులు) లేదు. వేరే పదాలు ప్రయత్నించండి, "
+              "లేదా మీ ఫైళ్ల గురించి అడగడానికి **మీ నోట్స్ నుండి సందేహాలు** కు మారండి.",
+    },
     "blocked": {
         "en": "I can't help with that one. Ask me anything about your subjects or the world.",
         "ta": "இதற்கு என்னால் உதவ முடியாது. உங்கள் பாடங்கள் அல்லது உலகம் பற்றி எதையும் என்னிடம் கேளுங்கள்.",
@@ -125,7 +133,10 @@ async def _empty_subject(db: Any, session: dict[str, Any], question: str) -> str
 
 
 async def _not_found(db: Any, session: dict[str, Any], question: str, lang: str) -> str:
-    subject = await _empty_subject(db, session, question)
+    mode = modes.canonical(session.get("mode"))
+    subject = await _empty_subject(db, session, question) if mode == modes.NOTES else None
+    if mode == modes.SYLLABUS:
+        return _say("no_syllabus", lang)
     return _say("no_materials", lang).format(subject=subject) if subject else _say("none", lang)
 
 
@@ -448,12 +459,11 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
         script = script_language(standalone)
         english_task = (asyncio.create_task(_english(sarvam, standalone, script))
                         if script and getattr(sarvam, "configured", False) else None)
-        web_task = world_task = None
+        world_task = None
         search_started = time.monotonic()
-        if mode == modes.SYLLABUS:  # world knowledge is searched; the student's files never are
-            web_task = asyncio.create_task(web.web_sources(groq, standalone, k=3))
+        if mode == modes.SYLLABUS:  # Wikipedia and the open references are searched; the files and the web never are
             world_task = asyncio.create_task(_wiki(standalone, english_task))
-            pending += [web_task, world_task]
+            pending.append(world_task)
         if english_task is not None:
             pending.append(english_task)
         focus_args = {"k": 8, "topic_id": session.get("topic_id"), "subject_id": session.get("subject_id"),
@@ -526,7 +536,6 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                 s["ref"] = f"S{i}"
             return group
 
-        found_web: list[dict[str, Any]] = []
         world_screened: asyncio.Task[list[dict[str, Any]]] | None = None
         opens_screened: asyncio.Task[list[dict[str, Any]]] | None = None
         if mode == modes.SYLLABUS:  # open references and web pages: cited as such, never as your materials
@@ -551,32 +560,14 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                      "text": w["text"], "chunk_ids": [w["url"] + "#" + sha(w["text"])[:8]]}
                     for w in world if w["url"] not in known]))
                 pending.append(world_screened)
-            if web_task is not None:
-                if not web_task.done():  # show what is already found while the web is searched
-                    early = numbered([dict(s) for s in await mine_screened + await opens_screened
-                                      + (await world_screened if world_screened else [])])
-                    if early:
-                        yield {"event": "sources", "data": {
-                            "sources": [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in early],
-                            "evidence": found["evidence"], "scope": found["scope"], "widened": found["widened"]}}
-                    yield {"event": "status", "data": {"step": "searching_web"}}
-                    await asyncio.wait({web_task}, timeout=max(0.0, search_started + WEB_BUDGET - time.monotonic()))
-                if web_task.done():
-                    found_web = [{"kind": "web", "material_id": None, "title": w["title"], "url": w["url"],
-                                  "source": web.domain(w["url"]), "page_from": None, "page_to": None,
-                                  "text": w["text"], "chunk_ids": [w["url"]]} for w in _result(web_task)]
-                else:  # too slow this time: the answer goes on; the search finishes and is cached for next time
-                    pending.remove(web_task)
-                    logger.info("web search over its %ss budget; answering without it", WEB_BUDGET)
-                clock.mark("web")
         clock.mark("packed")
         sources = numbered(await mine_screened + (await opens_screened if opens_screened else [])
-                           + (await world_screened if world_screened else []) + await _screened(groq, found_web))
+                           + (await world_screened if world_screened else []))
         clock.mark("screened")
         shown = [public_source(s, by_chunk.get(s["chunk_ids"][0]), False) for s in sources]
         yield {"event": "sources", "data": {"sources": shown, "evidence": found["evidence"], "scope": found["scope"],
                                             "widened": found["widened"]}}
-        if mode == modes.NOTES and not sources:
+        if not sources:  # nothing to answer from: no AI call, an honest "not found" (for the mode)
             saved = await chat_repo.add_message(db, {**base, "grounding": "none",
                                                      "content": await _not_found(db, session, question, lang)})
             await _touch(db, session, question)
@@ -610,8 +601,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                 clock.mark("first_words")
             full += piece
             head = full.strip().upper()
-            maybe_none = mode == modes.NOTES and (head.startswith("NOT_IN_SOURCES")
-                                                  or "NOT_IN_SOURCES".startswith(head))
+            maybe_none = head.startswith("NOT_IN_SOURCES") or "NOT_IN_SOURCES".startswith(head)
             if translator is None:
                 held += piece
                 if maybe_none:
@@ -632,7 +622,7 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
                     yield {"event": "delta", "data": {"text": text + "\n\n"}}
                 shown_paras += 1
         head = full.strip().upper()
-        if translator is not None and not (mode == modes.NOTES and head.startswith("NOT_IN_SOURCES")):
+        if translator is not None and not head.startswith("NOT_IN_SOURCES"):
             paras = citations.split_for_translation(full)  # the rest, in order, each as soon as it is translated
             while len(queued) < len(paras):
                 queued.append(translator.start(paras[len(queued)][0]))
@@ -665,18 +655,13 @@ async def ask(db: Any, session: dict[str, Any], question: str, *, llm: Any, groq
     if checked.removed:
         logger.info("removed invented citations %s", checked.removed)
     if checked.grounding == "none":
-        content, grounding = _say("none", lang), "none"
+        content, grounding = _say("no_syllabus" if mode == modes.SYLLABUS else "none", lang), "none"
         cited: list[str] = []
         related_task.cancel()
     else:
         content, grounding, cited = checked.text, checked.grounding, checked.cited
-        if mode == modes.SYLLABUS:  # open references and web pages are not the student's materials
-            opened = {s["ref"] for s in sources if s.get("kind") in ("open", "web")}
-            from_materials = [r for r in cited if r not in opened]
-            if not from_materials:
-                grounding = "general"
-            elif len(from_materials) < len(cited) or grounding == "mixed":
-                grounding = "mixed"
+        if mode == modes.SYLLABUS:  # official books and open references are not the student's materials
+            grounding = "general"
         if translator is not None:
             yield {"event": "status", "data": {"step": "translating"}}
             try:
@@ -703,7 +688,7 @@ async def _save_stopped(db: Any, base: dict[str, Any], full: str, sources: list[
     """A stopped answer keeps what was written, with its real citations (in English: no time to translate)."""
     checked = citations.check(full, {s["ref"] for s in sources}, mode=mode,
                               sources={s["ref"]: s["text"] for s in sources})
-    grounding = checked.grounding if checked.grounding != "none" else ("general" if mode == modes.SYLLABUS else "none")
+    grounding = "general" if checked.grounding != "none" and mode == modes.SYLLABUS else checked.grounding
     text = checked.text if checked.grounding != "none" else _plain(full)
     final_sources = [{**p, "cited": p["ref"] in checked.cited} for p in shown]
     await chat_repo.add_message(db, {**base, "grounding": grounding, "content": text[:20000], "stopped": True,

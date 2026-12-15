@@ -179,11 +179,9 @@ async def list_tasks(_: CurrentUser, db: UserDB, subject_id: UUID | None = None,
                      section: int | None = Query(default=None, ge=1, le=2)) -> dict[str, Any]:
     """`section`: only the questions of that section (1: from your syllabus, 2: from your notes)."""
     ctx = await _context(db)
-    rows = await repo.tasks(db, ctx["id"], str(subject_id) if subject_id else None, limit)
+    rows = await repo.tasks(db, ctx["id"], str(subject_id) if subject_id else None, limit, section)
     for r in rows:
         r["section"] = r.get("section") or sections.backfill("coach_tasks", [r.get("grounding")])
-    if section:
-        rows = [r for r in rows if r["section"] == section]
     tries: dict[str, list[dict[str, Any]]] = {}
     for a in await repo.attempt_scores(db, [r["id"] for r in rows]):
         tries.setdefault(a["task_id"], []).append(a)

@@ -371,7 +371,7 @@ async def create_card(body: CardIn, _: CurrentUser, db: UserDB) -> dict[str, Any
     place = await _place(db, ctx["id"], body.subject_id, body.topic_id)
     front, back = " ".join(body.front.split()), body.back.strip()
     made, existed = await repo.insert_cards(db, [{
-        "context_id": ctx["id"], **place, "origin": "mine", "grounding": "mine", "level": body.level,
+        "context_id": ctx["id"], **place, "origin": "mine", "grounding": "mine", "section": 2, "level": body.level,
         "kind": "custom", "front": front, "back": back, "sources": [], "language": body.language,
         "fingerprint": writer.fingerprint(front)}])
     if existed:

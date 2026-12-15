@@ -290,3 +290,20 @@ def test_the_memory_forecast_takes_the_next_exam_and_refuses_odd_dates(site) -> 
     for bad in ("2020-01-01", (NOW.date() + timedelta(days=500)).isoformat()):
         r = api.get(f"/api/v1/analytics/memory-forecast?exam={bad}", headers=site["h"])
         assert r.status_code == 422 and r.json()["error"]["code"] == "BAD_DATE"
+
+
+def test_progress_mistakes_leave_out_section_2_answers(site) -> None:
+    """A quiz made from someone's notes cannot move Progress: its wrong answers are no mistake pattern."""
+    h = site["h"]
+    before = api.get(f"/api/v1/analytics/mistakes?subject_id={site['s1']}", headers=h).json()
+    assert before["answers"] == 6
+    notes_question = {**question("nq", page=4, grounding="material"), "context_id": site["ctx"], "subject_id": site["s1"],
+                      "topic_id": site["t1"]}
+    site["fake"].tables["practice_questions"]["nq"] = notes_question
+    for i in range(4):
+        site["fake"].tables["practice_answers"][f"n{i}"] = {
+            "id": f"n{i}", "question_id": "nq", "response": "B", "score": 0.0, "correct": False, "graded_by": "auto",
+            "graded_at": at(3 - i / 10)}
+    after = api.get(f"/api/v1/analytics/mistakes?subject_id={site['s1']}", headers=h).json()
+    assert after["answers"] == before["answers"] and after["wrong"] == before["wrong"]
+    assert after["ideas"] == before["ideas"] and after["by_topic"] == before["by_topic"]

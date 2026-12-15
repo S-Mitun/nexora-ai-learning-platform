@@ -10,12 +10,13 @@ alter table public.revision_cards add column if not exists section smallint not 
 alter table public.coach_tasks add column if not exists section smallint not null default 1
   check (section in (1, 2));
 
--- Old work is marked by what it was made from: anything made from the student's files is Section 2.
+-- Old work is marked by what it was made from: anything made from the student's files, or written by the student, is
+-- Section 2.
 -- A set: any of its questions was made from the files.
 update public.practice_sets s set section = 2
   where section = 1 and exists (
     select 1 from public.practice_questions q where q.id = any (s.question_ids) and q.grounding = 'material');
-update public.revision_cards set section = 2 where section = 1 and grounding in ('material', 'note');
+update public.revision_cards set section = 2 where section = 1 and grounding in ('material', 'note', 'mine');
 update public.coach_tasks set section = 2 where section = 1 and grounding in ('material', 'mixed');
 
 -- The tutor's modes: syllabus (official and open sources only) and notes (the student's files only). The old names

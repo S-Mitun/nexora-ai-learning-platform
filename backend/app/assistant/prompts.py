@@ -34,20 +34,12 @@ GROUNDED = (
     "materials do not cover."
 )
 
-LEARNING_COMMON = (
-    "Answer every question fully and accurately — any subject, general knowledge, current affairs, careers, exams, "
-    "coding or everyday questions — using the sources and your own knowledge together. "
-    "Sources marked kind=\"open\" (Wikipedia, research papers) or kind=\"web\" (pages found on the web just now) "
-    "are reference sources. Cite every source you use; never cite a source for something "
-    "it does not say, and when sources disagree, say so. Start with the direct answer, then explain. For facts that "
-    "change over time (office holders, records, prices, latest versions, upcoming dates), trust the web sources; "
-    "without one, give what you know and say it may have changed since. Never refuse a normal question because the "
-    "sources do not cover it."
-)
-
-LEARNING_WITHOUT_MATERIALS = (
-    "None of the sources is from the student's materials, so do not mention their materials and do not use a "
-    "'Beyond your materials' heading: simply answer, citing the reference sources where they support a sentence."
+SYLLABUS = (
+    "Answer ONLY from the numbered sources below. They are official books and open references (Wikipedia, "
+    "Wikibooks, OpenStax, arXiv) for the student's syllabus. Do not use your own knowledge and do not guess. Cite "
+    "every claim with the id of the source it comes from, like [S1]; each source has a link the student can open. "
+    "If the sources do not answer the question, reply with exactly NOT_IN_SOURCES and nothing else. If they answer "
+    "only part of it, answer that part and say plainly which part the syllabus sources do not cover."
 )
 
 CONDENSE = (
@@ -71,7 +63,7 @@ def system_prompt(mode: str, level: str, *, today: date | None = None) -> str:
     if canonical(mode) == NOTES:
         how = GROUNDED
     else:
-        how = LEARNING_COMMON + "\n" + LEARNING_WITHOUT_MATERIALS
+        how = SYLLABUS
     return "\n\n".join([RULES, how, "How to explain: " + LEVELS.get(level, LEVELS["detailed"]),
                         f"Today is {(today or date.today()).isoformat()}.",
                         "Write the answer in English, whatever language the question is in."])

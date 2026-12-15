@@ -27,7 +27,7 @@ async def questions_by_id(db: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
 
 async def bank(db: Any, context_id: str, *, subject_id: str | None = None, topic_ids: list[str] | None = None,
                level: str | None = None, kind: str | None = None, grounding: str | None = None,
-               limit: int = 500) -> list[dict[str, Any]]:
+               section: int | None = None, limit: int = 500) -> list[dict[str, Any]]:
     params = {"select": QUESTION, "context_id": f"eq.{context_id}", "order": "created_at.desc", "limit": str(limit)}
     if subject_id:
         params["subject_id"] = f"eq.{subject_id}"
@@ -41,6 +41,8 @@ async def bank(db: Any, context_id: str, *, subject_id: str | None = None, topic
         params["type"] = f"eq.{kind}"
     if grounding:
         params["grounding"] = f"eq.{grounding}"
+    elif section:  # Section 2 questions are the ones made from the student's files
+        params["grounding"] = "eq.material" if section == 2 else "neq.material"
     try:  # questions the student reported as wrong are never used again
         return await db.select("practice_questions", {**params, "reported_at": "is.null"})
     except AppError as exc:
@@ -141,13 +143,22 @@ async def delete_set(db: Any, set_id: str) -> None:
 
 
 async def list_sets(db: Any, context_id: str, *, subject_id: str | None = None, status: str | None = None,
-                    limit: int = 50) -> list[dict[str, Any]]:
+                    limit: int = 50, section: int | None = None) -> list[dict[str, Any]]:
+    """With a section the database picks it before the limit counts. Before the column exists every set comes back,
+    without `section`, and the caller marks them by their questions."""
     params = {"order": "created_at.desc", "limit": str(limit), "context_id": f"eq.{context_id}"}
     if subject_id:
         params["subject_id"] = f"eq.{subject_id}"
     if status:
         params["status"] = f"eq.{status}"
-    return await _sets_with_section(db, lambda cols: db.select("practice_sets", {"select": cols, **params}))
+    if not section:
+        return await _sets_with_section(db, lambda cols: db.select("practice_sets", {"select": cols, **params}))
+    try:
+        return await db.select("practice_sets", {"select": f"{SET},section", **params, "section": f"eq.{section}"})
+    except AppError as exc:
+        if not missing(exc):
+            raise
+        return await db.select("practice_sets", {"select": SET, **params})
 
 
 async def sets_created_since(db: Any, context_id: str, since: str) -> int:

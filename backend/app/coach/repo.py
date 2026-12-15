@@ -6,6 +6,7 @@ from typing import Any
 
 from app.core.errors import AppError
 from app.db.newer import missing
+from app.practice import sections
 
 TASK = ("id,context_id,subject_id,unit_id,topic_id,board,marks,level,language,title,question,question_by,words_from,"
         "words_to,key_points,model_answer,sources,grounding,level_match,created_at,updated_at")
@@ -40,10 +41,18 @@ async def get_task(db: Any, task_id: str) -> dict[str, Any] | None:
     return await db.select_one("coach_tasks", {"select": TASK, "id": f"eq.{task_id}"})
 
 
-async def tasks(db: Any, context_id: str, subject_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+async def tasks(db: Any, context_id: str, subject_id: str | None = None, limit: int = 50,
+                section: int | None = None) -> list[dict[str, Any]]:
+    """Newest first. With a section, the database picks that section's rows before the limit counts them."""
     params = {"select": TASK_ROW, "context_id": f"eq.{context_id}", "order": "created_at.desc", "limit": str(limit)}
     if subject_id:
         params["subject_id"] = f"eq.{subject_id}"
+    if section:
+        return await sections.filtered(lambda p: _tasks(db, p), params, section, "coach_tasks")
+    return await _tasks(db, params)
+
+
+async def _tasks(db: Any, params: dict[str, str]) -> list[dict[str, Any]]:
     try:
         return await db.select("coach_tasks", {**params, "select": f"{TASK_ROW},grounding,section"})
     except AppError as exc:

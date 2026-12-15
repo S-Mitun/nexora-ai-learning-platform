@@ -41,6 +41,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.mastery import bkt, evidence, model
+from app.practice import sections
 from app.practice.grade import PASS
 from app.revision import srs
 
@@ -200,8 +201,9 @@ async def topic_mastery(db: Any, context_id: str, subject_id: str | None = None,
         where["subject_id"] = f"eq.{subject_id}"
     (questions, answers), cards = await asyncio.gather(
         evidence.read(db, context_id, subject_id),
-        db.select_all("revision_cards", {"select": "id,topic_id,state,step,stability,difficulty,due,last_review,"
-                                                   "suspended", **where, "last_review": "not.is.null"}, cap=20_000))
+        sections.filtered(lambda p: db.select_all("revision_cards", p, cap=20_000),  # Section 1 cards only
+                          {"select": "id,topic_id,state,step,stability,difficulty,due,last_review,suspended", **where,
+                           "last_review": "not.is.null"}, 1, "revision_cards"))
     parents = await _parents(db, {r["topic_id"] for r in (*questions, *cards) if r.get("topic_id")})
     recalls = recalls_of(cards, now or datetime.now(UTC))
     return await asyncio.to_thread(build, questions, evidence.alone(answers), recalls, parents)

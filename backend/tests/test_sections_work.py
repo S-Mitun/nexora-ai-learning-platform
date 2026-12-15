@@ -86,7 +86,7 @@ def test_old_sets_are_marked_by_what_they_were_made_from() -> None:
     assert sections.backfill("practice_sets", ["general", "official"]) == 1
     assert sections.backfill("practice_sets", []) == 1
     assert [sections.backfill("revision_cards", [g]) for g in ("material", "note", "general", "mine", "official")] \
-        == [2, 2, 1, 1, 1]
+        == [2, 2, 1, 2, 1]  # a card the student wrote is from the student's own work
     assert [sections.backfill("coach_tasks", [g]) for g in ("material", "mixed", "general", "official")] \
         == [2, 2, 1, 1]
     # a set read before the column exists is marked the same way
@@ -103,6 +103,8 @@ def test_old_sets_are_marked_by_what_they_were_made_from() -> None:
 
 
 def test_tutor_syllabus_mode_never_searches_the_files(env, monkeypatch) -> None:  # noqa: F811
+    from app.rag import web
+
     opened: list[str] = []
 
     async def open_query(db, question, **kw):
@@ -119,7 +121,7 @@ def test_tutor_syllabus_mode_never_searches_the_files(env, monkeypatch) -> None:
 
     monkeypatch.setattr(service.retrieve, "open_query", open_query, raising=False)
     monkeypatch.setattr(service.retrieve, "open_passages", open_passages)
-    monkeypatch.setattr(service.web, "web_sources", no_web)
+    monkeypatch.setattr(web, "web_sources", no_web)
     for old_name in ("syllabus", "learning"):  # the old name means the same
         env["searched"].clear()
         events = ask(env, "What is a subnet?", llm=FakeLLM("A subnet splits a network [S1]."), mode=old_name)
@@ -131,6 +133,8 @@ def test_tutor_syllabus_mode_never_searches_the_files(env, monkeypatch) -> None:
 
 
 def test_tutor_notes_mode_never_searches_open_sources(env, monkeypatch) -> None:  # noqa: F811
+    from app.rag import web
+
     touched: list[str] = []
 
     async def spy(*a, **kw):
@@ -138,7 +142,7 @@ def test_tutor_notes_mode_never_searches_open_sources(env, monkeypatch) -> None:
         return []
 
     for name, owner in (("open_query", service.retrieve), ("open_passages", service.retrieve),
-                        ("web_sources", service.web), ("wiki_sources", service.wiki)):
+                        ("web_sources", web), ("wiki_sources", service.wiki)):
         monkeypatch.setattr(owner, name, spy, raising=False)
     for name in ("notes", "grounded"):  # the old name means the same
         found = ask(env, llm=FakeLLM("An agent perceives and acts [S1]."), mode=name)[-1]["data"]["message"]
@@ -185,3 +189,82 @@ def test_before_the_migration_the_work_is_kept_without_its_section_and_old_mode_
     assert len(made) == 1 and "section" not in cards.saved[0][1]
     chat = run(chat_repo.create_session(db, {"mode": "syllabus"}))
     assert db.saved[-1][1]["mode"] == "learning" and chat["mode"] == "syllabus"  # stored old, read as new
+
+
+class CardsDb(Rows):
+    """Revision cards and what mastery reads with them. Understands the section filter and its fallback."""
+
+    def __init__(self, questions, answers, cards, *, column: bool = True) -> None:
+        super().__init__(questions, answers)
+        self.cards, self.column = cards, column
+
+    async def select_all(self, table, params, cap=0):
+        if table != "revision_cards":
+            return await super().select_all(table, params, cap)
+        if "section" in params and not self.column:
+            raise AppError("DATABASE_ERROR", "no such column", 502)
+        rows = self.cards
+        if "section" in params:
+            rows = [c for c in rows if f"eq.{c.get('section')}" == params["section"]]
+        if params.get("grounding", "").startswith("not.in."):
+            rows = [c for c in rows if c["grounding"] not in params["grounding"][8:-1].split(",")]
+        return [c for c in rows if c.get("last_review") or "last_review" not in params]
+
+    async def select(self, table, params):
+        return []
+
+
+def reviewed_card(cid: str, section: int, grounding: str) -> dict:
+    return {"id": cid, "topic_id": "t1", "subject_id": "s1", "state": 2, "step": None, "stability": 30.0,
+            "difficulty": 5.0, "due": (NOW - timedelta(days=1)).isoformat(), "last_review": (NOW - timedelta(days=2)).isoformat(),
+            "reps": 4, "suspended": False, "section": section, "grounding": grounding}
+
+
+def test_section_2_cards_do_not_move_mastery_or_the_map() -> None:
+    from app.analytics import load
+    from app.gaps.service import due_by_topic
+    from app.mastery import topic as mastery
+
+    cards = [reviewed_card(f"n{i}", 2, "note") for i in range(6)] + [reviewed_card("mine", 2, "mine")]
+    syllabus_card = reviewed_card("s", 1, "general")
+    questions, answers = [question("q1", "general")], [wrong("q1")]
+    plain = run(mastery.topic_mastery(CardsDb(questions, answers, []), "ctx", "s1", now=NOW))
+    with_notes = run(mastery.topic_mastery(CardsDb(questions, answers, cards), "ctx", "s1", now=NOW))
+    assert with_notes["t1"].cards == 0 and with_notes["t1"].score == plain["t1"].score  # notes cards are not recall
+    for column in (True, False):  # with the column, and before it exists (by grounding)
+        db = CardsDb(questions, answers, [*cards, syllabus_card], column=column)
+        assert [c["id"] for c in run(load.cards(db, "ctx", "s1"))] == ["s"]
+        assert run(mastery.topic_mastery(db, "ctx", "s1", now=NOW))["t1"].cards == 1
+    assert due_by_topic(run(load.cards(CardsDb(questions, answers, cards), "ctx", "s1")), {}, NOW)["t1"] == 0
+    assert due_by_topic(run(load.cards(CardsDb(questions, answers, [syllabus_card]), "ctx", "s1")), {}, NOW)["t1"] == 1
+
+
+def test_the_syllabus_tutor_never_answers_without_a_source(env, monkeypatch) -> None:  # noqa: F811
+    from app.rag import web
+
+    searched_web: list[str] = []
+
+    async def spy_web(groq, question, k=4):
+        searched_web.append(question)
+        return [{"title": "A page", "url": "https://x.example/p", "text": "Canberra is the capital."}]
+
+    async def nothing(db, found, k=3):
+        return []
+
+    monkeypatch.setattr(web, "web_sources", spy_web)
+    monkeypatch.setattr(service.retrieve, "open_passages", nothing)
+    for mode in ("syllabus", "learning"):
+        llm = FakeLLM("Canberra is the capital of Australia.")
+        done = ask(env, "What is the capital of Australia?", llm=llm, mode=mode)[-1]["data"]["message"]
+        assert done["grounding"] == "none" and "not in the syllabus sources" in done["content"]
+        assert llm.streamed == [] and not done.get("sources")
+    assert searched_web == []  # no general web search in Section 1
+    # with a source, an answer that cites nothing or says NOT_IN_SOURCES is never shown as an answer
+    env["world"].append({"title": "Canberra", "url": "https://en.wikipedia.org/wiki/Canberra",
+                         "text": "Canberra is the capital city of Australia."})
+    for reply in ("Canberra is the capital of Australia.", "NOT_IN_SOURCES"):
+        done = ask(env, "What is the capital of Australia?", llm=FakeLLM(reply), mode="syllabus")[-1]["data"]["message"]
+        assert done["grounding"] == "none" and "not in the syllabus sources" in done["content"]
+    cited = ask(env, "What is the capital of Australia?", llm=FakeLLM("Canberra is the capital [S1]."),
+                mode="syllabus")[-1]["data"]["message"]
+    assert cited["grounding"] == "general" and cited["sources"][0]["url"].endswith("/Canberra")

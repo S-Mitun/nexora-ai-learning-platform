@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from app.core.errors import AppError
+from app.practice import sections
 
 logger = logging.getLogger("nexora.analytics")
 PART = 100  # ids per request: longer lists do not fit into one address
@@ -65,7 +66,9 @@ async def cards(db: Any, context_id: str, subject_id: str | None = None) -> list
              "context_id": f"eq.{context_id}"}
     if subject_id:
         where["subject_id"] = f"eq.{subject_id}"
-    return await db.select_all("revision_cards", where, cap=20_000)
+    # Section 2 cards (made from the student's files, or written by the student) are not part of the map or Progress
+    return await sections.filtered(lambda p: db.select_all("revision_cards", p, cap=20_000), where, 1,
+                                   "revision_cards")
 
 
 async def reviews(db: Any, since: str) -> list[dict[str, Any]]:

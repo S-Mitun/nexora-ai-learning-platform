@@ -94,7 +94,8 @@ async def overview(_: CurrentUser, db: UserDB, days: Literal["7", "28", "84", "1
 async def mistake_patterns(_: CurrentUser, db: UserDB, subject_id: UUID | None = None) -> dict[str, Any]:
     ctx = await _context(db)
     subject = await _subject(db, ctx["id"], subject_id)
-    where = {"select": mistakes.QUESTION, "context_id": f"eq.{ctx['id']}"}
+    # questions made from the student's own files (Section 2) are no part of Progress
+    where = {"select": mistakes.QUESTION, "context_id": f"eq.{ctx['id']}", "grounding": "neq.material"}
     if subject:
         where["subject_id"] = f"eq.{subject}"
     questions, answers = await asyncio.gather(
