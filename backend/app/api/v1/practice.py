@@ -53,6 +53,7 @@ class CreateIn(BaseModel):
 
 class MistakesIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    section: Literal[1, 2] | None = None  # only the mistakes on questions of this section
     subject_id: UUID | None = None
     count: int = Field(default=10, ge=1, le=20)
     time_limit_min: int | None = Field(default=None, ge=1, le=180)
@@ -370,14 +371,15 @@ async def mistakes_set(body: MistakesIn, _: CurrentUser, db: UserDB) -> dict[str
     questions = {q["id"]: q for q in await repo.bank(db, ctx["id"], subject_id=str(body.subject_id)
                                                       if body.subject_id else None, limit=1000)}
     latest = latest_answers([a for a in await repo.graded_answers(db) if a["question_id"] in questions])
-    wrong = [questions[qid] for qid, a in latest.items() if not a["correct"]][: body.count]
+    wrong = [questions[qid] for qid, a in latest.items() if not a["correct"]
+             and (body.section is None or sections.of_question(questions[qid]) == body.section)][: body.count]
     if not wrong:
         raise AppError("NO_MISTAKES", "No mistakes to practise.", status.HTTP_422_UNPROCESSABLE_CONTENT)
     level = Counter(q["level"] for q in wrong).most_common(1)[0][0]
     subjects = {q.get("subject_id") for q in wrong}
     practice_set = await repo.create_set(db, {
         "context_id": ctx["id"], "subject_id": subjects.pop() if len(subjects) == 1 else None, "scope": "mistakes",
-        "section": sections.backfill("practice_sets", [q.get("grounding") for q in wrong]),
+        "section": body.section or sections.backfill("practice_sets", [q.get("grounding") for q in wrong]),
         "title": "Your mistakes, once more", "level": level, "question_ids": [q["id"] for q in wrong],
         "time_limit_s": body.time_limit_min * 60 if body.time_limit_min else None})
     return await _full(db, practice_set)

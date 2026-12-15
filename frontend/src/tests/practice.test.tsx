@@ -202,6 +202,7 @@ describe('Practice hub', () => {
     expect(calls.find((c) => c.url.includes('/practice/mistakes?'))!.url).toMatch(/subject_id=s1.*section=1|section=1.*subject_id=s1/);
     await user.click(screen.getByRole('button', { name: 'Practise my mistakes' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets/mistakes'))).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/practice/sets/mistakes'))!.body).toEqual({ section: 1, subject_id: 's1' });
   });
 
   it('lets the student pick questions from the bank to practise', async () => {

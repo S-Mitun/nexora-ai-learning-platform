@@ -357,3 +357,20 @@ def test_section_2_cards_do_not_change_pathways_next_steps() -> None:
     for column in (True, False):
         got = run(signals._cards(Db(column), "ctx", NOW))
         assert got == {"s1": signals.Cards(due=1, difficult=got["s1"].difficult)} and got["s1"].due == 1
+
+
+def test_practise_my_mistakes_keeps_to_its_section(site) -> None:  # noqa: F811
+    """Fix round 1: the retry from Section 1's Mistakes tab takes Section 1 questions only."""
+    h, fake = site["h"], site["fake"]
+    data = api.post("/api/v1/practice/sets", json={"section": 2, "topic_id": site["t1"], "count": 3, "level": "easy"},
+                    headers=h).json()
+    _answer_all(site, data, right=False)
+    api.post(f"/api/v1/practice/sets/{data['set']['id']}/submit", json={}, headers=h)
+    syllabus_q = data["questions"][0]["id"]
+    fake.tables["practice_questions"][syllabus_q]["grounding"] = "general"  # one of them is a Section 1 question
+    one = api.post("/api/v1/practice/sets/mistakes", json={"section": 1}, headers=h).json()
+    assert [q["id"] for q in one["questions"]] == [syllabus_q] and one["set"]["section"] == 1
+    two = api.post("/api/v1/practice/sets/mistakes", json={"section": 2}, headers=h).json()
+    assert syllabus_q not in [q["id"] for q in two["questions"]] and len(two["questions"]) == 2
+    assert two["set"]["section"] == 2
+    assert api.post("/api/v1/practice/sets/mistakes", json={"section": 3}, headers=h).status_code == 422

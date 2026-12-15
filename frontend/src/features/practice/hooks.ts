@@ -62,7 +62,7 @@ export function usePracticeActions() {
     mutationFn: (body: NewTest) => api.post<PracticeSetFull>('/practice/sets', body), onSuccess: keep,
   });
   const retryMistakes = useMutation({
-    mutationFn: (body: { subject_id?: string | null; count?: number }) => api.post<PracticeSetFull>('/practice/sets/mistakes', body),
+    mutationFn: (body: { section?: 1 | 2; subject_id?: string | null; count?: number }) => api.post<PracticeSetFull>('/practice/sets/mistakes', body),
     onSuccess: keep,
   });
   const fromBank = useMutation({

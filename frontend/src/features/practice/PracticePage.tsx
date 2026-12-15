@@ -244,7 +244,7 @@ function Mistakes({ subjectId }: { subjectId: string }) {
         <p className="flex-1 text-sm text-nexora-text-secondary">{t('practice.answered_n', { n: data.answered })}</p>
         {data.wrong.length > 0 && (
           <Button icon={<RotateCcw className="h-4 w-4" aria-hidden />} loading={retryMistakes.isPending}
-            onClick={() => retryMistakes.mutate({ subject_id: subjectId ?? null }, {
+            onClick={() => retryMistakes.mutate({ section: 1, subject_id: subjectId }, {
               onSuccess: (made) => navigate(`/practice/${made.set.id}`),
               onError: (err) => notify({ kind: 'error', title: (err as Error).message }),
             })}>{t('practice.retry_mistakes')}</Button>
