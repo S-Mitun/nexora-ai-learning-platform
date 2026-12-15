@@ -137,6 +137,24 @@ describe('Home', () => {
     expect(within(next).getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/pathways');
   });
 
+  it("changing the subject in Pathways does not change Home's next steps", async () => {
+    const store = new Map<string, string>([['nexora.hub.ctx.pathways', 's2']]);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k), clear: () => store.clear(), key: () => null, length: 0,
+    });
+    subjects.subjects.push({ ...subject, id: 's2', name: 'Operating Systems', code: 'CS3401' });
+    try {
+      mount('/');
+      await screen.findByTestId('home-next');
+      const asked = calls.filter((c) => c.url.includes('/pathways/next'));
+      expect(asked.length).toBeGreaterThan(0);
+      for (const c of asked) expect(c.url).toContain('focus=s1');
+    } finally {
+      subjects.subjects.pop();
+    }
+  });
+
   it('My learning shows the next exam and the own pathways', async () => {
     mount('/?tab=learning');
     const card = await screen.findByTestId('learning-pathways');

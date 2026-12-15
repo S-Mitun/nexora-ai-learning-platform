@@ -7,7 +7,6 @@ import { ArrowRight, BookOpenText, CalendarClock, Check, FolderOpen, Layers, Lin
 import { Badge, Button, buttonClass, Card, CardBody, EmptyState, ErrorState, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { fileLink } from '../materials/links';
-import { useHubSubject } from '../subjects/hubSubject';
 import { useSubjects, useTopicProgress } from '../subjects/hooks';
 import { useNextSteps, useSuggestionFeedback } from './hooks';
 import type { Suggestion, SuggestionKind } from './types';
@@ -87,9 +86,8 @@ function SuggestionCard({ s }: { s: Suggestion }) {
   );
 }
 
-export function NextStepsList({ subjectId, limit }: { subjectId?: string; limit?: number }) {
+export function NextStepsList({ subjectId, focus, limit }: { subjectId?: string; focus?: string; limit?: number }) {
   const { t } = useTranslation();
-  const [focus] = useHubSubject('pathways');
   const subjects = useSubjects();
   // wait for the subject you work on, so the engine (a heavy request) is asked once, not once without it and once with
   const next = useNextSteps({ subjectId, focus: subjectId ? undefined : focus || undefined, limit,

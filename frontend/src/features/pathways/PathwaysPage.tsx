@@ -10,6 +10,7 @@ import { ExamTab } from './ExamPlanner';
 import { MyPathsTab } from './MyPaths';
 import { NextStepsList } from './NextSteps';
 import { OrderTab } from './OrderTab';
+import { useHubSubject } from '../subjects/hubSubject';
 
 const TABS = ['next', 'order', 'maps', 'links', 'exam', 'mine'] as const;
 type Tab = (typeof TABS)[number];
@@ -17,6 +18,7 @@ type Tab = (typeof TABS)[number];
 /** `param`: the query value that holds the open tab ("tab" in the hub, "view" inside a subject). */
 function PathwaysTabs({ subjectId, param }: { subjectId?: string; param: 'tab' | 'view' }) {
   const { t } = useTranslation();
+  const [hubSubject] = useHubSubject('pathways');
   const [params, setParams] = useSearchParams();
   const asked = params.get(param) ?? '';
   const tab: Tab = (TABS as readonly string[]).includes(asked) ? (asked as Tab) : params.get('map') ? 'maps' : 'next';
@@ -31,7 +33,7 @@ function PathwaysTabs({ subjectId, param }: { subjectId?: string; param: 'tab' |
       <TabsList label={t('nav.pathways')}>
         {TABS.map((k) => <TabsTrigger key={k} value={k}>{t(`pathways.tab_${k}`)}</TabsTrigger>)}
       </TabsList>
-      <TabsContent value="next"><NextStepsList subjectId={subjectId} /></TabsContent>
+      <TabsContent value="next"><NextStepsList subjectId={subjectId} focus={hubSubject} /></TabsContent>
       <TabsContent value="order"><OrderTab subjectId={subjectId} /></TabsContent>
       <TabsContent value="maps"><MapsTab subjectId={subjectId} /></TabsContent>
       <TabsContent value="links"><TopicLinksTab subjectId={subjectId} /></TabsContent>
