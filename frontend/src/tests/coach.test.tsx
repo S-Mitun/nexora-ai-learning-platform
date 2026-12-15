@@ -11,7 +11,7 @@ vi.mock('../lib/supabase', () => ({
 
 import { AppProviders, ROUTER_FUTURE, createQueryClient } from '../App';
 import i18n from '../i18n';
-import { CoachTab } from '../features/practice/coach/CoachTab';
+import { PracticePage } from '../features/practice/PracticePage';
 import { countWords, keepDraft, readDraft } from '../features/practice/coach/hooks';
 import { forgetCache } from '../lib/persist';
 
@@ -50,14 +50,15 @@ function mount(path = '/practice?tab=coach') {
     if (p.endsWith('/coach/guides')) out = guides;
     else if (/\/coach\/guides\/\w+\/\d+$/.test(p)) out = { guide: guide('other', 8, { words_from: 200, words_to: 300, cap: 450 }) };
     else if (p.endsWith('/coach/tasks')) out = { tasks: [] };
-    else if (p.endsWith('/subjects')) out = { subjects: [{ id: 's1', name: 'Data Structures' }] };
+    else if (p.endsWith('/subjects')) out = { context_id: 'ctx', subjects: [{ id: 's1', name: 'Data Structures', syllabus: { version_id: 'v1' } }] };
+    else if (p.endsWith('/materials')) out = { items: [{ id: 'm1', title: 'DS notes' }], overview: {} };
     else if (p.endsWith('/subjects/s1')) out = { subject: { id: 's1' }, versions: [], syllabus: { units: [{ id: 'u1', number: 1, title: 'Linear', topics: [{ id: 't1', title: 'Stacks' }] }] } };
     else if (p.endsWith('/workspace/home')) out = { recent_activity: [] };
     return new Response(JSON.stringify(out), { status: 200 });
   }));
   return render(
     <AppProviders client={createQueryClient()}>
-      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><CoachTab /><Where /></MemoryRouter>
+      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}><PracticePage /><Where /></MemoryRouter>
     </AppProviders>,
   );
 }
@@ -90,7 +91,7 @@ describe('Answer coach', () => {
     await user.click(screen.getByRole('radio', { name: /^Difficult/ }));
     await user.click(screen.getByRole('button', { name: 'Get the question' }));
     expect(await screen.findByText('What is a stack?')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ board: 'cbse', marks: 2, level: 'difficult', subject_id: 's1',
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ section: 1, board: 'cbse', marks: 2, level: 'difficult', subject_id: 's1',
       unit_id: null, topic_id: 't1', question: null, language: 'en' });
     expect(screen.getByTestId('where').textContent).toContain('task=k1');
     expect(screen.queryByText('Model answer')).not.toBeInTheDocument(); // only after an attempt
@@ -165,6 +166,26 @@ describe('Answer coach', () => {
     await user.paste(' word'.repeat(70));
     expect(screen.getByText(/Cut 6 words: the most is 75\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hand in' })).toBeDisabled();
+  });
+
+  it('shows both sections and starts on section 1', async () => {
+    mount();
+    expect(await screen.findByRole('radio', { name: 'CBSE' })).toBeChecked();
+    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/coach/tasks?') && c.url.includes('section=1'))).toBe(true));
+  });
+
+  it('section 2 writes the question from your notes and lists only those answers', async () => {
+    const user = userEvent.setup();
+    reply = (p, m) => (p.endsWith('/coach/tasks') && m === 'POST' ? { status: 201, body: { task, attempts: [] } }
+      : p.endsWith('/coach/tasks/k1') ? { body: { task, attempts: [] } } : undefined);
+    mount('/practice?tab=coach&section=2');
+    await user.click(await screen.findByRole('radio', { name: '2 marks' }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/coach/tasks?') && c.url.includes('section=2'))).toBe(true));
+    await user.click(screen.getByRole('button', { name: 'Get the question' }));
+    expect(await screen.findByText('What is a stack?')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ section: 2, subject_id: 's1' });
   });
 
   it('counts words like the server and forgets drafts on sign-out', () => {

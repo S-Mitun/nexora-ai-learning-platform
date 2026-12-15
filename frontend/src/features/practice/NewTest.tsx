@@ -1,5 +1,6 @@
-/** "New test": subject → unit → topic, level (or "Right for me"), number, types, optional time limit, language. */
-import { useEffect, useRef, useState } from 'react';
+/** "New test" for one subject: unit → topic, level (or "Right for me"), number, types, optional time limit, language.
+ *  Section 1 writes from the syllabus sources, section 2 from the student's own files. */
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, CardBody, CardHeader, Field, Select } from '../../components/ui/primitives';
@@ -7,8 +8,7 @@ import { useToast } from '../../components/ui/toast';
 import { ApiException } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import type { PracticeLevel, QuestionType } from '../../types';
-import { useSubject, useSubjects } from '../subjects/hooks';
-import { useHubSubject } from '../subjects/hubSubject';
+import { useSubject } from '../subjects/hooks';
 import { usePracticeActions } from './hooks';
 
 const LEVELS: PracticeLevel[] = ['easy', 'moderate', 'difficult', 'advanced'];
@@ -16,15 +16,13 @@ export const TYPES: QuestionType[] = ['single', 'multi', 'true_false', 'fill_bla
 const COUNTS = [5, 8, 10, 15];
 const LIMITS = [0, 5, 10, 15, 30, 60];
 
-export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initialUnit, topicId: initialTopic, compact }: {
-  /** a fixed subject (subject workspace) hides the subject choice; initialSubject only pre-selects it */
-  subjectId?: string; initialSubject?: string; unitId?: string; topicId?: string; compact?: boolean;
+export function NewTest({ subjectId, section = 1, unitId: initialUnit, topicId: initialTopic, compact }: {
+  /** the subject is the hub's (or the subject workspace's): change it there */
+  subjectId: string; section?: 1 | 2; unitId?: string; topicId?: string; compact?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
   const navigate = useNavigate();
-  const subjects = useSubjects();
-  const [subjectId, setSubjectId] = useState(fixedSubject ?? initialSubject ?? '');
   const detail = useSubject(subjectId);
   const [unitId, setUnitId] = useState(initialUnit ?? '');
   const [topicId, setTopicId] = useState(initialTopic ?? '');
@@ -36,13 +34,6 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
   const { create } = usePracticeActions();
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { if (fixedSubject) setSubjectId(fixedSubject); }, [fixedSubject]);
-  // Nothing given: start with this hub's subject, unless they already chose one.
-  const [current, chooseHere] = useHubSubject('practice');
-  const chosen = useRef(false);
-  useEffect(() => {
-    if (!chosen.current && !fixedSubject && !initialSubject && current) setSubjectId((s) => s || current);
-  }, [current, fixedSubject, initialSubject]);
   useEffect(() => { // a topic given from outside (e.g. "Practise this topic") picks its unit
     if (!initialTopic || !detail.data?.syllabus) return;
     const unit = detail.data.syllabus.units.find((u) => u.topics.some((tp) => tp.id === initialTopic));
@@ -55,7 +46,7 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
   const make = () => {
     setError(null);
     create.mutate({
-      subject_id: subjectId || null, unit_id: topicId ? null : unitId || null, topic_id: topicId || null, level, count, types,
+      section, subject_id: subjectId || null, unit_id: topicId ? null : unitId || null, topic_id: topicId || null, level, count, types,
       time_limit_min: limit || null, language,
     }, {
       onSuccess: (data) => navigate(`/practice/${data.set.id}`, { state: { made: data.made } }),
@@ -69,17 +60,9 @@ export function NewTest({ subjectId: fixedSubject, initialSubject, unitId: initi
 
   return (
     <Card>
-      {!compact && <CardHeader title={t('practice.new_title')} />}
+      {!compact && <CardHeader title={t(section === 2 ? 'practice.new_from_notes' : 'practice.new_title')} />}
       <CardBody className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {!fixedSubject && (
-            <Field label={t('practice.subject')}>{(p) => (
-              <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; if (!fixedSubject) chooseHere(e.target.value); setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
-                <option value="">{t('practice.choose_subject')}</option>
-                {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </Select>
-            )}</Field>
-          )}
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('practice.unit')}>{(p) => (
             <Select {...p} value={unitId} disabled={!subjectId || units.length === 0}
               onChange={(e) => { setUnitId(e.target.value); setTopicId(''); }}>

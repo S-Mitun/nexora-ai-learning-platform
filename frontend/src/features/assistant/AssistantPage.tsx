@@ -1,9 +1,12 @@
-/** AI Study Assistant — "Ask my own materials" (HUB_SPECIFICATIONS #6, 13R). */
+/** AI Tutor (HUB_SPECIFICATIONS #6, 13R). The two sections are its two modes: Section 1 answers from the syllabus
+ *  sources (official books and open references, with links), Section 2 answers a doubt from the student's own files,
+ *  with the exact page. A chat lives in the section of its mode. */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Bot, Check, Copy, CornerDownRight, FileText, Globe, MessageSquarePlus, NotebookPen, Pencil, RefreshCw, Search, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
-import { Badge, Button, Card, CardBody, EmptyState, IconButton, Input, PageHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
+import { Badge, Button, buttonClass, Card, CardBody, EmptyState, IconButton, Input, Select, Skeleton, Textarea } from '../../components/ui/primitives';
+import { HubFrame } from '../../app/shell/HubFrame';
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
 import { cn } from '../../lib/cn';
@@ -14,13 +17,12 @@ import { MaterialPanel } from '../materials/MaterialPanel';
 import { relativeTime } from '../workspace/activity';
 import { useMeContext } from '../academics/hooks';
 import type { AiLevel, AiMode, Chat, ChatMessageRow, ChatSource, Grounding, Language } from '../../types';
-import { useAsk, useChat, useChatActions, useChats, type ChatFocus, type Live } from './hooks';
+import { modeOf, useAsk, useChat, useChatActions, useChats, type ChatFocus, type Live } from './hooks';
 import { useNoteActions } from '../notes/hooks';
 import { FILES_PATH } from '../materials/links';
 import { openOutside } from '../../lib/safeUrl';
 
 const LEVELS: AiLevel[] = ['simple', 'detailed', 'technical', 'exam'];
-const MODES: AiMode[] = ['grounded', 'learning'];
 type Open = (id: string, page?: number) => void;
 
 const isOutside = (s: Pick<ChatSource, 'kind'>) => s.kind === 'open' || s.kind === 'web';
@@ -65,7 +67,7 @@ function useDescribe(subjectId: string | null | undefined): Describe {
       : a.scope === 'topic' ? t('assistant.searched_topic', { topic })
       : t('assistant.searched_library');
     const language = LANGUAGES.find((l) => l.value === a.language)?.native ?? a.language;
-    return [where && (a.widened ? `${where} (${t('assistant.widened')})` : where), t(`assistant.mode_${a.mode}`), language,
+    return [where && (a.widened ? `${where} (${t('assistant.widened')})` : where), t(`assistant.mode_${modeOf(a.mode)}`), language,
       t(`assistant.level_${a.level}`)].filter(Boolean).join(' · ');
   };
 }
@@ -131,37 +133,71 @@ function ChatList({ chats, current, onPick, onNew }: {
 }
 
 // ---------------------------------------------------------------------------------------------------- focus
-function FocusBar({ focus, onChange }: { focus: ChatFocus; onChange: (f: ChatFocus) => void }) {
+function Chip({ label, onClear }: { label: string; onClear: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-nexora-surface-secondary px-2.5 py-1 text-xs text-nexora-text-main">
+      {label}
+      <button type="button" aria-label={`${t('assistant.clear')}: ${label}`} onClick={onClear}
+              className="text-nexora-text-secondary hover:text-nexora-text-main"><X className="h-3 w-3" /></button>
+    </span>
+  );
+}
+
+/** The files a notes-mode answer reads (the syllabus mode never reads them, so it never loads them). */
+function FileChips({ focus, onChange }: { focus: ChatFocus; onChange: (f: ChatFocus) => void }) {
+  const files = useLibrary('all', focus.subject_id ?? undefined);
+  const chosen = (files.data?.items ?? []).filter((m) => focus.material_ids?.includes(m.id));
+  return <>{chosen.map((m) => <Chip key={m.id} label={m.title} onClear={() => onChange({ material_ids: (focus.material_ids ?? []).filter((x) => x !== m.id) })} />)}</>;
+}
+
+function FileChoice({ focus, onChange }: { focus: ChatFocus; onChange: (f: ChatFocus) => void }) {
+  const { t } = useTranslation();
+  const files = useLibrary('all', focus.subject_id ?? undefined);
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="mb-1 text-xs font-medium text-nexora-text-secondary">{t('assistant.files')}</legend>
+      {(files.data?.items ?? []).length === 0 ? (
+        <p className="text-sm text-nexora-text-secondary">{t('assistant.no_files')}</p>
+      ) : (
+        <div className="flex max-h-32 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">
+          {files.data?.items.map((m) => (
+            <label key={m.id} className="flex items-center gap-1.5 text-sm">
+              <input type="checkbox" checked={focus.material_ids?.includes(m.id) ?? false} onChange={(e) => {
+                const now = new Set(focus.material_ids ?? []);
+                if (e.target.checked) now.add(m.id); else now.delete(m.id);
+                onChange({ material_ids: [...now] });
+              }} />
+              {m.title}
+            </label>
+          ))}
+        </div>
+      )}
+      {!focus.material_ids?.length && <p className="mt-1 text-xs text-nexora-text-secondary">{t('assistant.any_file')}</p>}
+    </fieldset>
+  );
+}
+
+function FocusBar({ focus, mode, onChange }: { focus: ChatFocus; mode: AiMode; onChange: (f: ChatFocus) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const subjects = useSubjects();
   const subject = useSubject(focus.subject_id ?? '');
-  const files = useLibrary('all', focus.subject_id ?? undefined);
+  const notes = mode === 'notes';
   const topics = useMemo(() => (subject.data?.syllabus?.units ?? []).flatMap((u) => u.topics.map((tp) => ({ ...tp, unit: u.number }))),
     [subject.data]);
   const subjectName = subjects.data?.subjects.find((s) => s.id === focus.subject_id)?.name;
   const topicTitle = topics.find((tp) => tp.id === focus.topic_id)?.title;
-  const chosen = (files.data?.items ?? []).filter((m) => focus.material_ids?.includes(m.id));
-  const chips = [
-    subjectName && { key: 'subject', label: subjectName, clear: { subject_id: null, topic_id: null, material_ids: [] } },
-    topicTitle && { key: 'topic', label: topicTitle, clear: { topic_id: null } },
-    ...chosen.map((m) => ({ key: m.id, label: m.title, clear: { material_ids: (focus.material_ids ?? []).filter((x) => x !== m.id) } })),
-  ].filter(Boolean) as { key: string; label: string; clear: ChatFocus }[];
 
   return (
     <div className="space-y-3 border-b border-nexora-border p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-nexora-text-secondary">{t('assistant.focus')}:</span>
-        {chips.length === 0 && <Badge>{t('assistant.focus_all')}</Badge>}
-        {chips.map((c) => (
-          <span key={c.key} className="inline-flex items-center gap-1 rounded-full bg-nexora-surface-secondary px-2.5 py-1 text-xs text-nexora-text-main">
-            {c.label}
-            <button type="button" aria-label={`${t('assistant.clear')}: ${c.label}`} onClick={() => onChange(c.clear)}
-                    className="text-nexora-text-secondary hover:text-nexora-text-main"><X className="h-3 w-3" /></button>
-          </span>
-        ))}
+        <Badge>{subjectName ?? t('assistant.focus_all')}</Badge>
+        {topicTitle && <Chip label={topicTitle} onClear={() => onChange({ topic_id: null })} />}
+        {notes && <FileChips focus={focus} onChange={onChange} />}
         <span className="text-xs font-medium text-nexora-text-secondary">{t('assistant.next_answer')}:</span>
-        <Badge tone={focus.mode === 'learning' ? 'primary' : 'success'}>{t(`assistant.mode_${focus.mode ?? 'grounded'}`)}</Badge>
+        <Badge tone={notes ? 'success' : 'primary'}>{t(`assistant.mode_${mode}`)}</Badge>
         <Badge>{LANGUAGES.find((l) => l.value === (focus.language ?? 'en'))?.native}</Badge>
         <Badge>{t(`assistant.level_${focus.level ?? 'detailed'}`)}</Badge>
         <Button size="sm" variant="ghost" className="ml-auto" icon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />}
@@ -171,24 +207,12 @@ function FocusBar({ focus, onChange }: { focus: ChatFocus; onChange: (f: ChatFoc
       </div>
       {open && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs font-medium text-nexora-text-secondary">{t('assistant.subject')}
-            <Select value={focus.subject_id ?? ''} onChange={(e) => onChange({ subject_id: e.target.value || null, topic_id: null, material_ids: [] })}>
-              <option value="">{t('assistant.any_subject')}</option>
-              {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          </label>
           <label className="space-y-1 text-xs font-medium text-nexora-text-secondary">{t('assistant.topic')}
             <Select value={focus.topic_id ?? ''} disabled={!focus.subject_id || topics.length === 0}
                     onChange={(e) => onChange({ topic_id: e.target.value || null })}>
               <option value="">{t('assistant.any_topic')}</option>
               {topics.map((tp) => <option key={tp.id} value={tp.id}>{tp.unit}. {tp.title}</option>)}
             </Select>
-          </label>
-          <label className="space-y-1 text-xs font-medium text-nexora-text-secondary">{t('assistant.mode')}
-            <Select value={focus.mode ?? 'grounded'} onChange={(e) => onChange({ mode: e.target.value as AiMode })}>
-              {MODES.map((m) => <option key={m} value={m}>{t(`assistant.mode_${m}`)}</option>)}
-            </Select>
-            <span className="block font-normal">{t(`assistant.mode_${focus.mode ?? 'grounded'}_hint`)}</span>
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1 text-xs font-medium text-nexora-text-secondary">{t('assistant.level')}
@@ -202,28 +226,7 @@ function FocusBar({ focus, onChange }: { focus: ChatFocus; onChange: (f: ChatFoc
               </Select>
             </label>
           </div>
-          {focus.subject_id && (
-            <fieldset className="sm:col-span-2">
-              <legend className="mb-1 text-xs font-medium text-nexora-text-secondary">{t('assistant.files')}</legend>
-              {(files.data?.items ?? []).length === 0 ? (
-                <p className="text-sm text-nexora-text-secondary">{t('assistant.no_files')}</p>
-              ) : (
-                <div className="flex max-h-32 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">
-                  {files.data?.items.map((m) => (
-                    <label key={m.id} className="flex items-center gap-1.5 text-sm">
-                      <input type="checkbox" checked={focus.material_ids?.includes(m.id) ?? false} onChange={(e) => {
-                        const now = new Set(focus.material_ids ?? []);
-                        if (e.target.checked) now.add(m.id); else now.delete(m.id);
-                        onChange({ material_ids: [...now] });
-                      }} />
-                      {m.title}
-                    </label>
-                  ))}
-                </div>
-              )}
-              {!focus.material_ids?.length && <p className="mt-1 text-xs text-nexora-text-secondary">{t('assistant.any_file')}</p>}
-            </fieldset>
-          )}
+          {notes && focus.subject_id && <FileChoice focus={focus} onChange={onChange} />}
         </div>
       )}
     </div>
@@ -288,8 +291,8 @@ function Related({ questions, onAsk }: { questions: string[]; onAsk: (q: string)
   );
 }
 
-function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegenerate, onWorld }: {
-  m: ChatMessageRow; onOpen: Open; selected: boolean; onSelect: () => void; describe: Describe;
+function Answer({ m, mode, onOpen, selected, onSelect, describe, last, onAsk, onRegenerate, onWorld }: {
+  m: ChatMessageRow; mode: AiMode; onOpen: Open; selected: boolean; onSelect: () => void; describe: Describe;
   last: boolean; onAsk: (q: string) => void; onRegenerate?: () => void; onWorld?: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -305,11 +308,13 @@ function Answer({ m, onOpen, selected, onSelect, describe, last, onAsk, onRegene
     label: (ref: string) => (byRef[ref] ? `${t('assistant.open_source')}: ${where(byRef[ref])}` : ref),
   };
   const g = m.grounding ?? 'materials';
+  // in the syllabus mode an answer from open references is a syllabus source, not "world knowledge"
+  const label = mode === 'syllabus' && (g === 'general' || g === 'none') ? `assistant.label_syllabus_${g}` : `assistant.label_${g}`;
   return (
     <div onClick={onSelect} className={cn('rounded-2xl border bg-white p-4', selected ? 'border-nexora-primary/40' : 'border-nexora-border')}>
       <div className="mb-2 flex items-center gap-2">
         <Bot className="h-4 w-4 text-nexora-primary" aria-hidden />
-        <Badge tone={TONE[g]}>{t(`assistant.label_${g}`)}</Badge>
+        <Badge tone={TONE[g]}>{t(label)}</Badge>
         {m.stopped && <Badge>{t('assistant.stopped')}</Badge>}
         <button type="button" className="ml-auto text-xs text-nexora-text-secondary hover:text-nexora-text-main" onClick={(e) => {
           e.stopPropagation();
@@ -411,9 +416,11 @@ function LiveAnswer({ live, onOpen }: { live: Live; onOpen: Open }) {
 }
 
 // ---------------------------------------------------------------------------------------------------- page
-export function AssistantPage() {
+/** One section of the tutor: the chats of its mode, and a new chat on the hub's subject. */
+function Tutor({ subjectId, mode }: { subjectId: string; mode: AiMode }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const me = useMeContext();
   const chats = useChats();
   const subjects = useSubjects();
@@ -424,10 +431,11 @@ export function AssistantPage() {
   const { ask, stop, live } = useAsk(chatId);
   const { notify } = useToast();
   const [draft, setDraft] = useState<ChatFocus>({});
-  const [text, setText] = useState('');
+  // a doubt the notes did not cover arrives here with its question ready (nothing is sent until the student sends it)
+  const [text, setText] = useState((location.state as { question?: string } | null)?.question ?? '');
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [open, setOpen] = useState<{ id: string; page?: number } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; page?: number } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -438,15 +446,15 @@ export function AssistantPage() {
   const profile = me.data?.profile;
   useEffect(() => {
     if (chatId || !profile) return;
-    const key = `new:${params.toString()}`;
+    const key = `new:${subjectId}:${params.toString()}`;
     if (started.current === key) return;
     started.current = key;
     setDraft({
-      subject_id: params.get('subject') || null, topic_id: params.get('topic') || null,
-      material_ids: params.get('material') ? [params.get('material') as string] : [],
-      mode: profile.ai_mode ?? 'learning', level: profile.ai_level ?? 'detailed', language: profile.ai_language ?? 'en',
+      subject_id: subjectId || null, topic_id: params.get('topic') || null,
+      material_ids: mode === 'notes' && params.get('material') ? [params.get('material') as string] : [],
+      mode, level: profile.ai_level ?? 'detailed', language: profile.ai_language ?? 'en',
     });
-  }, [chatId, profile, params]);
+  }, [chatId, profile, params, subjectId, mode]);
   useEffect(() => { if (chatId) started.current = null; }, [chatId]);
   useEffect(() => { setEditing(false); }, [chatId]);
 
@@ -471,6 +479,13 @@ export function AssistantPage() {
   useEffect(() => { if (near.current) bottom.current?.scrollIntoView?.({ block: 'end' }); },
     [messages.length, live?.text, live?.step, live?.sources.length]);
 
+  /** Open a chat, or go back to a new one, in this section and on this subject. */
+  const open = (id: string) => setParams((p) => { const next = new URLSearchParams(p); next.set('chat', id); return next; });
+  const startNew = () => setParams((p) => {
+    const next = new URLSearchParams(p);
+    for (const k of ['chat', 'topic', 'material']) next.delete(k);
+    return next;
+  });
   const changeFocus = (values: ChatFocus) => {
     if (chat.data) update.mutate({ id: chat.data.chat.id, ...values });
     else setDraft((d) => ({ ...d, ...values }));
@@ -495,7 +510,7 @@ export function AssistantPage() {
         notify({ kind: 'error', title: t('assistant.not_started'), description: (err as Error).message });
         return;
       }
-      setParams({ chat: id });
+      open(id);
     }
     setEditing(false);
     await ask(question, id, { replace });
@@ -504,11 +519,11 @@ export function AssistantPage() {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(undefined, editing); }
     if (e.key === 'Escape' && editing) { setEditing(false); setText(''); }
   };
-  const openSource: Open = (id, page) => setOpen({ id, page });
+  const openSource: Open = (id, page) => setOpened({ id, page });
   const busy = Boolean(live?.step);
-  // In "From my materials only" the starters come from a subject that has materials — a question about a subject with
+  // In the notes mode the starters come from a subject that has materials: a question about a subject with
   // nothing uploaded could only answer "not found" (found in the 2026-12-06 in-app test).
-  const strict = (focus.mode ?? 'grounded') === 'grounded';
+  const strict = mode === 'notes';
   const stocked = new Set((overview.data?.subjects ?? []).filter((s) => s.materials > 0).map((s) => s.subject_id));
   const pool = (subjects.data?.subjects ?? []).filter((s) => !focus.subject_id || s.id === focus.subject_id);
   const starterSubject = strict ? pool.find((s) => stocked.has(s.id)) : pool[0];
@@ -516,22 +531,41 @@ export function AssistantPage() {
     ? ['starter_explain', 'starter_exam', 'starter_compare'].map((k) => t(`assistant.${k}`, { subject: starterSubject.name }))
     : [];
   const noMaterialsHint = strict && !starterSubject && overview.data !== undefined && pool.length > 0;
+  const mine = (chats.data?.chats ?? []).filter((c) => modeOf(c.mode) === mode && (!c.subject_id || c.subject_id === subjectId));
+  // a chat of the other mode is not shown here: the student is told where it is and opens it there
+  const elsewhere = chat.data && modeOf(chat.data.chat.mode) !== mode ? (mode === 'notes' ? 1 : 2) : null;
+  const elsewhereName = t(elsewhere === 2 ? 'sections.notes' : 'sections.syllabus');
+  const there = new URLSearchParams(params);
+  if (elsewhere) there.set('section', String(elsewhere));
+  // "Answer from world knowledge" when the notes do not cover a doubt: the same question, ready in Section 1
+  const toSyllabus = () => {
+    const next = new URLSearchParams(params);
+    const c = chat.data?.chat;
+    next.set('section', '1');
+    next.delete('chat');
+    next.delete('material');
+    if (c?.subject_id) next.set('subject', c.subject_id);
+    if (c?.topic_id) next.set('topic', c.topic_id); else next.delete('topic');
+    setParams(next, { state: { question: lastQuestion?.content ?? '' } });
+  };
 
   return (
     <>
-      <PageHeader title={t('nav.tutor')} />
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
         {chats.isLoading ? <Skeleton className="h-40" /> : (
-          <ChatList chats={chats.data?.chats ?? []} current={chatId} onPick={(id) => setParams({ chat: id })}
-                    onNew={() => setParams({})} />
+          <ChatList chats={mine} current={chatId} onPick={open} onNew={startNew} />
         )}
+        {elsewhere ? (
+          <Card><EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t('assistant.other_section', { section: elsewhereName })}
+            action={<Link to={`/assistant?${there.toString()}`} className={buttonClass()}>{t('assistant.open_there', { section: elsewhereName })}</Link>} /></Card>
+        ) : (
         <Card className="flex min-h-[70vh] flex-col">
-          <FocusBar focus={focus} onChange={changeFocus} />
+          <FocusBar focus={focus} mode={mode} onChange={changeFocus} />
           <div ref={scroller} onScroll={onScroll} className="max-h-[calc(100vh-16rem)] min-h-[40vh] flex-1 space-y-4 overflow-y-auto p-4">
             {chatId && chat.isLoading && <Skeleton className="h-32" />}
             {!messages.length && !live && !(chatId && chat.isLoading) && (
               <div className="space-y-4">
-                <EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t('assistant.empty_title')} />
+                <EmptyState icon={<Bot className="h-6 w-6" aria-hidden />} title={t(mode === 'notes' ? 'assistant.empty_title' : 'assistant.empty_syllabus')} />
                 {noMaterialsHint && (
                   <p className="mx-auto max-w-xl text-center text-sm text-nexora-text-secondary">
                     {t('assistant.starter_no_materials')}{' '}
@@ -558,15 +592,11 @@ export function AssistantPage() {
                 setEditing(true); setText(m.content); box.current?.focus();
               } : undefined} />
             ) : (
-              <Answer key={m.id} m={m} onOpen={openSource} selected={m.id === selected} onSelect={() => setSelected(m.id)}
+              <Answer key={m.id} m={m} mode={mode} onOpen={openSource} selected={m.id === selected} onSelect={() => setSelected(m.id)}
                       describe={describe} last={m.id === lastAnswer?.id && !live}
                       onAsk={(q) => void send(q)}
                       onRegenerate={lastQuestion && !busy ? () => void send(lastQuestion.content, true) : undefined}
-                      onWorld={lastQuestion && !busy && focus.mode !== 'learning' && chat.data ? () => {
-                        // a materials-only chat that found nothing: switch it to world knowledge and ask again
-                        update.mutate({ id: chat.data!.chat.id, mode: 'learning' },
-                          { onSuccess: () => void send(lastQuestion.content, true) });
-                      } : undefined} />
+                      onWorld={lastQuestion && !busy && mode === 'notes' && chat.data ? toSyllabus : undefined} />
             ))}
             {live && <LiveAnswer live={live} onOpen={openSource} />}
             <div ref={bottom} />
@@ -591,8 +621,17 @@ export function AssistantPage() {
             </div>
           </form>
         </Card>
+        )}
       </div>
-      <MaterialPanel materialId={open?.id ?? null} page={open?.page} onClose={() => setOpen(null)} />
+      <MaterialPanel materialId={opened?.id ?? null} page={opened?.page} onClose={() => setOpened(null)} />
     </>
+  );
+}
+
+export function AssistantPage() {
+  const { t } = useTranslation();
+  return (
+    <HubFrame hub="tutor" title={t('nav.tutor')} line={t('hubs.tutor')}
+              section1={(id) => <Tutor subjectId={id} mode="syllabus" />} section2={(id) => <Tutor subjectId={id} mode="notes" />} />
   );
 }

@@ -448,7 +448,9 @@ export interface DocumentPage { page: DocumentPageInfo & { text: string }; eleme
 
 // ---------------------------------------------------------------------------------------------- 13R assistant
 export type AiLevel = 'simple' | 'detailed' | 'technical' | 'exam';
-export type AiMode = 'grounded' | 'learning';
+/** The tutor's two modes, one per section. syllabus: official books and open references (Section 1) ·
+ *  notes: the student's own files, with the page (Section 2). */
+export type AiMode = 'syllabus' | 'notes';
 export type Grounding = 'materials' | 'mixed' | 'general' | 'none' | 'blocked' | 'error';
 
 export interface ChatSource {

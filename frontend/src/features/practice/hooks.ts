@@ -4,15 +4,17 @@ import type { MistakeReport, PracticeLevel, PracticeOverview, PracticeQuestion, 
 
 export const practiceKeys = {
   all: ['practice'] as const,
-  overview: ['practice', 'overview'] as const,
+  overview: (section?: 1 | 2) => ['practice', 'overview', section ?? 'all'] as const,
   set: (id: string) => ['practice', 'set', id] as const,
   sets: (subject?: string) => ['practice', 'sets', subject ?? ''] as const,
   bank: (f: Record<string, string>) => ['practice', 'bank', f] as const,
   mistakes: (subject?: string) => ['practice', 'mistakes', subject ?? ''] as const,
 };
 
-export const usePracticeOverview = () =>
-  useQuery({ queryKey: practiceKeys.overview, queryFn: () => api.get<PracticeOverview>('/practice/overview') });
+/** Unfinished and recent tests: of one section (1 from your syllabus, 2 from your notes), or of both. */
+export const usePracticeOverview = (section?: 1 | 2) =>
+  useQuery({ queryKey: practiceKeys.overview(section),
+    queryFn: () => api.get<PracticeOverview>(`/practice/overview${section ? `?section=${section}` : ''}`) });
 
 export const usePracticeSet = (id: string | null) =>
   useQuery({ queryKey: practiceKeys.set(id ?? ''), queryFn: () => api.get<PracticeSetFull>(`/practice/sets/${id}`), enabled: Boolean(id) });
@@ -38,7 +40,7 @@ export const useMistakes = (subjectId?: string) =>
   });
 
 export interface NewTest {
-  subject_id?: string | null; unit_id?: string | null; topic_id?: string | null; level: PracticeLevel | 'auto';
+  section: 1 | 2; subject_id?: string | null; unit_id?: string | null; topic_id?: string | null; level: PracticeLevel | 'auto';
   count: number; types: QuestionType[]; time_limit_min: number | null; language: string;
 }
 

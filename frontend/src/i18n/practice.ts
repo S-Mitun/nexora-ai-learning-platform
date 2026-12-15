@@ -3,7 +3,9 @@ export const practiceStrings = {
   en: {
     practice: {
       tab_home: 'Practise', tab_bank: 'Question bank', tab_mistakes: 'Mistakes',
-      new_title: 'New test',
+      new_title: 'New test', new_from_notes: 'New test from your notes', notes_tests: 'Tests from your notes',
+      notes_none: 'No tests from your notes yet.',
+      notes_line: 'Questions here come only from your files, each with its page. They do not change the Gap Map.',
       subject: 'Subject', unit: 'Unit', topic: 'Topic', whole_subject: 'Whole subject', whole_unit: 'Whole unit',
       choose_subject: 'Choose a subject', level: 'Level', level_auto: 'Right for me',
       level_auto_hint: 'Based on your scores',
@@ -54,11 +56,14 @@ export const practiceStrings = {
       topic_practice: 'Practise this topic', home_unfinished: 'Unfinished practice',
     },
     events: { practice_completed: 'Finished “{{title}}”: {{score}} / {{max}}' },
+    hubs: { practice: 'Tests on your syllabus topics, marked with reasons.' },
   },
   ta: {
     practice: {
       tab_home: 'பயிற்சி', tab_bank: 'கேள்வி வங்கி', tab_mistakes: 'தவறுகள்',
-      new_title: 'புதிய தேர்வு',
+      new_title: 'புதிய தேர்வு', new_from_notes: 'உங்கள் குறிப்புகளிலிருந்து புதிய தேர்வு', notes_tests: 'உங்கள் குறிப்புகளிலிருந்து தேர்வுகள்',
+      notes_none: 'உங்கள் குறிப்புகளிலிருந்து இன்னும் தேர்வுகள் இல்லை.',
+      notes_line: 'இங்குள்ள கேள்விகள் உங்கள் கோப்புகளிலிருந்து மட்டும், ஒவ்வொன்றும் அதன் பக்கத்துடன். அவை இடைவெளி வரைபடத்தை மாற்றாது.',
       subject: 'பாடம்', unit: 'அலகு', topic: 'தலைப்பு', whole_subject: 'முழுப் பாடம்', whole_unit: 'முழு அலகு',
       choose_subject: 'ஒரு பாடத்தைத் தேர்ந்தெடுக்கவும்', level: 'நிலை', level_auto: 'எனக்கு ஏற்றது',
       level_auto_hint: 'உங்கள் மதிப்பெண்களின் அடிப்படையில்',
@@ -109,11 +114,14 @@ export const practiceStrings = {
       topic_practice: 'இந்தத் தலைப்பைப் பயிற்சி செய்', home_unfinished: 'முடிக்காத பயிற்சி',
     },
     events: { practice_completed: '“{{title}}” முடிந்தது: {{score}} / {{max}}' },
+    hubs: { practice: 'உங்கள் பாடத்திட்டத் தலைப்புகளில் தேர்வுகள், காரணங்களுடன் மதிப்பீடு.' },
   },
   te: {
     practice: {
       tab_home: 'సాధన', tab_bank: 'ప్రశ్నల బ్యాంకు', tab_mistakes: 'తప్పులు',
-      new_title: 'కొత్త పరీక్ష',
+      new_title: 'కొత్త పరీక్ష', new_from_notes: 'మీ నోట్స్ నుండి కొత్త పరీక్ష', notes_tests: 'మీ నోట్స్ నుండి పరీక్షలు',
+      notes_none: 'మీ నోట్స్ నుండి ఇంకా పరీక్షలు లేవు.',
+      notes_line: 'ఇక్కడి ప్రశ్నలు మీ ఫైళ్ల నుండి మాత్రమే, ప్రతిదానికి దాని పేజీతో. అవి లోపాల పటాన్ని మార్చవు.',
       subject: 'విషయం', unit: 'యూనిట్', topic: 'అంశం', whole_subject: 'మొత్తం విషయం', whole_unit: 'మొత్తం యూనిట్',
       choose_subject: 'ఒక విషయాన్ని ఎంచుకోండి', level: 'స్థాయి', level_auto: 'నాకు తగినది',
       level_auto_hint: 'మీ స్కోర్ల ఆధారంగా',
@@ -164,5 +172,6 @@ export const practiceStrings = {
       topic_practice: 'ఈ అంశాన్ని సాధన చేయి', home_unfinished: 'పూర్తి కాని సాధన',
     },
     events: { practice_completed: '“{{title}}” పూర్తయింది: {{score}} / {{max}}' },
+    hubs: { practice: 'మీ సిలబస్ అంశాలపై పరీక్షలు, కారణాలతో మార్కులు.' },
   },
 } as const;

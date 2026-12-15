@@ -32,10 +32,11 @@ export interface CoachAttempt {
 export interface CoachTaskFull { task: CoachTask; attempts: CoachAttempt[] }
 export interface CoachTaskRow {
   id: string; title: string; question: string; marks: number; level: PracticeLevel; board: CoachBoard; created_at: string;
-  attempts: number; latest: number | null; best: number | null; waiting: boolean;
+  attempts: number; latest: number | null; best: number | null; waiting: boolean; section?: 1 | 2;
 }
 export interface NewCoachTask {
-  board: CoachBoard; marks: number; level: PracticeLevel; subject_id: string | null; unit_id: string | null;
+  /** 1: the question and its key points come from the syllabus sources · 2: from the student's own files */
+  section: 1 | 2; board: CoachBoard; marks: number; level: PracticeLevel; subject_id: string | null; unit_id: string | null;
   topic_id: string | null; question: string | null; language: string;
 }
 
@@ -43,7 +44,7 @@ export const coachKeys = {
   all: ['coach'] as const,
   guides: ['coach', 'guides'] as const,
   guide: (board: string, marks: number) => ['coach', 'guides', board, marks] as const,
-  tasks: (subject?: string) => ['coach', 'tasks', subject ?? ''] as const,
+  tasks: (subject: string, section: 1 | 2) => ['coach', 'tasks', subject, section] as const,
   task: (id: string) => ['coach', 'task', id] as const,
 };
 
@@ -56,10 +57,10 @@ export const useCoachGuide = (board: CoachBoard, marks: number, enabled: boolean
     queryFn: () => api.get<{ guide: CoachGuide }>(`/coach/guides/${board}/${marks}`), enabled,
   });
 
-export const useCoachTasks = (subjectId?: string) =>
+export const useCoachTasks = (subjectId: string, section: 1 | 2) =>
   useQuery({
-    queryKey: coachKeys.tasks(subjectId),
-    queryFn: () => api.get<{ tasks: CoachTaskRow[] }>(`/coach/tasks${subjectId ? `?subject_id=${subjectId}` : ''}`),
+    queryKey: coachKeys.tasks(subjectId, section),
+    queryFn: () => api.get<{ tasks: CoachTaskRow[] }>(`/coach/tasks?subject_id=${subjectId}&section=${section}`),
   });
 
 export const useCoachTask = (id: string) =>

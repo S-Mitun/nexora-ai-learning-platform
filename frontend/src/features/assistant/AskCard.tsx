@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Bot, MessageSquare } from 'lucide-react';
 import { buttonClass, Card, CardBody } from '../../components/ui/primitives';
 import { relativeTime } from '../workspace/activity';
-import { useChats } from './hooks';
+import { modeOf, useChats } from './hooks';
 
 export function AskCard({ subjectId, subjectName, topicId }: { subjectId: string; subjectName: string; topicId?: string }) {
   const { t, i18n } = useTranslation();
@@ -33,7 +33,7 @@ export function AskCard({ subjectId, subjectName, topicId }: { subjectId: string
             <ul className="divide-y divide-nexora-border">
               {recent.map((c) => (
                 <li key={c.id}>
-                  <Link to={`/assistant?chat=${c.id}`} className="flex items-center gap-2 py-2 text-sm hover:text-nexora-primary">
+                  <Link to={`/assistant?chat=${c.id}&section=${modeOf(c.mode) === 'notes' ? 2 : 1}`} className="flex items-center gap-2 py-2 text-sm hover:text-nexora-primary">
                     <MessageSquare className="h-3.5 w-3.5 text-nexora-text-secondary" aria-hidden />
                     <span className="min-w-0 flex-1 truncate">{c.title}</span>
                     <span className="text-xs text-nexora-text-secondary">{relativeTime(c.updated_at, i18n.language)}</span>

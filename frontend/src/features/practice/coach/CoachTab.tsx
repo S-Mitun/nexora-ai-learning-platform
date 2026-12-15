@@ -1,16 +1,17 @@
-/** Practice, Answer coach tab (26R): choose the board pattern, marks, topic or question and level, then write. */
-import { useEffect, useRef, useState } from 'react';
+/** Practice, Answer coach tab (26R): choose the board pattern, marks, topic or question and level, then write.
+ *  Section 1 questions and key points come from the syllabus sources, Section 2 from the student's own files. */
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PenLine, Trash2 } from 'lucide-react';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Input, Select, Skeleton, Textarea } from '../../../components/ui/primitives';
+import type { Section } from '../../../app/shell/HubFrame';
 import { useToast } from '../../../components/ui/toast';
 import { cn } from '../../../lib/cn';
 import { LANGUAGES } from '../../../i18n';
 import type { PracticeLevel } from '../../../types';
-import { useSubject, useSubjects } from '../../subjects/hooks';
+import { useSubject } from '../../subjects/hooks';
 import { relativeTime } from '../../workspace/activity';
-import { useHubSubject } from '../../subjects/hubSubject';
 import { LevelBadge } from '../QuestionView';
 import { CoachWriting } from './CoachWriting';
 import { useCoachActions, useCoachGuide, useCoachGuides, useCoachTasks, type CoachBoard, type CoachGuide } from './hooks';
@@ -64,16 +65,13 @@ export function LengthGuide({ guide }: { guide: CoachGuide }) {
   );
 }
 
-function NewQuestion({ subjectId: start, topicId: startTopic, onMade }: { subjectId?: string; topicId?: string; onMade: (id: string) => void }) {
+function NewQuestion({ subjectId, topicId: startTopic, section, onMade }: { subjectId: string; topicId?: string; section: Section; onMade: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const guides = useCoachGuides();
-  const subjects = useSubjects();
-  const [current, chooseHere] = useHubSubject('coach');
   const { create } = useCoachActions();
   const [board, setBoard] = useState<CoachBoard | null>(null);
   const [marks, setMarks] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
-  const [subjectId, setSubjectId] = useState(start ?? '');
   const [unitId, setUnitId] = useState('');
   const [topicId, setTopicId] = useState('');
   const [level, setLevel] = useState<PracticeLevel>('moderate');
@@ -82,8 +80,6 @@ function NewQuestion({ subjectId: start, topicId: startTopic, onMade }: { subjec
   const detail = useSubject(subjectId);
   const units = detail.data?.syllabus?.units ?? [];
   const topics = units.find((u) => u.id === unitId)?.topics ?? [];
-  const chosen = useRef(false);
-  useEffect(() => { if (!chosen.current && !start && current) setSubjectId((s) => s || current); }, [current, start]);
   useEffect(() => {
     const unit = startTopic ? detail.data?.syllabus?.units.find((u) => u.topics.some((tp) => tp.id === startTopic)) : undefined;
     if (unit && startTopic) { setUnitId(unit.id); setTopicId(startTopic); }
@@ -100,7 +96,7 @@ function NewQuestion({ subjectId: start, topicId: startTopic, onMade }: { subjec
 
   const make = () => {
     if (value === null) return;
-    create.mutate({ board: at, marks: value, level, subject_id: subjectId || null, unit_id: topicId ? null : unitId || null,
+    create.mutate({ section, board: at, marks: value, level, subject_id: subjectId || null, unit_id: topicId ? null : unitId || null,
       topic_id: topicId || null, question: question.trim() || null, language }, { onSuccess: (made) => onMade(made.task.id) });
   };
   if (guides.isLoading) return <Skeleton className="h-64" />;
@@ -136,13 +132,7 @@ function NewQuestion({ subjectId: start, topicId: startTopic, onMade }: { subjec
           {typed !== '' && !ownOk && <p className="mt-1 text-xs text-nexora-danger">{t('coach.marks_range')}</p>}
         </fieldset>
         {guide && <LengthGuide key={`${guide.board}-${guide.marks}`} guide={guide} />}
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label={t('practice.subject')}>{(p) => (
-            <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; if (!start) chooseHere(e.target.value); setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
-              <option value="">{t('practice.choose_subject')}</option>
-              {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          )}</Field>
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('practice.unit')}>{(p) => (
             <Select {...p} value={unitId} disabled={units.length === 0} onChange={(e) => { setUnitId(e.target.value); setTopicId(''); }}>
               <option value="">{t('practice.whole_subject')}</option>
@@ -186,10 +176,10 @@ function NewQuestion({ subjectId: start, topicId: startTopic, onMade }: { subjec
   );
 }
 
-function MyAnswers({ subjectId, onOpen }: { subjectId?: string; onOpen: (id: string) => void }) {
+function MyAnswers({ subjectId, section, onOpen }: { subjectId: string; section: Section; onOpen: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
-  const tasks = useCoachTasks(subjectId);
+  const tasks = useCoachTasks(subjectId, section);
   const { remove } = useCoachActions();
   return (
     <Card>
@@ -224,15 +214,15 @@ function MyAnswers({ subjectId, onOpen }: { subjectId?: string; onOpen: (id: str
   );
 }
 
-export function CoachTab({ subjectId, topicId }: { subjectId?: string; topicId?: string }) {
+export function CoachTab({ subjectId, topicId, section }: { subjectId: string; topicId?: string; section: Section }) {
   const [params, setParams] = useSearchParams();
   const open = params.get('task');
   const go = (id: string | null) => setParams((p) => { if (id) p.set('task', id); else p.delete('task'); return p; });
   if (open) return <CoachWriting key={open} taskId={open} onBack={() => go(null)} />;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <NewQuestion subjectId={subjectId} topicId={topicId} onMade={go} />
-      <MyAnswers subjectId={subjectId} onOpen={go} />
+      <NewQuestion subjectId={subjectId} topicId={topicId} section={section} onMade={go} />
+      <MyAnswers subjectId={subjectId} section={section} onOpen={go} />
     </div>
   );
 }

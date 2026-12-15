@@ -1,15 +1,17 @@
-/** Practice hub (/practice): make a test, carry on with unfinished ones, the question bank and the mistakes to revisit. */
+/** Practice hub (/practice): make a test, carry on with unfinished ones, the question bank and the mistakes to revisit.
+ *  Section 1 tests come from the syllabus sources; Section 2 tests are written from the student's own files and are
+ *  kept in their own list (they never move the Gap Map). */
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ListChecks, RotateCcw, Trash2 } from 'lucide-react';
-import { Badge, Button, buttonClass, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { Badge, Button, buttonClass, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
+import { HubFrame, type Section } from '../../app/shell/HubFrame';
 import { useToast } from '../../components/ui/toast';
 import { Markdown } from '../../components/ui/Markdown';
 import { MaterialPanel } from '../materials/MaterialPanel';
 import { relativeTime } from '../workspace/activity';
-import { useSubjects } from '../subjects/hooks';
 import type { MistakeGroup, PracticeSetSummary } from '../../types';
 import { useMistakes, usePracticeActions, usePracticeOverview, useQuestionBank } from './hooks';
 import { NewTest, TYPES } from './NewTest';
@@ -38,14 +40,14 @@ export function SetRow({ set }: { set: PracticeSetSummary }) {
   );
 }
 
-function Home({ subjectId, topicId }: { subjectId?: string; topicId?: string }) {
+function Home({ subjectId, topicId }: { subjectId: string; topicId?: string }) {
   const { t } = useTranslation();
-  const overview = usePracticeOverview();
+  const overview = usePracticeOverview(1);
   const data = overview.data;
   return (
     <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
       <div className="space-y-4">
-        <NewTest key={`${subjectId ?? ''}-${topicId ?? ''}`} initialSubject={subjectId} topicId={topicId} />
+        <NewTest key={`${subjectId}-${topicId ?? ''}`} subjectId={subjectId} topicId={topicId} section={1} />
         {overview.error && <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />}
         {data && data.unfinished.length > 0 && (
           <Card>
@@ -96,18 +98,42 @@ function Home({ subjectId, topicId }: { subjectId?: string; topicId?: string }) 
   );
 }
 
-function Bank({ subjectId }: { subjectId?: string }) {
+/** Section 2: a new test written from the student's files, and the tests made that way (their own list). */
+function FromNotes({ subjectId, topicId }: { subjectId: string; topicId?: string }) {
+  const { t } = useTranslation();
+  const overview = usePracticeOverview(2);
+  const sets = [...(overview.data?.unfinished ?? []), ...(overview.data?.recent ?? [])];
+  return (
+    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <div className="space-y-4">
+        <NewTest key={`${subjectId}-${topicId ?? ''}`} subjectId={subjectId} topicId={topicId} section={2} />
+        <Card>
+          <CardHeader title={t('practice.notes_tests')} />
+          <CardBody>
+            {overview.isLoading && <Skeleton className="h-16" />}
+            {overview.error && <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />}
+            {overview.data && sets.length === 0 && <p className="text-sm text-nexora-text-secondary">{t('practice.notes_none')}</p>}
+            <ul className="divide-y divide-nexora-border">{sets.map((x) => <SetRow key={x.id} set={x} />)}</ul>
+          </CardBody>
+        </Card>
+      </div>
+      <Card><CardBody className="pt-5 text-sm text-nexora-text-secondary">{t('practice.notes_line')}</CardBody></Card>
+    </div>
+  );
+}
+
+function Bank({ subjectId, section }: { subjectId: string; section: Section }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const navigate = useNavigate();
-  const subjects = useSubjects();
-  const [filters, setFilters] = useState({ subject_id: subjectId ?? '', level: 'all', type: 'all', grounding: 'all', state: 'all' });
-  const bank = useQuestionBank(filters);
+  const [filters, setFilters] = useState({ level: 'all', type: 'all', state: 'all' });
+  // Section 2 holds the questions written from your files; Section 1 every other question
+  const bank = useQuestionBank({ ...filters, subject_id: subjectId, grounding: section === 2 ? 'material' : 'all' });
   const [picked, setPicked] = useState<string[]>([]);
   const { fromBank, removeQuestion } = usePracticeActions();
   const [open, setOpen] = useState<{ id: string; page: number } | null>(null);
   const set = (key: keyof typeof filters, value: string) => { setFilters((f) => ({ ...f, [key]: value })); setPicked([]); };
-  const questions = bank.data?.questions ?? [];
+  const questions = (bank.data?.questions ?? []).filter((q) => section === 2 || q.grounding !== 'material');
   const practise = () => fromBank.mutate({ question_ids: picked.slice(0, 40) }, {
     onSuccess: (made) => navigate(`/practice/${made.set.id}`),
     onError: (err) => notify({ kind: 'error', title: (err as Error).message }),
@@ -115,13 +141,7 @@ function Bank({ subjectId }: { subjectId?: string }) {
   return (
     <div className="space-y-4">
       <Card>
-        <CardBody className="grid gap-3 sm:grid-cols-5">
-          <Field label={t('practice.subject')}>{(p) => (
-            <Select {...p} value={filters.subject_id} onChange={(e) => set('subject_id', e.target.value)}>
-              <option value="">{t('practice.all')}</option>
-              {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          )}</Field>
+        <CardBody className="grid gap-3 sm:grid-cols-3">
           <Field label={t('practice.level')}>{(p) => (
             <Select {...p} value={filters.level} onChange={(e) => set('level', e.target.value)}>
               <option value="all">{t('practice.all')}</option>
@@ -132,13 +152,6 @@ function Bank({ subjectId }: { subjectId?: string }) {
             <Select {...p} value={filters.type} onChange={(e) => set('type', e.target.value)}>
               <option value="all">{t('practice.all')}</option>
               {TYPES.map((ty) => <option key={ty} value={ty}>{t(`practice.t_${ty}`)}</option>)}
-            </Select>
-          )}</Field>
-          <Field label={t('practice.from_material')}>{(p) => (
-            <Select {...p} value={filters.grounding} onChange={(e) => set('grounding', e.target.value)}>
-              <option value="all">{t('practice.all')}</option>
-              <option value="material">{t('practice.from_material')}</option>
-              <option value="general">{t('practice.general')}</option>
             </Select>
           )}</Field>
           <Field label={t('practice.result_title')}>{(p) => (
@@ -214,7 +227,7 @@ function Groups({ title, rows, label }: { title: string; rows: MistakeGroup[]; l
   );
 }
 
-function Mistakes({ subjectId }: { subjectId?: string }) {
+function Mistakes({ subjectId }: { subjectId: string }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -277,27 +290,37 @@ function Mistakes({ subjectId }: { subjectId?: string }) {
   );
 }
 
-export function PracticePage() {
+/** The tabs of one section. Mistakes count Section 1 work only, so they live there. */
+function PracticeSection({ subjectId, section }: { subjectId: string; section: Section }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') ?? 'home';
-  const subjectId = params.get('subject') ?? undefined;
+  const tabs = section === 1 ? ['home', 'coach', 'bank', 'mistakes'] : ['home', 'coach', 'bank'];
+  const tab = tabs.find((x) => x === params.get('tab')) ?? 'home';
   const topicId = params.get('topic') ?? undefined;
+  const choose = (v: string) => setParams((p) => { const next = new URLSearchParams(p); next.set('tab', v); return next; }, { replace: true });
+  return (
+    <Tabs value={tab} onValueChange={choose}>
+      <TabsList label={t('nav.practice')}>
+        <TabsTrigger value="home">{t('practice.tab_home')}</TabsTrigger>
+        <TabsTrigger value="coach">{t('coach.tab')}</TabsTrigger>
+        <TabsTrigger value="bank">{t('practice.tab_bank')}</TabsTrigger>
+        {section === 1 && <TabsTrigger value="mistakes">{t('practice.tab_mistakes')}</TabsTrigger>}
+      </TabsList>
+      <TabsContent value="home">{section === 1 ? <Home subjectId={subjectId} topicId={topicId} /> : <FromNotes subjectId={subjectId} topicId={topicId} />}</TabsContent>
+      <TabsContent value="coach"><CoachTab key={subjectId} subjectId={subjectId} topicId={topicId} section={section} /></TabsContent>
+      <TabsContent value="bank"><Bank key={subjectId} subjectId={subjectId} section={section} /></TabsContent>
+      {section === 1 && <TabsContent value="mistakes"><Mistakes subjectId={subjectId} /></TabsContent>}
+    </Tabs>
+  );
+}
+
+export function PracticePage() {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
-      <PageHeader title={t('nav.practice')} />
-      <Tabs value={tab} onValueChange={(v) => setParams((p) => { p.set('tab', v); return p; }, { replace: true })}>
-        <TabsList label={t('nav.practice')}>
-          <TabsTrigger value="home">{t('practice.tab_home')}</TabsTrigger>
-          <TabsTrigger value="coach">{t('coach.tab')}</TabsTrigger>
-          <TabsTrigger value="bank">{t('practice.tab_bank')}</TabsTrigger>
-          <TabsTrigger value="mistakes">{t('practice.tab_mistakes')}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="home"><Home subjectId={subjectId} topicId={topicId} /></TabsContent>
-        <TabsContent value="coach"><CoachTab subjectId={subjectId} topicId={topicId} /></TabsContent>
-        <TabsContent value="bank"><Bank subjectId={subjectId} /></TabsContent>
-        <TabsContent value="mistakes"><Mistakes subjectId={subjectId} /></TabsContent>
-      </Tabs>
+      <HubFrame hub="practice" title={t('nav.practice')} line={t('hubs.practice')}
+                section1={(id) => <PracticeSection subjectId={id} section={1} />}
+                section2={(id) => <PracticeSection subjectId={id} section={2} />} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { LANGUAGES, applyUiLanguage } from '../../i18n';
 import type { AiLevel, AiMode, Language, MeWithContext } from '../../types';
 import { useAuth } from '../auth/AuthProvider';
 import { keys, useMeContext } from '../academics/hooks';
+import { modeOf } from '../assistant/hooks';
 import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { AiUsageCard } from '../settings/AiUsageCard';
@@ -18,14 +19,14 @@ function ProfileForm({ me }: { me: MeWithContext }) {
   const [ui, setUi] = useState<Language>(me.profile.ui_language);
   const [ai, setAi] = useState<Language>(me.profile.ai_language);
   const [level, setLevel] = useState<AiLevel>(me.profile.ai_level ?? 'detailed');
-  const [mode, setMode] = useState<AiMode>(me.profile.ai_mode ?? 'grounded');
+  const [mode, setMode] = useState<AiMode>(modeOf(me.profile.ai_mode));
   const { t } = useTranslation();
   useEffect(() => {
     setFullName(me.profile.full_name ?? '');
     setUi(me.profile.ui_language);
     setAi(me.profile.ai_language);
     setLevel(me.profile.ai_level ?? 'detailed');
-    setMode(me.profile.ai_mode ?? 'grounded');
+    setMode(modeOf(me.profile.ai_mode));
   }, [me]);
 
   const save = useMutation({
@@ -71,7 +72,7 @@ function ProfileForm({ me }: { me: MeWithContext }) {
           <Field label={t('settings_ai.mode')}>
             {(p) => (
               <Select {...p} value={mode} onChange={(e) => setMode(e.target.value as AiMode)}>
-                {(['grounded', 'learning'] as const).map((m) => <option key={m} value={m}>{t(`assistant.mode_${m}`)}</option>)}
+                {(['syllabus', 'notes'] as const).map((m) => <option key={m} value={m}>{t(`assistant.mode_${m}`)}</option>)}
               </Select>
             )}
           </Field>

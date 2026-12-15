@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiStream, ApiException } from '../../lib/api';
-import type { Chat, ChatMessageRow, ChatSource } from '../../types';
+import type { AiMode, Chat, ChatMessageRow, ChatSource } from '../../types';
+
+/** A mode by its new name. Older chats and answers say `learning` (now syllabus) or `grounded` (now notes). */
+export const modeOf = (mode: string | null | undefined): AiMode => (mode === 'syllabus' || mode === 'learning' ? 'syllabus' : 'notes');
 
 export const chatKeys = {
   list: ['assistant', 'chats'] as const,

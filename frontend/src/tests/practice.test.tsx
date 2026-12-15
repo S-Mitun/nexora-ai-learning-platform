@@ -21,7 +21,7 @@ const me = {
   active_context: { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5 },
 };
 const subjects = { context_id: 'ctx', regulation: 'R2021', subjects: [{ id: 's1', context_id: 'ctx', name: 'Data Structures',
-  code: 'CS3301', description: null, credits: null, color: null, position: 0, archived_at: null, created_at: '', syllabus: null }] };
+  code: 'CS3301', description: null, credits: null, color: null, position: 0, archived_at: null, created_at: '', syllabus: { version_id: 'v1' } }] };
 const src = { ref: 'S1', kind: 'pdf', material_id: 'm1', title: 'DS notes', page_from: 12, page_to: 12 };
 const qBase = { level: 'easy', bloom: 'remember', grounding: 'material', sources: [src], subject_id: 's1', unit_id: 'u1',
   topic_id: 't1', language: 'en', created_at: '2026-12-06T08:00:00Z' };
@@ -32,6 +32,8 @@ const set = { id: 'set1', title: 'Stacks · Easy', scope: 'topic', level: 'easy'
   topic_id: 't1', time_limit_s: null, started_at: null, submitted_at: null, score: null, max_score: null,
   created_at: '2026-12-06T08:00:00Z', count: 2, answered: 0, deadline: null };
 const made = { new: 2, reused: 0, asked: 2, rejected: {}, grounding: 'material', level_match: 'exact' };
+const fromNotes = { ...set, id: 'set9', title: 'Queues from my notes', section: 2, status: 'submitted', score: 3, max_score: 5,
+  submitted_at: '2026-12-06T09:00:00Z', count: 5, answered: 5 };
 const results = {
   set: { ...set, status: 'submitted', score: 1, max_score: 2, submitted_at: '2026-12-06T08:05:00Z', answered: 2 },
   questions: [
@@ -68,7 +70,9 @@ function mount(path: string) {
     else if (p.includes('/materials/m1')) { out = { error: { code: 'NOT_FOUND', message: 'File not found.' } }; status = 404; }
     else if (p.endsWith('/workspace/home')) out = home;
     else if (p.endsWith('/subjects/s1')) out = { subject: subjects.subjects[0], versions: [], syllabus: null };
-    else if (p.endsWith('/practice/overview')) {
+    else if (p.endsWith('/practice/overview') && url.includes('section=2')) {
+      out = { unfinished: [], recent: [fromNotes], bank: { total: 5, unanswered: 0 }, mistakes: 2, subjects: [] };
+    } else if (p.endsWith('/practice/overview')) {
       out = { unfinished: [set], recent: [], bank: { total: 2, unanswered: 2 }, mistakes: 1,
         subjects: [{ subject_id: 's1', name: 'Data Structures', answered: 0, correct: 0, accuracy: null, ability: null,
           suggested_level: 'moderate', personal: false }] };
@@ -85,7 +89,7 @@ function mount(path: string) {
     } else if (p.endsWith('/practice/sets/mistakes')) out = { ...(current as object), set: { ...set, id: 'set2', scope: 'mistakes' } };
     else if (p.endsWith('/practice/questions')) out = { questions: [{ ...q1, state: 'unanswered', tries: 0 }] };
     else if (p.endsWith('/progress')) out = { topic_id: 't1', status: body.status };
-    else if (p.includes('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, subjects: [] } };
+    else if (p.includes('/materials')) out = { items: [{ id: 'm1', title: 'DS notes' }], overview: { total: 1, unmapped: 0, subjects: [] } };
     return new Response(JSON.stringify(out), { status });
   }));
   return render(
@@ -117,7 +121,7 @@ describe('Practice hub', () => {
     await user.click(screen.getByRole('button', { name: 'Make the test' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))).toBe(true));
     const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))!;
-    expect(post.body).toMatchObject({ subject_id: 's1', level: 'easy', count: 5, types: ['true_false'], time_limit_min: null });
+    expect(post.body).toMatchObject({ section: 1, subject_id: 's1', level: 'easy', count: 5, types: ['true_false'], time_limit_min: null });
     expect(await screen.findByText('Which structure is last in, first out?')).toBeInTheDocument();
     expect(screen.getByText('2 new questions, 0 from your bank.')).toBeInTheDocument();
   }, 15_000);  // many clicks: slower than 5 s when the whole suite runs at once
@@ -200,9 +204,31 @@ describe('Practice hub', () => {
 
   it('lets the student pick questions from the bank to practise', async () => {
     const user = userEvent.setup();
-    mount('/practice?tab=bank');
+    mount('/practice?tab=bank&section=2'); // q1 was written from the student's notes: it is a Section 2 question
     await user.click(await screen.findByRole('checkbox', { name: 'Select' }));
     expect(screen.getByRole('button', { name: 'Practise selected (1)' })).toBeEnabled();
+    expect(calls.find((c) => c.url.includes('/practice/questions'))!.url).toContain('grounding=material');
+  });
+
+  it('shows both sections and starts on section 1', async () => {
+    mount('/practice');
+    expect(await screen.findByText('Unfinished tests')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
+    expect(calls.some((c) => c.url.endsWith('/practice/overview?section=1'))).toBe(true);
+    expect(screen.queryByText('Queues from my notes')).toBeNull(); // a test from your notes is never in section 1
+  });
+
+  it('section 2 lists the tests made from your notes and makes a new one from them', async () => {
+    const user = userEvent.setup();
+    mount('/practice?section=2');
+    expect(await screen.findByRole('link', { name: 'Queues from my notes' })).toHaveAttribute('href', '/practice/set9');
+    expect(screen.getByRole('heading', { name: 'Tests from your notes' })).toBeInTheDocument();
+    expect(screen.queryByText('Stacks · Easy')).toBeNull(); // the syllabus test stays in section 1
+    expect(screen.queryByRole('tab', { name: 'Mistakes' })).toBeNull(); // mistakes count Section 1 work only
+    await user.click(screen.getByRole('button', { name: 'Make the test' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))!.body).toMatchObject({ section: 2, subject_id: 's1' });
   });
 
   it('lists unfinished practice under Today on Home', async () => {

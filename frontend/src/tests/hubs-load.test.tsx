@@ -16,7 +16,7 @@ import i18n from '../i18n';
 
 const UID = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
 const subject = { id: 's1', context_id: 'ctx', name: 'Data Structures', code: 'CS3301', description: null, credits: null, color: null,
-  position: 0, archived_at: null, created_at: '2026-12-01T00:00:00Z', syllabus: null };
+  position: 0, archived_at: null, created_at: '2026-12-01T00:00:00Z', syllabus: { version_id: 'v1', version_no: 1, units: 0, topics: 0 } };
 const context = { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5, term_kind: 'semester',
   institution: null, curriculum_name: null, is_active: true, archived_at: null, created_at: '2026-12-01T00:00:00Z', level_code: 'ug', stream: null, regulation: 'R2021' };
 const settings = { reminders_enabled: true, reminder_time: '18:00:00', timezone: 'Asia/Kolkata', new_per_day: 20, retention: 0.9 };
@@ -92,16 +92,16 @@ describe('each hub loads only its own endpoints', () => {
     // Home is the overview of the day: today's practice, revision and the topic to fix next are its own content
     ['/', ['/workspace/home', '/practice/overview', '/revision/overview', '/subjects', '/gaps', '/pathways/next']],
     ['/pathways', ['/pathways/next', '/subjects']],
-    ['/labs', ['/subjects']], // which labs suit your subjects
+    ['/labs', ['/subjects', '/subjects/s1', '/labs/designs']], // every topic of the syllabus, its lab, the labs made for it
     ['/subjects', ['/subjects']],
     ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects']],
-    ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects']], // which files to ask about
+    ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects', '/subjects/s1']], // the subject's topics, which files to ask about
     ['/notes', ['/notes', '/subjects']],
     ['/practice', ['/practice/overview', '/subjects', '/subjects/s1']],
     ['/revision', ['/revision/overview', '/subjects', '/subjects/s1']],
     ['/progress', ['/analytics/overview', '/workspace/home', '/subjects']], // what you know (21R); home names the course
     ['/progress?tab=activity', ['/workspace/home', '/workspace/activity', '/workspace/calendar']],
-    ['/gaps', ['/subjects']], // no syllabus yet: the hub asks for it first and loads no map
+    ['/gaps', ['/gaps', '/subjects']],
     ['/settings/account', ['/ai/usage']],
     ['/settings/academics', ['/users/me/preferences']],
     ['/settings/notifications', ['/revision/settings', '/revision/personal']],
