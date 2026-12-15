@@ -80,6 +80,8 @@ function mount(at: string) {
     else if (p.endsWith('/replan')) out = { ...exam, missed: 0, missed_days: 0, tasks: exam.tasks.slice(1) };
     else if (p.includes('/tasks/')) out = { task: exam.tasks[1], topic_status: 'completed' };
     else if (p.endsWith('/pathways/exams/x1')) out = exam;
+    else if (p.endsWith('/subjects/s1/coverage')) out = coverage;
+    else if (p.endsWith('/materials')) out = { items: [{ id: 'm1', title: 'DS notes' }], overview: {} };
     return new Response(JSON.stringify(out), { status: 200 });
   }));
   return render(
@@ -253,6 +255,30 @@ describe('exam plan', () => {
     await user.click(make);
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/pathways/exams'))?.body).toEqual({
       title: '', exam_date: '2099-01-10', daily_minutes: 60, topic_minutes: 60, days_off: [6], off_dates: [], subject_id: 's1', unit_ids: ['u1'] }));
+  });
+});
+
+const coverage = { version_id: 'v1', summary: { topics: 2, covered: 1, missing: 1, pending_review: 0 }, topics: [
+  { topic_id: 't1', title: 'Stacks', unit_number: 1, unit_title: 'Linear structures', verified: 1, pending: 0,
+    materials: [{ mapping_id: 'mp1', material_id: 'm1', title: 'DS notes', kind: 'pdf', status: 'verified', location_kind: 'page', location_from: 4, location_to: 5 }] },
+  { topic_id: 't2', title: 'Recursion', unit_number: 1, unit_title: 'Linear structures', verified: 0, pending: 0, materials: [] }] };
+
+describe('two sections', () => {
+  it('shows both sections and starts on section 1', async () => {
+    mount('/pathways');
+    expect(await screen.findByText('Practise Stacks')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('section 2 gives, for each step of the order, the pages of your notes to read', async () => {
+    mount('/pathways?section=2');
+    const unit = await screen.findByRole('region', { name: '1. Linear structures' });
+    expect(within(unit).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Stacks', 'Recursion']);
+    const stacks = await within(unit).findByRole('listitem', { name: 'Stacks' });
+    expect(within(stacks).getByRole('link', { name: 'DS notes · page 4' })).toHaveAttribute('href', '/subjects?tab=files&open=m1&page=4');
+    expect(within(within(unit).getByRole('listitem', { name: 'Recursion' })).getByText('No page of your notes covers this step yet')).toBeInTheDocument();
+    expect(screen.queryByText('Practise Stacks')).toBeNull(); // the next steps from your syllabus stay in section 1
   });
 });
 

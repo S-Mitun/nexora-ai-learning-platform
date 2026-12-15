@@ -101,24 +101,28 @@ function Groups({ title, rows, name, empty }: { title: string; rows: MistakeGrou
   );
 }
 
-export function Mistakes() {
+/** `subjectId`: the Progress hub's subject; without it the student picks one or all. */
+export function Mistakes({ subjectId }: { subjectId?: string }) {
   const { t } = useTranslation();
   const subjects = useSubjects();
-  const [subject, setSubject] = useState('');
+  const [picked, setPicked] = useState('');
+  const subject = subjectId ?? picked;
   const patterns = usePatterns(subject || undefined);
   const data = patterns.data;
   return (
     <div className="space-y-4">
-      <div className="max-w-sm">
-        <Field label={t('progress.filter_subject')}>
-          {(p) => (
-            <Select {...p} value={subject} onChange={(e) => setSubject(e.target.value)}>
-              <option value="">{t('progress.all_subjects')}</option>
-              {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          )}
-        </Field>
-      </div>
+      {!subjectId && (
+        <div className="max-w-sm">
+          <Field label={t('progress.filter_subject')}>
+            {(p) => (
+              <Select {...p} value={picked} onChange={(e) => setPicked(e.target.value)}>
+                <option value="">{t('progress.all_subjects')}</option>
+                {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+            )}
+          </Field>
+        </div>
+      )}
       {patterns.isLoading && <Skeleton className="h-72" />}
       {patterns.isError && <ErrorState error={patterns.error} onRetry={() => void patterns.refetch()} />}
       {data?.by_type && (data.answers === 0 ? (

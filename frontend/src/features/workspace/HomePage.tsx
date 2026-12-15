@@ -1,7 +1,8 @@
 /**
- * Home (docs/HUB_SPECIFICATIONS.md #1). Two tabs since U2:
- * Today: "What should I do today?", action-oriented and light (no subject catalogue, library or full analytics).
- * My learning: the old My Learning hub (profile, subjects, overviews, academic history), in `?tab=learning`.
+ * Home (docs/HUB_SPECIFICATIONS.md #1). Section 1 has two tabs since U2:
+ * Today: "What should I do today?", action-oriented and light (no subject catalogue, library or full analytics), with
+ * the next syllabus topic and why. My learning: the old My Learning hub (profile, subjects, overviews, academic
+ * history), in `?tab=learning`. Section 2: the last doubt asked from the notes.
  */
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/ov
 import { cn } from '../../lib/cn';
 import { ActivityList, relativeTime } from './activity';
 import { useHome, useLiveWorkspace } from './hooks';
-import { useHubSubject } from '../subjects/hubSubject';
+import { HubFrame } from '../../app/shell/HubFrame';
+import { LastDoubt } from '../assistant/doubts';
 import { UnfinishedPractice } from '../practice/UnfinishedPractice';
 import { DueRevision } from '../revision/DueRevision';
 import { HomeNextStep } from '../pathways/HomeNextStep';
@@ -70,14 +72,13 @@ function QuickActions() {
   );
 }
 
-export function HomePage() {
+/** Section 1. `focus`: the subject Home is showing (its own, in the header). */
+function Today({ focus }: { focus: string }) {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'learning' ? 'learning' : 'today';
   const me = useMeContext();
   const home = useHome();
-  const [focus] = useHubSubject('home');
-  useLiveWorkspace();
 
   if (home.isLoading) {
     return <div className="space-y-4"><Skeleton className="h-20" /><Skeleton className="h-32" />
@@ -86,7 +87,6 @@ export function HomePage() {
   if (home.isError || !home.data) return <ErrorState error={home.error} onRetry={() => void home.refetch()} />;
 
   const { context, summary, recent_activity: recent, curriculum } = home.data;
-  const firstName = (me.data?.profile.full_name ?? '').split(' ')[0];
   const aiLanguage = LANGUAGES.find((l) => l.value === me.data?.profile.ai_language)?.native ?? 'English';
   const todayCount = summary.daily.find((d) => d.day === istToday())?.events ?? 0;
   const lastOpened = recent.find((e) => e.event_type === 'material.opened' && e.entity_id);
@@ -122,21 +122,21 @@ export function HomePage() {
               why: t('home.next_study_why', { done: remaining.completed, total: remaining.topics }), to: `/subjects/${remaining.subject_id}` }
           : { title: t('home.next_done'), why: t('home.next_done_why'), to: '/progress' };
 
+  const setTab = (v: string) => setParams((p) => {
+    const next = new URLSearchParams(p);
+    if (v === 'today') next.delete('tab'); else next.set('tab', v);
+    return next;
+  });
+
   return (
     <>
-      {/* Welcome */}
-      <section className="mb-6 rounded-2xl border border-nexora-border bg-gradient-to-r from-white to-nexora-surface-secondary p-6 shadow-card">
-        <h1 className="text-2xl font-semibold text-nexora-text-main">
-          {firstName ? t('home.greeting_named', { name: firstName }) : t('home.greeting')}
-        </h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-nexora-text-secondary">
-          <span className="font-medium text-nexora-text-main">{context.title}</span>
-          {term && !context.title.includes(term) && <><span aria-hidden>·</span><span>{term}</span></>}
-          <span aria-hidden>·</span><span>{t('home.answers_in', { language: aiLanguage })}</span>
-        </p>
-      </section>
+      <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-nexora-text-secondary">
+        <span className="font-medium text-nexora-text-main">{context.title}</span>
+        {term && !context.title.includes(term) && <><span aria-hidden>·</span><span>{term}</span></>}
+        <span aria-hidden>·</span><span>{t('home.answers_in', { language: aiLanguage })}</span>
+      </p>
 
-      <Tabs value={tab} onValueChange={(v) => setParams(v === 'today' ? {} : { tab: v })}>
+      <Tabs value={tab} onValueChange={setTab}>
       <TabsList label={t('nav.home')}>
         <TabsTrigger value="today">{t('home.tab_today')}</TabsTrigger>
         <TabsTrigger value="learning">{t('home.tab_learning')}</TabsTrigger>
@@ -217,5 +217,16 @@ export function HomePage() {
       </TabsContent>
       </Tabs>
     </>
+  );
+}
+
+export function HomePage() {
+  const { t } = useTranslation();
+  const me = useMeContext();
+  useLiveWorkspace();
+  const firstName = (me.data?.profile.full_name ?? '').split(' ')[0];
+  return (
+    <HubFrame hub="home" title={firstName ? t('home.greeting_named', { name: firstName }) : t('home.greeting')} line={t('hubs.home')}
+              section1={(id) => <Today focus={id} />} section2={(id) => <LastDoubt subjectId={id} />} />
   );
 }

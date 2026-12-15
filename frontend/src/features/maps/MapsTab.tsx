@@ -112,21 +112,22 @@ function NewMap({ subjectId, onMade, onClose }: { subjectId?: string; onMade: (i
   );
 }
 
-function OpenMap({ id, onClose, onOpen }: { id: string; onClose: () => void; onOpen: (id: string) => void }) {
+function OpenMap({ id, onClose, onOpen, expand }: { id: string; onClose: () => void; onOpen: (id: string) => void; expand: boolean }) {
   const map = useConceptMap(id);
   if (map.error && !map.data) return <ErrorState error={map.error} onRetry={() => void map.refetch()} />;
   if (!map.data) return <Skeleton className="h-[60vh]" />;
-  return <MapEditor key={id} map={map.data.map} onClose={onClose} onOpen={onOpen} />;
+  return <MapEditor key={id} map={map.data.map} onClose={onClose} onOpen={onOpen} expand={expand} />;
 }
 
-export function MapsTab({ subjectId }: { subjectId?: string }) {
+/** `expand`: map ideas can be expanded from the student's own pages (Pathways Section 2 only). */
+export function MapsTab({ subjectId, expand = false }: { subjectId?: string; expand?: boolean }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [making, setMaking] = useState(false);
   const maps = useMaps(subjectId);
   const open = params.get('map');
   const go = (id: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (id) n.set('map', id); else n.delete('map'); return n; });
-  if (open) return <OpenMap key={open} id={open} onClose={() => go(null)} onOpen={go} />;
+  if (open) return <OpenMap key={open} id={open} onClose={() => go(null)} onOpen={go} expand={expand} />;
   const rows = maps.data?.maps ?? [];
   const group = (origin: 'ai' | 'mine') => rows.filter((m) => m.origin === origin);
   return (

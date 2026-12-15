@@ -145,6 +145,8 @@ function mount(path: string) {
       else out = { map: { ...myMap, rev: 5, graph: (init?.body && JSON.parse(String(init.body)).graph) as MapGraph } };
     } else if (p.endsWith('/maps/map2')) out = { map: myMap };
     else if (p.endsWith('/maps')) out = method === 'POST' ? { map: myMap } : { maps: [aiMap, myMap] };
+    else if (p.endsWith('/maps/prerequisites/find')) out = { found: 0, passages: 3 };
+    else if (p.endsWith('/materials')) out = { items: [{ id: 'm1', title: 'DS notes' }], overview: {} };
     return new Response(JSON.stringify(out), { status });
   }));
   return render(
@@ -215,6 +217,28 @@ describe('mind maps', () => {
     expect(calls.find((c) => c.method === 'PUT')!.body.base_rev).toBe(4);
     await user.click(screen.getByRole('button', { name: 'Save mine as a new map' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.body.title === 'My stacks (copy)')).toBe(true));
+  });
+});
+
+describe('two sections', () => {
+  it('only section 2 looks in your files: what comes first, and more ideas for a map idea', async () => {
+    const user = userEvent.setup();
+    const first = mount('/pathways?tab=links');
+    expect(await screen.findByText('A page in your files says so, and the syllabus agrees.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Look in my files' })).toBeNull();
+    first.unmount();
+    const second = mount('/pathways?section=2&tab=links');
+    await user.click(await screen.findByRole('button', { name: 'Look in my files' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/maps/prerequisites/find'))).toBe(true));
+    second.unmount();
+    for (const [path, offered] of [['/pathways?tab=maps&map=map1', false], ['/pathways?section=2&tab=maps&map=map1', true]] as const) {
+      const view = mount(path);
+      await screen.findByText(/2 links with a checked quote/);
+      await user.click(screen.getByRole('button', { name: 'List' }));
+      await user.click(within(screen.getByTestId('map-outline')).getByRole('button', { name: /^call frame/ }));
+      expect(within(screen.getByTestId('concept-panel')).queryAllByRole('button', { name: 'Find more ideas' })).toHaveLength(offered ? 1 : 0);
+      view.unmount();
+    }
   });
 });
 

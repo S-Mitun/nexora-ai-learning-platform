@@ -21,8 +21,7 @@ export const gapsStrings = {
       how: 'A topic is judged after {{answers}} answers. It turns to Fixed only when you solve a different question alone, {{days}} days or more after the mistake.',
       whole_map: 'See the whole map', no_subject: 'Add a subject first', no_syllabus: 'The map is drawn from your syllabus.',
       doubts_line: 'The files that cover each topic. Ask a doubt and the tutor answers from your notes, with the page.',
-      no_file: 'No file covers this topic yet', ask_doubt: 'Ask a doubt in AI Tutor', untitled: 'Untitled file',
-      file_page: '{{title}} · page {{page}}', file_slide: '{{title}} · slide {{page}}',
+      no_file: 'No file covers this topic yet', ask_doubt: 'Ask a doubt in AI Tutor',
     },
   },
   ta: {
@@ -46,8 +45,7 @@ export const gapsStrings = {
       how: '{{answers}} பதில்களுக்குப் பிறகு ஒரு தலைப்பு மதிப்பிடப்படும். தவறு செய்து {{days}} நாட்களுக்குப் பிறகு வேறு கேள்வியைத் தனியாகத் தீர்த்தால் மட்டுமே அது சரியானது.',
       whole_map: 'முழு வரைபடத்தைப் பார்', no_subject: 'முதலில் ஒரு பாடத்தைச் சேர்க்கவும்', no_syllabus: 'வரைபடம் உங்கள் பாடத்திட்டத்திலிருந்து வரையப்படுகிறது.',
       doubts_line: 'ஒவ்வொரு தலைப்பையும் விளக்கும் கோப்புகள். சந்தேகம் கேட்டால், ஆசிரியர் உங்கள் குறிப்புகளிலிருந்து பக்கத்துடன் பதில் தருவார்.',
-      no_file: 'இந்தத் தலைப்புக்கு இன்னும் கோப்பு இல்லை', ask_doubt: 'AI ஆசிரியரிடம் சந்தேகம் கேள்', untitled: 'பெயரில்லாத கோப்பு',
-      file_page: '{{title}} · பக்கம் {{page}}', file_slide: '{{title}} · ஸ்லைடு {{page}}',
+      no_file: 'இந்தத் தலைப்புக்கு இன்னும் கோப்பு இல்லை', ask_doubt: 'AI ஆசிரியரிடம் சந்தேகம் கேள்',
     },
   },
   te: {
@@ -71,8 +69,7 @@ export const gapsStrings = {
       how: '{{answers}} జవాబుల తర్వాత అంశాన్ని అంచనా వేస్తాం. తప్పు చేసిన {{days}} రోజుల తర్వాత వేరే ప్రశ్నను ఒంటరిగా సాధిస్తేనే అది సరి అయినట్లు.',
       whole_map: 'మొత్తం పటం చూడండి', no_subject: 'ముందు ఒక సబ్జెక్ట్ చేర్చండి', no_syllabus: 'ఈ పటం మీ పాఠ్యప్రణాళిక నుండి వస్తుంది.',
       doubts_line: 'ప్రతి అంశాన్ని వివరించే ఫైళ్లు. సందేహం అడిగితే, ట్యూటర్ మీ నోట్స్ నుండి పేజీతో జవాబు ఇస్తుంది.',
-      no_file: 'ఈ అంశానికి ఇంకా ఫైల్ లేదు', ask_doubt: 'AI ట్యూటర్‌ను సందేహం అడుగు', untitled: 'పేరు లేని ఫైల్',
-      file_page: '{{title}} · పేజీ {{page}}', file_slide: '{{title}} · స్లైడ్ {{page}}',
+      no_file: 'ఈ అంశానికి ఇంకా ఫైల్ లేదు', ask_doubt: 'AI ట్యూటర్‌ను సందేహం అడుగు',
     },
   },
 } as const;

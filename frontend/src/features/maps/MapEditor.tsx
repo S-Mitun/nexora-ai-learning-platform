@@ -106,7 +106,10 @@ function Report({ map }: { map: ConceptMap }) {
   );
 }
 
-export function MapEditor({ map, onClose, onOpen }: { map: ConceptMap; onClose: () => void; onOpen: (id: string) => void }) {
+/** `expand`: ideas can be expanded from the student's own pages (Pathways Section 2 only). */
+export function MapEditor({ map, onClose, onOpen, expand: canExpand = false }: {
+  map: ConceptMap; onClose: () => void; onOpen: (id: string) => void; expand?: boolean;
+}) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const { create, save, expand } = useMapActions();
@@ -277,7 +280,7 @@ export function MapEditor({ map, onClose, onOpen }: { map: ConceptMap; onClose: 
           {view === 'draw' && <p className="text-xs text-nexora-text-secondary">{t('maps.help')}</p>}
         </div>
         {node && (
-          <ConceptPanel key={node.id} graph={graph} node={node} topicId={topicOf(graph, node.id, map.topic_id)} subjectId={map.subject_id} busy={expand.isPending} actions={actions} />
+          <ConceptPanel key={node.id} graph={graph} node={node} topicId={topicOf(graph, node.id, map.topic_id)} subjectId={map.subject_id} busy={expand.isPending} actions={actions} expand={canExpand} />
         )}
       </div>
       {versions && <Versions map={map} dirty={dirty} onClose={() => setVersions(false)}

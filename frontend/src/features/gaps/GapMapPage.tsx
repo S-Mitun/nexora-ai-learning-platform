@@ -9,8 +9,7 @@ import { buttonClass, Card, CardBody, EmptyState, ErrorState, Skeleton } from '.
 import { cn } from '../../lib/cn';
 import { HubFrame } from '../../app/shell/HubFrame';
 import { useCoverage } from '../materials/hooks';
-import { fileLink } from '../materials/links';
-import { KindIcon } from '../materials/parts';
+import { FileLinks } from '../materials/FileLinks';
 import type { TopicCoverage } from '../../types';
 import { useGapMap } from './hooks';
 import { nextLabel, nextLink } from './next';
@@ -155,13 +154,6 @@ function MapSection({ subjectId }: { subjectId: string }) {
 
 type Covered = TopicCoverage['topics'][number];
 
-/** One file on a topic, opened at its page. */
-function fileText(m: Covered['materials'][number], t: T): string {
-  const title = m.title || t('gaps.untitled');
-  const text = m.location_from ? t(m.location_kind === 'slide' ? 'gaps.file_slide' : 'gaps.file_page', { title, page: m.location_from }) : title;
-  return m.status === 'verified' ? text : `${text} · ${t(`materials.status_${m.status}`)}`;
-}
-
 /** Section 2: which of the student's files cover each topic, and a doubt on the topic asked in the tutor (notes mode). */
 function DoubtsSection({ subjectId }: { subjectId: string }) {
   const { t } = useTranslation();
@@ -185,17 +177,7 @@ function DoubtsSection({ subjectId }: { subjectId: string }) {
             {u.topics.map((tp) => (
               <li key={tp.topic_id} className="flex flex-col gap-2 rounded-xl border border-nexora-border bg-white p-3">
                 <p className="break-words text-sm font-medium text-nexora-text-main">{tp.title}</p>
-                {tp.materials.length ? (
-                  <ul className="space-y-0.5">
-                    {tp.materials.map((m) => (
-                      <li key={m.mapping_id}>
-                        <Link to={fileLink(m.material_id, m.location_from)} className="inline-flex items-center gap-1.5 text-xs text-nexora-primary hover:underline">
-                          <KindIcon kind={m.kind} className="h-3.5 w-3.5" />{fileText(m, t)}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="text-xs text-nexora-text-secondary">{t('gaps.no_file')}</p>}
+                <FileLinks files={tp.materials.map((m) => ({ ...m, key: m.mapping_id }))} empty={t('gaps.no_file')} />
                 <Link to={`/assistant?subject=${subjectId}&topic=${tp.topic_id}&section=2`} aria-label={`${t('gaps.ask_doubt')}: ${tp.title}`}
                       className={buttonClass('secondary', 'sm', 'mt-auto gap-1.5 self-start')}>
                   <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden />{t('gaps.ask_doubt')}

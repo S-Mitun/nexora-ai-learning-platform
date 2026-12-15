@@ -106,7 +106,8 @@ describe('Progress: what I know', () => {
     const coverage = await screen.findByRole('region', { name: 'Syllabus coverage' });
     expect(within(coverage).getAllByText('of 3 topics')).toHaveLength(4);
     expect(within(coverage).getByText('Based on 9 answers.')).toBeInTheDocument();
-    expect(screen.getByText(/1 of 3 topics completed.*based on 9 answers/i)).toBeInTheDocument();
+    // the hub shows its own subject: its mastery, like its coverage, says what it rests on
+    expect(screen.getByRole('heading', { name: 'How well you know it' }).parentElement).toHaveTextContent('based on 9 answers');
     expect(screen.getByText(/Marked completed, but only 2 of 7 answers were right/)).toBeInTheDocument();
     expect(screen.getByText(/Being forgotten: 55% chance to remember, from 6 cards/)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Practise' })[0]).toHaveAttribute('href', '/practice?subject=s1&topic=t1');
@@ -154,6 +155,38 @@ describe('Progress: what I know', () => {
     expect(within(screen.getByRole('link', { name: 'Lists' }).closest('tr')!).getByText('Not practised')).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes('/analytics/overview'))?.url).toContain('subject_id=s1&detail=true');
     expect(screen.queryByLabelText('Subject')).toBeNull();
+  });
+});
+
+const doubt = (id: string, title: string, mode: string) => ({ id, context_id: 'ctx', title, mode, level: 'detailed', language: 'en',
+  subject_id: 's1', topic_id: null, material_ids: [], created_at: '2026-12-14T08:00:00Z', updated_at: '2026-12-14T09:00:00Z' });
+const reply = (grounding: string, sources: unknown[] = []) => [
+  { id: 'q', role: 'user', content: 'x', grounding: null, evidence: null, scope: null, question: null, sources: [], created_at: '' },
+  { id: 'a', role: 'assistant', content: 'y', grounding, evidence: null, scope: 'subject', question: 'x', sources, created_at: '' }];
+
+describe('Progress: two sections', () => {
+  it('shows both sections and starts on section 1', async () => {
+    mount('/progress');
+    expect(await screen.findByRole('region', { name: 'Syllabus coverage' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('section 2 lists the doubts you asked and which were answered from your notes', async () => {
+    const page = { ref: 'S1', material_id: 'm1', title: 'DS notes', kind: 'pdf', page_from: 4, page_to: 4, snippet: '', cited: true };
+    answers['/materials'] = { items: [{ id: 'm1', title: 'DS notes' }], overview: {} };
+    answers['/assistant/chats'] = { chats: [doubt('c1', 'Why does a stack overflow?', 'notes'), doubt('c2', 'What is a deque?', 'grounded'),
+      doubt('c3', 'Explain trees', 'syllabus')] };
+    answers['/assistant/chats/c1'] = { chat: doubt('c1', 'Why does a stack overflow?', 'notes'), messages: reply('materials', [page]) };
+    answers['/assistant/chats/c2'] = { chat: doubt('c2', 'What is a deque?', 'notes'), messages: reply('none') };
+    mount('/progress?section=2');
+    expect(await screen.findByText('1 of 2 answered from your notes')).toBeInTheDocument();
+    const first = screen.getByRole('listitem', { name: 'Why does a stack overflow?' });
+    expect(within(first).getByText('Answered from your notes')).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: 'DS notes · page 4' })).toHaveAttribute('href', '/subjects?tab=files&open=m1&page=4');
+    expect(within(first).getByRole('link', { name: 'Open in AI Tutor' })).toHaveAttribute('href', '/assistant?section=2&chat=c1');
+    expect(within(screen.getByRole('listitem', { name: 'What is a deque?' })).getByText('Not in your notes')).toBeInTheDocument();
+    expect(screen.queryByText('Explain trees')).toBeNull(); // a question to the syllabus sources is not a doubt from your notes
   });
 });
 

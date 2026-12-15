@@ -1,6 +1,7 @@
 /** Strings for Home (Today and My learning tabs), Progress and activity events. */
 export const workspaceStrings = {
   en: {
+    hubs: { home: 'What to do today, from your syllabus.' },
     home: {
       greeting: 'Welcome back', greeting_named: 'Welcome back, {{name}}', tab_today: 'Today', tab_learning: 'My learning',
       answers_in: 'AI answers in {{language}}',
@@ -60,6 +61,7 @@ export const workspaceStrings = {
     },
   },
   ta: {
+    hubs: { home: 'இன்று என்ன செய்வது, உங்கள் பாடத்திட்டத்திலிருந்து.' },
     home: {
       greeting: 'மீண்டும் வருக', greeting_named: 'மீண்டும் வருக, {{name}}', tab_today: 'இன்று', tab_learning: 'என் கற்றல்',
       answers_in: 'AI பதில்கள் {{language}} மொழியில்',
@@ -130,6 +132,7 @@ export const workspaceStrings = {
     },
   },
   te: {
+    hubs: { home: 'ఈ రోజు ఏమి చేయాలి, మీ సిలబస్ నుండి.' },
     home: {
       greeting: 'తిరిగి స్వాగతం', greeting_named: 'తిరిగి స్వాగతం, {{name}}', tab_today: 'ఈరోజు', tab_learning: 'నా అభ్యాసం',
       answers_in: 'AI సమాధానాలు {{language}}లో',

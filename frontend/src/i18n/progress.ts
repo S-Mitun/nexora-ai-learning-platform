@@ -86,6 +86,7 @@ export const progressStrings = {
       col_band: 'Forecast between', col_said: 'Forecast', col_was: 'Remembered', col_reviews: 'Reviews', band_few: 'Too few reviews',
     },
     revision: { tab_exam: 'Exam day' },
+    hubs: { progress: 'What you have done and how much you have learned.' },
     subject: { tab_progress: 'Progress' },
   },
   ta: {
@@ -174,6 +175,7 @@ export const progressStrings = {
       col_band: 'கணிப்பு வரம்பு', col_said: 'கணிப்பு', col_was: 'நினைவில் இருந்தது', col_reviews: 'மீள்பார்வைகள்', band_few: 'மிகக் குறைந்த மீள்பார்வைகள்',
     },
     revision: { tab_exam: 'தேர்வு நாள்' },
+    hubs: { progress: 'நீங்கள் செய்தவை, எவ்வளவு கற்றீர்கள்.' },
     subject: { tab_progress: 'முன்னேற்றம்' },
   },
   te: {
@@ -262,6 +264,7 @@ export const progressStrings = {
       col_band: 'అంచనా పరిధి', col_said: 'అంచనా', col_was: 'గుర్తున్నది', col_reviews: 'పునశ్చరణలు', band_few: 'చాలా తక్కువ పునశ్చరణలు',
     },
     revision: { tab_exam: 'పరీక్ష రోజు' },
+    hubs: { progress: 'మీరు ఏమి చేశారు, ఎంత నేర్చుకున్నారు.' },
     subject: { tab_progress: 'పురోగతి' },
   },
 } as const;

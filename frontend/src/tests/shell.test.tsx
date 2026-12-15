@@ -43,7 +43,8 @@ const contexts = [
 function mountAt(path: string, uiLanguage: 'en' | 'ta' | 'te' = 'en') {
   vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
     const body = url.endsWith('/users/me') ? me(uiLanguage) : url.endsWith('/academics/contexts') ? contexts
-      : url.endsWith('/subjects') ? { context_id: 'ctx-1', regulation: null, subjects: [] } : [];  // the menu ticks ask for /subjects
+      // the menu ticks ask for /subjects; a hub shows its sections once a subject has a syllabus
+      : url.endsWith('/subjects') ? { context_id: 'ctx-1', regulation: null, subjects: [{ id: 's1', name: 'Data Structures', syllabus: { version_id: 'v1' } }] } : [];
     return new Response(JSON.stringify(body), { status: 200 });
   }));
   return render(

@@ -1,14 +1,17 @@
 /**
- * Progress: "How much have I actually learned?" (docs/HUB_SPECIFICATIONS.md #9). Tabs (`?tab=`):
- * What I know (coverage, mastery, gaps, trends) · Mistakes (patterns and repair) · Activity (06R: a GitHub style
- * contribution calendar, what the time went on, and the timeline; only recorded activity, live through Supabase).
+ * Progress: "How much have I actually learned?" (docs/HUB_SPECIFICATIONS.md #9). Section 1, tabs (`?tab=`):
+ * What I know (coverage, mastery per syllabus topic, gaps, trends, from Section 1 work) · Mistakes (patterns and
+ * repair) · Activity (06R: a GitHub style contribution calendar, what the time went on, and the timeline; only
+ * recorded activity, live through Supabase). Section 2: the doubts asked and which the notes answered.
  */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck2, History, X } from 'lucide-react';
-import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
+import { HubFrame } from '../../app/shell/HubFrame';
+import { DoubtList } from '../assistant/doubts';
 import { cn } from '../../lib/cn';
 import { Learned } from '../progress/Learned';
 import { Mistakes } from '../progress/Mistakes';
@@ -124,23 +127,32 @@ function Activity() {
 
 const TABS = ['learned', 'mistakes', 'activity'] as const;
 
-export function ProgressPage() {
+function FromSyllabus({ subjectId }: { subjectId: string }) {
   const { t } = useTranslation();
-  const home = useHome();
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab') ?? '';
   const tab = (TABS as readonly string[]).includes(asked) ? asked : 'learned';
+  const choose = (v: string) => setParams((p) => {
+    const next = new URLSearchParams(p);
+    if (v === 'learned') next.delete('tab'); else next.set('tab', v);
+    return next;
+  }, { replace: true });
   return (
-    <>
-      <PageHeader eyebrow={home.data?.context.title} title={t('nav.progress')} />
-      <Tabs value={tab} onValueChange={(v) => setParams(v === 'learned' ? {} : { tab: v }, { replace: true })}>
-        <TabsList label={t('nav.progress')}>
-          {TABS.map((k) => <TabsTrigger key={k} value={k}>{t(`learned.tab_${k}`)}</TabsTrigger>)}
-        </TabsList>
-        <TabsContent value="learned"><Learned /></TabsContent>
-        <TabsContent value="mistakes"><Mistakes /></TabsContent>
-        <TabsContent value="activity"><Activity /></TabsContent>
-      </Tabs>
-    </>
+    <Tabs value={tab} onValueChange={choose}>
+      <TabsList label={t('nav.progress')}>
+        {TABS.map((k) => <TabsTrigger key={k} value={k}>{t(`learned.tab_${k}`)}</TabsTrigger>)}
+      </TabsList>
+      <TabsContent value="learned"><Learned key={subjectId} subjectId={subjectId} /></TabsContent>
+      <TabsContent value="mistakes"><Mistakes subjectId={subjectId} /></TabsContent>
+      <TabsContent value="activity"><Activity /></TabsContent>
+    </Tabs>
+  );
+}
+
+export function ProgressPage() {
+  const { t } = useTranslation();
+  return (
+    <HubFrame hub="progress" title={t('nav.progress')} line={t('hubs.progress')}
+              section1={(id) => <FromSyllabus subjectId={id} />} section2={(id) => <DoubtList subjectId={id} />} />
   );
 }

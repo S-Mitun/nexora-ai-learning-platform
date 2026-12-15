@@ -3,6 +3,8 @@
 export const pathwaysStrings = {
   en: {
     pathways: {
+      tab_pages: 'Pages to read', pages_line: 'For each step of your syllabus order, the pages of your notes to read.',
+      no_pages: 'No page of your notes covers this step yet',
       tab_next: 'What next', tab_order: 'Study order', tab_maps: 'Mind maps', tab_links: 'What comes first', tab_exam: 'Exam plan', tab_mine: 'My pathways',
       // suggestions
       do_plan_today: 'Do your exam plan: {{title}}', do_revise_due: 'Revise your due cards: {{title}}', do_revise_difficult: 'Go over your difficult cards: {{title}}',
@@ -58,6 +60,8 @@ export const pathwaysStrings = {
   },
   ta: {
     pathways: {
+      tab_pages: 'படிக்க வேண்டிய பக்கங்கள்', pages_line: 'உங்கள் பாடத்திட்ட வரிசையின் ஒவ்வொரு படிக்கும், படிக்க வேண்டிய உங்கள் குறிப்புப் பக்கங்கள்.',
+      no_pages: 'இந்தப் படிக்கு உங்கள் குறிப்புகளில் இன்னும் பக்கம் இல்லை',
       tab_next: 'அடுத்து என்ன', tab_order: 'படிக்கும் வரிசை', tab_maps: 'மன வரைபடங்கள்', tab_links: 'எது முதலில்', tab_exam: 'தேர்வுத் திட்டம்', tab_mine: 'என் பாதைகள்',
       do_plan_today: 'உங்கள் தேர்வுத் திட்டத்தைச் செய்யுங்கள்: {{title}}', do_revise_due: 'தயாரான அட்டைகளை மீள்பாருங்கள்: {{title}}', do_revise_difficult: 'கடினமான அட்டைகளை மீண்டும் பாருங்கள்: {{title}}',
       do_learn_first: 'முதலில் {{title}} கற்கவும்', do_practise_weak: '{{title}} பயிற்சி செய்யவும்', do_continue_topic: '{{title}} முடிக்கவும்', do_next_topic: '{{title}} படிக்கவும்',
@@ -109,6 +113,8 @@ export const pathwaysStrings = {
   },
   te: {
     pathways: {
+      tab_pages: 'చదవాల్సిన పేజీలు', pages_line: 'మీ సిలబస్ క్రమంలోని ప్రతి దశకు, చదవాల్సిన మీ నోట్స్ పేజీలు.',
+      no_pages: 'ఈ దశకు మీ నోట్స్‌లో ఇంకా పేజీ లేదు',
       tab_next: 'తర్వాత ఏమిటి', tab_order: 'చదువు క్రమం', tab_maps: 'మైండ్ మ్యాప్‌లు', tab_links: 'ఏది ముందు', tab_exam: 'పరీక్ష ప్రణాళిక', tab_mine: 'నా మార్గాలు',
       do_plan_today: 'మీ పరీక్ష ప్రణాళికను చేయండి: {{title}}', do_revise_due: 'సిద్ధంగా ఉన్న కార్డులను పునశ్చరణ చేయండి: {{title}}', do_revise_difficult: 'కష్టమైన కార్డులను మళ్లీ చూడండి: {{title}}',
       do_learn_first: 'ముందు {{title}} నేర్చుకోండి', do_practise_weak: '{{title}} సాధన చేయండి', do_continue_topic: '{{title}} పూర్తి చేయండి', do_next_topic: '{{title}} చదవండి',

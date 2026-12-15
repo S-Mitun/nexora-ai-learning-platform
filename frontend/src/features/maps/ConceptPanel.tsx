@@ -72,8 +72,10 @@ export interface PanelActions {
   more: (id: string) => void;
 }
 
-export function ConceptPanel({ graph, node, topicId, subjectId, busy, actions }: {
+/** `expand`: offer "Find more ideas", which reads the student's own pages (Pathways Section 2 only). */
+export function ConceptPanel({ graph, node, topicId, subjectId, busy, actions, expand = false }: {
   graph: MapGraph; node: MapNode; topicId: string | null; subjectId: string | null; busy: boolean; actions: PanelActions;
+  expand?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const lang = ['ta', 'te'].includes(i18n.language) ? i18n.language : 'en';
@@ -110,7 +112,7 @@ export function ConceptPanel({ graph, node, topicId, subjectId, busy, actions }:
           <Button size="sm" variant="secondary" aria-expanded={mode === 'add'} icon={<Plus className="h-3.5 w-3.5" aria-hidden />} onClick={() => open('add')}>{t('maps.add_idea')}</Button>
           <Button size="sm" variant="secondary" aria-expanded={mode === 'rename'} icon={<Pencil className="h-3.5 w-3.5" aria-hidden />} onClick={() => open('rename', node.label)}>{t('maps.rename')}</Button>
           <Button size="sm" variant="secondary" aria-expanded={mode === 'link'} icon={<Link2 className="h-3.5 w-3.5" aria-hidden />} onClick={() => open('link')}>{t('maps.link_to')}</Button>
-          {node.type !== 'paper' && (
+          {expand && node.type !== 'paper' && (
             <Button size="sm" variant="secondary" loading={busy} disabled={!subjectId} icon={<Sparkles className="h-3.5 w-3.5" aria-hidden />} onClick={() => actions.more(node.id)}>{t('maps.more_ideas')}</Button>
           )}
           <Button size="sm" variant="ghost" className="text-nexora-danger" icon={<Trash2 className="h-3.5 w-3.5" aria-hidden />} onClick={() => actions.remove(node.id)}>{t('maps.delete')}</Button>

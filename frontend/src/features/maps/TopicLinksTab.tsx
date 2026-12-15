@@ -78,7 +78,8 @@ function AddLink({ topics, subjectId }: { topics: TopicLinks['topics']; subjectI
   );
 }
 
-export function TopicLinksTab({ subjectId: fixed }: { subjectId?: string }) {
+/** `find`: offer "Look in my files", which reads the student's own pages (Pathways Section 2 only). */
+export function TopicLinksTab({ subjectId: fixed, find: canFind = false }: { subjectId?: string; find?: boolean }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const [focus, setFocus] = useHubSubject('pathways');
@@ -103,11 +104,11 @@ export function TopicLinksTab({ subjectId: fixed }: { subjectId?: string }) {
         <>
           <Card>
             <CardHeader title={t('maps.links_title')} description={t('maps.links_text')}
-              action={<Button size="sm" variant="secondary" loading={find.isPending} icon={<FileSearch className="h-3.5 w-3.5" aria-hidden />}
+              action={canFind ? <Button size="sm" variant="secondary" loading={find.isPending} icon={<FileSearch className="h-3.5 w-3.5" aria-hidden />}
                 onClick={() => find.mutate(undefined, {
                   onSuccess: (d) => notify({ kind: d.found ? 'success' : 'info', title: d.found ? t('maps.links_found', { count: d.found }) : t('maps.links_found_none') }),
                   onError: (e) => notify({ kind: 'error', title: (e as Error).message }),
-                })}>{t('maps.links_find')}</Button>} />
+                })}>{t('maps.links_find')}</Button> : undefined} />
             <CardBody className="space-y-3 pt-3">
               <div className="flex flex-wrap gap-1" role="group" aria-label={t('maps.view')}>
                 {SHOW.map((s) => <Button key={s} size="sm" variant={show === s ? 'primary' : 'ghost'} aria-pressed={show === s} onClick={() => setShow(s)}>{t(`maps.show_${s}`)} ({count(s)})</Button>)}
