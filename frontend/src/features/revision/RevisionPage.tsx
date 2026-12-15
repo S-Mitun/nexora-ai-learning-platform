@@ -166,9 +166,9 @@ export function CardsList({ subjectId, noteId, section }: { subjectId: string; n
   );
 }
 
-function Difficult({ onStart }: { onStart: (s: Session) => void }) {
+function Difficult({ subjectId, onStart }: { subjectId: string; onStart: (s: Session) => void }) {
   const { t } = useTranslation();
-  const hard = useDifficultCards();
+  const hard = useDifficultCards(subjectId);
   if (hard.isLoading) return <Skeleton className="h-24" />;
   if (hard.error || !hard.data) return <ErrorState error={hard.error} onRetry={() => void hard.refetch()} />;
   return (
@@ -187,9 +187,9 @@ function Difficult({ onStart }: { onStart: (s: Session) => void }) {
   );
 }
 
-function Schedule() {
+function Schedule({ subjectId }: { subjectId: string }) {
   const { t, i18n } = useTranslation();
-  const stats = useRevisionStats(30);
+  const stats = useRevisionStats(30, subjectId);
   if (stats.isLoading) return <Skeleton className="h-48" />;
   if (stats.error || !stats.data) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
   const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -241,9 +241,9 @@ function History() {
   );
 }
 
-function Stats() {
+function Stats({ subjectId }: { subjectId: string }) {
   const { t, i18n } = useTranslation();
-  const stats = useRevisionStats(30);
+  const stats = useRevisionStats(30, subjectId);
   if (stats.isLoading) return <Skeleton className="h-48" />;
   if (stats.error || !stats.data) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
   const s = stats.data;
@@ -310,7 +310,8 @@ function FromSyllabus({ subjectId }: { subjectId: string }) {
   const tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'today';
   const [session, setSession] = useState<Session | null>(null);
   const setTab = (value: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', value); return n; }, { replace: true });
-  if (session) return <ReviewSession subjectId={session.subject} topicId={session.topic} mode={session.mode} onClose={() => setSession(null)} />;
+  // a session is on the hub's subject unless a collection of another subject was started
+  if (session) return <ReviewSession subjectId={session.subject ?? subjectId} topicId={session.topic} mode={session.mode} onClose={() => setSession(null)} />;
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList label={t('nav.revision')}>
@@ -318,11 +319,11 @@ function FromSyllabus({ subjectId }: { subjectId: string }) {
       </TabsList>
       <TabsContent value="today"><Today subjectId={subjectId} onStart={setSession} /></TabsContent>
       <TabsContent value="cards"><CardsList key={subjectId} subjectId={subjectId} section={1} /></TabsContent>
-      <TabsContent value="difficult"><Difficult onStart={setSession} /></TabsContent>
-      <TabsContent value="schedule"><Schedule /></TabsContent>
+      <TabsContent value="difficult"><Difficult subjectId={subjectId} onStart={setSession} /></TabsContent>
+      <TabsContent value="schedule"><Schedule subjectId={subjectId} /></TabsContent>
       <TabsContent value="exam"><MemoryForecast subjectId={subjectId} onStart={() => setSession({ mode: 'today' })} /></TabsContent>
       <TabsContent value="history"><History /></TabsContent>
-      <TabsContent value="stats"><Stats /></TabsContent>
+      <TabsContent value="stats"><Stats subjectId={subjectId} /></TabsContent>
     </Tabs>
   );
 }

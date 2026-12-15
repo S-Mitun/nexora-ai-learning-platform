@@ -46,18 +46,21 @@ export function useLabOpened(labKey: string, level: Level, subjectId?: string) {
   }, [labKey]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export const useExperiments = (lab = '') =>
+export const useExperiments = (lab = '', subjectId = '') =>
   useInfiniteQuery({
-    queryKey: labKeys.experiments(lab),
+    queryKey: [...labKeys.experiments(lab), subjectId],
     queryFn: ({ pageParam }) => {
-      const params = new URLSearchParams({ limit: '20', ...(lab ? { lab_key: lab } : {}), ...(pageParam ? { before: pageParam } : {}) });
+      const params = new URLSearchParams({ limit: '20', ...(lab ? { lab_key: lab } : {}), ...(subjectId ? { subject_id: subjectId } : {}),
+        ...(pageParam ? { before: pageParam } : {}) });
       return api.get<{ experiments: Experiment[]; next_before: string | null }>(`/labs/experiments?${params}`);
     },
     initialPageParam: '',
     getNextPageParam: (page) => page.next_before ?? undefined,
   });
 
-export const useLabResults = () => useQuery({ queryKey: labKeys.results, queryFn: () => api.get<LabResults>('/labs/results') });
+export const useLabResults = (subjectId = '') =>
+  useQuery({ queryKey: [...labKeys.results, subjectId],
+    queryFn: () => api.get<LabResults>(`/labs/results${subjectId ? `?subject_id=${subjectId}` : ''}`) });
 
 export function useLabActions() {
   const qc = useQueryClient();

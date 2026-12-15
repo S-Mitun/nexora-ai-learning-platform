@@ -102,10 +102,11 @@ function Entry({ e }: { e: Experiment }) {
   );
 }
 
-export function MyExperiments() {
+/** `subjectId`: the Labs hub's subject (only what was saved on it). */
+export function MyExperiments({ subjectId }: { subjectId?: string }) {
   const { t } = useWords();
   const [lab, setLab] = useState('');
-  const query = useExperiments(lab);
+  const query = useExperiments(lab, subjectId);
   const rows = query.data?.pages.flatMap((p) => p.experiments ?? []) ?? [];
   return (
     <div className="space-y-4">
@@ -127,11 +128,11 @@ export function MyExperiments() {
   );
 }
 
-export function LabResultsView() {
+export function LabResultsView({ subjectId }: { subjectId?: string }) {
   const { t } = useWords();
   const { i18n } = useTranslation();
   const labName = useLabName();
-  const query = useLabResults();
+  const query = useLabResults(subjectId);
   if (query.isLoading) return <Skeleton className="h-40" />;
   if (query.error || !query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const r = query.data;

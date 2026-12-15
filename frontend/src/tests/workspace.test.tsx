@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -141,6 +141,15 @@ describe('Home — daily dashboard', () => {
     await screen.findByRole('heading', { name: 'Welcome back, Mitun' });
     expect(channel.on).toHaveBeenCalledWith('postgres_changes',
       expect.objectContaining({ table: 'learning_events', filter: `user_id=eq.${UID}` }), expect.any(Function));
+  });
+});
+
+describe('Progress: activity of the hub subject', () => {
+  it('lists the activity of the subject in the header, with no subject picker of its own', async () => {
+    mount('/progress?tab=activity');
+    await waitFor(() => expect(activityCalls.length).toBeGreaterThan(0));
+    expect(activityCalls.every((u) => u.includes('subject_id=s1'))).toBe(true);
+    expect(screen.getAllByLabelText('Subject')).toHaveLength(1); // the header's picker only
   });
 });
 

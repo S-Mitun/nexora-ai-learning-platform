@@ -233,6 +233,7 @@ describe('the notebook', () => {
     rows = [saved(), saved({ id: 'e2', correct: false }), saved({ id: 'e3', kind: 'question', correct: true })];
     mount('/labs?view=results');
     expect(await screen.findByText('Counted from 3 saved results.')).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.map(([u]) => String(u)).find((u) => u.includes('/labs/results'))).toContain('subject_id=s1');
     expect(screen.getAllByText('1 of 2').length).toBeGreaterThan(0);
     expect(screen.getByText('None yet')).toBeInTheDocument(); // no question without help yet
   });

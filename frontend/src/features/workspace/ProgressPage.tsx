@@ -20,15 +20,15 @@ import { useActivity, useCalendar, useHome, useLiveWorkspace } from './hooks';
 
 const GROUPS = ['context', 'subject', 'syllabus', 'topic', 'material', 'chat', 'note', 'practice', 'revision', 'lab', 'visual', 'map', 'pathway'] as const;
 
-function Activity() {
+/** The activity of the hub's subject (the calendar above it covers the whole course). */
+function Activity({ subjectId }: { subjectId: string }) {
   const { t, i18n } = useTranslation();
   const home = useHome();
   const [year, setYear] = useState<number | null>(null);
   const [day, setDay] = useState<string | null>(null);
-  const [subject, setSubject] = useState('');
   const [group, setGroup] = useState('');
   const calendar = useCalendar(year);
-  const activity = useActivity({ subject: subject || undefined, group: group || undefined, day: day ?? undefined });
+  const activity = useActivity({ subject: subjectId, group: group || undefined, day: day ?? undefined });
   const live = useLiveWorkspace();
 
   if (home.isLoading) return <div className="space-y-4"><Skeleton className="h-16" /><Skeleton className="h-72" /></div>;
@@ -91,14 +91,6 @@ function Activity() {
                     )} />
         <CardBody>
           <div className="grid gap-3 sm:grid-cols-2 mb-4">
-            <Field label={t('progress.filter_subject')}>
-              {(p) => (
-                <Select {...p} value={subject} onChange={(e) => setSubject(e.target.value)}>
-                  <option value="">{t('progress.all_subjects')}</option>
-                  {summary.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </Select>
-              )}
-            </Field>
             <Field label={t('progress.filter_type')}>
               {(p) => (
                 <Select {...p} value={group} onChange={(e) => setGroup(e.target.value)}>
@@ -144,7 +136,7 @@ function FromSyllabus({ subjectId }: { subjectId: string }) {
       </TabsList>
       <TabsContent value="learned"><Learned key={subjectId} subjectId={subjectId} /></TabsContent>
       <TabsContent value="mistakes"><Mistakes subjectId={subjectId} /></TabsContent>
-      <TabsContent value="activity"><Activity /></TabsContent>
+      <TabsContent value="activity"><Activity subjectId={subjectId} /></TabsContent>
     </Tabs>
   );
 }

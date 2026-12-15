@@ -28,7 +28,7 @@ export function ExperimentTab({ subjectId }: HubTabProps) {
         ))}
       </nav>
       {view === 'labs' ? <><SyllabusLabs subjectId={subjectId} /><DesignPanel key={subjectId} subjectId={subjectId} /></>
-        : view === 'all' ? <Catalogue /> : view === 'mine' ? <MyExperiments /> : <LabResultsView />}
+        : view === 'all' ? <Catalogue /> : view === 'mine' ? <MyExperiments subjectId={subjectId} /> : <LabResultsView subjectId={subjectId} />}
     </div>
   );
 }

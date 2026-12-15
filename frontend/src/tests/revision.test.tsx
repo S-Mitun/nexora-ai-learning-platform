@@ -63,6 +63,8 @@ function mount(path: string) {
     else if (p.endsWith('/subjects/s1')) out = { subject: subjects.subjects[0], versions: [], syllabus: null };
     else if (p.endsWith('/revision/overview')) out = overview;
     else if (p.endsWith('/revision/queue')) out = { cards: [c1, c2], new_left: 18, now: '2026-12-06T09:00:00Z' };
+    else if (p.endsWith('/revision/difficult')) out = { cards: [], forgotten: 0, lapses: 0 };
+    else if (p.endsWith('/revision/stats')) out = { forecast: [] };
     else if (p.endsWith('/revision/cards/c1/review')) {
       // "Again" keeps the card in learning: it is due in a minute, so it comes back in this session
       const again = body.rating === 'again';
@@ -159,6 +161,16 @@ describe('Revision hub', () => {
     // "Again" on a new card is counted too (found live: the summary was silent about it)
     expect(screen.getByText('1 forgotten. It comes back soon.')).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith('/revision/sessions/done') && c.method === 'POST')).toBe(true);
+    expect(calls.find((c) => c.url.includes('/revision/queue'))!.url).toContain('subject_id=s1'); // the hub's subject
+  });
+
+  it('difficult cards and the schedule are those of the hub subject', async () => {
+    const first = mount('/revision?tab=difficult');
+    expect(await screen.findByText('No difficult cards.')).toBeInTheDocument();
+    expect(calls.find((c) => c.url.includes('/revision/difficult'))!.url).toContain('subject_id=s1');
+    first.unmount();
+    mount('/revision?tab=schedule');
+    await waitFor(() => expect(calls.find((c) => c.url.includes('/revision/stats'))?.url).toContain('subject_id=s1'));
   });
 
   it('makes AI cards at the chosen level', async () => {
