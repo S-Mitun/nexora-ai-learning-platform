@@ -25,8 +25,8 @@ describe('Nexora Application Shell', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Welcome to Nexora Kids' })).toBeInTheDocument();
     expect(health).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByLabelText('Pause bubbles'));
-    expect(screen.getByLabelText('Play bubbles')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Pause animations'));
+    expect(screen.getByLabelText('Play animations')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Back to Nexora'));
     await screen.findByTestId('status-unavailable');
     expect(health).toHaveBeenCalledTimes(2);

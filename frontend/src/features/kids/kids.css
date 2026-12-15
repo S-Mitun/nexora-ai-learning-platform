@@ -5,7 +5,7 @@
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 6rem 1rem;
+  padding: 1rem;
   background: #8af8fa url('/reef.webp') center / 100% 100% no-repeat;
   font-family: Fredoka, sans-serif;
   color: #053e78;
@@ -14,12 +14,13 @@
 
 .reef-controls {
   position: absolute;
+  z-index: 1;
   inset: clamp(1rem, 3vw, 3rem) clamp(1rem, 3vw, 3rem) auto;
   display: flex;
   justify-content: space-between;
 }
 
-.reef button {
+.reef-controls button {
   display: flex;
   align-items: center;
   gap: .5rem;
@@ -31,13 +32,17 @@
   box-shadow: 0 4px #9cdfee, 0 7px 15px #00518738;
 }
 
-.reef button:hover { background: #fff7cf; }
-.reef button:active { transform: translateY(3px); }
+.reef-controls button:hover { background: #fff7cf; }
+.reef-controls button:active { transform: translateY(3px); }
 .reef .motion-toggle { padding: .75rem; }
+
+.reef-welcome {
+  text-align: center;
+}
 
 .reef h1 {
   text-align: center;
-  font-size: min(8.5vw, 16vh);
+  font-size: min(7.6vw, 10svh);
   font-weight: 600;
   line-height: 1.04;
   letter-spacing: -.035em;
@@ -45,7 +50,7 @@
   paint-order: stroke fill;
   -webkit-text-stroke: .09em white;
   filter: drop-shadow(0 .06em #117ca4) drop-shadow(0 .07em .08em #00638830);
-  margin-bottom: 6vh;
+  margin-bottom: 2svh;
 }
 
 .reef small {
@@ -81,6 +86,10 @@
 
 .reef[data-paused="true"] span { animation-play-state: paused; }
 
+@media (max-width: 850px) {
+  .reef { padding-top: 5.5rem; }
+}
+
 @keyframes dive {
   from { opacity: 0; background-position: center 2rem; }
 }
@@ -110,8 +119,14 @@
     mask-image: linear-gradient(to top, black min(56vw, 40svh), transparent min(68vw, 49svh));
   }
 
-  .reef h1 { font-size: min(17vw, 13svh); margin-bottom: 19svh; }
-  .reef strong { display: block; }
+  .reef h1 { font-size: min(14vw, 9svh); }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .reef { padding: .5rem; }
+  .reef-controls { inset: .6rem .6rem auto; }
+  .reef-controls button { padding: .6rem; font-size: 1rem; }
+  .reef h1 { font-size: min(6vw, 9svh); }
 }
 
 @media (prefers-reduced-motion: reduce) {
