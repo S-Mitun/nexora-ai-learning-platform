@@ -4,10 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck, UserRound } from 'lucide-react';
 import { api } from '../../lib/api';
 import { LANGUAGES, applyUiLanguage } from '../../i18n';
-import type { AiLevel, AiMode, Language, MeWithContext } from '../../types';
+import type { AiLevel, Language, MeWithContext } from '../../types';
 import { useAuth } from '../auth/AuthProvider';
 import { keys, useMeContext } from '../academics/hooks';
-import { modeOf } from '../assistant/hooks';
 import { Alert, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { useToast } from '../../components/ui/toast';
 import { AiUsageCard } from '../settings/AiUsageCard';
@@ -19,19 +18,17 @@ function ProfileForm({ me }: { me: MeWithContext }) {
   const [ui, setUi] = useState<Language>(me.profile.ui_language);
   const [ai, setAi] = useState<Language>(me.profile.ai_language);
   const [level, setLevel] = useState<AiLevel>(me.profile.ai_level ?? 'detailed');
-  const [mode, setMode] = useState<AiMode>(modeOf(me.profile.ai_mode));
   const { t } = useTranslation();
   useEffect(() => {
     setFullName(me.profile.full_name ?? '');
     setUi(me.profile.ui_language);
     setAi(me.profile.ai_language);
     setLevel(me.profile.ai_level ?? 'detailed');
-    setMode(modeOf(me.profile.ai_mode));
   }, [me]);
 
   const save = useMutation({
     mutationFn: () => api.patch<MeWithContext>('/users/me', { full_name: fullName.trim() || undefined, ui_language: ui, ai_language: ai,
-      ai_level: level, ai_mode: mode }),
+      ai_level: level }),
     onSuccess: (data) => {
       qc.setQueryData(keys.me, data);
       applyUiLanguage(data.profile.ui_language);
@@ -66,13 +63,6 @@ function ProfileForm({ me }: { me: MeWithContext }) {
             {(p) => (
               <Select {...p} value={level} onChange={(e) => setLevel(e.target.value as AiLevel)}>
                 {(['simple', 'detailed', 'technical', 'exam'] as const).map((l) => <option key={l} value={l}>{t(`assistant.level_${l}`)}</option>)}
-              </Select>
-            )}
-          </Field>
-          <Field label={t('settings_ai.mode')}>
-            {(p) => (
-              <Select {...p} value={mode} onChange={(e) => setMode(e.target.value as AiMode)}>
-                {(['syllabus', 'notes'] as const).map((m) => <option key={m} value={m}>{t(`assistant.mode_${m}`)}</option>)}
               </Select>
             )}
           </Field>
