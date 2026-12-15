@@ -47,7 +47,7 @@ function mount(path: string) {
     if (p.endsWith('/users/me')) out = me;
     else if (p.endsWith('/subjects')) out = subjects;
     else if (p.endsWith('/assistant/chats') && method === 'GET') out = { chats };
-    else if (p.endsWith('/assistant/chats') && method === 'POST') { chats = [chat]; out = { chat: { ...chat, ...body } }; }
+    else if (p.endsWith('/assistant/chats') && method === 'POST') { const made = { ...chat, ...body }; chats = [made]; out = { chat: made }; }
     else if (p.endsWith('/assistant/chats/c1') && method === 'GET') out = { chat: (chats as typeof chat[]).find((c) => c.id === 'c1') ?? chat, messages };
     else if (p.endsWith('/assistant/chats/c1') && method === 'PATCH') out = { chat: { ...chat, ...body } };
     else if (p.endsWith('/assistant/chats/c1') && method === 'DELETE') { chats = []; return new Response(null, { status: 204 }); }
@@ -342,21 +342,36 @@ describe('AI Study Assistant — 14R review (search-chat experience)', () => {
     expect(open).toHaveBeenCalledWith('https://plato.stanford.edu/entries/turing-test/', '_blank', 'noopener,noreferrer');
   });
 
-  it('takes a doubt your notes do not cover to the syllabus sources in one click', async () => {
+  it('asks a doubt your notes do not cover in Section 1 in one click', async () => {
     chats = [chat];
     messages = answered({ grounding: 'none', sources: [], content: 'I couldn’t find this in your materials.' });
     stream = sse(['done', { message: { id: 'a2' } }]);
     mount('/assistant?section=2&chat=c1');
     await userEvent.click(await screen.findByRole('button', { name: 'Answer from world knowledge' }));
-    // Section 1 opens a new chat with the question ready; nothing is sent before the student sends it
-    expect(await screen.findByText('Ask about your syllabus')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Ask a question…')).toHaveValue('What is the Turing test?');
-    expect(calls.some((c) => c.method === 'PATCH' || c.url.endsWith('/ask'))).toBe(false);
-    await userEvent.type(screen.getByLabelText('Ask a question…'), '{Enter}');
+    // Section 1, a new chat on the same subject and topic, and the question is sent at once
     await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/ask')).at(-1)?.body)
       .toEqual({ question: 'What is the Turing test?', replace: false }));
-    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/assistant/chats'))?.body).toMatchObject({ mode: 'syllabus' });
+    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/assistant/chats'))?.body)
+      .toMatchObject({ mode: 'syllabus', subject_id: 's1', topic_id: null });
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false); // the notes chat stays as it was
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls.filter((c) => c.url.endsWith('/ask'))).toHaveLength(1); // sent once
+  });
+
+  it('labels a Section 1 answer by what it cites, and says when there is no source', async () => {
+    const page = { ref: 'S1', kind: 'web', material_id: null, title: 'Turing test', url: 'https://plato.stanford.edu/x',
+      source: 'plato.stanford.edu', page_from: null, page_to: null, snippet: 'The test.', cited: true };
+    const wiki = { ...page, kind: 'open', url: 'https://en.wikipedia.org/wiki/Turing_test', source: 'wikipedia', license: 'CC BY-SA 4.0' };
+    const reply = (id: string, sources: unknown[]) => ({ id, role: 'assistant', content: `Answer ${id}.`, grounding: 'general',
+      evidence: 'none', scope: 'open', question: 'x', sources, created_at: '' });
+    chats = [{ ...chat, mode: 'syllabus' }];
+    messages = [reply('a1', []), reply('a2', [page]), reply('a3', [wiki])];
+    mount('/assistant?chat=c1');
+    expect(await screen.findByText('From the syllabus sources')).toBeInTheDocument(); // a3 cites Wikipedia
+    expect(screen.getAllByText('From world knowledge')).toHaveLength(2); // a1 cites nothing, a2 only a web page
+    expect(screen.getAllByText('No source: check this in your textbook.')).toHaveLength(1); // a1 only
+    expect(screen.queryByText('Not in the syllabus sources')).toBeNull();
   });
 
   it('suggests starter questions for your subject in a new chat', async () => {

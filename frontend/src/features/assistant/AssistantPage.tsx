@@ -308,13 +308,18 @@ function Answer({ m, mode, onOpen, selected, onSelect, describe, last, onAsk, on
     label: (ref: string) => (byRef[ref] ? `${t('assistant.open_source')}: ${where(byRef[ref])}` : ref),
   };
   const g = m.grounding ?? 'materials';
-  // in the syllabus mode an answer from open references is a syllabus source, not "world knowledge"
-  const label = mode === 'syllabus' && (g === 'general' || g === 'none') ? `assistant.label_syllabus_${g}` : `assistant.label_${g}`;
+  // Section 1 names what an answer rests on: the syllabus's sources (official books, open references) when it cites
+  // one, else world knowledge (web pages only, or no source at all: then the student is told to check it)
+  const answered = mode === 'syllabus' && (g === 'general' || g === 'mixed' || g === 'materials');
+  const fromSyllabus = m.sources.some((s) => s.cited && s.kind === 'open');
+  const noSource = answered && !m.sources.some((s) => s.cited);
+  const label = answered ? (fromSyllabus ? 'assistant.label_syllabus_sources' : 'assistant.label_world')
+    : mode === 'syllabus' && g === 'none' ? 'assistant.label_error' : `assistant.label_${g}`;
   return (
     <div onClick={onSelect} className={cn('rounded-2xl border bg-white p-4', selected ? 'border-nexora-primary/40' : 'border-nexora-border')}>
       <div className="mb-2 flex items-center gap-2">
         <Bot className="h-4 w-4 text-nexora-primary" aria-hidden />
-        <Badge tone={TONE[g]}>{t(label)}</Badge>
+        <Badge tone={answered ? (fromSyllabus ? 'primary' : 'warning') : TONE[g]}>{t(label)}</Badge>
         {m.stopped && <Badge>{t('assistant.stopped')}</Badge>}
         <button type="button" className="ml-auto text-xs text-nexora-text-secondary hover:text-nexora-text-main" onClick={(e) => {
           e.stopPropagation();
@@ -359,6 +364,7 @@ function Answer({ m, mode, onOpen, selected, onSelect, describe, last, onAsk, on
       <CiteContext.Provider value={cite}>
         <Markdown text={m.content} className="text-sm text-nexora-text-main" />
       </CiteContext.Provider>
+      {noSource && <p className="mt-2 text-xs text-nexora-warning">{t('assistant.no_source_line')}</p>}
       {last && onWorld && g === 'none' && (
         <Button size="sm" className="mt-3" onClick={(e) => { e.stopPropagation(); onWorld(); }}>
           <Globe className="mr-1.5 h-4 w-4" aria-hidden />{t('assistant.world')}
@@ -432,7 +438,9 @@ function Tutor({ subjectId, mode }: { subjectId: string; mode: AiMode }) {
   const { notify } = useToast();
   const [draft, setDraft] = useState<ChatFocus>({});
   // a doubt the notes did not cover arrives here with its question ready (nothing is sent until the student sends it)
-  const [text, setText] = useState((location.state as { question?: string } | null)?.question ?? '');
+  // a doubt the notes did not cover arrives here from Section 2 ("Answer from world knowledge") and is sent at once
+  const carried = location.state as { ask?: string } | null;
+  const [text, setText] = useState('');
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [opened, setOpened] = useState<{ id: string; page?: number } | null>(null);
@@ -456,6 +464,14 @@ function Tutor({ subjectId, mode }: { subjectId: string; mode: AiMode }) {
     });
   }, [chatId, profile, params, subjectId, mode]);
   useEffect(() => { if (chatId) started.current = null; }, [chatId]);
+  const carriedSent = useRef(false);
+  useEffect(() => {
+    const question = carried?.ask;
+    if (!question || carriedSent.current || chatId || draft.mode !== mode) return;
+    carriedSent.current = true;
+    setParams((p) => p, { replace: true, state: null });  // Back or a reload never sends it again
+    void send(question);
+  }, [carried, chatId, draft.mode, mode]); // eslint-disable-line react-hooks/exhaustive-deps -- send once, when the new chat's focus is ready
   useEffect(() => { setEditing(false); }, [chatId]);
 
   const focus: ChatFocus = chat.data ? chat.data.chat : draft;
@@ -546,7 +562,7 @@ function Tutor({ subjectId, mode }: { subjectId: string; mode: AiMode }) {
     next.delete('material');
     if (c?.subject_id) next.set('subject', c.subject_id);
     if (c?.topic_id) next.set('topic', c.topic_id); else next.delete('topic');
-    setParams(next, { state: { question: lastQuestion?.content ?? '' } });
+    setParams(next, { state: { ask: lastQuestion?.content ?? '' } });
   };
 
   return (

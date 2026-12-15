@@ -41,12 +41,17 @@ def test_invented_citations_are_removed_and_grounding_follows_real_ones() -> Non
     assert citations.check("NOT_IN_SOURCES", {"S1"}, mode="grounded").grounding == "none"
 
 
-def test_syllabus_mode_is_as_strict_as_notes_mode_about_general_knowledge() -> None:
+def test_syllabus_mode_marks_general_knowledge_and_never_cites_it() -> None:
     mixed = citations.check("Agents act [S1].\n\n### Beyond your materials\nAlso robots [S1].", {"S1"},
                             mode="syllabus")
-    assert mixed.grounding == "materials" and mixed.text == "Agents act [S1]."  # what the model adds is never shown
-    assert citations.check("### Beyond your materials\nGeneral.", {"S1"}, mode="syllabus").grounding == "none"
+    assert mixed.grounding == "mixed" and mixed.text.endswith("Also robots.")
+    assert citations.check("### Beyond your materials\nGeneral.", {"S1"}, mode="syllabus").grounding == "general"
+    assert citations.check("No citations at all.", {"S1"}, mode="learning").grounding == "general"  # old name
     assert citations.check("Only sources [S1].", {"S1"}, mode="learning").grounding == "materials"
+    # the notes mode stays strict: what the model adds is never shown, and no citation is no answer
+    notes = citations.check("Agents act [S1].\n\n### Beyond your materials\nAlso robots.", {"S1"}, mode="notes")
+    assert notes.grounding == "materials" and notes.text == "Agents act [S1]."
+    assert citations.check("General.", {"S1"}, mode="notes").grounding == "none"
 
 
 def test_translation_keeps_each_paragraphs_citations() -> None:
@@ -183,6 +188,14 @@ def test_without_evidence_the_materials_mode_says_so_and_never_calls_the_ai(env)
     done = events[-1]["data"]["message"]
     assert done["grounding"] == "none" and "couldn't find this in your materials" in done["content"]
     assert llm.streamed == [] and "delta" not in kinds(events)
+
+
+def test_syllabus_mode_answers_from_general_knowledge_and_says_so(env) -> None:
+    env["found"].update(evidence="none")
+    llm = FakeLLM("### Beyond your materials\nA rational agent maximises expected utility.")
+    done = ask(env, llm=llm, mode="syllabus")[-1]["data"]["message"]
+    assert done["grounding"] == "general" and done["sources"] == []
+    assert "(none found)" in llm.streamed[0][-1].content
 
 
 def test_the_not_found_signal_is_never_shown_as_text(env) -> None:
@@ -587,6 +600,25 @@ def test_three_likely_next_questions_are_saved_with_the_answer(env) -> None:
     assert done["related"] == ["What is a rational agent?", "Types of agents?", "Fourth?"]
 
 
+def test_the_syllabus_mode_cites_web_pages_as_web_never_as_your_materials(env, monkeypatch) -> None:
+    async def fake_web(groq, question, k=4):
+        return [{"title": "Rational agent - Wikipedia", "url": "https://en.wikipedia.org/wiki/Rational_agent",
+                 "text": "A rational agent acts to achieve the best expected outcome."}]
+
+    async def no_open(db, found, k=3):
+        return []
+
+    monkeypatch.setattr(service.web, "web_sources", fake_web)
+    monkeypatch.setattr(service.retrieve, "open_passages", no_open)
+    env["found"].update(evidence="none")
+    llm = FakeLLM("A rational agent acts for the best expected outcome [S1].")
+    events = ask(env, llm=llm, mode="syllabus")
+    done = events[-1]["data"]["message"]
+    assert done["grounding"] == "general"
+    assert done["sources"][0]["kind"] == "web" and done["sources"][0]["url"].startswith("https://en.wikipedia.org")
+    assert 'kind="web"' in llm.streamed[0][-1].content
+
+
 def test_web_pages_become_the_passages_that_match_the_question() -> None:
     from app.rag import web
 
@@ -677,7 +709,7 @@ def test_any_question_is_answered_from_world_knowledge_when_the_materials_do_not
     assert (first["kind"], first["source"], first["license"]) == ("open", "Wikipedia", "CC BY-SA 4.0")
     assert first["cited"] and first["url"] == CANBERRA["url"]
     system, prompt = llm.streamed[0][0].content, llm.streamed[0][-1].content
-    assert "Answer ONLY from the numbered sources" in system and "Today is " in system
+    assert "do not use a 'Beyond your materials' heading" in system and "Today is " in system
     assert 'kind="open"' in prompt
 
 
@@ -686,7 +718,28 @@ def test_syllabus_answers_never_speak_of_the_students_materials(env) -> None:
     llm = FakeLLM("An agent perceives and acts [S1].")
     ask(env, llm=llm, mode="syllabus")
     system = llm.streamed[0][0].content
-    assert "Do not use your own knowledge" in system and "your own knowledge together" not in system
+    assert "do not mention their materials" in system and "base the answer on them first" not in system
+    assert "your own knowledge together" in system and "Prefer the official books and open references" in system
+
+
+def test_a_slow_web_search_does_not_hold_the_answer_up(env, monkeypatch) -> None:
+    release = asyncio.Event()
+
+    async def slow_web(groq, question, k=4):
+        await release.wait()
+        return [{"title": "Late page", "url": "https://late.example.org", "text": "late"}]
+
+    async def no_open(db, found, k=3):
+        return []
+
+    monkeypatch.setattr(service.web, "web_sources", slow_web)
+    monkeypatch.setattr(service.retrieve, "open_passages", no_open)
+    monkeypatch.setattr(service, "WEB_BUDGET", 0.2)
+    env["world"].append(CANBERRA)
+    events = ask(env, "What is the capital of Australia?", llm=FakeLLM("Canberra [S1]."), mode="syllabus")
+    done = events[-1]["data"]["message"]
+    assert [s["kind"] for s in done["sources"]] == ["open"]  # Wikipedia, no web (and never the files)
+    assert "searching_web" in [e["data"].get("step") for e in events if e["event"] == "status"]
 
 
 def test_a_failing_world_search_never_breaks_the_answer(env, monkeypatch) -> None:
@@ -695,7 +748,7 @@ def test_a_failing_world_search_never_breaks_the_answer(env, monkeypatch) -> Non
 
     monkeypatch.setattr(service.wiki, "wiki_sources", broken)
     events = ask(env, llm=FakeLLM("An agent perceives and acts."), mode="syllabus")
-    assert events[-1]["event"] == "done" and events[-1]["data"]["message"]["grounding"] == "none"
+    assert events[-1]["event"] == "done" and events[-1]["data"]["message"]["grounding"] == "general"
 
 
 def test_grounded_mode_still_answers_only_from_the_materials(env) -> None:

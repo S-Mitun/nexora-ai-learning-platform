@@ -287,35 +287,50 @@ def test_section_2_cards_do_not_move_mastery_or_the_map() -> None:
     assert due_by_topic(run(load.cards(CardsDb(questions, answers, [syllabus_card]), "ctx", "s1")), {}, NOW)["t1"] == 1
 
 
-def test_the_syllabus_tutor_never_answers_without_a_source(env, monkeypatch) -> None:  # noqa: F811
+def test_the_syllabus_tutor_answers_from_world_knowledge_with_its_sources_first(env, monkeypatch) -> None:  # noqa: F811
+    """Owner decision 2026-12-15: Section 1 answers every normal question; the syllabus's sources come first."""
     from app.rag import web
 
     searched_web: list[str] = []
+    pages: list[dict] = []
+    opens: list[dict] = []
 
     async def spy_web(groq, question, k=4):
         searched_web.append(question)
-        return [{"title": "A page", "url": "https://x.example/p", "text": "Canberra is the capital."}]
+        return [dict(p) for p in pages]
 
-    async def nothing(db, found, k=3):
-        return []
+    async def open_passages(db, found, k=3):
+        return [dict(o) for o in opens]
 
     monkeypatch.setattr(web, "web_sources", spy_web)
-    monkeypatch.setattr(service.retrieve, "open_passages", nothing)
-    for mode in ("syllabus", "learning"):
+    monkeypatch.setattr(service.retrieve, "open_passages", open_passages)
+    # no source anywhere: still an answer, from general knowledge
+    for mode in ("syllabus", "learning"):  # the old name means the same
         llm = FakeLLM("Canberra is the capital of Australia.")
         done = ask(env, "What is the capital of Australia?", llm=llm, mode=mode)[-1]["data"]["message"]
-        assert done["grounding"] == "none" and "not in the syllabus sources" in done["content"]
-        assert llm.streamed == [] and not done.get("sources")
-    assert searched_web == []  # no general web search in Section 1
-    # with a source, an answer that cites nothing or says NOT_IN_SOURCES is never shown as an answer
+        assert done["grounding"] == "general" and done["content"] == "Canberra is the capital of Australia."
+        assert llm.streamed and not done.get("sources")
+    assert len(searched_web) == 2  # the web is searched in Section 1
+    # official book and open reference first, then Wikipedia, then the web page
+    opens.append({"chunk_id": "o1", "source": "ncert", "title": "NCERT Class 6", "url": "https://ncert.nic.in/x",
+                  "license": "NCERT", "text": "Canberra is the capital city of Australia.", "similarity": 0.9})
     env["world"].append({"title": "Canberra", "url": "https://en.wikipedia.org/wiki/Canberra",
                          "text": "Canberra is the capital city of Australia."})
-    for reply in ("Canberra is the capital of Australia.", "NOT_IN_SOURCES"):
-        done = ask(env, "What is the capital of Australia?", llm=FakeLLM(reply), mode="syllabus")[-1]["data"]["message"]
-        assert done["grounding"] == "none" and "not in the syllabus sources" in done["content"]
-    cited = ask(env, "What is the capital of Australia?", llm=FakeLLM("Canberra is the capital [S1]."),
-                mode="syllabus")[-1]["data"]["message"]
-    assert cited["grounding"] == "general" and cited["sources"][0]["url"].endswith("/Canberra")
+    pages.append({"title": "A travel page", "url": "https://x.example/p", "text": "Canberra is the capital."})
+    llm = FakeLLM("Canberra is the capital [S1].")
+    done = ask(env, "What is the capital of Australia?", llm=llm, mode="syllabus")[-1]["data"]["message"]
+    assert [(s["ref"], s["kind"], s["url"]) for s in done["sources"]] == [
+        ("S1", "open", "https://ncert.nic.in/x"), ("S2", "open", "https://en.wikipedia.org/wiki/Canberra"),
+        ("S3", "web", "https://x.example/p")]
+    assert done["grounding"] == "general" and done["sources"][0]["cited"]
+    assert "Prefer the official books and open references" in llm.streamed[0][0].content
+    assert env["searched"] == []  # and never the student's files
+    # the notes mode stays strict: nothing in the notes is an honest "not found", with no AI call and no web
+    env["found"].update(evidence="none")
+    before = len(searched_web)
+    llm = FakeLLM("Canberra.")
+    done = ask(env, "What is the capital of Australia?", llm=llm, mode="notes")[-1]["data"]["message"]
+    assert done["grounding"] == "none" and llm.streamed == [] and len(searched_web) == before
 
 
 def test_section_2_cards_do_not_change_pathways_next_steps() -> None:

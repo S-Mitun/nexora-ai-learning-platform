@@ -1,7 +1,8 @@
 """Citation checks: every [S#] in an answer must point at a source that was really given to the model.
 
 Unknown ids are removed (the model invented them). An answer is "from your materials" only when at least one real
-citation remains; the same holds for the syllabus mode (its sources are official books and open references).
+citation remains. The notes mode shows only what the sources say; the syllabus mode may also answer from general
+knowledge: with a "Beyond your materials" part it is "mixed", without any real citation it is "general".
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.assistant import modes
 from app.assistant.prompts import BEYOND
 from app.rag.terms import STOPWORDS  # question/filler words in en/ta/te
 
@@ -60,8 +62,7 @@ def not_in_sources(text: str) -> bool:
 
 def check(text: str, valid: set[str], *, mode: str, sources: dict[str, str] | None = None) -> Checked:
     """`sources` (id → text) lets an answer that forgot its citations be credited to the passages it came from."""
-    # Both modes are strict: an answer is only what the numbered sources say, with their citations. General knowledge
-    # is never shown, even if the model adds it, and an answer without a real citation is none.
+    notes = modes.canonical(mode) == modes.NOTES
     if not_in_sources(text):
         return Checked("", [], "none", [])
     text = normalise(text)
@@ -83,11 +84,18 @@ def check(text: str, valid: set[str], *, mode: str, sources: dict[str, str] | No
         return ""
 
     head, sep, tail = text.partition(BEYOND)
-    sep, tail = "", ""
+    if notes:  # "from your notes only": general knowledge is never shown, even if the model adds it
+        sep, tail = "", ""
     head = _CITE.sub(keep, head)
     tail = _CITE.sub("", tail)  # the general-knowledge part never carries material citations
     clean = re.sub(r"[ \t]+([.,;:])", r"\1", head + sep + tail).strip()
-    grounding = "materials" if cited else "none"
+    beyond = bool(sep) and bool(tail.strip())
+    if notes:
+        grounding = "materials" if cited else "none"
+    elif cited:
+        grounding = "mixed" if beyond else "materials"
+    else:
+        grounding = "general"
     return Checked(clean, cited, grounding, removed)
 
 
