@@ -31,10 +31,10 @@ function istToday(): string {
 const QUICK_ACTIONS: { key: string; hub: string; to?: string; icon: typeof Bot }[] = [
   { key: 'qa_gaps', hub: 'gaps', icon: Target },
   { key: 'qa_lab', hub: 'labs', icon: FlaskConical },
-  { key: 'qa_syllabus', hub: 'subjects', to: '/subjects?tab=syllabus#import', icon: ListTree },
-  { key: 'qa_upload', hub: 'subjects', to: '/subjects?tab=files', icon: FolderUp },
-  { key: 'qa_ask', hub: 'assistant', icon: Bot },
-  { key: 'qa_notes', hub: 'notes', icon: NotebookPen },
+  { key: 'qa_syllabus', hub: 'syllabus', to: '/subjects?tab=syllabus#import', icon: ListTree },
+  { key: 'qa_upload', hub: 'files', to: '/files', icon: FolderUp },
+  { key: 'qa_ask', hub: 'tutor', icon: Bot },
+  { key: 'qa_notes', hub: 'articles', icon: NotebookPen },
 ];
 
 function QuickActions() {

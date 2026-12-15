@@ -297,7 +297,7 @@ export function NotesPage() {
   });
   return (
     <>
-      <PageHeader title={t('nav.notes')}
+      <PageHeader title={t('nav.articles')}
                   actions={<div className="no-print flex flex-wrap gap-2">
                     <Button variant="secondary" icon={<StickyNote className="h-4 w-4" aria-hidden />} onClick={() => start(true)}>{t('notes.quick')}</Button>
                     <Button variant="secondary" icon={<NotebookPen className="h-4 w-4" aria-hidden />} onClick={() => start(false)}>{t('notes.new')}</Button>

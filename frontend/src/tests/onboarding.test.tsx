@@ -98,6 +98,7 @@ describe('Onboarding — official 2026-27 subject lists', () => {
   it('shows which account is signed in and lets the student leave it', async () => {
     mount();
     expect(await screen.findByText('a@example.com')).toBeInTheDocument();
+    auth.signOut.mockResolvedValue({ error: null });
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' }); // this device only
   });

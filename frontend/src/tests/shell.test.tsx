@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +42,8 @@ const contexts = [
 
 function mountAt(path: string, uiLanguage: 'en' | 'ta' | 'te' = 'en') {
   vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
-    const body = url.endsWith('/users/me') ? me(uiLanguage) : url.endsWith('/academics/contexts') ? contexts : [];
+    const body = url.endsWith('/users/me') ? me(uiLanguage) : url.endsWith('/academics/contexts') ? contexts
+      : url.endsWith('/subjects') ? { context_id: 'ctx-1', regulation: null, subjects: [] } : [];  // the menu ticks ask for /subjects
     return new Response(JSON.stringify(body), { status: 200 });
   }));
   return render(
@@ -64,29 +65,9 @@ beforeEach(async () => {
 });
 
 describe('application shell', () => {
-  it('shows the loop first and every other hub under More', async () => {
-    mountAt('/labs');
-    const nav = await screen.findByRole('navigation', { name: 'Primary' });
-    const names = () => within(nav).getAllByRole('link').map((l) => l.textContent?.trim());
-    expect(names()).toEqual(['Home', 'Gap Map', 'Virtual Labs', 'Practice', 'AI Study Assistant']);
-    const more = within(nav).getByRole('button', { name: 'More' });
-    expect(more).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(more);
-    expect(names()).toEqual(['Home', 'Gap Map', 'Virtual Labs', 'Practice', 'AI Study Assistant',
-      'Subjects', 'Revision', 'Notes', 'Learning Pathways', 'Progress', 'Settings']);
-    expect(await screen.findByRole('button', { name: /Academic context: B.E. CSE · Semester 5/ })).toBeInTheDocument();
-  });
-
-  it('keeps More open while one of its pages is open', async () => {
-    mountAt('/settings/academics');
-    const nav = await screen.findByRole('navigation', { name: 'Primary' });
-    expect(within(nav).getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(nav).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
-  });
-
   it('old Visual Learning and Mind Maps addresses open Labs and Pathways', async () => {
     mountAt('/visual');
-    expect(await screen.findByRole('heading', { name: 'Virtual Labs' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Labs' })).toBeInTheDocument();
     expect(screen.getByText(/simulations and visual explainers/)).toBeInTheDocument();
   });
 
@@ -109,14 +90,14 @@ describe('application shell', () => {
         </MemoryRouter>
       </AppProviders>,
     );
-    expect(await screen.findByRole('heading', { name: 'Virtual Labs' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Labs' })).toBeInTheDocument();
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b\d{2}R\b/);
   });
 
   it('opens the command palette with Ctrl+K and lists pages and other contexts', async () => {
     mountAt('/labs');
-    await screen.findByRole('heading', { name: 'Virtual Labs' });
+    await screen.findByRole('heading', { name: 'Labs' });
     await act(async () => {
       fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     });

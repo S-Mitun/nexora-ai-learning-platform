@@ -21,7 +21,7 @@ export function useLibrary(view: LibraryView, subjectId?: string, q?: string) {
     // an empty search is the same list as no search (one request, one cache entry)
     queryKey: materialKeys.list({ view, subjectId, q: q?.trim() || undefined }),
     queryFn: () => api.get<{ items: Material[]; overview: MaterialsOverview }>(`/materials?${params.toString()}`),
-    refetchInterval: (query) => (query.state.data?.items.some(settling) ? SETTLE_POLL_MS : false),
+    refetchInterval: (query) => (query.state.data?.items?.some(settling) ? SETTLE_POLL_MS : false),
   });
 }
 

@@ -1,7 +1,7 @@
 /** Gap Map: the reason a topic is weak, in a few plain words. Exam words stay in English in Tamil and Telugu. */
 export const gapsStrings = {
   en: {
-    nav: { gaps: 'Gap Map', group_more: 'More' },
+    nav: { gaps: 'Gap Map' },
     home: { qa_gaps: 'Gap Map' },
     hubs: { gaps: 'Which topic is weak, why, and what to do next.' },
     gaps: {
@@ -23,7 +23,7 @@ export const gapsStrings = {
     },
   },
   ta: {
-    nav: { gaps: 'இடைவெளி வரைபடம்', group_more: 'மேலும்' },
+    nav: { gaps: 'இடைவெளி வரைபடம்' },
     home: { qa_gaps: 'இடைவெளி வரைபடம்' },
     hubs: { gaps: 'எந்தத் தலைப்பு பலவீனம், ஏன், அடுத்து என்ன செய்வது.' },
     gaps: {
@@ -45,7 +45,7 @@ export const gapsStrings = {
     },
   },
   te: {
-    nav: { gaps: 'లోపాల పటం', group_more: 'మరిన్ని' },
+    nav: { gaps: 'లోపాల పటం' },
     home: { qa_gaps: 'లోపాల పటం' },
     hubs: { gaps: 'ఏ అంశం బలహీనం, ఎందుకు, తర్వాత ఏం చేయాలి.' },
     gaps: {

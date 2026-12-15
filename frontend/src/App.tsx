@@ -32,6 +32,7 @@ const RevisionPage = lazy(() => import('./features/revision/RevisionPage').then(
 const GapMapPage = lazy(() => import('./features/gaps/GapMapPage').then((m) => ({ default: m.GapMapPage })));
 const LabsPage = lazy(() => import('./features/labs/LabsPage').then((m) => ({ default: m.LabsPage })));
 const LabPage = lazy(() => import('./features/labs/LabPage').then((m) => ({ default: m.LabPage })));
+const FilesPage = lazy(() => import('./features/materials/FilesPage').then((m) => ({ default: m.FilesPage })));
 const PathwaysPage = lazy(() => import('./features/pathways/PathwaysPage').then((m) => ({ default: m.PathwaysPage })));
 const TopicLabPage = lazy(() => import('./features/labs/TopicLabPage').then((m) => ({ default: m.TopicLabPage })));
 const NotificationsPage = lazy(() => import('./features/settings/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
@@ -121,7 +122,8 @@ export function AppRoutes() {
           <Route path="/subjects/:subjectId" element={<SubjectWorkspacePage />} />
           <Route path="/subjects/:subjectId/topics/:topicId" element={<TopicPage />} />
           <Route path="/curriculum" element={<MovedTo path="/subjects" tab="syllabus" />} />
-          <Route path="/materials" element={<MovedTo path="/subjects" tab="files" />} />
+          <Route path="/materials" element={<MovedTo path="/files" />} />
+          <Route path="/files" element={<FilesPage />} />
           <Route path="/visual" element={<MovedTo path="/labs" />} />
           <Route path="/maps" element={<MovedTo path="/pathways" tab="maps" />} />
           <Route path="/assistant" element={<AssistantPage />} />

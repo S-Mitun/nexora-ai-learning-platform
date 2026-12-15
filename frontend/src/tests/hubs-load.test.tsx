@@ -81,8 +81,9 @@ beforeEach(async () => {
   await i18n.changeLanguage('en');
 });
 
-/** What every page needs: who you are, your courses (the switcher) and the bell. */
-const SHELL = ['/users/me', '/academics/contexts', '/notifications'];
+/** What every page needs: who you are, your courses (the switcher), the bell, and the two ticks of the menu
+ * (a subject with a syllabus, at least one file). */
+const SHELL = ['/users/me', '/academics/contexts', '/notifications', '/subjects', '/materials'];
 
 describe('each hub loads only its own endpoints', () => {
   // the subject list fills the pickers of Notes, Practice and Revision,
@@ -114,6 +115,6 @@ describe('each hub loads only its own endpoints', () => {
     expect(screen.queryByText('Something went wrong')).toBeNull();
     expect(asked.filter((a) => !SHELL.includes(a) && !own.includes(a))).toEqual([]); // nothing of another hub
     expect(asked.filter((a, i) => asked.indexOf(a) !== i)).toEqual([]); // nothing asked twice
-    expect(asked.length).toBeLessThanOrEqual(9); // the budget for a first screen, the shell's three included
+    expect(asked.length).toBeLessThanOrEqual(11); // the budget for a first screen, the shell's five included
   });
 });

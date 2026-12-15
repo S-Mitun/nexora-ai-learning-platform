@@ -41,8 +41,10 @@ function SubjectMaterialsTab({ subjectId }: { subjectId: string }) {
   );
 }
 
+/** The tab values stay as they are in saved addresses (?tab=notes); two of the menu names changed. */
+const MENU_KEY: Record<string, string> = { assistant: 'tutor', notes: 'articles' };
 const SCOPED_TABS = (['assistant', 'notes', 'practice', 'revision', 'labs', 'pathways'] as const)
-  .filter((key) => NAV_ITEMS.find((n) => n.key === key)?.ready);
+  .filter((key) => NAV_ITEMS.find((n) => n.key === (MENU_KEY[key] ?? key))?.ready);
 
 function OverviewTab({ detail }: { detail: SubjectDetail }) {
   const { t } = useTranslation();
@@ -263,7 +265,7 @@ export function SubjectWorkspacePage() {
           <TabsTrigger value="syllabus">{t('subject.tab_syllabus')}</TabsTrigger>
           <TabsTrigger value="topics">{t('topicsTab.title')}</TabsTrigger>
           <TabsTrigger value="materials">{t('subjects.tab_files')}</TabsTrigger>
-          {SCOPED_TABS.map((key) => <TabsTrigger key={key} value={key}>{t(`nav.${key}`)}</TabsTrigger>)}
+          {SCOPED_TABS.map((key) => <TabsTrigger key={key} value={key}>{t(`nav.${MENU_KEY[key] ?? key}`)}</TabsTrigger>)}
           <TabsTrigger value="progress">{t('subject.tab_progress')}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview"><OverviewTab detail={detail.data} /></TabsContent>

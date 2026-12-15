@@ -94,12 +94,10 @@ beforeEach(async () => {
 });
 
 describe('U2 merge: files live in the Files tab of Subjects', () => {
-  it('an old /materials link with a file and page opens that file in the Files tab, keeping the page', async () => {
+  it('an old /materials link with a file and page opens that file on the Files page, keeping the page', async () => {
     mount('/materials?open=m1&page=3');
     expect(await screen.findByText('Not linked to any topic yet.')).toBeInTheDocument();
-    expect(screen.getByTestId('where')).toHaveTextContent('/subjects?open=m1&page=3&tab=files');
-    // The open file dialog hides the page behind it from screen readers, so look behind it.
-    expect(screen.getByRole('tab', { name: 'Files', hidden: true })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('where')).toHaveTextContent('/files?open=m1&page=3');
   });
 
   it('opening and closing a file keeps the Files tab', async () => {

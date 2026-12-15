@@ -169,7 +169,7 @@ describe('the hub', () => {
     mount('/subjects/s1?tab=labs');
     expect(await screen.findByRole('heading', { name: 'Labs for Physics' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Projectile motion/ })).toHaveAttribute('href', '/labs/projectile?subject=s1');
-    expect(screen.getByRole('tab', { name: 'Virtual Labs' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Labs' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('link', { name: /Sorting/ })).toBeNull();
   });
 

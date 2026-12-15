@@ -519,7 +519,7 @@ export function AssistantPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.assistant')} />
+      <PageHeader title={t('nav.tutor')} />
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
         {chats.isLoading ? <Skeleton className="h-40" /> : (
           <ChatList chats={chats.data?.chats ?? []} current={chatId} onPick={(id) => setParams({ chat: id })}
