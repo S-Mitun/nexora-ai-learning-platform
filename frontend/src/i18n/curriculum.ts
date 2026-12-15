@@ -30,7 +30,7 @@ export const curriculumStrings = {
       create_manually: 'Create manually', version_line: 'Current syllabus: version {{version}}',
       progress_failed: 'Progress not saved', no_outcomes: 'No course outcomes recorded.', versions: 'Syllabus versions',
       no_versions: 'No versions yet.', current: 'Current', view: 'View', make_current: 'Make current',
-      version_activated: 'Version {{version}} is now current', source_import: 'Imported', source_import_ai: 'Imported (AI-structured)', source_manual: 'Edited manually',
+      version_activated: 'Version {{version}} is now current', source_import: 'Imported', source_import_ai: 'Imported (AI-structured)', source_manual: 'Edited manually', source_official: 'Official syllabus',
       archived_notice: 'Archived. Restore it in Subjects to edit.',
     },
     syllabus: {
@@ -99,7 +99,7 @@ export const curriculumStrings = {
       create_manually: 'கையால் உருவாக்கு', version_line: 'தற்போதைய பாடத்திட்டம்: பதிப்பு {{version}}',
       progress_failed: 'முன்னேற்றம் சேமிக்கப்படவில்லை', no_outcomes: 'பாட விளைவுகள் இல்லை.', versions: 'பாடத்திட்டப் பதிப்புகள்',
       no_versions: 'இன்னும் பதிப்புகள் இல்லை.', current: 'தற்போதையது', view: 'காண்', make_current: 'தற்போதையதாக்கு',
-      version_activated: 'பதிப்பு {{version}} இப்போது தற்போதையது', source_import: 'இறக்குமதி', source_import_ai: 'இறக்குமதி (AI அமைத்தது)', source_manual: 'கையால் திருத்தியது',
+      version_activated: 'பதிப்பு {{version}} இப்போது தற்போதையது', source_import: 'இறக்குமதி', source_import_ai: 'இறக்குமதி (AI அமைத்தது)', source_manual: 'கையால் திருத்தியது', source_official: 'அதிகாரப்பூர்வ பாடத்திட்டம்',
       archived_notice: 'காப்பகத்தில் உள்ளது. திருத்த பாடங்களில் மீட்டெடு.',
     },
     syllabus: {
@@ -168,7 +168,7 @@ export const curriculumStrings = {
       create_manually: 'చేతితో తయారు చేయండి', version_line: 'ప్రస్తుత పాఠ్యప్రణాళిక: వెర్షన్ {{version}}',
       progress_failed: 'పురోగతి సేవ్ కాలేదు', no_outcomes: 'కోర్సు ఫలితాలు లేవు.', versions: 'పాఠ్యప్రణాళిక వెర్షన్లు',
       no_versions: 'ఇంకా వెర్షన్లు లేవు.', current: 'ప్రస్తుతం', view: 'చూడండి', make_current: 'ప్రస్తుతంగా చేయండి',
-      version_activated: 'వెర్షన్ {{version}} ఇప్పుడు ప్రస్తుతం', source_import: 'దిగుమతి', source_import_ai: 'దిగుమతి (AI అమర్చింది)', source_manual: 'చేతితో సవరించారు',
+      version_activated: 'వెర్షన్ {{version}} ఇప్పుడు ప్రస్తుతం', source_import: 'దిగుమతి', source_import_ai: 'దిగుమతి (AI అమర్చింది)', source_manual: 'చేతితో సవరించారు', source_official: 'అధికారిక సిలబస్',
       archived_notice: 'ఆర్కైవ్‌లో ఉంది. సవరించడానికి సబ్జెక్టులలో పునరుద్ధరించండి.',
     },
     syllabus: {

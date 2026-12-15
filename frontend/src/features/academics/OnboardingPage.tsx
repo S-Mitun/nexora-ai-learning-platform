@@ -126,6 +126,8 @@ export function OnboardingPage() {
     if (suggestions.data) setPicked(new Set(suggestions.data.subjects.filter((s) => s.preselect).map((s) => s.id)));
   }, [suggestions.data]);
   const subjects = suggestions.data?.subjects ?? [];
+  // school classes 1 to 6: say per subject whether its official syllabus comes with it
+  const anyOfficial = subjects.some((s) => s.official);
 
   const lookup = useSyllabusLookup();
   const [regulation, setRegulation] = useState('');
@@ -323,7 +325,14 @@ export function OnboardingPage() {
                                        if (next.has(x.id)) next.delete(x.id); else next.add(x.id);
                                        setPicked(next);
                                      }} />
-                              <span>{x.name}{x.code && <span className="ml-1 text-xs text-nexora-text-secondary">{x.code}</span>}</span>
+                              <span>
+                                {x.name}{x.code && <span className="ml-1 text-xs text-nexora-text-secondary">{x.code}</span>}
+                                {anyOfficial && (
+                                  <span className="block text-xs text-nexora-text-secondary">
+                                    {x.official ? 'Official syllabus included' : 'No official syllabus yet. You can upload it later.'}
+                                  </span>
+                                )}
+                              </span>
                             </label>
                           ))}
                         </div>

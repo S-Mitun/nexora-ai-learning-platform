@@ -1,0 +1,22 @@
+{
+  "about": "Hand count by the controller from the page images of primary_maths_EM.pdf (TN SCERT, Tamil Nadu Curriculum Framework 2025, Proposed Draft Syllabus, Mathematics Classes 1-5), pages 1 to 3, read on 2026-12-15 before any reader existed. Structure: competency codes C-<goal>.<n> belong to a curricular goal (CG-1 ... CG-5), not to a class. Pages 1-3 hold one table for Classes 1 and 2 (CG-1, codes C-1.1 to C-1.13) with one content column per class; from page 3 a second table covers Classes 3, 4 and 5 (CG-2 to CG-5). A competency whose column is empty for a class does not belong to that class. Page 2 prints C-1.5 as 'C 1.5' (no hyphen).",
+  "file": "primary_maths_EM.pdf",
+  "class_1": {
+    "competencies": ["C-1.1", "C-1.2", "C-1.3", "C-1.4", "C-1.5", "C-1.6", "C-1.7", "C-1.8", "C-1.9", "C-1.10", "C-1.11", "C-1.12", "C-1.13"],
+    "bullets_per_competency": {"C-1.1": 1, "C-1.2": 2, "C-1.3": 4, "C-1.4": 3, "C-1.5": 4, "C-1.6": 2, "C-1.7": 3, "C-1.8": 3, "C-1.9": 1, "C-1.10": 2, "C-1.11": 1, "C-1.12": 1, "C-1.13": 2},
+    "bullets_total": 29,
+    "pages": {"C-1.1": 1, "C-1.2": 2, "C-1.8": 2, "C-1.9": 3, "C-1.13": 3},
+    "first_bullet_of": {"C-1.2": "Draws shapes of trees, flowers etc", "C-1.11": "Plays with coins and currency using stories"}
+  },
+  "class_2": {
+    "competencies": ["C-1.2", "C-1.3", "C-1.4", "C-1.5", "C-1.6", "C-1.7", "C-1.8", "C-1.9", "C-1.10", "C-1.11", "C-1.12", "C-1.13"],
+    "not_in_class": ["C-1.1"],
+    "bullets_per_competency": {"C-1.2": 2, "C-1.3": 5, "C-1.4": 2, "C-1.5": 3, "C-1.6": 1, "C-1.7": 3, "C-1.8": 5, "C-1.9": 1, "C-1.10": 4, "C-1.11": 2, "C-1.12": 1, "C-1.13": 3},
+    "bullets_total": 32,
+    "first_bullet_of": {"C-1.10": "Days of the week", "C-1.11": "Different combinations of an amount up to ₹99"}
+  },
+  "classes_3_to_5": {
+    "competency_codes_in_document_order": ["C-2.1", "C-2.2", "C-2.3", "C-2.4", "C-2.5", "C-3.1", "C-3.2", "C-3.3", "C-3.4", "C-4.1", "C-4.2", "C-4.3", "C-4.4", "C-4.5", "C-5.1", "C-5.2", "C-5.3"],
+    "first_bullet_of": {"class_3": {"C-2.1": "Visualises numbers up to 999, learns to estimate them"}, "class_4": {"C-2.1": "Numbers and number names up to10000 based on the place value"}, "class_5": {"C-2.1": "Numbers and number names beyond 10000 based on the place value"}}
+  }
+}

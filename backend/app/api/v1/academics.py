@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.academics import official
 from app.api.deps import CurrentUser, UserDB
 from app.core import rate_limit
 from app.core.errors import AppError
@@ -44,6 +45,19 @@ class ContextOut(BaseModel):
     subject_count: int
     created_at: datetime
     updated_at: datetime
+
+
+class OfficialCopy(BaseModel):
+    """What onboarding did with one picked subject: its class's official syllabus copied, none to copy, or failed."""
+
+    subject_id: UUID
+    name: str
+    status: Literal["copied", "none", "failed"]
+    version_id: UUID | None = None
+
+
+class CreatedContextOut(ContextOut):
+    official: list[OfficialCopy] = []
 
 
 class ContextCreate(BaseModel):
@@ -148,8 +162,9 @@ async def list_contexts(_: CurrentUser, db: UserDB) -> list[dict[str, Any]]:
     return [service.shape_context(r) for r in await repo.list_contexts(db)]
 
 
-@router.post("/contexts", response_model=ContextOut, status_code=status.HTTP_201_CREATED,
-             summary="Create a context with its subjects and make it active (also completes onboarding)")
+@router.post("/contexts", response_model=CreatedContextOut, status_code=status.HTTP_201_CREATED,
+             summary="Create a context with its subjects and make it active (also completes onboarding); a school "
+                     "class's official syllabus is copied into each picked subject")
 async def create_context(body: ContextCreate, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     picked = await service.validate_new_context(db, body)
     created = await repo.create_context(db, {
@@ -169,7 +184,10 @@ async def create_context(body: ContextCreate, _: CurrentUser, db: UserDB) -> dic
     regulation = (body.regulation or "").strip() or await service.regulation_of(db, picked)
     if regulation:  # e.g. JNTUH R25: shown with the workspace, so the student sees which syllabus it follows
         await repo.update_context(db, UUID(created["id"]), {"regulation": regulation})
-    return service.shape_context(await _context_or_404(db, UUID(created["id"])))
+    # classes 1 to 6: each picked subject gets its class's official syllabus; a subject without one is reported, so
+    # the student is told and can upload it
+    copies = await official.copy_for_context(db, UUID(created["id"]), body.term) if picked else []
+    return {**service.shape_context(await _context_or_404(db, UUID(created["id"]))), "official": copies}
 
 
 @router.get("/contexts/active", response_model=ContextOut | None, summary="The active context (null before onboarding)")

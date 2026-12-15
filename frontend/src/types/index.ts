@@ -72,6 +72,8 @@ export interface Catalog {
 export interface CatalogSubject {
   id: string; name: string; code: string | null; kind: 'core' | 'language' | 'elective'; preselect: boolean;
   source_id: string | null;
+  /** The class has an official syllabus for this subject (NCERT, Tamil Nadu SCERT): it is copied in at setup. */
+  official?: boolean;
 }
 /** The official document a list was read from. */
 export interface CatalogSource {
@@ -199,7 +201,7 @@ export interface SyllabusVersion {
   regulation: string | null;
   course_code: string | null;
   course_title: string | null;
-  source: 'manual' | 'import' | 'import_ai';
+  source: 'manual' | 'import' | 'import_ai' | 'official';
   source_filename: string | null;
   is_active: boolean;
   created_at: string;

@@ -17,7 +17,7 @@ do $$
 declare
   shared constant text[] := array['catalog_sources', 'catalog_subjects', 'curricula', 'departments',
                                   'education_levels', 'programmes', 'embedding_spaces', 'open_chunks',
-                                  'open_chunk_embeddings'];
+                                  'open_chunk_embeddings', 'official_syllabi'];
   student_b constant text := '00000000-0000-4000-8000-0000000000b0';
   owner_a constant uuid := '00000000-0000-4000-8000-0000000000a0';
   t record;

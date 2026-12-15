@@ -83,7 +83,7 @@ export interface SyllabusPayload {
   regulation: string | null;
   course_code: string | null;
   course_title: string | null;
-  source: 'manual' | 'import' | 'import_ai';
+  source: 'manual' | 'import' | 'import_ai' | 'official';
   source_filename?: string | null;
   source_text?: string | null;
   activate?: boolean;

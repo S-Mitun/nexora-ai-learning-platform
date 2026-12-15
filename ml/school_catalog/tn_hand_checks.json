@@ -1,0 +1,115 @@
+{
+  "about": "Read by the Task 7 implementer from page images (pypdfium2 renders) and printed text of the TN SCERT draft syllabus PDFs on 2026-12-15, before the layout readers existed. One expected value per layout, plus full hand checks of class 3 Social and class 6 Science. Codes are normalised as in the maths ruling (C-1.1); several codes in one row are joined with '+'. Subtopic counts follow the rulings: Social 'o' items, upper Maths bullets under a bold sub-heading, upper Science comma lists split at top-level commas (and at a bold label that starts a line; a list with no comma is one item per printed line). Units without a code are keyed by row number.",
+  "primary_social_EM": {
+    "layout": "two levels: bullets are topics, 'o' items their subtopics; several codes in one row are one unit",
+    "class_3_full": {
+      "units": [
+        {"code": "C-1.1", "page": 1, "topics": 1, "subtopics": 3},
+        {"code": "C-1.2+C-1.3", "page": 2, "topics": 8, "subtopics": 12},
+        {"code": "C-2.1", "page": 5, "topics": 2, "subtopics": 6},
+        {"code": "C-2.2+C-2.3", "page": 6, "topics": 3, "subtopics": 9},
+        {"code": "C-3.1", "page": 7, "topics": 1, "subtopics": 4},
+        {"code": "C-3.2", "page": 8, "topics": 1, "subtopics": 1},
+        {"code": "C-4.1+C-4.2+C-4.3", "page": 9, "topics": 5, "subtopics": 3},
+        {"code": "C-5.1+C-5.2+C-5.3+C-5.4", "page": 10, "topics": 3, "subtopics": 3},
+        {"code": "C-6.1+C-6.2+C-6.3+C-6.4", "page": 12, "topics": 3, "subtopics": 0},
+        {"code": "C-7.1+C-7.2", "page": 13, "topics": 7, "subtopics": 2},
+        {"code": "C-8.1+C-8.2", "page": 14, "topics": 1, "subtopics": 0},
+        {"code": "C-9.1+C-9.2", "page": 14, "topics": 1, "subtopics": 1}
+      ],
+      "topics_total": 36,
+      "subtopics_total": 44,
+      "samples": [
+        {"code": "C-1.1", "topic": 1, "title": "Knowing Myself", "first_subtopic": "Feeling good about who I am"},
+        {"code": "C-1.2+C-1.3", "topic": 3, "title": "Safe and Healthy Boundaries", "first_subtopic": "Understanding personal space"},
+        {"code": "C-5.1+C-5.2+C-5.3+C-5.4", "topic": 1, "title": "Personal history, imagination, and sense of time", "first_subtopic": "Understanding past, present, and future through daily life examples."},
+        {"code": "C-7.1+C-7.2", "topic": 6, "title": "Seasonal lifestyle changes.", "first_subtopic": "Clothing, Food, Festivals, Fruits & Vegetables"},
+        {"code": "C-8.1+C-8.2", "topic": 1, "title": "Ancient modes of transport: Animals (Bullock cart, Horse Cart)", "first_subtopic": null}
+      ]
+    }
+  },
+  "upper_science_EM": {
+    "layout": "a bold heading line is a topic; its list split at top-level commas gives the subtopics",
+    "class_6_full": {
+      "units": [
+        {"code": "C-1.1", "page": 2, "topics": ["Can we also think like a Scientist?"], "subtopics": [12]},
+        {"code": "C-1.3+C-1.4", "page": 2, "topics": ["Motion:"], "subtopics": [11]},
+        {"code": "C-1.9+C-1.10", "page": 4, "topics": ["Electricity and Magnetism:"], "subtopics": [17]},
+        {"code": "C-1.15+C-1.16", "page": 5, "topics": ["Solar System:"], "subtopics": [12]},
+        {"code": "C-2.1+C-2.2", "page": 6, "topics": ["Nature of Matter"], "subtopics": [12]},
+        {"code": "C-2.3", "page": 6, "topics": ["Matter Around Us"], "subtopics": [11]},
+        {"code": "C-2.4+C-2.5", "page": 6, "topics": ["Changes Around Us"], "subtopics": [9]},
+        {"code": "C-3.1", "page": 7, "topics": ["Health and Hygiene"], "subtopics": [10]},
+        {"code": "C-4.1+C-4.2", "page": 9, "topics": ["Diversity of Organisms"], "subtopics": [3]},
+        {"code": "C-4.4+C-4.5", "page": 9, "topics": ["Cells - Unit of Life", "Cellular Diversity"], "subtopics": [1, 4]},
+        {"code": "C-4.6+C-4.7", "page": 10, "topics": ["Environmental science - Pollution"], "subtopics": [8]}
+      ],
+      "topics_total": 12,
+      "subtopics_total": 110,
+      "samples": [
+        {"code": "C-1.3+C-1.4", "subtopics": ["Rest and Motion", "Types of Motion", "Distance", "Time", "Speed", "Simple numerical problems", "Distance-Time Graphical representation", "Interpretation of simple graphs", "Real life examples - Movement of vehicles and people", "Map reading and distance estimation", "Travel time comparison between places"]},
+        {"code": "C-4.6+C-4.7", "subtopics": ["Solid waste", "Soil pollution", "Air pollution", "Water pollution", "Solutions to the problem (including waste management)", "Water purification", "Zero waste management", "Recycling and biodegradable plastics"]}
+      ],
+      "electricity_first_and_tenth": ["Electricity: Electrostatics", "Magnetism: Properties of Magnets"]
+    }
+  },
+  "upper_maths_EM": {
+    "layout": "a bold sub-heading without a glyph is a topic, its bullets its subtopics",
+    "class_6_pages_2_to_4": {
+      "absent": ["C-1.1"],
+      "units": [
+        {"code": "C-1.2", "page": 3, "topics": ["Factors and Multiples", "Prime and Composite Numbers"], "subtopics": [2, 6]},
+        {"code": "C-1.3", "page": 3, "topics": ["Integers"], "subtopics": [5]},
+        {"code": "C-1.4", "page": 4, "topics": ["Comparing Fractions and performing operations on them"], "subtopics": [4]}
+      ],
+      "c_1_3_title": "C-1.3 Understands integers and their representation on the number line; Compares, orders, and relates integers using concepts of opposites, predecessors, and successors; and applies the arithmetic operations and their properties to solve real-life problems",
+      "c_1_3_first_subtopic": "Introduction of Integers and their representation on a number line, more situations on Integers, opposite of a number"
+    }
+  },
+  "upper_social_EM": {
+    "layout": "each numbered paragraph is one topic, word for word (its number dropped); dashes mean no content",
+    "class_6_pages_2_to_3": {
+      "units": [
+        {"code": "C-1.1+C-1.2+C-1.3", "page": 2, "topics": ["Understanding History: Definition- Importance of studying History. Timelines - Centuries - BCE and CE - Sources: Archaeological - Artefacts - Monuments - Coins - Literature and Inscriptions. (Info graphs) Archaeological Sites in India and Tamil Nadu: Adichanallur, Paiyampalli, Sivagalai, Keeladi. (Maps and Info graphs)"]},
+        {"code": "C-2.1", "page": 3, "topics": ["Early Human Life and Beginnings of Agriculture and Settled Life: Introduction to Evolution and Migration of Humans- Hunter-gatherers, Neolithic, Pastoral Societies- Shifting Cultivation - Stone Tool Technology - Excavated Sites: Attirampakkam, Bhimbetka- Invention of the Wheel- Pottery Storage Practices"]}
+      ],
+      "absent": ["C-2.2"]
+    }
+  },
+  "primary_english_EM": {
+    "layout": "outcome bullets are topics (lead-in 'The children can' left out); grammar rows: one topic per entry that starts with a bold label",
+    "class_1_pages_1_to_4": {
+      "units": [
+        {"code": "C-1.1+C-1.2+C-1.3+C-1.4+C-1.5+C-1.6", "page": 1, "topics": 9},
+        {"code": "C-2.1+C-2.2", "page": 2, "topics": 5},
+        {"code": "C-3.1", "page": 3, "topics": 4},
+        {"code": "C-3.2", "page": 3, "topics": 8},
+        {"code": "C-4.1", "page": 4, "topics": 2}
+      ],
+      "first_topic": "listen and respond to greeting.",
+      "grammar_first_entry": "Greetings and leave taking - Hello / Good morning / Bye / See you.",
+      "grammar_class_2_entries": 8
+    }
+  },
+  "upper_english_EM": {
+    "layout": "as primary English; the diagonal watermark letters are not text of the table",
+    "class_6_first_unit": {"code": "C-1.1+C-1.2+C-1.3+C-1.4+C-1.5", "page": 1, "topics": 6,
+      "first_topic": "identify the main idea and simple supporting details in short spoken texts such as stories and dialogues.",
+      "last_topic": "listen and respond to simple inferential questions with teacher support."}
+  },
+  "primary_evs_EM": {
+    "layout": "no codes: the theme as printed is the unit, keyed by row; topics from the Content column; the Learning Outcome column as outcomes",
+    "class_1_rows_1_to_3": [
+      {"row": 1, "page": 1, "title": "MYSELF", "topics": 1, "outcomes": 1},
+      {"row": 2, "page": 2, "title": "MY BODY", "topics": 5, "outcomes": 5},
+      {"row": 3, "page": 2, "title": "MY SENSES", "topics": 2, "outcomes": 3}
+    ]
+  },
+  "primary_science_EM": {
+    "layout": "detailed per-class tables, pages 5 to 15: the theme is the unit, keyed by its row in the class's table; content bullets are topics (the letters A., B., C. only group them); learning outcomes as outcomes",
+    "class_3_rows_1_to_2": [
+      {"row": 1, "page": 5, "title": "THE WORLD OF PLANTS", "topics": 6, "outcomes": 14},
+      {"row": 2, "page": 5, "title": "THE FOOD WE EAT", "topics": 5, "outcomes": 8}
+    ]
+  }
+}

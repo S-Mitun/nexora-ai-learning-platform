@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import status
 
+from app.academics import official
 from app.core.errors import AppError
 from app.db.supabase import SupabaseRest
 from app.repositories import academics as repo
@@ -52,7 +53,8 @@ async def suggested_subjects(db: SupabaseRest, programme_id: uuid.UUID, curricul
                              department_id: uuid.UUID | None, stream: str | None,
                              term: int | None) -> dict[str, Any]:
     """The official subject list for this board/university/exam, programme, department, stream and term, with the
-    documents it was read from. Nothing is suggested without a verified list (the live lookup covers the rest)."""
+    documents it was read from. Nothing is suggested without a verified list (the live lookup covers the rest).
+    `official` says whether the subject has an official syllabus for this class (copied in at onboarding)."""
     rows = await repo.programme_subjects(db, programme_id, curriculum_id)
     dep = str(department_id) if department_id else None
     seen: set[str] = set()
@@ -62,8 +64,10 @@ async def suggested_subjects(db: SupabaseRest, programme_id: uuid.UUID, curricul
             seen.add(row["name"])
             picked.append(row)
     picked.sort(key=lambda r: KIND_ORDER.get(r.get("kind") or "core", 3))  # stable: alphabetical within a group
+    have = await official.available(db, [r["id"] for r in picked], term)  # a class's official syllabus, if loaded
     subjects = [{"id": r["id"], "name": r["name"], "code": r.get("code"), "kind": r.get("kind") or "core",
-                 "preselect": preselected(r, stream), "source_id": r.get("source_id")} for r in picked]
+                 "preselect": preselected(r, stream), "source_id": r.get("source_id"), "official": r["id"] in have}
+                for r in picked]
     sources = await repo.catalog_sources(db, [s["source_id"] for s in subjects if s["source_id"]])
     return {"subjects": subjects, "sources": sources}
 

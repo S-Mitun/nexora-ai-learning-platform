@@ -41,18 +41,19 @@ class SubjectUpdate(BaseModel):
 
 
 class TopicIn(BaseModel):
-    title: str = Field(min_length=1, max_length=400)
+    # official titles are kept whole (a numbered Social Science paragraph can pass 400 characters): up to 1000
+    title: str = Field(min_length=1, max_length=1000)
     subtopics: list[str] = Field(default_factory=list, max_length=40)
 
     @field_validator("subtopics")
     @classmethod
     def _clean(cls, v: list[str]) -> list[str]:
-        return [s.strip()[:400] for s in v if s.strip()]
+        return [s.strip()[:1000] for s in v if s.strip()]
 
 
 class UnitIn(BaseModel):
     number: int | None = Field(default=None, ge=1, le=50)
-    title: str = Field(min_length=1, max_length=300)
+    title: str = Field(min_length=1, max_length=1000)  # a unit titled with all the competencies of its row
     hours: int | None = Field(default=None, ge=0, le=200)
     topics: list[TopicIn] = Field(default_factory=list, max_length=80)
     tools: list[str] = Field(default_factory=list, max_length=30)

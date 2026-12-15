@@ -41,7 +41,23 @@ const official = {
   sources: [{ id: 'jntuh_r25_cse', title: 'JNTUH B.Tech CSE R25 course structure', url: 'https://jntuh.ac.in/r25.pdf',
     academic_year: '2025-26', regulation: 'R25', verified_on: '2026-12-06', note: null }],
 };
+// school: CBSE classes 1 to 5, with NCERT's syllabus for some subjects of class 3
+const school = {
+  levels: [{ code: 'school', name: 'School', kind: 'school', sort: 1 }],
+  curricula: [{ id: 'cbse', code: 'CBSE', level_code: 'school', name: 'CBSE (NCERT)', kind: 'board', region: 'India' }],
+  programmes: [{ id: 'primary', code: 'SCHOOL_PRIMARY', level_code: 'school', name: 'Classes 1-5', term_kind: 'class', term_min: 1, term_max: 5, streams: [] }],
+  departments: [],
+};
+const ncert = {
+  subjects: [
+    { id: 'eng', name: 'English', code: null, kind: 'core', preselect: true, source_id: 'ncert_2026', official: false },
+    { id: 'maths', name: 'Mathematics', code: null, kind: 'core', preselect: true, source_id: 'ncert_2026', official: true },
+  ],
+  sources: [{ id: 'ncert_2026', title: 'NCERT textbooks, English medium, classes 1 to 6 (reprint 2026-27)',
+    url: 'https://ncert.nic.in/textbook.php', academic_year: '2026-27', regulation: null, verified_on: '2026-12-15', note: null }],
+};
 let calls: { url: string; method: string; body: unknown }[] = [];
+let catalogReply: unknown = catalog;
 let subjectsReply: unknown = official;
 let lookupReply: unknown = {};
 
@@ -54,7 +70,7 @@ function mount() {
     const p = url.split('?')[0];
     let out: unknown = {};
     if (p.endsWith('/users/me') && method === 'GET') out = me;
-    else if (p.endsWith('/academics/catalog')) out = catalog;
+    else if (p.endsWith('/academics/catalog')) out = catalogReply;
     else if (p.endsWith('/academics/catalog/subjects')) out = subjectsReply;
     else if (p.endsWith('/academics/catalog/lookup')) out = lookupReply;
     else if (p.endsWith('/users/me/preferences')) out = body ?? {};
@@ -89,6 +105,7 @@ beforeEach(async () => {
   channel.subscribe.mockReturnValue(channel);
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 'jwt', user: { id: UID, email: 'a@example.com', app_metadata: {} } } } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+  catalogReply = catalog;
   subjectsReply = official;
   lookupReply = {};
 });
@@ -164,5 +181,35 @@ describe('Onboarding — official 2026-27 subject lists', () => {
     const body = calls.find((c) => c.url.endsWith('/academics/contexts'))!.body as Record<string, unknown>;
     expect(body.curriculum_id).toBe('jntuh');
     expect(body.catalog_subject_ids).toEqual(['ds', 'cc']);
+  });
+});
+
+describe('Onboarding: school classes 1 to 5', () => {
+  it('offers classes 1 to 5 and says which subjects come with their official syllabus', async () => {
+    catalogReply = school;
+    subjectsReply = ncert;
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: /School/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await userEvent.click(screen.getByRole('button', { name: /CBSE \(NCERT\)/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await userEvent.click(screen.getByRole('button', { name: /Classes 1-5/ }));
+    const klass = screen.getByRole('combobox');
+    expect(within(klass).getAllByRole('option').map((o) => o.textContent)).toEqual(
+      ['Choose…', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5']);
+    await userEvent.selectOptions(klass, '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const maths = await screen.findByRole('checkbox', { name: /Mathematics/ });
+    expect(maths).toBeChecked();
+    expect(maths.closest('label')).toHaveTextContent('Official syllabus included');
+    expect(screen.getByRole('checkbox', { name: /English/ }).closest('label'))
+      .toHaveTextContent('No official syllabus yet. You can upload it later.');
+    expect(calls.filter((c) => c.url.includes('/academics/catalog/subjects')).at(-1)!.url).toContain('term=3');
+  });
+
+  it('says nothing about official syllabi where no subject has one', async () => {
+    await toSubjects();
+    const core = await screen.findByRole('checkbox', { name: 'Data Structures' });
+    expect(core.closest('label')).not.toHaveTextContent(/official syllabus/i);
   });
 });
