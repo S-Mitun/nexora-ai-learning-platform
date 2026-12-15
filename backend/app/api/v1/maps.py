@@ -216,7 +216,7 @@ async def find_prerequisites(body: FindIn, _: CurrentUser, db: UserDB) -> dict[s
                        status.HTTP_503_SERVICE_UNAVAILABLE)
     try:
         got = await practice_gen.gather_sources(db, about=place["about"], level="moderate", topic_id=None,
-                                                subject_id=place["subject_id"], groq=get_groq_services())
+                                                subject_id=place["subject_id"], groq=get_groq_services(), section=2)
         sources = [s for s in got["sources"] if s.get("material_id")]
         if not sources:
             raise practice_gen.NotEnoughMaterial(place["about"])

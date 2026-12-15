@@ -296,7 +296,7 @@ async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body
                 topic_id=place["topic_id"], subject_id=subject_id, allowed_topics=place["topics"],
                 existing=[q["stem"] for q in reused] + await repo.stems(db, ctx["id"], subject_id),
                 language=body.language, llm=llm, groq=get_groq_services(), sarvam=get_sarvam(),
-                embedder=get_embeddings())
+                embedder=get_embeddings(), section=2)  # Task 5: the request's section
         except generate.NotEnoughMaterial as exc:
             if not reused:
                 raise AppError("NOT_ENOUGH_MATERIAL", "Nothing covers this yet. Upload a book or slides for it.",

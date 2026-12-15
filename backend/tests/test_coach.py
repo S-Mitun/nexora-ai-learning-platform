@@ -142,7 +142,8 @@ def pages(monkeypatch):
 
 def _make(llm, **kw):
     args = {"about": "Stacks", "question": None, "marks": 5, "level": "moderate", "words": (100, 150), "topic_id": "t",
-            "subject_id": "s", "language": "en", "llm": llm, "groq": None, "sarvam": None}
+            "subject_id": "s", "language": "en", "llm": llm, "groq": None, "sarvam": None,
+            "section": 2}
     return run(write.make_task(None, **{**args, **kw}))
 
 

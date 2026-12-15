@@ -219,7 +219,8 @@ async def create_task(body: TaskIn, _: CurrentUser, db: UserDB) -> dict[str, Any
         made = await write.make_task(
             db, about=place["about"], question=body.question, marks=body.marks, level=body.level,
             words=(guide["words_from"], guide["words_to"]), topic_id=place["topic_id"],
-            subject_id=place["subject"]["id"], language=body.language, llm=llm, groq=groq, sarvam=get_sarvam())
+            subject_id=place["subject"]["id"], language=body.language, llm=llm, groq=groq, sarvam=get_sarvam(),
+            section=2)  # Task 5: the request's section
     except write.NotCovered as exc:
         raise AppError("NOT_ENOUGH_MATERIAL", f"Your pages do not say enough for {body.marks} marks on this. Add pages "
                        "about it, or choose fewer marks.", status.HTTP_422_UNPROCESSABLE_CONTENT) from exc

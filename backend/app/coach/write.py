@@ -15,7 +15,7 @@ import asyncio
 import json
 import logging
 import re
-from typing import Any
+from typing import Any, Literal
 
 from app.assistant import service as assistant
 from app.coach import guides
@@ -151,13 +151,13 @@ async def _ask(llm: Any, sources: list[dict[str, Any]], *, about: str, question:
 
 async def make_task(db: Any, *, about: str, question: str | None, marks: int, level: str, words: tuple[int, int],
                     topic_id: str | None, subject_id: str | None, language: str, llm: Any, groq: Any,
-                    sarvam: Any) -> dict[str, Any]:
+                    sarvam: Any, section: Literal[1, 2]) -> dict[str, Any]:
     """{question, key_points, model_answer, sources, grounding, level_match, language}; NotCovered when the pages do
     not say enough."""
     look_for = f"{question} ({about})" if question else about
     try:
         got = await generate.gather_sources(db, about=look_for, level=level, topic_id=topic_id, subject_id=subject_id,
-                                            groq=groq)
+                                            groq=groq, section=section)
     except generate.NotEnoughMaterial as exc:
         raise NotCovered(about) from exc
     sources = got["sources"]

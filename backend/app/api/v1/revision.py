@@ -450,7 +450,8 @@ async def generate_cards(body: GenerateIn, _: CurrentUser, db: UserDB) -> dict[s
     groq = get_groq_services()
     try:
         got = await writer.material_sources(db, about=place["about"], level=body.level, topic_id=place["topic_id"],
-                                            subject_id=subject_id, groq=groq)
+                                            subject_id=subject_id, groq=groq,
+                                            section=2)  # Task 5: the request's section
         made = await writer.write_cards(sources=got["sources"], about=place["about"], level=body.level,
                                         count=body.count, existing=await repo.fronts(db, ctx["id"], subject_id),
                                         language=body.language, llm=llm, groq=groq, sarvam=get_sarvam(),

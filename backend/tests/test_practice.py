@@ -258,25 +258,25 @@ def test_a_mere_mention_in_the_materials_adds_open_references(monkeypatch) -> No
     monkeypatch.setattr(generate.wiki, "wiki_sources", wiki_sources)
     db = Pages()
     strength = "some"
+    # Section 2 reads the files only, even when they say little: open references never join them.
     got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
-                                      groq=None))
-    assert [(s["ref"], s["kind"]) for s in got["sources"]] == [("S1", "material"), ("S2", "open")]
+                                      groq=None, section=2))
+    assert [(s["ref"], s["kind"]) for s in got["sources"]] == [("S1", "material")]
     assert got["grounding"] == "material" and got["hits"] == [hit]
     assert "never about the course document" in generate.GEN_RULES
 
-    # Strong evidence with real text to teach from: the student's own pages only.
-    strength = "strong"
-    mention[0]["text"] = "Subnetting divides one IP network into smaller networks. " * 40
+    # Section 1 reads open references, never the files.
     got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
-                                      groq=None))
-    assert [s["kind"] for s in got["sources"]] == ["material"]
+                                      groq=None, section=1))
+    assert [(s["ref"], s["kind"]) for s in got["sources"]] == [("S1", "open")] and got["grounding"] == "general"
 
     # The material is the course syllabus: never a source for questions, however strong the match.
     db.text = ("COURSE OBJECTIVES 1. Apply network layer concepts. MODULE III NETWORK LAYER 6 Subnetting, Routing "
                "concepts: RIP, OSPF. TOTAL PERIODS (Lab): 30. L T P C 2 0 2 3. COURSE OUTCOMES CO 3 Apply subnetting.")
-    got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
-                                      groq=None))
-    assert [(s["ref"], s["kind"]) for s in got["sources"]] == [("S1", "open")] and got["grounding"] == "general"
+    strength = "strong"
+    with pytest.raises(generate.NotEnoughMaterial):
+        run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id="t", subject_id="s",
+                                    groq=None, section=2))
 
     # The open passages the topic's article was written from come first (richer than one fresh search).
     class WithArticle(Pages):
@@ -289,7 +289,7 @@ def test_a_mere_mention_in_the_materials_adds_open_references(monkeypatch) -> No
     db.text = Pages.text
     strength = "some"
     got = run(generate.gather_sources(db, about="Subnetting", level="moderate", topic_id=str(uuid.uuid4()),
-                                      subject_id="s", groq=None))
+                                      subject_id="s", groq=None, section=1))
     titles = [s["title"] for s in got["sources"] if s["kind"] == "open"]
     assert titles == [f"Subnet {n}" for n in range(generate.TOPIC_PASSAGES)]
 
@@ -312,7 +312,7 @@ def test_a_mere_mention_in_the_materials_adds_open_references(monkeypatch) -> No
     strength = "none"
     with pytest.raises(generate.NotEnoughMaterial):
         run(generate.gather_sources(Pages(), about="Probability and Statistics", level="easy", topic_id=None,
-                                    subject_id="s", groq=None))
+                                    subject_id="s", groq=None, section=1))
 
 
 # ----------------------------------------------------------------- the practice API

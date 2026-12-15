@@ -21,7 +21,7 @@ import asyncio
 import json
 import logging
 import re
-from typing import Any
+from typing import Any, Literal
 
 from app.assistant import service as assistant
 from app.core.style import PLAIN_STYLE
@@ -237,11 +237,11 @@ async def write_cards(*, sources: list[dict[str, Any]], about: str, level: str, 
 
 
 async def material_sources(db: Any, *, about: str, level: str, topic_id: str | None, subject_id: str | None,
-                           groq: Any) -> dict[str, Any]:
+                           groq: Any, section: Literal[1, 2]) -> dict[str, Any]:
     """Passages for cards on a topic / unit / subject — the 15R search (pages nearest the level first; syllabus
     documents skipped; open references when the materials say too little). Raises NotEnoughMaterial."""
     return await practice_gen.gather_sources(db, about=about, level=level, topic_id=topic_id, subject_id=subject_id,
-                                             groq=groq)
+                                             groq=groq, section=section)
 
 
 NOTE_PART = 2500

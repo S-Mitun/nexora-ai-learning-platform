@@ -54,7 +54,7 @@ async def build(db: Any, *, place: dict[str, Any], tree: dict[str, Any], level: 
     grounding = "syllabus"
     try:
         got = await practice_gen.gather_sources(db, about=place["about"], level=level, topic_id=place["topic_id"],
-                                                subject_id=place["subject_id"], groq=groq)
+                                                subject_id=place["subject_id"], groq=groq, section=1)
         sources, hits, grounding = got["sources"], got["hits"], got["grounding"]
         report["level_match"] = got["level_match"]
     except practice_gen.NotEnoughMaterial:
@@ -115,7 +115,7 @@ async def expand(db: Any, *, label: str, topic_id: str | None, subject_id: str, 
                  groq: Any) -> dict[str, Any]:
     """Ideas tied to one node, only from the student's own files: {nodes, edges, rejected}. Nothing is saved here."""
     got = await practice_gen.gather_sources(db, about=f"{label}, {about}", level=level, topic_id=topic_id,
-                                            subject_id=subject_id, groq=groq)
+                                            subject_id=subject_id, groq=groq, section=2)
     sources = [s for s in got["sources"] if s.get("material_id")]
     if not sources:
         raise practice_gen.NotEnoughMaterial(label)

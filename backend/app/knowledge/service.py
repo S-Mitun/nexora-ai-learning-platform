@@ -253,8 +253,9 @@ PAPERS_BUDGET = 6.0  # arXiv usually answers in 1-2 s (measured 2026-12-06)
 
 async def gather_sources(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], data: dict[str, Any], level: str
                          ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    """Material passages, Wikipedia passages and (ADVANCED) research papers — gathered at the same time. Open-source
-    passages are kept per topic for 14 days, so every other level and every rebuild skips Wikipedia and arXiv."""
+    """([], Wikipedia passages, (ADVANCED) research papers). A topic article is Section 1: it reads the syllabus and
+    open references, never the student's files, so the first list stays empty. Open-source passages are kept per
+    topic for 14 days, so every other level and every rebuild skips Wikipedia and arXiv."""
     cached = await repo.get_sources(db, topic_id)
     fresh = bool(cached) and datetime.now(UTC) - datetime.fromisoformat(
         str(cached["fetched_at"]).replace("Z", "+00:00")) < SOURCES_FRESH
@@ -282,14 +283,8 @@ async def gather_sources(db: Any, topic_id: uuid.UUID, ctx: dict[str, Any], data
             await repo.save_sources(db, topic_id, {"papers": found})
         return found
 
-    materials, wiki_passages, paper_passages = await asyncio.gather(
-        engine.screen_passages(
-            engine.material_passages(data["pages"], data["mappings"], data["titles"], data["topic_terms"], limit=16)
-        ),
-        wiki(),
-        papers(),
-    )
-    return materials, wiki_passages[: 20 if level == "advanced" else 14], paper_passages
+    wiki_passages, paper_passages = await asyncio.gather(wiki(), papers())
+    return [], wiki_passages[: 20 if level == "advanced" else 14], paper_passages
 
 
 async def _write_deep(ctx: dict[str, Any], materials: list[dict[str, Any]], wiki: list[dict[str, Any]],

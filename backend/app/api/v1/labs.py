@@ -301,7 +301,7 @@ async def make_design(body: DesignIn, _: CurrentUser, db: UserDB) -> dict[str, A
     await _record(db, ctx["id"], TOPIC_LAB, "designed", body.level, subject_id, {"topic_id": str(body.topic_id)})
     try:
         got = await practice_gen.gather_sources(db, about=about, level=body.level, topic_id=place["topic_id"],
-                                                subject_id=subject_id, groq=groq)
+                                                subject_id=subject_id, groq=groq, section=1)
         made = await design.plan(sources=got["sources"], about=about, level=body.level, llm=llm, groq=groq)
         lab, language = None, body.language
         if made["spec"] is not None:

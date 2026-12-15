@@ -20,7 +20,7 @@ import json
 import logging
 import math
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from app.assistant import service as assistant
 from app.core.style import PLAIN_STYLE
@@ -128,8 +128,20 @@ def by_level(hits: list[dict[str, Any]], levels: dict[tuple[str, int], str], lev
 
 
 async def gather_sources(db: Any, *, about: str, level: str, topic_id: str | None, subject_id: str | None,
-                         groq: Any) -> dict[str, Any]:
-    """{sources, hits, grounding: material | general, level_match}."""
+                         groq: Any, section: Literal[1, 2]) -> dict[str, Any]:
+    """{sources, hits, grounding, level_match}. The two sections never share a source:
+
+    Section 1 ("From your syllabus"): the hosted official books of the topic, then the open references (Wikipedia,
+    Wikibooks, OpenStax, arXiv). Never the student's files. grounding: official (a book passage is in) | general.
+    Section 2 ("Doubts from your notes"): the student's own files only. grounding: material. NotEnoughMaterial when
+    the files say nothing about it."""
+    if section == 1:
+        return await _syllabus_sources(db, about=about, topic_id=topic_id, groq=groq)
+    return await _file_sources(db, about=about, level=level, topic_id=topic_id, subject_id=subject_id, groq=groq)
+
+
+async def _file_sources(db: Any, *, about: str, level: str, topic_id: str | None, subject_id: str | None,
+                        groq: Any) -> dict[str, Any]:
     found = await retrieve.retrieve(db, about, k=12, topic_id=topic_id, subject_id=subject_id, scope="auto")
     outlines = await syllabus_materials(db, {h["material_id"] for h in found["results"]})
     results = [h for h in found["results"] if h["material_id"] not in outlines]  # a syllabus is not taught from
@@ -140,28 +152,40 @@ async def gather_sources(db: Any, *, about: str, level: str, topic_id: str | Non
         levels = await page_levels(db, results)
         hits, match = by_level(results, levels, level, 6)
         mine = await assistant.screen(groq, await pack.pack(db, hits, budget=3000))
-        thin = sum(len(s["text"]) for s in mine) < THIN_MATERIAL_CHARS
-        if mine and found["evidence"] == "strong" and not thin:
-            return {"sources": mine, "hits": hits, "grounding": "material", "level_match": match}
-    # Little or nothing to teach from in the materials (e.g. only the syllabus names the topic — found 2026-12-06):
-    # open references (free, cited, CC BY-SA; [] when unreachable) join the student's passages. The topic's article
-    # already gathered them (kept 14 days) — the same passages the student reads; else a fresh search.
-    opens = await topic_open_passages(db, topic_id) or await wiki.wiki_sources(about, k=3)
-    if not mine and sum(len(o.get("text") or "") for o in opens) < MIN_OPEN_CHARS:
-        # e.g. a whole subject with no materials and no syllabus: "Probability and statistics" finds only a 531-char
-        # Wikipedia stub and a glossary stub — nothing to write questions or cards from (found 2026-12-07)
+    if not mine:
         raise NotEnoughMaterial(about)
-    sources = [{"ref": f"S{i}", "kind": "open", "title": o.get("title"), "url": o.get("url"),
-                "license": o.get("license"), "source": o.get("source"), "text": o["text"], "chunk_ids": [o["url"]]}
-               for i, o in enumerate(opens, start=len(mine) + 1)]
-    sources = mine + await assistant.screen(groq, sources)
+    return {"sources": mine, "hits": hits, "grounding": "material", "level_match": match}
+
+
+async def _syllabus_sources(db: Any, *, about: str, topic_id: str | None, groq: Any) -> dict[str, Any]:
+    official = await official_passages(db, topic_id)
+    # open references (free, cited, CC BY-SA; [] when unreachable): the passages the topic's article was written from
+    # (kept 14 days, the same ones the student reads), else a fresh search
+    opens = await topic_open_passages(db, topic_id) or await wiki.wiki_sources(about, k=3)
+    passages = [*official, *opens]
+    if sum(len(p.get("text") or "") for p in passages) < MIN_OPEN_CHARS:
+        # e.g. a whole subject with no book and no syllabus: "Probability and statistics" finds only a 531-char
+        # Wikipedia stub and a glossary stub: nothing to write questions or cards from (found 2026-12-07)
+        raise NotEnoughMaterial(about)
+    sources = [{"ref": f"S{i}", "kind": "open", "title": p.get("title"), "url": p.get("url"),
+                "license": p.get("license"), "source": p.get("source"), "text": p["text"], "chunk_ids": [p["url"]]}
+               for i, p in enumerate(passages, start=1)]
+    sources = await assistant.screen(groq, sources)
     if not sources:
         raise NotEnoughMaterial(about)
-    return {"sources": sources, "hits": hits, "grounding": "material" if mine else "general",
-            "level_match": match if mine else "unknown"}
+    book = any(s.get("source") in OFFICIAL_SOURCES for s in sources)
+    return {"sources": sources, "hits": [], "grounding": "official" if book else "general", "level_match": "unknown"}
 
 
-THIN_MATERIAL_CHARS = 1200  # less than this about the topic is a mention, not something to be tested on
+OFFICIAL_SOURCES = {"ncert", "tn_scert"}
+
+
+async def official_passages(db: Any, topic_id: str | None) -> list[dict[str, Any]]:
+    """Passages of the hosted official book chapter that teaches this topic ({title, url, license, source, text}).
+    No topic has a chapter map yet (Task 8 loads the books), so this is empty until then."""
+    return []
+
+
 MIN_OPEN_CHARS = 1000  # open references shorter than this in total are stubs (disambiguation, glossary pointers)
 
 
@@ -311,9 +335,10 @@ async def translate_question(sarvam: Any, q: dict[str, Any], lang: str) -> dict[
 async def make_questions(db: Any, *, about: str, level: str, count: int, types: list[str] | None,
                          topic_id: str | None, subject_id: str | None, allowed_topics: set[str] | None,
                          existing: list[str], language: str, llm: Any, groq: Any, sarvam: Any,
-                         embedder: Any) -> dict[str, Any]:
+                         embedder: Any, section: Literal[1, 2]) -> dict[str, Any]:
     """{questions: [rows to insert, without ids], grounding, level_match, rejected}."""
-    got = await gather_sources(db, about=about, level=level, topic_id=topic_id, subject_id=subject_id, groq=groq)
+    got = await gather_sources(db, about=about, level=level, topic_id=topic_id, subject_id=subject_id, groq=groq,
+                               section=section)
     sources = got["sources"]
     by_ref = {s["ref"]: s for s in sources}
     texts = {s["ref"]: s["text"] for s in sources}

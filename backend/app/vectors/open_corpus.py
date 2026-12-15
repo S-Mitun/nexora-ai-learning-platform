@@ -15,7 +15,7 @@ from app.documents import chunking
 from app.vectors import spaces
 
 logger = logging.getLogger("nexora.vectors")
-SOURCES = {"wikipedia", "wikibooks", "openstax", "arxiv"}
+SOURCES = {"wikipedia", "wikibooks", "openstax", "arxiv", "ncert", "tn_scert"}
 
 
 def _service():
@@ -29,7 +29,8 @@ def _service():
 
 
 async def store(passages: list[dict[str, Any]], language: str = "en") -> int:
-    """Save and embed open passages ({kind, title, url, license, text}); returns how many new vectors were made.
+    """Save and embed open passages ({kind, title, url, license, text}, and for a book passage `book`:
+    {board, class, subject, chapter, page}); returns how many new vectors were made.
     Best effort: a failure here never affects the article that fetched them."""
     db = _service()
     if db is None:
@@ -43,7 +44,10 @@ async def store(passages: list[dict[str, Any]], language: str = "en") -> int:
             continue
         rows.append({"source": source, "language": language, "title": str(p.get("title") or "")[:300],
                      "url": str(p["url"])[:1000], "license": str(p["license"])[:100], "text": text[:12000],
-                     "text_sha": chunking.sha(text[:12000])})
+                     "text_sha": chunking.sha(text[:12000]), "book": p.get("book")})
+    if not any(r["book"] for r in rows):  # the column is only sent when a book passage is stored
+        for r in rows:
+            del r["book"]
     # the same passage often serves several topics: one row per text (an upsert may not touch a row twice)
     rows = list({r["text_sha"]: r for r in rows}.values())
     if not rows:
