@@ -9,6 +9,7 @@ import { ApiException } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import type { PracticeLevel, QuestionType } from '../../types';
 import { useSubject } from '../subjects/hooks';
+import { useLibrary } from '../materials/hooks';
 import { usePracticeActions } from './hooks';
 
 const LEVELS: PracticeLevel[] = ['easy', 'moderate', 'difficult', 'advanced'];
@@ -31,6 +32,7 @@ export function NewTest({ subjectId, section = 1, unitId: initialUnit, topicId: 
   const [types, setTypes] = useState<QuestionType[]>([]);
   const [limit, setLimit] = useState(0);
   const [language, setLanguage] = useState(['ta', 'te'].includes(i18n.language) ? i18n.language : 'en');
+  const [file, setFile] = useState('');  // section 2: one file of the subject, or all of them
   const { create } = usePracticeActions();
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +48,7 @@ export function NewTest({ subjectId, section = 1, unitId: initialUnit, topicId: 
   const make = () => {
     setError(null);
     create.mutate({
-      section, subject_id: subjectId || null, unit_id: topicId ? null : unitId || null, topic_id: topicId || null, level, count, types,
+      section, ...(section === 2 && file ? { material_id: file } : {}), subject_id: subjectId || null, unit_id: topicId ? null : unitId || null, topic_id: topicId || null, level, count, types,
       time_limit_min: limit || null, language,
     }, {
       onSuccess: (data) => navigate(`/practice/${data.set.id}`, { state: { made: data.made } }),
@@ -62,6 +64,7 @@ export function NewTest({ subjectId, section = 1, unitId: initialUnit, topicId: 
     <Card>
       {!compact && <CardHeader title={t(section === 2 ? 'practice.new_from_notes' : 'practice.new_title')} />}
       <CardBody className="space-y-4">
+        {section === 2 && <FileChoice subjectId={subjectId} value={file} onChange={setFile} />}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('practice.unit')}>{(p) => (
             <Select {...p} value={unitId} disabled={!subjectId || units.length === 0}
@@ -129,5 +132,19 @@ export function NewTest({ subjectId, section = 1, unitId: initialUnit, topicId: 
         </div>
       </CardBody>
     </Card>
+  );
+}
+
+/** Section 2: a quiz from all the student's files of the subject, or from one of them. */
+function FileChoice({ subjectId, value, onChange }: { subjectId: string; value: string; onChange: (id: string) => void }) {
+  const { t } = useTranslation();
+  const files = useLibrary('all', subjectId);
+  return (
+    <Field label={t('practice.file')} hint={t('practice.file_hint')}>{(p) => (
+      <Select {...p} className="max-w-md" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t('practice.all_files')}</option>
+        {(files.data?.items ?? []).map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+      </Select>
+    )}</Field>
   );
 }

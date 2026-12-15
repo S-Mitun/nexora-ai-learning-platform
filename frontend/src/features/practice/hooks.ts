@@ -8,7 +8,7 @@ export const practiceKeys = {
   set: (id: string) => ['practice', 'set', id] as const,
   sets: (subject?: string) => ['practice', 'sets', subject ?? ''] as const,
   bank: (f: Record<string, string>) => ['practice', 'bank', f] as const,
-  mistakes: (subject?: string) => ['practice', 'mistakes', subject ?? ''] as const,
+  mistakes: (subject?: string, section?: 1 | 2) => ['practice', 'mistakes', subject ?? '', section ?? 'all'] as const,
 };
 
 /** Unfinished and recent tests: of one section (1 from your syllabus, 2 from your notes), or of both. */
@@ -33,14 +33,21 @@ export function useQuestionBank(filters: { subject_id?: string; level?: string; 
   });
 }
 
-export const useMistakes = (subjectId?: string) =>
-  useQuery({
-    queryKey: practiceKeys.mistakes(subjectId),
-    queryFn: () => api.get<MistakeReport>(`/practice/mistakes${subjectId ? `?subject_id=${subjectId}` : ''}`),
+/** Wrong answers and patterns, of one subject and one section when given. */
+export function useMistakes(subjectId?: string, section?: 1 | 2) {
+  const params = new URLSearchParams();
+  if (subjectId) params.set('subject_id', subjectId);
+  if (section) params.set('section', String(section));
+  const query = params.toString();
+  return useQuery({
+    queryKey: practiceKeys.mistakes(subjectId, section),
+    queryFn: () => api.get<MistakeReport>(`/practice/mistakes${query ? `?${query}` : ''}`),
   });
+}
 
 export interface NewTest {
-  section: 1 | 2; subject_id?: string | null; unit_id?: string | null; topic_id?: string | null; level: PracticeLevel | 'auto';
+  /** material_id: section 2 only, a quiz from this one file */
+  section: 1 | 2; material_id?: string; subject_id?: string | null; unit_id?: string | null; topic_id?: string | null; level: PracticeLevel | 'auto';
   count: number; types: QuestionType[]; time_limit_min: number | null; language: string;
 }
 

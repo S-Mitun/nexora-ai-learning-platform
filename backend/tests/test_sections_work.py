@@ -4,6 +4,7 @@ Fakes stand in for the database and the AI (no network, no live database)."""
 from __future__ import annotations
 
 import asyncio
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from app.gaps.service import tries_by_topic
 from app.mastery import evidence
 from app.practice import sections
 from tests.test_assistant import FakeLLM, ask, env, service  # noqa: F401 (env is a fixture)
-from tests.test_practice import api, site  # noqa: F401 (site is a fixture)
+from tests.test_practice import _answer_all, api, site  # noqa: F401 (site is a fixture)
 
 MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "20261215121000_section_columns.sql"
 NOW = datetime(2026, 12, 15, 9, 0, tzinfo=UTC)
@@ -79,6 +80,53 @@ def test_a_set_keeps_its_section(site) -> None:  # noqa: F811
     assert [s["id"] for s in overview["unfinished"]] == [two["set"]["id"]]
     both = api.get("/api/v1/practice/overview", headers=h).json()
     assert {s["id"] for s in both["unfinished"]} == {one["set"]["id"], two["set"]["id"]}
+
+
+def test_a_quiz_from_one_file(site) -> None:  # noqa: F811
+    h, fake, ctx, s1 = site["h"], site["fake"], site["ctx"], site["s1"]
+    mine, slides, elsewhere, other = (str(uuid.uuid4()) for _ in range(4))
+    fake.tables["subjects"][other] = {"id": other, "context_id": ctx, "name": "Operating Systems"}
+    fake.tables["materials"] = {m: {"id": m, "context_id": ctx, "subject_id": s, "title": t, "deleted_at": None}
+                                for m, s, t in ((mine, s1, "DS book"), (slides, s1, "Stack slides"),
+                                                (elsewhere, other, "OS notes"))}
+    url, body = "/api/v1/practice/sets", {"section": 2, "topic_id": site["t1"], "count": 3, "level": "easy"}
+    # Section 1 never reads the student's files
+    r = api.post(url, json={**body, "section": 1, "material_id": mine}, headers=h)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "FILE_NEEDS_SECTION_2"
+    # a file of another subject, or one that is not in the library, is refused
+    r = api.post(url, json={**body, "material_id": elsewhere}, headers=h)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "WRONG_SUBJECT"
+    assert api.post(url, json={**body, "material_id": str(uuid.uuid4())}, headers=h).status_code == 404
+    assert site["calls"] == []  # nothing was written for a refused quiz
+    # three unanswered questions in the bank, all from the first file
+    api.post(url, json={**body, "reuse": False}, headers=h)
+    for q in fake.tables["practice_questions"].values():
+        q["sources"] = [{**q["sources"][0], "material_id": mine}]
+    # a quiz from the slides reuses none of them and writes from the slides only
+    two = api.post(url, json={**body, "material_id": slides}, headers=h).json()
+    assert two["made"]["reused"] == 0 and site["calls"][-1]["material_id"] == slides
+    assert two["set"]["section"] == 2 and two["set"]["title"] == "Stack slides · Stacks"
+    # a quiz from the first file takes that file's questions and writes nothing new
+    asked = len(site["calls"])
+    three = api.post(url, json={**body, "material_id": mine}, headers=h).json()
+    assert three["made"]["reused"] == 3 and len(site["calls"]) == asked
+    # without a file nothing changes: every file of the subject can be read
+    api.post(url, json={**body, "reuse": False}, headers=h)
+    assert site["calls"][-1]["material_id"] is None
+
+
+def test_mistakes_by_section(site) -> None:  # noqa: F811
+    h = site["h"]
+    data = api.post("/api/v1/practice/sets", json={"section": 2, "topic_id": site["t1"], "count": 3, "level": "easy"},
+                    headers=h).json()
+    _answer_all(site, data, right=False)
+    api.post(f"/api/v1/practice/sets/{data['set']['id']}/submit", json={}, headers=h)
+    notes = api.get("/api/v1/practice/mistakes", params={"section": 2}, headers=h).json()
+    assert len(notes["wrong"]) == 3 and notes["answered"] == 3
+    syllabus = api.get("/api/v1/practice/mistakes", params={"section": 1}, headers=h).json()
+    assert syllabus["wrong"] == [] and syllabus["answered"] == 0 and syllabus["by_topic"] == []
+    assert len(api.get("/api/v1/practice/mistakes", headers=h).json()["wrong"]) == 3  # no section: everything
+    assert api.get("/api/v1/practice/mistakes", params={"section": 3}, headers=h).status_code == 422
 
 
 def test_old_sets_are_marked_by_what_they_were_made_from() -> None:

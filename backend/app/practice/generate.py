@@ -128,23 +128,28 @@ def by_level(hits: list[dict[str, Any]], levels: dict[tuple[str, int], str], lev
 
 
 async def gather_sources(db: Any, *, about: str, level: str, topic_id: str | None, subject_id: str | None,
-                         groq: Any, section: Literal[1, 2]) -> dict[str, Any]:
+                         groq: Any, section: Literal[1, 2], material_id: str | None = None) -> dict[str, Any]:
     """{sources, hits, grounding, level_match}. The two sections never share a source:
 
     Section 1 ("From your syllabus"): the hosted official books of the topic, then the open references (Wikipedia,
     Wikibooks, OpenStax, arXiv). Never the student's files. grounding: official (a book passage is in) | general.
     Section 2 ("Doubts from your notes"): the student's own files only. grounding: material. NotEnoughMaterial when
-    the files say nothing about it."""
+    the files say nothing about it. `material_id` (Section 2 only): read that one file and nothing else."""
     if section == 1:
+        if material_id:
+            raise ValueError("Section 1 never reads the student's files")
         return await _syllabus_sources(db, about=about, topic_id=topic_id, groq=groq)
-    return await _file_sources(db, about=about, level=level, topic_id=topic_id, subject_id=subject_id, groq=groq)
+    return await _file_sources(db, about=about, level=level, topic_id=topic_id, subject_id=subject_id, groq=groq,
+                               material_id=material_id)
 
 
 async def _file_sources(db: Any, *, about: str, level: str, topic_id: str | None, subject_id: str | None,
-                        groq: Any) -> dict[str, Any]:
-    found = await retrieve.retrieve(db, about, k=12, topic_id=topic_id, subject_id=subject_id, scope="auto")
+                        groq: Any, material_id: str | None = None) -> dict[str, Any]:
+    found = await retrieve.retrieve(db, about, k=12, topic_id=topic_id, subject_id=subject_id,
+                                    material_ids=[material_id] if material_id else None, scope="auto")
     outlines = await syllabus_materials(db, {h["material_id"] for h in found["results"]})
-    results = [h for h in found["results"] if h["material_id"] not in outlines]  # a syllabus is not taught from
+    results = [h for h in found["results"] if h["material_id"] not in outlines  # a syllabus is not taught from
+               and (material_id is None or h["material_id"] == material_id)]
     mine: list[dict[str, Any]] = []
     hits: list[dict[str, Any]] = []
     match = "unknown"
@@ -336,10 +341,10 @@ async def translate_question(sarvam: Any, q: dict[str, Any], lang: str) -> dict[
 async def make_questions(db: Any, *, about: str, level: str, count: int, types: list[str] | None,
                          topic_id: str | None, subject_id: str | None, allowed_topics: set[str] | None,
                          existing: list[str], language: str, llm: Any, groq: Any, sarvam: Any,
-                         embedder: Any, section: Literal[1, 2]) -> dict[str, Any]:
-    """{questions: [rows to insert, without ids], grounding, level_match, rejected}."""
+                         embedder: Any, section: Literal[1, 2], material_id: str | None = None) -> dict[str, Any]:
+    """{questions: [rows to insert, without ids], grounding, level_match, rejected}. `material_id`: one file only."""
     got = await gather_sources(db, about=about, level=level, topic_id=topic_id, subject_id=subject_id, groq=groq,
-                               section=section)
+                               section=section, material_id=material_id)
     sources = got["sources"]
     by_ref = {s["ref"]: s for s in sources}
     texts = {s["ref"]: s["text"] for s in sources}

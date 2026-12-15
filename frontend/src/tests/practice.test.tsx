@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,6 +198,8 @@ describe('Practice hub', () => {
     expect(screen.getAllByText('True or false').length).toBeGreaterThan(0);
     expect(screen.getAllByText('50% right').length).toBe(2); // the topic and the level rows
     expect(screen.getByText('A queue removes the oldest item first.')).toBeInTheDocument();
+    // the mistakes of Section 1 only, on the hub's subject
+    expect(calls.find((c) => c.url.includes('/practice/mistakes?'))!.url).toMatch(/subject_id=s1.*section=1|section=1.*subject_id=s1/);
     await user.click(screen.getByRole('button', { name: 'Practise my mistakes' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets/mistakes'))).toBe(true));
   });
@@ -229,6 +231,26 @@ describe('Practice hub', () => {
     await user.click(screen.getByRole('button', { name: 'Make the test' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))).toBe(true));
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))!.body).toMatchObject({ section: 2, subject_id: 's1' });
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))!.body).not.toHaveProperty('material_id');
+  });
+
+  it('section 2 makes a quiz from one chosen file of the subject', async () => {
+    const user = userEvent.setup();
+    mount('/practice?section=2');
+    const file = await screen.findByLabelText('File');
+    expect(file).toHaveValue(''); // all my files, unless one is chosen
+    await waitFor(() => expect(within(file).getByRole('option', { name: 'DS notes' })).toBeInTheDocument());
+    expect(calls.some((c) => c.url.includes('/materials?') && c.url.includes('subject_id=s1'))).toBe(true);
+    await user.selectOptions(file, 'm1');
+    await user.click(screen.getByRole('button', { name: 'Make the test' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/practice/sets'))!.body).toMatchObject({ section: 2, material_id: 'm1' });
+  });
+
+  it('section 1 has no file picker: syllabus tests never read your files', async () => {
+    mount('/practice');
+    expect(await screen.findByText('Unfinished tests')).toBeInTheDocument();
+    expect(screen.queryByLabelText('File')).toBeNull();
   });
 
   it('lists unfinished practice under Today on Home', async () => {

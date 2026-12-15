@@ -48,6 +48,7 @@ class CreateIn(BaseModel):
     time_limit_min: int | None = Field(default=None, ge=1, le=180)
     language: Literal["en", "ta", "te"] = "en"
     reuse: bool = True  # use questions from the bank you have not answered yet before writing new ones
+    material_id: UUID | None = None  # section 2 only: a quiz from this one file of the subject
 
 
 class MistakesIn(BaseModel):
@@ -270,12 +271,37 @@ async def overview(_: CurrentUser, db: UserDB, section: int | None = Query(defau
                      "materials")
 async def create_set(body: CreateIn, _: CurrentUser, db: UserDB) -> dict[str, Any]:
     ctx = await _context(db)
-    return await build_set(db, ctx, await _scope(db, ctx["id"], body), body)
+    if body.material_id and body.section != 2:
+        raise AppError("FILE_NEEDS_SECTION_2", "A quiz from one of your files is made in Doubts from your notes.",
+                       status.HTTP_422_UNPROCESSABLE_CONTENT)
+    place = await _scope(db, ctx["id"], body)
+    if body.material_id:
+        place = {**place, "file": await _file(db, ctx["id"], body.material_id, place["subject"]["id"])}
+    return await build_set(db, ctx, place, body)
+
+
+async def _file(db: UserDB, context_id: str, material_id: UUID, subject_id: str) -> dict[str, Any]:
+    """The one file a Section 2 quiz is made from: in the current course (Row Level Security keeps it the student's
+    own), not in the Trash, and of the test's subject."""
+    row = await db.select_one("materials", {"select": "id,title,subject_id", "id": f"eq.{material_id}",
+                                            "context_id": f"eq.{context_id}", "deleted_at": "is.null"})
+    if not row:
+        raise AppError("NOT_FOUND", "That file is not in your library.", status.HTTP_404_NOT_FOUND)
+    if str(row.get("subject_id") or "") != str(subject_id):
+        raise AppError("WRONG_SUBJECT", "That file belongs to another subject.", status.HTTP_422_UNPROCESSABLE_CONTENT)
+    return row
+
+
+def _cites(question: dict[str, Any], material_id: str) -> bool:
+    return any(str(s.get("material_id")) == material_id for s in question.get("sources") or [])
 
 
 async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body: CreateIn) -> dict[str, Any]:
-    """`place`: from `_scope`. The Progress hub narrows its "about" to one wrong idea (21R)."""
+    """`place`: from `_scope`, with `file` when the quiz is made from one file only. The Progress hub narrows its
+    "about" to one wrong idea (21R)."""
     subject_id = place["subject"]["id"]
+    file = place.get("file")
+    material_id = str(file["id"]) if file else None
     level = body.level
     if level == "auto":
         level = (await _ability(db, ctx["id"], subject_id))["suggested_level"]
@@ -285,7 +311,8 @@ async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body
         topic_ids = [place["topic_id"]] if place["topic_id"] else (sorted(place["topics"]) if place["scope"] == "unit"
                                                                     else None)
         pool = [q for q in await repo.bank(db, ctx["id"], subject_id=subject_id, topic_ids=topic_ids, level=level)
-                if sections.of_question(q) == body.section]  # a test from your notes never reuses syllabus questions
+                if sections.of_question(q) == body.section  # a test from your notes never reuses syllabus questions
+                and (material_id is None or _cites(q, material_id))]  # a quiz from one file: that file's questions
         answered = {a["question_id"] for a in await repo.graded_answers(db)}
         fresh = [q for q in pool if q["id"] not in answered and (not wanted or q["type"] in wanted)
                  and q["language"] == body.language]
@@ -308,7 +335,7 @@ async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body
                 topic_id=place["topic_id"], subject_id=subject_id, allowed_topics=place["topics"],
                 existing=[q["stem"] for q in reused] + await repo.stems(db, ctx["id"], subject_id),
                 language=body.language, llm=llm, groq=get_groq_services(), sarvam=get_sarvam(),
-                embedder=get_embeddings(), section=body.section)
+                embedder=get_embeddings(), section=body.section, material_id=material_id)
         except generate.NotEnoughMaterial as exc:
             if not reused:
                 raise AppError("NOT_ENOUGH_MATERIAL", "Nothing covers this yet. Upload a book or slides for it.",
@@ -325,9 +352,10 @@ async def build_set(db: UserDB, ctx: dict[str, Any], place: dict[str, Any], body
         raise AppError("NO_QUESTIONS", "No question passed the checks. Try again or pick other types.",
                        status.HTTP_422_UNPROCESSABLE_CONTENT,
                        details={"rejected": made["rejected"]})
+    title = f"{file.get('title') or 'Your file'} · {place['title']}" if file else place["title"]
     practice_set = await repo.create_set(db, {
         "context_id": ctx["id"], "subject_id": subject_id, "unit_id": place["unit_id"], "topic_id": place["topic_id"],
-        "scope": place["scope"], "title": place["title"][:200], "level": level, "section": body.section,
+        "scope": place["scope"], "title": title[:200], "level": level, "section": body.section,
         "question_ids": [q["id"] for q in chosen],
         "time_limit_s": body.time_limit_min * 60 if body.time_limit_min else None})
     return await _full(db, practice_set, {
@@ -584,10 +612,13 @@ async def report_question(question_id: UUID, body: ReportIn, _: CurrentUser, db:
 
 
 @router.get("/mistakes", summary="Mistake analysis: wrong and often-missed questions, weak topics, types and levels")
-async def mistakes(_: CurrentUser, db: UserDB, subject_id: UUID | None = None) -> dict[str, Any]:
+async def mistakes(_: CurrentUser, db: UserDB, subject_id: UUID | None = None,
+                   section: int | None = Query(default=None, ge=1, le=2)) -> dict[str, Any]:
+    """`section`: only the questions of that section (1: from your syllabus, 2: from your notes)."""
     ctx = await _context(db)
     questions = {q["id"]: q for q in await repo.bank(db, ctx["id"], subject_id=str(subject_id)
-                                                      if subject_id else None, limit=1000)}
+                                                      if subject_id else None, limit=1000)
+                 if section is None or sections.of_question(q) == section}
     graded = [a for a in await repo.graded_answers(db) if a["question_id"] in questions]
     latest = latest_answers(graded)
     wrong_count = Counter(a["question_id"] for a in graded if not a["correct"])

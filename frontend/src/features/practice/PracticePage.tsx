@@ -231,7 +231,7 @@ function Mistakes({ subjectId }: { subjectId: string }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const navigate = useNavigate();
-  const report = useMistakes(subjectId);
+  const report = useMistakes(subjectId, 1);  // the Mistakes tab is Section 1's: questions from your files stay out
   const { retryMistakes } = usePracticeActions();
   const [open, setOpen] = useState<{ id: string; page: number } | null>(null);
   const data = report.data;

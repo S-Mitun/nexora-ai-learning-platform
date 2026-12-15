@@ -116,6 +116,23 @@ def test_section_2_with_only_a_mention_in_the_files_raises(seen, monkeypatch) ->
     assert seen["wiki"] == 0
 
 
+def test_section_2_from_one_file_reads_that_file_only(seen, monkeypatch) -> None:
+    asked: dict = {}
+
+    async def retrieve(db, about, **kw):
+        asked.update(kw)
+        return {"evidence": "strong", "results": [HIT, {**HIT, "chunk_id": "c9", "material_id": "m9"}]}
+
+    monkeypatch.setattr(generate.retrieve, "retrieve", retrieve)
+    got = gather(2, material_id="m1")
+    assert asked["material_ids"] == ["m1"]  # the search itself is limited to that file
+    assert {h["material_id"] for h in got["hits"]} == {"m1"}  # and nothing from another file gets through
+    assert got["grounding"] == "material"
+    with pytest.raises(ValueError):
+        gather(1, material_id="m1")  # Section 1 never reads the student's files
+    assert seen["wiki"] == 0
+
+
 def test_section_is_required_and_keyword_only() -> None:
     with pytest.raises(TypeError):
         run(generate.gather_sources(None, about="x", level="easy", topic_id=None, subject_id=None, groq=None))
@@ -129,7 +146,7 @@ def test_every_caller_passes_a_section(monkeypatch) -> None:
 
     asked: list[tuple[str, int]] = []
 
-    async def strict(db, *, about, level, topic_id, subject_id, groq, section):
+    async def strict(db, *, about, level, topic_id, subject_id, groq, section, material_id=None):
         asked.append((about, section))
         raise generate.NotEnoughMaterial(about)
 
