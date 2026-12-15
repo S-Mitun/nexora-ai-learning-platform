@@ -32,6 +32,7 @@ let chats: unknown[] = [];
 let calls: { url: string; method: string; body: unknown }[] = [];
 let stream = '';
 let stocked = 1;  // materials the AI subject has (the materials overview)
+let hang = false;  // the answer stream stays open (to read the step shown while it works)
 
 const sse = (...events: [string, unknown][]) => events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
 
@@ -42,7 +43,10 @@ function mount(path: string) {
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ url, method, body });
     const p = url.split('?')[0];
-    if (p.endsWith('/ask')) return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    if (p.endsWith('/ask')) {
+      const body = hang ? new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(stream)); } }) : stream;
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
     let out: unknown = [];
     if (p.endsWith('/users/me')) out = me;
     else if (p.endsWith('/subjects')) out = subjects;
@@ -67,6 +71,7 @@ function mount(path: string) {
 beforeEach(async () => {
   vi.clearAllMocks();
   stocked = 1;
+  hang = false;
   await i18n.changeLanguage('en');
   channel.on.mockReturnValue(channel);
   channel.subscribe.mockReturnValue(channel);
@@ -130,11 +135,26 @@ describe('AI Study Assistant', () => {
     expect(await screen.findByText('Ask about your syllabus')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByText('Syllabus sources only')).toBeInTheDocument(); // the next answer's mode
+    expect(screen.getByText('Syllabus first, then world knowledge')).toBeInTheDocument(); // the next answer's mode
     expect(screen.queryByRole('combobox', { name: /^Answers/ })).toBeNull(); // the section is the mode
     await userEvent.type(screen.getByLabelText('Ask a question…'), 'What is an agent?{Enter}');
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/assistant/chats'))?.body)
       .toMatchObject({ mode: 'syllabus', subject_id: 's1' }));
+  });
+
+  it('says what each section searches while it answers', async () => {
+    hang = true;
+    stream = sse(['status', { step: 'searching' }]);
+    const first = mount('/assistant');
+    await screen.findByText('Ask about your syllabus');
+    await userEvent.type(screen.getByLabelText('Ask a question…'), 'What is an agent?{Enter}');
+    expect(await screen.findByText('Searching the syllabus sources…')).toBeInTheDocument();
+    expect(screen.queryByText('Searching your materials…')).toBeNull(); // Section 1 never searches your files
+    first.unmount();
+    mount('/assistant?section=2');
+    await screen.findByText('Ask about your materials');
+    await userEvent.type(screen.getByLabelText('Ask a question…'), 'Why does my agent fail?{Enter}');
+    expect(await screen.findByText('Searching your materials…')).toBeInTheDocument();
   });
 
   it('section 2 answers a doubt from your notes, opened on a topic from another hub', async () => {

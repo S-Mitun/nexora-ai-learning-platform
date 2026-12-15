@@ -396,7 +396,10 @@ function Question({ text, onEdit }: { text: string; onEdit?: () => void }) {
   );
 }
 
-function LiveAnswer({ live, onOpen }: { live: Live; onOpen: Open }) {
+/** The step being worked on. Section 1 never searches the student's files, so its search says what it reads. */
+const stepKey = (step: string, mode: AiMode) => (step === 'searching' && mode === 'syllabus' ? 'searching_syllabus' : step);
+
+function LiveAnswer({ live, mode, onOpen }: { live: Live; mode: AiMode; onOpen: Open }) {
   const { t } = useTranslation();
   return (
     <>
@@ -408,7 +411,7 @@ function LiveAnswer({ live, onOpen }: { live: Live; onOpen: Open }) {
           <>
             {live.step && (
               <p className="mb-2 flex items-center gap-2 text-xs text-nexora-text-secondary">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-nexora-primary" />{t(`assistant.step_${live.step}`)}
+                <span className="h-2 w-2 animate-pulse rounded-full bg-nexora-primary" />{t(`assistant.step_${stepKey(live.step, mode)}`)}
               </p>
             )}
             {live.stopped && <Badge className="mb-2">{t('assistant.stopped')}</Badge>}
@@ -614,7 +617,7 @@ function Tutor({ subjectId, mode }: { subjectId: string; mode: AiMode }) {
                       onRegenerate={lastQuestion && !busy ? () => void send(lastQuestion.content, true) : undefined}
                       onWorld={lastQuestion && !busy && mode === 'notes' && chat.data ? toSyllabus : undefined} />
             ))}
-            {live && <LiveAnswer live={live} onOpen={openSource} />}
+            {live && <LiveAnswer live={live} mode={mode} onOpen={openSource} />}
             <div ref={bottom} />
           </div>
           <form className="border-t border-nexora-border p-3" onSubmit={(e) => { e.preventDefault(); void send(undefined, editing); }}>
