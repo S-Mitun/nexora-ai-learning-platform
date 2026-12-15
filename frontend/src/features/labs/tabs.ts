@@ -7,7 +7,9 @@
  */
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
-export interface HubTab { key: string; label: string; Component: LazyExoticComponent<ComponentType> | ComponentType }
+/** Every tab gets the subject the Labs hub is showing. */
+export type HubTabProps = { subjectId: string };
+export interface HubTab { key: string; label: string; Component: LazyExoticComponent<ComponentType<HubTabProps>> | ComponentType<HubTabProps> }
 
 export const LAB_TABS: HubTab[] = [
   { key: 'experiment', label: 'labs.tab_experiment', Component: lazy(() => import('./ExperimentTab').then((m) => ({ default: m.ExperimentTab }))) },

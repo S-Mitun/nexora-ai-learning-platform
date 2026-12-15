@@ -1,13 +1,17 @@
-/** Gap Map (/gaps): every syllabus topic of a subject with the one reason it is weak, what that rests on, and one next
- *  step. Nothing here comes from an AI: each reason is worked out from counted answers, cards and files. */
+/** Gap Map (/gaps). Section 1: every syllabus topic of a subject with the one reason it is weak, what that rests on, and
+ *  one next step. Nothing here comes from an AI: each reason is worked out from counted answers, cards and files.
+ *  Section 2: the files that cover each topic, and a doubt on it asked in the tutor, from the student's notes. */
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CheckCircle2, CircleAlert, CircleHelp, Clock3, FileX2, Hourglass, LifeBuoy, ListChecks, ShieldCheck, TrendingUp } from 'lucide-react';
-import { buttonClass, Card, CardBody, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { ArrowRight, CheckCircle2, CircleAlert, CircleHelp, Clock3, FileX2, Hourglass, LifeBuoy, ListChecks, MessageCircleQuestion, ShieldCheck, TrendingUp } from 'lucide-react';
+import { buttonClass, Card, CardBody, EmptyState, ErrorState, Skeleton } from '../../components/ui/primitives';
 import { cn } from '../../lib/cn';
-import { useHubSubject } from '../subjects/hubSubject';
-import { useSubjects } from '../subjects/hooks';
+import { HubFrame } from '../../app/shell/HubFrame';
+import { useCoverage } from '../materials/hooks';
+import { fileLink } from '../materials/links';
+import { KindIcon } from '../materials/parts';
+import type { TopicCoverage } from '../../types';
 import { useGapMap } from './hooks';
 import { nextLabel, nextLink } from './next';
 import { REASONS, type Counted, type GapMap, type GapTopic, type Reason } from './types';
@@ -140,26 +144,75 @@ function Map({ map }: { map: GapMap }) {
   );
 }
 
+function MapSection({ subjectId }: { subjectId: string }) {
+  const { t } = useTranslation();
+  const gap = useGapMap(subjectId);
+  if (gap.error) return <ErrorState error={gap.error} onRetry={() => void gap.refetch()} />;
+  if (!gap.data) return <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-64" /></div>;
+  if (!gap.data.topics) return <Card><EmptyState title={t('subjects.no_syllabus')} description={t('gaps.no_syllabus')} action={<Link to="/subjects?tab=syllabus#import" className={buttonClass()}>{t('subjects.import_syllabus')}</Link>} /></Card>;
+  return <Map key={subjectId} map={gap.data} />;
+}
+
+type Covered = TopicCoverage['topics'][number];
+
+/** One file on a topic, opened at its page. */
+function fileText(m: Covered['materials'][number], t: T): string {
+  const title = m.title || t('gaps.untitled');
+  const text = m.location_from ? t(m.location_kind === 'slide' ? 'gaps.file_slide' : 'gaps.file_page', { title, page: m.location_from }) : title;
+  return m.status === 'verified' ? text : `${text} · ${t(`materials.status_${m.status}`)}`;
+}
+
+/** Section 2: which of the student's files cover each topic, and a doubt on the topic asked in the tutor (notes mode). */
+function DoubtsSection({ subjectId }: { subjectId: string }) {
+  const { t } = useTranslation();
+  const coverage = useCoverage(subjectId);
+  if (coverage.error) return <ErrorState error={coverage.error} onRetry={() => void coverage.refetch()} />;
+  if (!coverage.data) return <Skeleton className="h-64" />;
+  const units: { number: number; title: string; topics: Covered[] }[] = [];
+  for (const tp of coverage.data.topics) {
+    const unit = units.find((u) => u.number === tp.unit_number);
+    if (unit) unit.topics.push(tp);
+    else units.push({ number: tp.unit_number, title: tp.unit_title, topics: [tp] });
+  }
+  if (!units.length) return <Card><EmptyState title={t('subjects.no_syllabus')} description={t('gaps.no_syllabus')} /></Card>;
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-nexora-text-secondary">{t('gaps.doubts_line')}</p>
+      {units.map((u) => (
+        <section key={u.number} aria-label={u.title}>
+          <h2 className="mb-2 text-sm font-semibold text-nexora-text-main">{t('syllabus.unit')} {u.number}: {u.title}</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {u.topics.map((tp) => (
+              <li key={tp.topic_id} className="flex flex-col gap-2 rounded-xl border border-nexora-border bg-white p-3">
+                <p className="break-words text-sm font-medium text-nexora-text-main">{tp.title}</p>
+                {tp.materials.length ? (
+                  <ul className="space-y-0.5">
+                    {tp.materials.map((m) => (
+                      <li key={m.mapping_id}>
+                        <Link to={fileLink(m.material_id, m.location_from)} className="inline-flex items-center gap-1.5 text-xs text-nexora-primary hover:underline">
+                          <KindIcon kind={m.kind} className="h-3.5 w-3.5" />{fileText(m, t)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-xs text-nexora-text-secondary">{t('gaps.no_file')}</p>}
+                <Link to={`/assistant?subject=${subjectId}&topic=${tp.topic_id}&section=2`} aria-label={`${t('gaps.ask_doubt')}: ${tp.title}`}
+                      className={buttonClass('secondary', 'sm', 'mt-auto gap-1.5 self-start')}>
+                  <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden />{t('gaps.ask_doubt')}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function GapMapPage() {
   const { t } = useTranslation();
-  const subjects = useSubjects();
-  const [subjectId, setSubjectId] = useHubSubject('gaps');
-  const gap = useGapMap(subjectId);
-  const list = subjects.data?.subjects ?? [];
   return (
-    <>
-      <PageHeader title={t('nav.gaps')} description={t('hubs.gaps')} actions={list.length > 0 && (
-        <Field label={t('gaps.subject')}>{(p) => (
-          <Select {...p} className="min-w-56" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
-            {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </Select>
-        )}</Field>
-      )} />
-      {subjects.isLoading || gap.isLoading ? <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-64" /></div>
-        : subjects.error || gap.error ? <ErrorState error={subjects.error ?? gap.error} onRetry={() => { void subjects.refetch(); void gap.refetch(); }} />
-          : !gap.data ? <Card><EmptyState title={t('gaps.no_subject')} action={<Link to="/subjects" className={buttonClass()}>{t('nav.subjects')}</Link>} /></Card>
-            : !gap.data.topics ? <Card><EmptyState title={t('subjects.no_syllabus')} description={t('gaps.no_syllabus')} action={<Link to="/subjects?tab=syllabus#import" className={buttonClass()}>{t('subjects.import_syllabus')}</Link>} /></Card>
-              : <Map key={subjectId} map={gap.data} />}
-    </>
+    <HubFrame hub="gaps" title={t('nav.gaps')} line={t('hubs.gaps')}
+              section1={(id) => <MapSection subjectId={id} />} section2={(id) => <DoubtsSection subjectId={id} />} />
   );
 }

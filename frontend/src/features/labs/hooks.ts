@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../../lib/api';
 import { useSubject } from '../subjects/hooks';
 import type { Level } from './engine/spec';
-import { labsForTopics } from './registry';
+import { labsForTopics, type LabEntry } from './registry';
 import type { Experiment, ExperimentIn, LabResults, TopicLab, TopicLabRow } from './types';
 
 export const labKeys = {
@@ -13,8 +13,10 @@ export const labKeys = {
 };
 
 export interface TopicRef { id: string; title: string; unit: string }
+export interface UnitLabs { id: string; number: number; title: string; topics: { id: string; title: string; labs: LabEntry[] }[] }
 
-/** The topics of one subject from its syllabus, and the ready labs that belong to them. */
+/** The topics of one subject from its syllabus, and the ready labs that belong to them. `units` keeps every topic in
+ *  syllabus order with its own labs (none when no lab matches). */
 export function useSubjectLabs(subjectId: string) {
   const detail = useSubject(subjectId);
   const syllabus = detail.data?.syllabus ?? null;
@@ -24,7 +26,11 @@ export function useSubjectLabs(subjectId: string) {
     const texts = (syllabus?.units ?? []).flatMap((u) => u.topics.map((tp) => ({ title: tp.title, all: [tp.title, ...tp.subtopics.map((s) => s.title)] })));
     const found = labsForTopics(texts.flatMap((x) => x.all));
     const matches = found.map(({ lab, titles }) => ({ lab, topics: texts.filter((x) => x.all.some((s) => titles.includes(s))).map((x) => x.title) }));
-    return { loading: detail.isLoading, error: detail.error, hasSyllabus: Boolean(syllabus), topics, matches };
+    const units: UnitLabs[] = (syllabus?.units ?? []).map((u) => ({
+      id: u.id, number: u.number, title: u.title,
+      topics: u.topics.map((tp) => ({ id: tp.id, title: tp.title, labs: labsForTopics([tp.title, ...tp.subtopics.map((s) => s.title)]).map((x) => x.lab) })),
+    }));
+    return { loading: detail.isLoading, error: detail.error, hasSyllabus: Boolean(syllabus), topics, matches, units };
   }, [detail.isLoading, detail.error, syllabus]);
 }
 

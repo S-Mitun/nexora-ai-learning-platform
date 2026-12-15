@@ -101,7 +101,7 @@ describe('each hub loads only its own endpoints', () => {
     ['/revision', ['/revision/overview', '/subjects', '/subjects/s1']],
     ['/progress', ['/analytics/overview', '/workspace/home', '/subjects']], // what you know (21R); home names the course
     ['/progress?tab=activity', ['/workspace/home', '/workspace/activity', '/workspace/calendar']],
-    ['/gaps', ['/gaps', '/subjects']],
+    ['/gaps', ['/subjects']], // no syllabus yet: the hub asks for it first and loads no map
     ['/settings/account', ['/ai/usage']],
     ['/settings/academics', ['/users/me/preferences']],
     ['/settings/notifications', ['/revision/settings', '/revision/personal']],

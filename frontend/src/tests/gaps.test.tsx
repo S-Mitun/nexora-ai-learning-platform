@@ -26,13 +26,23 @@ const MAP: GapMap = {
   { id: 'u2', number: 4, title: 'TRANSPORT LAYER', topics: [topic('t4', 'QoS concepts', {})] }],
 };
 
+const file = (id: string, title: string, page: number | null) => ({ mapping_id: `map-${id}`, material_id: id, title, kind: 'pdf',
+  status: 'verified', location_kind: 'page', location_from: page, location_to: page });
+const COVERAGE = { version_id: 'v', summary: { topics: 4, covered: 2, missing: 2, pending_review: 0 }, topics: [
+  { topic_id: 't1', title: 'Routing concepts', unit_number: 3, unit_title: 'NETWORK LAYER', verified: 1, pending: 0, materials: [file('m1', 'Routing notes', 4)] },
+  { topic_id: 't2', title: 'Switching techniques', unit_number: 3, unit_title: 'NETWORK LAYER', verified: 1, pending: 0, materials: [file('m2', 'Teacher slides', null)] },
+  { topic_id: 't3', title: 'IPv4 and IPv6 addressing', unit_number: 3, unit_title: 'NETWORK LAYER', verified: 0, pending: 0, materials: [] },
+  { topic_id: 't4', title: 'QoS concepts', unit_number: 4, unit_title: 'TRANSPORT LAYER', verified: 0, pending: 0, materials: [] }] };
+
 function mount(path: string, map: unknown = MAP, status = 200) {
   vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
     const route = url.replace('/api/v1', '');
     if (route.startsWith('/gaps')) return new Response(JSON.stringify(map), { status });
     const body = route === '/users/me' ? { identity: { id: UID, email: 'a@example.com', providers: ['google'] },
       profile: { id: UID, full_name: 'Asha', ui_language: i18n.language, ai_language: 'en', onboarding_completed: true }, active_context: { id: 'ctx', title: 'IT · Sem 4' } }
-      : route.startsWith('/subjects') ? { context_id: 'ctx', regulation: null, subjects: [{ id: 's1', name: 'Networking and Communication', syllabus: { version_id: 'v' } }] } : [];
+      : route.startsWith('/subjects/s1/coverage') ? COVERAGE
+      : route.startsWith('/subjects') ? { context_id: 'ctx', regulation: null, subjects: [{ id: 's1', name: 'Networking and Communication', syllabus: { version_id: 'v' } }] }
+      : route.startsWith('/materials') ? { items: [{ id: 'm1', title: 'Routing notes' }], overview: {} } : [];
     return new Response(JSON.stringify(body), { status: 200 });
   }));
   return render(
@@ -98,6 +108,26 @@ describe('Gap Map', () => {
     expect(nextLabel(topic('t9', 'Subnetting', {}))).toBe('try_first');
     expect(nextLink(topic('x', 'QoS concepts', {}), 's1')).toBe('/subjects/s1?tab=files');
     expect(nextLabel(topic('x', 'QoS concepts', {}))).toBe('add_notes');
+  });
+
+  it('shows both sections and starts on section 1', async () => {
+    mount('/gaps');
+    expect(await screen.findByTestId('gap-next')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('section 2 shows the files on each topic and asks a doubt in the tutor, from your notes', async () => {
+    mount('/gaps?section=2');
+    const unit = await screen.findByRole('region', { name: 'NETWORK LAYER' });
+    expect(within(unit).getByRole('link', { name: 'Routing notes · page 4' })).toHaveAttribute('href', '/subjects?tab=files&open=m1&page=4');
+    expect(within(unit).getByRole('link', { name: 'Teacher slides' })).toHaveAttribute('href', '/subjects?tab=files&open=m2');
+    expect(within(unit).getByText('No file covers this topic yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ask a doubt in AI Tutor: Routing concepts' }))
+      .toHaveAttribute('href', '/assistant?subject=s1&topic=t1&section=2');
+    expect(screen.getByRole('link', { name: 'Ask a doubt in AI Tutor: QoS concepts' }))
+      .toHaveAttribute('href', '/assistant?subject=s1&topic=t4&section=2');
+    expect(screen.queryByTestId('gap-next')).toBeNull(); // the map and its reasons stay in section 1
   });
 
   it('speaks Tamil and Telugu', async () => {

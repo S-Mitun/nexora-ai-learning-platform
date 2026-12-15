@@ -63,6 +63,8 @@ beforeEach(async () => {
       const share = (k: string) => { const m = rows.filter((r) => r.kind === k); return { total: m.length, right: m.filter((r) => r.correct).length }; };
       return reply({ saved: rows.length, predictions: share('experiment'), questions: share('question'), own_questions: { total: 0, right: 0 }, labs: rows.length ? [{ lab_key: 'projectile', saved: rows.length, last: rows[0].created_at, predictions: share('experiment'), questions: share('question') }] : [] });
     }
+    // the Labs hub opens on a subject that has a syllabus (without one it asks for the syllabus first)
+    if (path.endsWith('/subjects')) return reply({ context_id: 'c', regulation: null, subjects: [{ id: 's1', name: 'Physics', syllabus: { version_id: 'v' } }] });
     return reply({ context_id: 'c', regulation: null, subjects: [] });
   }));
 });

@@ -14,10 +14,11 @@ import { LEVELS } from '../features/labs/engine/spec';
 
 const USER = '6f1c1c55-8f53-4a0e-9a35-3f0f3e7a8a10';
 const topic = (id: string, title: string, subtopics: string[] = []) => ({ id, title, position: 0, status: 'not_started', subtopics: subtopics.map((s, i) => ({ id: `${id}-${i}`, title: s, position: i })) });
-const SUBJECTS = { context_id: 'ctx', regulation: null, subjects: [{ id: 's1', name: 'Physics', syllabus: null, archived_at: null }, { id: 's2', name: 'History', syllabus: null, archived_at: null }] };
-const detail = (id: string, name: string, topics: unknown[]) => ({
+const SUBJECTS = { context_id: 'ctx', regulation: null, subjects: [{ id: 's1', name: 'Physics', syllabus: { version_id: 'v' }, archived_at: null }, { id: 's2', name: 'History', syllabus: { version_id: 'v' }, archived_at: null }] };
+const unit = (n: number, title: string, topics: unknown[]) => ({ id: `u${n}`, number: n, title, hours: null, position: n - 1, completed: 0, topics });
+const detail = (id: string, name: string, units: ReturnType<typeof unit>[]) => ({
   subject: { id, name, code: null, credits: null, description: null, archived_at: null }, versions: [],
-  syllabus: { version: { id: 'v', version_no: 1, is_active: true }, units: [{ id: 'u1', number: 1, title: 'Unit 1', hours: null, position: 0, completed: 0, topics }], outcomes: [], topic_count: topics.length, completed_count: 0 },
+  syllabus: { version: { id: 'v', version_no: 1, is_active: true }, units, outcomes: [], topic_count: units.flatMap((u) => u.topics).length, completed_count: 0 },
 });
 export const sent: { url: string; method: string; body: unknown }[] = [];
 
@@ -31,8 +32,9 @@ function answer(url: string, lang: string): unknown {
   }
   if (url.endsWith('/academics/contexts')) return [{ id: 'ctx', title: 'Class 11', is_active: true, archived_at: null }];
   if (url.endsWith('/subjects')) return SUBJECTS;
-  if (url.endsWith('/subjects/s1')) return detail('s1', 'Physics', [topic('t1', 'Motion in a plane'), topic('t2', 'Waves'), topic('t3', 'Electricity', ["Ohm's law"])]);
-  if (url.endsWith('/subjects/s2')) return detail('s2', 'History', [topic('t9', 'The French Revolution')]);
+  if (url.endsWith('/subjects/s1')) return detail('s1', 'Physics', [unit(1, 'Mechanics', [topic('t1', 'Motion in a plane'), topic('t2', 'Waves')]), unit(2, 'Current', [topic('t3', 'Electricity', ["Ohm's law"])])]);
+  if (url.endsWith('/subjects/s2')) return detail('s2', 'History', [unit(1, 'Modern history', [topic('t9', 'The French Revolution')])]);
+  if (url.endsWith('/materials')) return { items: [{ id: 'm1', title: 'My physics notes' }], overview: {} };
   return [];
 }
 
@@ -143,26 +145,55 @@ describe('trying things', () => {
 });
 
 describe('the hub', () => {
+  it('shows both sections and starts on section 1: every topic of the syllabus in order, with its lab or a way to learn it', async () => {
+    mount('/labs?subject=s1');
+    expect(await screen.findByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
+    const first = await screen.findByRole('region', { name: 'Unit 1: Mechanics' });
+    expect(within(first).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Motion in a plane', 'Waves']);
+    expect(within(screen.getByRole('region', { name: 'Unit 2: Current' })).getByRole('heading', { level: 3 })).toHaveTextContent('Electricity');
+    const motion = screen.getByRole('listitem', { name: 'Motion in a plane' });
+    expect(within(motion).getByRole('link', { name: /Projectile motion/ })).toHaveAttribute('href', '/labs/projectile?subject=s1');
+    const waves = screen.getByRole('listitem', { name: 'Waves' });
+    expect(within(waves).getByText('No simulation for this topic yet')).toBeInTheDocument();
+    expect(within(waves).getByRole('link', { name: 'Read the article: Waves' })).toHaveAttribute('href', '/subjects/s1/topics/t2');
+    expect(within(waves).getByRole('link', { name: 'Open in Practice: Waves' })).toHaveAttribute('href', '/practice?subject=s1&topic=t2');
+    expect(within(screen.getByRole('listitem', { name: 'Electricity' })).getByRole('link', { name: /Resistors in a circuit/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Sorting/ })).toBeNull(); // a lab of no topic here is not listed
+  });
+
+  it('section 2 asks the tutor about a lab, from your notes', async () => {
+    mount('/labs?subject=s1&section=2');
+    expect(await screen.findByRole('link', { name: 'Ask AI Tutor: Projectile motion, Motion in a plane' }))
+      .toHaveAttribute('href', '/assistant?subject=s1&topic=t1&section=2');
+    expect(screen.getByRole('link', { name: 'Ask AI Tutor: Resistors in a circuit, Electricity' }))
+      .toHaveAttribute('href', '/assistant?subject=s1&topic=t3&section=2');
+    expect(screen.queryByText('No simulation for this topic yet')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Waves/ })).toBeNull(); // no lab, nothing to ask about here
+  });
+
   it('shows every lab by discipline and finds one by a word', async () => {
-    mount('/labs');
+    mount('/labs?view=all');
     expect(await screen.findByRole('heading', { name: 'Physics' })).toBeInTheDocument();
     expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/labs/'))).toHaveLength(LABS.length);
     await userEvent.type(screen.getByLabelText('Search labs'), 'sorting');
     expect(screen.getByRole('link', { name: /Sorting/ })).toHaveAttribute('href', '/labs/sorting');
     expect(screen.queryByRole('heading', { name: 'Physics' })).toBeNull();
-    expect(screen.queryByRole('tablist')).toBeNull(); // one tab only: no empty Explore tab
+    // the only tabs are the two sections: no empty Explore tab
+    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['From your syllabus', 'Doubts from your notes']);
   });
 
   it('for a subject, shows only the labs of its topics, and says so when there are none', async () => {
     mount('/labs?subject=s1');
     const card = await screen.findByRole('link', { name: /Projectile motion/ });
-    expect(within(card).getByText('Motion in a plane')).toBeInTheDocument();
     expect(card).toHaveAttribute('href', '/labs/projectile?subject=s1');
     expect(screen.getByRole('link', { name: /Resistors in a circuit/ })).toBeInTheDocument(); // named by a subtopic
     expect(screen.queryByRole('link', { name: /Sorting/ })).toBeNull();
     cleanup();
     mount('/labs?subject=s2');
-    expect(await screen.findByText(/None of our ready labs match/)).toBeInTheDocument();
+    const topic = await screen.findByRole('listitem', { name: 'The French Revolution' });
+    expect(within(topic).getByText('No simulation for this topic yet')).toBeInTheDocument();
+    expect(screen.queryAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/labs/'))).toEqual([]);
   });
 
   it('the Labs tab of a subject shows the same labs', async () => {

@@ -2,16 +2,16 @@
 import { useTranslation } from 'react-i18next';
 import { DesignPanel } from './DesignPanel';
 import type { Level } from './engine/spec';
-import { ForSubject } from './ExperimentTab';
 import { LabCard } from './LabCards';
 import { labsForTopics } from './registry';
+import { SyllabusLabs } from './SyllabusLabs';
 
 export function SubjectLabs({ subjectId, subjectName }: { subjectId: string; subjectName: string }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-4">
       <h2 className="font-semibold text-nexora-text-main">{t('labs.for_subject', { subject: subjectName })}</h2>
-      <ForSubject subjectId={subjectId} />
+      <SyllabusLabs subjectId={subjectId} />
       <DesignPanel subjectId={subjectId} />
     </div>
   );
