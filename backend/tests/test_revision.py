@@ -372,3 +372,25 @@ def test_busy_ai_and_settings_validation(site) -> None:
     assert ok == {"reminders_enabled": False, "reminder_time": "07:30:00", "timezone": "Asia/Kolkata",
                   "new_per_day": 20, "retention": 0.85}
     assert api.get("/api/v1/revision/settings", headers=h).json()["reminder_time"] == "07:30:00"
+
+
+def test_revision_cards_list_by_section(site) -> None:
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC).isoformat()
+
+    def card(cid: str, grounding: str, **more) -> dict:
+        return {"id": cid, "context_id": site["ctx"], "subject_id": site["s1"], "topic_id": site["t1"], "note_id": None,
+                "origin": "ai", "grounding": grounding, "level": "easy", "kind": "definition", "front": f"Front {cid}",
+                "back": "Back", "sources": [], "language": "en", "state": 1, "step": 0, "reps": 0, "lapses": 0,
+                "suspended": False, "due": now, "created_at": now, **more}
+
+    site["fake"].tables["revision_cards"] = {
+        "a": card("a", "general", section=1), "b": card("b", "material", section=2),
+        "old-file": card("old-file", "note"), "old-open": card("old-open", "general")}  # the last two: no column yet
+    got = api.get("/api/v1/revision/cards", headers=site["h"]).json()["cards"]
+    assert {c["id"]: c["section"] for c in got} == {"a": 1, "b": 2, "old-file": 2, "old-open": 1}
+    for section, ids in ((1, {"a", "old-open"}), (2, {"b", "old-file"})):
+        r = api.get("/api/v1/revision/cards", params={"section": section}, headers=site["h"]).json()
+        assert {c["id"] for c in r["cards"]} == ids and r["total"] == 2
+    assert api.get("/api/v1/revision/cards", params={"section": 3}, headers=site["h"]).status_code == 422

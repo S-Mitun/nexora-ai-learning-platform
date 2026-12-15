@@ -22,6 +22,7 @@ from app.assistant import repo as chat_repo
 from app.assistant import service as assistant
 from app.coach import guides, marking, repo, write
 from app.core.errors import AppError
+from app.practice import sections
 from app.providers.base import ProviderError
 from app.providers.registry import get_groq_services, get_practice_llm, get_sarvam
 from app.repositories import events
@@ -174,9 +175,15 @@ async def delete_guide(board: Board, marks: int, _: CurrentUser, db: UserDB) -> 
 # ----------------------------------------------------------------- questions
 @router.get("/tasks", summary="Your written answers: each question with its latest and best marks")
 async def list_tasks(_: CurrentUser, db: UserDB, subject_id: UUID | None = None,
-                     limit: int = Query(default=30, ge=1, le=100)) -> dict[str, Any]:
+                     limit: int = Query(default=30, ge=1, le=100),
+                     section: int | None = Query(default=None, ge=1, le=2)) -> dict[str, Any]:
+    """`section`: only the questions of that section (1: from your syllabus, 2: from your notes)."""
     ctx = await _context(db)
     rows = await repo.tasks(db, ctx["id"], str(subject_id) if subject_id else None, limit)
+    for r in rows:
+        r["section"] = r.get("section") or sections.backfill("coach_tasks", [r.get("grounding")])
+    if section:
+        rows = [r for r in rows if r["section"] == section]
     tries: dict[str, list[dict[str, Any]]] = {}
     for a in await repo.attempt_scores(db, [r["id"] for r in rows]):
         tries.setdefault(a["task_id"], []).append(a)
@@ -184,7 +191,7 @@ async def list_tasks(_: CurrentUser, db: UserDB, subject_id: UUID | None = None,
     for r in rows:
         mine = tries.get(r["id"], [])
         scores = [a["score"] for a in mine if a["score"] is not None]
-        row = {k: r.get(k) for k in repo.TASK_ROW.split(",")}
+        row = {k: r.get(k) for k in (*repo.TASK_ROW.split(","), "section")}
         out.append({**row, "attempts": len(mine), "latest": scores[0] if scores else None,
                     "best": max(scores) if scores else None,
                     "waiting": bool(mine) and mine[0]["status"] == "waiting"})

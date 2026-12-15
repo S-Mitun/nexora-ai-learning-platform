@@ -44,7 +44,12 @@ async def tasks(db: Any, context_id: str, subject_id: str | None = None, limit: 
     params = {"select": TASK_ROW, "context_id": f"eq.{context_id}", "order": "created_at.desc", "limit": str(limit)}
     if subject_id:
         params["subject_id"] = f"eq.{subject_id}"
-    return await db.select("coach_tasks", params)
+    try:
+        return await db.select("coach_tasks", {**params, "select": f"{TASK_ROW},grounding,section"})
+    except AppError as exc:
+        if not missing(exc):
+            raise
+        return await db.select("coach_tasks", {**params, "select": f"{TASK_ROW},grounding"})  # no section column yet
 
 
 async def delete_task(db: Any, task_id: str) -> None:

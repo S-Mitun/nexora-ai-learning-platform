@@ -30,6 +30,7 @@ from app.api.v1.practice import _scope
 from app.core.errors import AppError
 from app.notes import repo as notes_repo
 from app.practice import generate as practice_gen
+from app.practice import sections
 from app.providers.base import ProviderError
 from app.providers.registry import get_embeddings, get_groq_services, get_practice_llm, get_sarvam
 from app.repositories import academics as academics_repo
@@ -140,6 +141,7 @@ def public(card: dict[str, Any], now: datetime, sched: Any = None) -> dict[str, 
     out = {k: card.get(k) for k in ("id", "subject_id", "topic_id", "note_id", "origin", "grounding", "level", "kind",
                                      "front", "back", "sources", "language", "due", "last_review", "reps", "lapses",
                                      "suspended", "created_at")}
+    out["section"] = card.get("section") or sections.backfill("revision_cards", [card.get("grounding")])
     out["stage"] = srs.stage(card)
     out["stability_days"] = round(float(card["stability"]), 1) if card.get("stability") else None
     out["difficulty"] = round(float(card["difficulty"]), 1) if card.get("difficulty") else None
@@ -330,8 +332,9 @@ async def list_cards(
     _: CurrentUser, db: UserDB, subject_id: UUID | None = None, topic_id: UUID | None = None,
     note_id: UUID | None = None, origin: Literal["ai", "mine"] | None = None,
     state: Literal["all", "due", "new", "learning", "review", "difficult", "suspended"] = "all",
-    q: str | None = Query(default=None, max_length=100),
+    q: str | None = Query(default=None, max_length=100), section: int | None = Query(default=None, ge=1, le=2),
 ) -> dict[str, Any]:
+    """`section`: only the cards of that section (1: from your syllabus, 2: from your notes)."""
     ctx = await _context(db)
     now = _now()
     _settings, sched = await _schedule(db)
@@ -341,6 +344,8 @@ async def list_cards(
     out = []
     for c in rows:
         if origin and c["origin"] != origin:
+            continue
+        if section and public(c, now)["section"] != section:
             continue
         if state == "suspended" and not c["suspended"]:
             continue

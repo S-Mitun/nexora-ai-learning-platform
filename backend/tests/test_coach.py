@@ -243,7 +243,7 @@ def site(monkeypatch, pages):
     monkeypatch.setattr("app.api.v1.coach.get_groq_services", lambda: None)
     monkeypatch.setattr("app.api.v1.coach.get_sarvam", lambda: None)
     reset = install(app, [key], fake)
-    yield {"fake": fake, "h": {"Authorization": f"Bearer {mint(key, sub=user)}"}, "s1": s1, "t1": t1, "state": state}
+    yield {"fake": fake, "h": {"Authorization": f"Bearer {mint(key, sub=user)}"}, "ctx": ctx, "s1": s1, "t1": t1, "state": state}
     reset()
 
 
@@ -381,3 +381,23 @@ def test_the_agreement_numbers_are_worked_out_correctly() -> None:
     assert ev.weighted_kappa([(0, 10, 10), (10, 0, 10)]) == -1
     lo, hi = ev.ranges([(1, 1, 2), (0, 2, 2)] * 10, rounds=200)["exact"]
     assert lo < 0.5 < hi
+
+
+def test_coach_tasks_list_by_section(site) -> None:
+    def task(tid: str, grounding: str, **more) -> dict:
+        return {"id": tid, "context_id": site["ctx"], "subject_id": site["s1"], "topic_id": site["t1"], "board": "cbse",
+                "marks": 5, "level": "moderate", "language": "en", "title": tid, "question": "Explain stacks.",
+                "grounding": grounding, "created_at": f"2026-12-15T10:00:0{len(site['fake'].tables['coach_tasks'])}Z",
+                **more}
+
+    site["fake"].tables["coach_tasks"] = {}
+    for row in (task("a", "general", section=1), task("b", "material", section=2), task("old-file", "mixed"),
+                task("old-open", "general")):  # the last two: no column yet
+        site["fake"].tables["coach_tasks"][row["id"]] = row
+    h = site["h"]
+    got = api.get("/api/v1/coach/tasks", headers=h).json()["tasks"]
+    assert {t["id"]: t["section"] for t in got} == {"a": 1, "b": 2, "old-file": 2, "old-open": 1}
+    for section, ids in ((1, {"a", "old-open"}), (2, {"b", "old-file"})):
+        r = api.get("/api/v1/coach/tasks", params={"section": section}, headers=h).json()["tasks"]
+        assert {t["id"] for t in r} == ids
+    assert api.get("/api/v1/coach/tasks", params={"section": 3}, headers=h).status_code == 422

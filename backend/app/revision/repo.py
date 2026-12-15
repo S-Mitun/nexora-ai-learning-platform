@@ -30,7 +30,12 @@ async def cards(db: Any, context_id: str, *, subject_id: str | None = None, topi
         params["topic_id"] = f"eq.{topic_id}"
     if note_id:
         params["note_id"] = f"eq.{note_id}"
-    return await db.select_all("revision_cards", params, cap=20_000)
+    try:
+        return await db.select_all("revision_cards", {**params, "select": f"{CARD},section"}, cap=20_000)
+    except AppError as exc:
+        if not missing(exc):
+            raise
+        return await db.select_all("revision_cards", params, cap=20_000)  # no section column yet
 
 
 async def get_card(db: Any, card_id: str) -> dict[str, Any] | None:
