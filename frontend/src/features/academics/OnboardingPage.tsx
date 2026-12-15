@@ -329,7 +329,7 @@ export function OnboardingPage() {
                                 {x.name}{x.code && <span className="ml-1 text-xs text-nexora-text-secondary">{x.code}</span>}
                                 {anyOfficial && (
                                   <span className="block text-xs text-nexora-text-secondary">
-                                    {x.official ? 'Official syllabus included' : 'No official syllabus yet. You can upload it later.'}
+                                    {x.official ? t('onboarding.official_included') : t('onboarding.official_missing')}
                                   </span>
                                 )}
                               </span>

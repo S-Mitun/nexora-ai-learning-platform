@@ -86,7 +86,8 @@ class SyllabusIn(BaseModel):
     source_text: str | None = Field(default=None, max_length=200_000)
     activate: bool = True
     units: list[UnitIn] = Field(min_length=1, max_length=50)
-    outcomes: list[OutcomeIn] = Field(default_factory=list, max_length=30)
+    # an official syllabus copied in can carry many learning outcomes (Environmental Science, class 2: 78)
+    outcomes: list[OutcomeIn] = Field(default_factory=list, max_length=120)
     objectives: list[str] = Field(default_factory=list, max_length=60)
     practicals: list[str] = Field(default_factory=list, max_length=60)
     resources: list[ResourceIn] = Field(default_factory=list, max_length=120)

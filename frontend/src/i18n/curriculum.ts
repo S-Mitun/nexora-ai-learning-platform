@@ -71,6 +71,7 @@ export const curriculumStrings = {
       syllabus_imported: 'Saved syllabus v{{version}} for {{subject}} ({{units}} units, {{topics}} topics)',
       topic_completed: 'Completed “{{topic}}” in {{subject}}', topic_started: 'Started “{{topic}}” in {{subject}}',
     },
+    onboarding: { official_included: 'Official syllabus included', official_missing: 'No official syllabus yet. You can upload it later.' },
   },
   ta: {
     common: { cancel: 'ரத்து செய்', save: 'சேமி' },
@@ -140,6 +141,7 @@ export const curriculumStrings = {
       syllabus_imported: '{{subject}} க்கான பாடத்திட்டம் v{{version}} சேமிக்கப்பட்டது ({{units}} அலகுகள், {{topics}} தலைப்புகள்)',
       topic_completed: '{{subject}} இல் “{{topic}}” முடிந்தது', topic_started: '{{subject}} இல் “{{topic}}” தொடங்கப்பட்டது',
     },
+    onboarding: { official_included: 'அதிகாரப்பூர்வ பாடத்திட்டம் உண்டு', official_missing: 'அதிகாரப்பூர்வ பாடத்திட்டம் இன்னும் இல்லை. பின்னர் பதிவேற்றலாம்.' },
   },
   te: {
     common: { cancel: 'రద్దు చేయండి', save: 'సేవ్ చేయండి' },
@@ -209,5 +211,6 @@ export const curriculumStrings = {
       syllabus_imported: '{{subject}}కి పాఠ్యప్రణాళిక v{{version}} సేవ్ చేయబడింది ({{units}} యూనిట్లు, {{topics}} అంశాలు)',
       topic_completed: '{{subject}}లో “{{topic}}” పూర్తయింది', topic_started: '{{subject}}లో “{{topic}}” ప్రారంభించబడింది',
     },
+    onboarding: { official_included: 'అధికారిక సిలబస్ ఉంది', official_missing: 'అధికారిక సిలబస్ ఇంకా లేదు. తర్వాత అప్‌లోడ్ చేయవచ్చు.' },
   },
 } as const;

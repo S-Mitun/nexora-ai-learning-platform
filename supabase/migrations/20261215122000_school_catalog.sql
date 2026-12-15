@@ -1,5 +1,7 @@
 -- Plan 1, Task 7: the school catalogue for classes 1 to 6, CBSE (NCERT) and Tamil Nadu (SCERT), with each class's
--- official syllabus. Additive only.
+-- official syllabus.
+-- Adds rows, a table and a column; also drops and re-adds the unit and topic title checks (up to 1000 characters) and
+-- replaces save_syllabus_version. No row is changed or deleted, and every statement is safe to run twice.
 --
 -- Found before this migration: the programme SCHOOL_PRIMARY_MIDDLE ("Classes 6-8", 04R) exists, but its subjects were
 -- seeded without a board or a source and were retired in 14R, so no class 6 subject is suggested today, and nothing
@@ -64,6 +66,7 @@ create index if not exists official_syllabi_source_idx on public.official_syllab
 comment on table public.official_syllabi is 'A class''s official syllabus of a catalog subject (Task 7). Read by every student; written only with the server key.';
 
 alter table public.official_syllabi enable row level security;
+drop policy if exists "catalog: read" on public.official_syllabi;
 create policy "catalog: read" on public.official_syllabi for select to authenticated using (true);
 revoke all on public.official_syllabi from anon, authenticated;
 grant select on public.official_syllabi to authenticated;

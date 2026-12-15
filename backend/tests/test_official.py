@@ -185,3 +185,24 @@ def test_a_copy_that_fails_keeps_the_workspace_and_says_so(env) -> None:
     assert r.status_code == 201
     assert [(o["name"], o["status"], o["version_id"]) for o in r.json()["official"]] == [
         ("Mathematics", "failed", None)]
+
+
+def test_the_largest_official_syllabus_can_be_edited_and_saved() -> None:
+    """The subject editor sends a copied official syllabus back whole on "Save as new version". The largest counts and
+    lengths of the official payloads built on 2026-12-15: 20 units, 15 topics in a unit, 17 subtopics in a topic, 78
+    outcomes (Environmental Science, class 2), a unit title of 438 characters, a topic of 418, a subtopic of 176 and an
+    outcome of 375."""
+    from app.api.v1.subjects import SyllabusIn
+
+    units = [{"number": n, "title": f"Unit {n}", "hours": None, "tools": [], "topics": [{"title": "Topic", "subtopics": []}]}
+             for n in range(1, 21)]
+    units[0]["title"] = "C-1.1 " + "u" * 432
+    units[0]["topics"] = [{"title": "t" * 418 if n == 0 else f"Topic {n}",
+                           "subtopics": ["s" * 176] + [f"Subtopic {k}" for k in range(16)] if n == 0 else []}
+                          for n in range(15)]
+    outcomes = [{"code": f"{n // 6 + 1}.{n % 6 + 1}", "description": "o" * 375, "level": None} for n in range(78)]
+    body = SyllabusIn.model_validate({"course_title": "Environmental Science, Class 2", "source": "manual",
+                                      "units": units, "outcomes": outcomes})
+    assert (len(body.units), len(body.units[0].topics), len(body.units[0].topics[0].subtopics), len(body.outcomes)) == (
+        20, 15, 17, 78)
+    assert len(body.units[0].title) == 438 and len(body.units[0].topics[0].title) == 418

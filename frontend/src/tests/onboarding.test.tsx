@@ -207,6 +207,26 @@ describe('Onboarding: school classes 1 to 5', () => {
     expect(calls.filter((c) => c.url.includes('/academics/catalog/subjects')).at(-1)!.url).toContain('term=3');
   });
 
+  it('says it in the language the student picked', async () => {
+    await i18n.changeLanguage('ta');
+    catalogReply = school;
+    subjectsReply = ncert;
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: /School/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await userEvent.click(screen.getByRole('button', { name: /CBSE \(NCERT\)/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await userEvent.click(screen.getByRole('button', { name: /Classes 1-5/ }));
+    await userEvent.selectOptions(screen.getByRole('combobox'), '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const included = i18n.t('onboarding.official_included');
+    const missing = i18n.t('onboarding.official_missing');
+    expect([included, missing]).not.toContain('Official syllabus included');  // the Tamil bundle, not the English text
+    expect(included).not.toBe('onboarding.official_included');
+    expect((await screen.findByRole('checkbox', { name: /Mathematics/ })).closest('label')).toHaveTextContent(included);
+    expect(screen.getByRole('checkbox', { name: /English/ }).closest('label')).toHaveTextContent(missing);
+  });
+
   it('says nothing about official syllabi where no subject has one', async () => {
     await toSubjects();
     const core = await screen.findByRole('checkbox', { name: 'Data Structures' });
