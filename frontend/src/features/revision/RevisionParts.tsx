@@ -1,5 +1,5 @@
 /** 16R building blocks: where a card came from, a card in a list, writing a card, making AI cards. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react';
@@ -11,7 +11,6 @@ import { ApiException } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import type { PracticeLevel, RevisionCard, RevisionMade } from '../../types';
 import { useSubject, useSubjects } from '../subjects/hooks';
-import { useHubSubject } from '../subjects/hubSubject';
 import { LevelBadge } from '../practice/QuestionView';
 import { gapText, useRevisionActions } from './hooks';
 import { safeUrl } from '../../lib/safeUrl';
@@ -25,7 +24,7 @@ export function SourceLabel({ card }: { card: RevisionCard }) {
   const tone = card.grounding === 'general' ? 'warning' : card.grounding === 'mine' ? 'neutral' : 'primary';
   let where: React.ReactNode = null;
   if (s?.kind === 'note' && s.note_id) {
-    where = <Link to={`/notes?note=${s.note_id}`} className="hover:underline">{s.title}</Link>;
+    where = <Link to={`/notes?section=2&note=${s.note_id}`} className="hover:underline">{s.title}</Link>;
   } else if (s?.url) {
     where = <a href={safeUrl(s.url)} target="_blank" rel="noreferrer" className="hover:underline">{s.title}</a>;
   } else if (s?.title) {
@@ -141,14 +140,13 @@ export function MadeSummary({ made }: { made: RevisionMade['made'] }) {
   );
 }
 
-/** "Make cards": subject → unit → topic, level (Easy definitions … Advanced proofs), number, language. */
-export function MakeCards({ subjectId: fixedSubject, topicId: initialTopic, compact }: {
-  subjectId?: string; topicId?: string; compact?: boolean;
+/** "Make cards" for one subject: unit → topic, level (Easy definitions … Advanced proofs), number, language.
+ *  Section 1 cards come from the syllabus sources, section 2 cards from the student's own files. */
+export function MakeCards({ subjectId, section = 1, topicId: initialTopic, compact }: {
+  subjectId: string; section?: 1 | 2; topicId?: string; compact?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
-  const subjects = useSubjects();
-  const [subjectId, setSubjectId] = useState(fixedSubject ?? '');
   const detail = useSubject(subjectId);
   const [unitId, setUnitId] = useState('');
   const [topicId, setTopicId] = useState(initialTopic ?? '');
@@ -158,9 +156,6 @@ export function MakeCards({ subjectId: fixedSubject, topicId: initialTopic, comp
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<RevisionMade['made'] | null>(null);
   const { generate } = useRevisionActions();
-  const [current, chooseHere] = useHubSubject('revision');
-  const chosen = useRef(false);
-  useEffect(() => { if (!chosen.current && !fixedSubject && current) setSubjectId((s) => s || current); }, [current, fixedSubject]);
   useEffect(() => {
     if (!initialTopic || !detail.data?.syllabus) return;
     const unit = detail.data.syllabus.units.find((u) => u.topics.some((tp) => tp.id === initialTopic));
@@ -171,7 +166,7 @@ export function MakeCards({ subjectId: fixedSubject, topicId: initialTopic, comp
   const make = () => {
     setError(null);
     setMade(null);
-    generate.mutate({ subject_id: subjectId || null, unit_id: topicId ? null : unitId || null, topic_id: topicId || null, level, count, language }, {
+    generate.mutate({ section, subject_id: subjectId || null, unit_id: topicId ? null : unitId || null, topic_id: topicId || null, level, count, language }, {
       onSuccess: (data) => setMade(data.made),
       onError: (err) => {
         setError((err as Error).message);
@@ -181,17 +176,9 @@ export function MakeCards({ subjectId: fixedSubject, topicId: initialTopic, comp
   };
   return (
     <Card>
-      {!compact && <CardHeader title={t('revision.make_title')} />}
+      {!compact && <CardHeader title={t(section === 2 ? 'revision.make_from_notes' : 'revision.make_title')} />}
       <CardBody className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {!fixedSubject && (
-            <Field label={t('revision.subject')}>{(p) => (
-              <Select {...p} value={subjectId} onChange={(e) => { chosen.current = true; if (!fixedSubject) chooseHere(e.target.value); setSubjectId(e.target.value); setUnitId(''); setTopicId(''); }}>
-                <option value="">{t('revision.choose_subject')}</option>
-                {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </Select>
-            )}</Field>
-          )}
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('revision.unit')}>{(p) => (
             <Select {...p} value={unitId} disabled={!subjectId || units.length === 0} onChange={(e) => { setUnitId(e.target.value); setTopicId(''); }}>
               <option value="">{t('revision.whole_subject')}</option>

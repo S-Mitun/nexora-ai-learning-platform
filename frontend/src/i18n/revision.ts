@@ -22,6 +22,7 @@ export const revisionStrings = {
       made: '{{count}} new cards added.', made_one: '1 new card added.', made_other: '{{count}} new cards added.',
       made_none_new: 'You already have these cards.',
       general_warning: 'Not in your materials. From open sources.',
+      make_from_notes: 'Cards from your notes', notes_line: 'Cards made from your files, and cards you write yourself.',
       write_own: 'Write a card', front: 'Front (question)', back: 'Back (answer)', save: 'Save card', cancel: 'Cancel',
       saved: 'Card saved', deleted: 'Card deleted', edit: 'Edit', delete: 'Delete', pause: 'Pause', resume: 'Resume',
       paused: 'Paused', confirm_delete: 'Delete this card and its review history?',
@@ -71,6 +72,7 @@ export const revisionStrings = {
       revision_cards_made_one: 'Made 1 revision card: “{{title}}”',
       revision_session_completed: 'Revised {{count}} cards', revision_session_completed_one: 'Revised 1 card',
     },
+    hubs: { revision: 'Flashcards timed to what you are about to forget.' },
   },
   ta: {
     revision: {
@@ -93,6 +95,7 @@ export const revisionStrings = {
       make: 'அட்டைகள் உருவாக்கு', making: 'அட்டைகள் தயாராகின்றன…',
       made: '{{count}} புதிய அட்டைகள் சேர்க்கப்பட்டன.', made_one: '1 புதிய அட்டை சேர்க்கப்பட்டது.', made_other: '{{count}} புதிய அட்டைகள் சேர்க்கப்பட்டன.', made_none_new: 'இந்த அட்டைகள் ஏற்கனவே உங்களிடம் உள்ளன.',
       general_warning: 'உங்கள் பொருட்களில் இல்லை. திறந்த மூலங்களிலிருந்து.',
+      make_from_notes: 'உங்கள் குறிப்புகளிலிருந்து அட்டைகள்', notes_line: 'உங்கள் கோப்புகளிலிருந்து செய்த அட்டைகள், நீங்களே எழுதிய அட்டைகள்.',
       write_own: 'அட்டை எழுது', front: 'முன்பக்கம் (கேள்வி)', back: 'பின்பக்கம் (விடை)', save: 'சேமி', cancel: 'ரத்து',
       saved: 'அட்டை சேமிக்கப்பட்டது', deleted: 'அட்டை நீக்கப்பட்டது', edit: 'திருத்து', delete: 'நீக்கு', pause: 'நிறுத்து',
       resume: 'தொடர்', paused: 'நிறுத்தப்பட்டது', confirm_delete: 'இந்த அட்டையையும் அதன் வரலாற்றையும் நீக்கவா?',
@@ -138,6 +141,7 @@ export const revisionStrings = {
       revision_cards_made_one: '1 மீள்பார்வை அட்டை உருவாக்கப்பட்டது: “{{title}}”',
       revision_session_completed: '{{count}} அட்டைகள் மீள்பார்க்கப்பட்டன', revision_session_completed_one: '1 அட்டை மீள்பார்க்கப்பட்டது',
     },
+    hubs: { revision: 'நீங்கள் மறக்கப்போவதை நேரத்தில் நினைவூட்டும் அட்டைகள்.' },
   },
   te: {
     revision: {
@@ -160,6 +164,7 @@ export const revisionStrings = {
       make: 'కార్డులు తయారు చేయి', making: 'కార్డులు తయారవుతున్నాయి…',
       made: '{{count}} కొత్త కార్డులు జోడించాం.', made_one: '1 కొత్త కార్డు జోడించాం.', made_other: '{{count}} కొత్త కార్డులు జోడించాం.', made_none_new: 'ఈ కార్డులు ఇప్పటికే మీ దగ్గర ఉన్నాయి.',
       general_warning: 'మీ మెటీరియల్స్‌లో లేదు. ఓపెన్ సోర్సుల నుంచి.',
+      make_from_notes: 'మీ నోట్స్ నుండి కార్డులు', notes_line: 'మీ ఫైళ్ల నుండి చేసిన కార్డులు, మీరే రాసిన కార్డులు.',
       write_own: 'కార్డు రాయి', front: 'ముందు భాగం (ప్రశ్న)', back: 'వెనుక భాగం (జవాబు)', save: 'సేవ్ చేయి', cancel: 'రద్దు',
       saved: 'కార్డు సేవ్ అయింది', deleted: 'కార్డు తొలగించాం', edit: 'సవరించు', delete: 'తొలగించు', pause: 'ఆపు',
       resume: 'కొనసాగించు', paused: 'ఆపివేసినది', confirm_delete: 'ఈ కార్డును, దాని చరిత్రను తొలగించాలా?',
@@ -206,5 +211,6 @@ export const revisionStrings = {
       revision_cards_made_one: '1 పునశ్చరణ కార్డు తయారైంది: “{{title}}”',
       revision_session_completed: '{{count}} కార్డులు పునశ్చరించారు', revision_session_completed_one: '1 కార్డు పునశ్చరించారు',
     },
+    hubs: { revision: 'మీరు మరచిపోబోయే వాటిని సమయానికి గుర్తుచేసే కార్డులు.' },
   },
 } as const;

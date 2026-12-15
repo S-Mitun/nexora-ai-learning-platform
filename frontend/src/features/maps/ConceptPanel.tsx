@@ -176,7 +176,7 @@ export function ConceptPanel({ graph, node, topicId, subjectId, busy, actions }:
             {info.data.notes.length > 0 && (
               <section className="space-y-1 text-sm">
                 <h4 className="text-xs font-medium text-nexora-text-secondary">{t('maps.notes')}</h4>
-                <ul className="space-y-1">{info.data.notes.map((n) => <li key={n.id}><Link to={`/notes?note=${n.id}`} className="text-nexora-primary hover:underline">{n.title}</Link></li>)}</ul>
+                <ul className="space-y-1">{info.data.notes.map((n) => <li key={n.id}><Link to={`/notes?section=2&note=${n.id}`} className="text-nexora-primary hover:underline">{n.title}</Link></li>)}</ul>
               </section>
             )}
             {topicId && (

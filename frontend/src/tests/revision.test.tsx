@@ -21,7 +21,7 @@ const me = {
   active_context: { id: 'ctx', title: 'CSE · Sem 5', level_name: 'UG', programme_name: 'B.E.', department_name: 'CSE', term: 5 },
 };
 const subjects = { context_id: 'ctx', regulation: 'R2021', subjects: [{ id: 's1', context_id: 'ctx', name: 'Data Structures',
-  code: 'CS3301', description: null, credits: null, color: null, position: 0, archived_at: null, created_at: '', syllabus: null }] };
+  code: 'CS3301', description: null, credits: null, color: null, position: 0, archived_at: null, created_at: '', syllabus: { version_id: 'v1' } }] };
 const home = {
   context: { id: 'ctx', title: 'CSE · Sem 5', programme_name: 'B.E.', level_name: 'UG', term: 5, term_kind: 'semester',
     institution: null, curriculum_name: null, department_name: 'CSE' },
@@ -34,8 +34,8 @@ const base = { subject_id: 's1', topic_id: 't1', note_id: null, origin: 'ai', gr
   due: '2026-12-06T08:00:00Z', last_review: null, reps: 0, lapses: 0, suspended: false, created_at: '2026-12-06T08:00:00Z',
   stage: 'new', stability_days: null, difficulty: null, recall: null, difficult: false,
   preview: { again: 60, hard: 330, good: 600, easy: 9 * 86400 } };
-const c1 = { ...base, id: 'c1', front: 'What is a stack?', back: 'A last in, first out (LIFO) list.' };
-const c2 = { ...base, id: 'c2', front: 'What is a queue?', back: 'A first in, first out (FIFO) list.', grounding: 'general',
+const c1 = { ...base, id: 'c1', section: 2, front: 'What is a stack?', back: 'A last in, first out (LIFO) list.' };
+const c2 = { ...base, id: 'c2', section: 1, front: 'What is a queue?', back: 'A first in, first out (FIFO) list.', grounding: 'general',
   sources: [{ ref: 'S1', kind: 'open', title: 'Queue (abstract data type)', url: 'https://en.wikipedia.org/wiki/Queue' }] };
 const overview = {
   counts: { total: 2, due: 0, new_waiting: 2, new_today: 2, learning: 0, review: 0, suspended: 0, difficult: 0, mature: 0, reviewed_today: 0 },
@@ -72,12 +72,16 @@ function mount(path: string) {
     else if (p.endsWith('/revision/sessions/done')) { out = { reviewed: 3, cards: 2, forgotten: 0, again: 1, minutes: 2 }; status = 200; }
     else if (p.endsWith('/revision/cards/generate')) out = { cards: [c1, c2], made: { new: 2, already_had: 0, rejected: {}, grounding: 'material', level_match: 'exact' } };
     else if (p.endsWith('/revision/cards/from-note/n1')) out = { cards: [{ ...c1, grounding: 'note', note_id: 'n1' }], made: { new: 1, already_had: 0, rejected: {} } };
-    else if (p.endsWith('/revision/cards')) out = { cards: [c1, c2], total: 2 };
+    else if (p.endsWith('/revision/cards')) {
+      const section = Number(new URL(url, 'http://x').searchParams.get('section')) || null;
+      const cards = [c1, c2].filter((c) => !section || c.section === section);
+      out = { cards, total: cards.length };
+    }
     else if (p.endsWith('/revision/settings') && method === 'PUT') out = { ...settings, ...body, reminder_time: `${body.reminder_time}:00` };
     else if (p.endsWith('/revision/settings')) out = settings;
     else if (p.endsWith('/notes') && method === 'GET') out = { notes: [{ ...note, snippet: note.body, body: undefined, sources: undefined }] };
     else if (p.endsWith('/notes/n1')) out = { note };
-    else if (p.includes('/materials')) out = { items: [], overview: { total: 0, unmapped: 0, subjects: [] } };
+    else if (p.includes('/materials')) out = { items: [{ id: 'm1', title: 'DS notes' }], overview: { total: 1, unmapped: 0, subjects: [] } };
     return new Response(JSON.stringify(out), { status });
   }));
   return render(
@@ -166,7 +170,7 @@ describe('Revision hub', () => {
     await user.selectOptions(screen.getByLabelText('Number of cards'), '5');
     await user.click(screen.getByRole('button', { name: 'Make cards' }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/revision/cards/generate'))?.body)
-      .toMatchObject({ subject_id: 's1', level: 'advanced', count: 5, language: 'en' }));
+      .toMatchObject({ section: 1, subject_id: 's1', level: 'advanced', count: 5, language: 'en' }));
     expect(await screen.findByText('2 new cards added.')).toBeInTheDocument();
   });
 
@@ -175,13 +179,34 @@ describe('Revision hub', () => {
     mount('/revision?tab=cards');
     expect(await screen.findByText('What is a queue?')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Queue (abstract data type)' })).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Queue');
-    await user.click(screen.getByRole('button', { name: 'What is a stack?' }));
+    expect(screen.queryByText('What is a stack?')).toBeNull(); // made from your notes: Section 2
+    await user.click(screen.getByRole('tab', { name: 'Doubts from your notes' }));
+    await user.click(await screen.findByRole('button', { name: 'What is a stack?' }));
     expect(screen.getByText('A last in, first out (LIFO) list.')).toBeInTheDocument();
+  });
+
+  it('shows both sections and starts on section 1', async () => {
+    mount('/revision');
+    expect(await screen.findByText('0 cards due')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'From your syllabus' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Doubts from your notes' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('section 2 makes cards from your notes on request and lists only those', async () => {
+    const user = userEvent.setup();
+    mount('/revision?section=2');
+    expect(await screen.findByText('What is a stack?')).toBeInTheDocument();
+    expect(screen.queryByText('What is a queue?')).toBeNull();
+    expect(calls.some((c) => c.url.includes('/revision/cards?') && c.url.includes('section=2'))).toBe(true);
+    expect(calls.some((c) => c.url.includes('/revision/cards/generate'))).toBe(false); // nothing is made until asked
+    await user.click(screen.getByRole('button', { name: 'Make cards' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/revision/cards/generate'))?.body)
+      .toMatchObject({ section: 2, subject_id: 's1' }));
   });
 
   it('turns a note into revision cards', async () => {
     const user = userEvent.setup();
-    mount('/notes?note=n1');
+    mount('/notes?section=2&note=n1');
     await user.click(await screen.findByRole('button', { name: 'Turn into revision cards' }));
     await user.click(screen.getByRole('radio', { name: /^Easy/ }));
     await user.click(screen.getByRole('button', { name: 'Make cards' }));

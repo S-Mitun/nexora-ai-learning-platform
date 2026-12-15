@@ -30,12 +30,14 @@ function NeedsFiles() {
   );
 }
 
-/** The same header for every hub: title, one line, its own subject, and the two sections (kept in `?section=`). */
-export function HubFrame({ hub, title, line, section1, section2, needsSyllabus = true }: {
+/** The same header for every hub: title, one line, its own subject, and the two sections (kept in `?section=`).
+ *  `needsFiles={false}`: Section 2 opens before any file is added (the student's own typed notes need none). */
+export function HubFrame({ hub, title, line, section1, section2, needsSyllabus = true, needsFiles = true }: {
   hub: HubKey; title: string; line: string;
   section1: (subjectId: string) => ReactNode;
   section2: (subjectId: string) => ReactNode;
   needsSyllabus?: boolean;
+  needsFiles?: boolean;
 }) {
   const { t } = useTranslation();
   const [subjectId, choose] = useHubSubject(hub);
@@ -65,7 +67,7 @@ export function HubFrame({ hub, title, line, section1, section2, needsSyllabus =
           <TabsTrigger value="2">{t('sections.notes')}</TabsTrigger>
         </TabsList>
         <TabsContent value="1">{first}</TabsContent>
-        <TabsContent value="2">{!subject ? first : setupLoading ? <Skeleton className="h-48" /> : files ? section2(subject.id) : <NeedsFiles />}</TabsContent>
+        <TabsContent value="2">{!subject ? first : !needsFiles ? section2(subject.id) : setupLoading ? <Skeleton className="h-48" /> : files ? section2(subject.id) : <NeedsFiles />}</TabsContent>
       </Tabs>
     </>
   );

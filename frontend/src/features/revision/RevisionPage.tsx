@@ -1,13 +1,14 @@
-/** Revision hub (/revision) — "What must I remember?" (docs/HUB_SPECIFICATIONS.md #9).
- * Today's revision, collections by subject and topic, AI and own cards, difficult concepts, the schedule, history and
- * how well the student remembers. Practice checks what you can apply; Revision keeps what you learned from fading. */
+/** Revision hub (/revision): "What must I remember?" (docs/HUB_SPECIFICATIONS.md #9).
+ * Section 1: today's revision, collections by subject and topic, cards from the syllabus sources, difficult concepts,
+ * the schedule, history and how well the student remembers. Section 2: cards from the student's own files, made on
+ * request, and cards the student writes. Practice checks what you can apply; Revision keeps it from fading. */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Flame, Layers, PenLine, Play } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, PageHeader, Select, Skeleton } from '../../components/ui/primitives';
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Input, Select, Skeleton } from '../../components/ui/primitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/overlays';
-import { useSubjects } from '../subjects/hooks';
+import { HubFrame, type Section } from '../../app/shell/HubFrame';
 import { relativeTime } from '../workspace/activity';
 import type { RevisionCollection } from '../../types';
 import { gapText, useDifficultCards, useRevisionCards, useRevisionHistory, useRevisionOverview, useRevisionStats } from './hooks';
@@ -57,10 +58,9 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function Today({ onStart }: { onStart: (s: Session) => void }) {
+function Today({ subjectId, onStart }: { subjectId: string; onStart: (s: Session) => void }) {
   const { t, i18n } = useTranslation();
   const overview = useRevisionOverview();
-  const [writing, setWriting] = useState(false);
   const data = overview.data;
   if (overview.isLoading) return <Skeleton className="h-48" />;
   if (overview.error || !data?.counts) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
@@ -89,11 +89,10 @@ function Today({ onStart }: { onStart: (s: Session) => void }) {
             <div className="flex flex-wrap gap-2">
               <Button icon={<Play className="h-4 w-4" aria-hidden />} disabled={ready === 0} onClick={() => onStart({ mode: 'today' })}>{t('revision.start')}</Button>
               {c.difficult > 0 && <Button variant="secondary" onClick={() => onStart({ mode: 'difficult' })}>{t('revision.start_difficult')}</Button>}
-              <Button variant="ghost" icon={<PenLine className="h-4 w-4" aria-hidden />} onClick={() => setWriting(true)}>{t('revision.write_own')}</Button>
             </div>
           </CardBody>
         </Card>
-        <MakeCards />
+        <MakeCards key={subjectId} subjectId={subjectId} section={1} />
       </div>
       <Card>
         <CardHeader icon={<Layers className="h-5 w-5" aria-hidden />} title={t('revision.collections')} />
@@ -134,29 +133,22 @@ function Today({ onStart }: { onStart: (s: Session) => void }) {
           ))}
         </CardBody>
       </Card>
-      {writing && <CardEditor open onOpenChange={setWriting} />}
     </div>
   );
 }
 
-export function CardsList({ subjectId, noteId }: { subjectId?: string; noteId?: string }) {
+/** The cards of one subject (of one section when given); a note's cards when a note is given. */
+export function CardsList({ subjectId, noteId, section }: { subjectId: string; noteId?: string; section?: Section }) {
   const { t } = useTranslation();
-  const subjects = useSubjects();
-  const [subject, setSubject] = useState(subjectId ?? '');
   const [origin, setOrigin] = useState('all');
   const [state, setState] = useState('all');
   const [q, setQ] = useState('');
-  const cards = useRevisionCards({ subject_id: subject || undefined, note_id: noteId, origin, state, q: q.trim() || undefined });
+  const cards = useRevisionCards({ subject_id: noteId ? undefined : subjectId, note_id: noteId, origin, state, q: q.trim() || undefined,
+    section: section ? String(section) : undefined });
   return (
     <Card>
       <CardBody className="space-y-3">
-        <div className="grid gap-2 sm:grid-cols-4">
-          {!subjectId && (
-            <Select aria-label={t('revision.subject')} value={subject} onChange={(e) => setSubject(e.target.value)}>
-              <option value="">{t('revision.whole_subject')}</option>
-              {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          )}
+        <div className="grid gap-2 sm:grid-cols-3">
           <Select aria-label={t('revision.origin_all')} value={origin} onChange={(e) => setOrigin(e.target.value)}>
             {['all', 'ai', 'mine'].map((o) => <option key={o} value={o}>{t(`revision.origin_${o}`)}</option>)}
           </Select>
@@ -312,32 +304,51 @@ function Stats() {
   );
 }
 
-export function RevisionPage() {
+function FromSyllabus({ subjectId }: { subjectId: string }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'today';
   const [session, setSession] = useState<Session | null>(null);
   const setTab = (value: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', value); return n; }, { replace: true });
+  if (session) return <ReviewSession subjectId={session.subject} topicId={session.topic} mode={session.mode} onClose={() => setSession(null)} />;
   return (
-    <>
-      <PageHeader title={t('nav.revision')} />
-      {session ? (
-        <ReviewSession subjectId={session.subject} topicId={session.topic} mode={session.mode} onClose={() => setSession(null)} />
-      ) : (
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList label={t('nav.revision')}>
-            {TABS.map((k) => <TabsTrigger key={k} value={k}>{t(`revision.tab_${k}`)}</TabsTrigger>)}
-          </TabsList>
-          <TabsContent value="today"><Today onStart={setSession} /></TabsContent>
-          <TabsContent value="cards"><CardsList noteId={params.get('note') ?? undefined} /></TabsContent>
-          <TabsContent value="difficult"><Difficult onStart={setSession} /></TabsContent>
-          <TabsContent value="schedule"><Schedule /></TabsContent>
-          <TabsContent value="exam"><MemoryForecast onStart={() => setSession({ mode: 'today' })} /></TabsContent>
-          <TabsContent value="history"><History /></TabsContent>
-          <TabsContent value="stats"><Stats /></TabsContent>
-        </Tabs>
-      )}
-    </>
+    <Tabs value={tab} onValueChange={setTab}>
+      <TabsList label={t('nav.revision')}>
+        {TABS.map((k) => <TabsTrigger key={k} value={k}>{t(`revision.tab_${k}`)}</TabsTrigger>)}
+      </TabsList>
+      <TabsContent value="today"><Today subjectId={subjectId} onStart={setSession} /></TabsContent>
+      <TabsContent value="cards"><CardsList key={subjectId} subjectId={subjectId} section={1} /></TabsContent>
+      <TabsContent value="difficult"><Difficult onStart={setSession} /></TabsContent>
+      <TabsContent value="schedule"><Schedule /></TabsContent>
+      <TabsContent value="exam"><MemoryForecast onStart={() => setSession({ mode: 'today' })} /></TabsContent>
+      <TabsContent value="history"><History /></TabsContent>
+      <TabsContent value="stats"><Stats /></TabsContent>
+    </Tabs>
   );
 }
 
+/** Section 2: cards from the student's own files, made only when asked, and cards the student writes. */
+function FromNotes({ subjectId }: { subjectId: string }) {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  const [writing, setWriting] = useState(false);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="mr-auto text-sm text-nexora-text-secondary">{t('revision.notes_line')}</p>
+        <Button variant="secondary" icon={<PenLine className="h-4 w-4" aria-hidden />} onClick={() => setWriting(true)}>{t('revision.write_own')}</Button>
+      </div>
+      <MakeCards key={subjectId} subjectId={subjectId} section={2} />
+      <CardsList key={`${subjectId}-${params.get('note') ?? ''}`} subjectId={subjectId} section={2} noteId={params.get('note') ?? undefined} />
+      {writing && <CardEditor open onOpenChange={setWriting} subjectId={subjectId} />}
+    </div>
+  );
+}
+
+export function RevisionPage() {
+  const { t } = useTranslation();
+  return (
+    <HubFrame hub="revision" title={t('nav.revision')} line={t('hubs.revision')}
+              section1={(id) => <FromSyllabus subjectId={id} />} section2={(id) => <FromNotes subjectId={id} />} />
+  );
+}

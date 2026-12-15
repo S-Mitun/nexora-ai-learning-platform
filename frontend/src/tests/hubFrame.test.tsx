@@ -83,6 +83,20 @@ describe('Hub frame', () => {
     expect(screen.getByRole('link', { name: 'Add files' })).toHaveAttribute('href', '/files');
   });
 
+  it('section 2 of a hub that needs no files opens without them', async () => {
+    fakeApi([subject('s1', { version_id: 'v1' })], []);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/notes?section=2']} future={ROUTER_FUTURE}>
+          <HubFrame hub="articles" title="Articles" line="Read and write" needsFiles={false}
+            section1={(id) => <p>Section one of {id}</p>} section2={(id) => <p>Section two of {id}</p>} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Section two of s1')).toBeInTheDocument();
+    expect(screen.queryByText('Add teacher notes or your own files to ask doubts here')).toBeNull();
+  });
+
   it('the subject picker changes only this hub', async () => {
     fakeApi([subject('s1', { version_id: 'v1' }), subject('s2', { version_id: 'v1' })], [{ id: 'f1' }]);
     mount('/labs');

@@ -1,9 +1,12 @@
-/** Notes studio — "What knowledge have I created?" (HUB_SPECIFICATIONS #7, 14R). */
+/** Articles hub (/notes, HUB_SPECIFICATIONS #7, 14R). Section 1: one article per syllabus topic and level, with its
+ *  sources. Section 2: the notes studio, "What knowledge have I created?": the student's own notes, by topic. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Download, FileText, History, NotebookPen, Pin, PinOff, Printer, Search, Sparkles, StickyNote, Trash2, Workflow } from 'lucide-react';
-import { Badge, Button, Card, CardBody, EmptyState, Input, PageHeader, Select, Skeleton, Textarea } from '../../components/ui/primitives';
+import { Badge, Button, Card, CardBody, EmptyState, Input, Select, Skeleton, Textarea } from '../../components/ui/primitives';
+import { HubFrame } from '../../app/shell/HubFrame';
+import { TopicArticle } from '../knowledge/TopicArticle';
 import { Dialog } from '../../components/ui/overlays';
 import { CiteContext, Markdown } from '../../components/ui/Markdown';
 import { useToast } from '../../components/ui/toast';
@@ -11,8 +14,7 @@ import { cn } from '../../lib/cn';
 import { LANGUAGES } from '../../i18n';
 import { useSubject, useSubjects } from '../subjects/hooks';
 import { relativeTime } from '../workspace/activity';
-import { useHubSubject } from '../subjects/hubSubject';
-import type { ChatSource, Language, Note, NoteFormat } from '../../types';
+import type { ArticleLevel, ChatSource, Language, Note, NoteFormat } from '../../types';
 import { useNote, useNoteActions, useNotes, useNoteVersions } from './hooks';
 import { NoteToCards } from '../revision/NoteToCards';
 import { fileLink } from '../materials/links';
@@ -48,9 +50,7 @@ function GenerateDialog({ open, onOpenChange, subjectId, onMade }: {
   const [format, setFormat] = useState<NoteFormat>('revision');
   const [language, setLanguage] = useState<Language>((['ta', 'te'].includes(i18n.language) ? i18n.language : 'en') as Language);
   const topics = useTopics(subject);
-  const [current] = useHubSubject('articles');
-  const start = subjectId || current;  // the list's subject filter, else this hub's subject
-  useEffect(() => { if (open) { setSubject(start); setTopic(''); } }, [open, start]);
+  useEffect(() => { if (open) { setSubject(subjectId); setTopic(''); } }, [open, subjectId]);
   const make = () => generate.mutate({ subject_id: subject || null, topic_id: topic || null, format, language }, {
     onSuccess: (data) => { onOpenChange(false); onMade(data.note.id); },
     onError: (err) => notify({ kind: 'error', title: t('notes.gen_title'), description: (err as Error).message }),
@@ -262,20 +262,68 @@ function Editor({ note, onDeleted, onDirty }: { note: Note; onDeleted: () => voi
   );
 }
 
-// ---------------------------------------------------------------------------------------------------- page
-export function NotesPage() {
+// ---------------------------------------------------------------------------------------------------- articles
+/** Section 1: every topic of the syllabus, unit by unit, and the article of the chosen one (`?topic=`). */
+function TopicArticles({ subjectId }: { subjectId: string }) {
+  const { t, i18n } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const subject = useSubject(subjectId);
+  const [level, setLevel] = useState<ArticleLevel>('moderate');
+  const units = subject.data?.syllabus?.units ?? [];
+  const topicId = params.get('topic') ?? '';
+  const chosen = units.flatMap((u) => u.topics).find((tp) => tp.id === topicId);
+  const language = i18n.language === 'ta' ? 'ta-IN' : i18n.language === 'te' ? 'te-IN' : 'en-IN';
+  const choose = (id: string) => setParams((p) => { const next = new URLSearchParams(p); next.set('topic', id); return next; });
+  if (subject.isLoading) return <Skeleton className="h-64" />;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
+      <Card>
+        <CardBody className="pt-5">
+          <nav aria-label={t('notes.topics')} className="space-y-4">
+            {units.map((u) => (
+              <section key={u.id} className="space-y-1">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-nexora-text-secondary">{t('syllabus.unit')} {u.number}: {u.title}</h2>
+                <ul className="space-y-0.5">
+                  {u.topics.map((tp) => (
+                    <li key={tp.id}>
+                      <button type="button" aria-current={tp.id === topicId ? 'true' : undefined} onClick={() => choose(tp.id)}
+                              className={cn('w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-nexora-surface-subtle',
+                                tp.id === topicId ? 'bg-nexora-surface-secondary font-medium text-nexora-text-main' : 'text-nexora-text-main')}>
+                        {tp.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </nav>
+        </CardBody>
+      </Card>
+      {chosen ? (
+        <div className="min-w-0 space-y-3">
+          <h2 className="break-words text-lg font-semibold text-nexora-text-main">{chosen.title}</h2>
+          <TopicArticle key={chosen.id} topicId={chosen.id} level={level} onLevel={setLevel} language={language} />
+        </div>
+      ) : <Card><EmptyState icon={<FileText className="h-6 w-6" aria-hidden />} title={t('notes.pick_topic')} /></Card>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------- notes studio
+/** Section 2: the student's own notes (and AI notes and saved answers) of the hub's subject, by topic. */
+function NoteStudio({ subjectId }: { subjectId: string }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
   const [params, setParams] = useSearchParams();
-  const subjects = useSubjects();
+  const topics = useTopics(subjectId);
   const [kind, setKind] = useState<'all' | 'ai' | 'mine'>('all');
-  const [subject, setSubject] = useState(params.get('subject') ?? '');
+  const [topic, setTopic] = useState('');
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [showGenerate, setShowGenerate] = useState(false);
   const [dirty, setDirty] = useState(false);
   useEffect(() => { const id = window.setTimeout(() => setDebounced(q), 300); return () => window.clearTimeout(id); }, [q]);
-  const notes = useNotes({ kind, subject_id: subject || undefined, q: debounced });
+  const notes = useNotes({ kind, subject_id: subjectId, topic_id: topic || undefined, q: debounced });
   const noteId = params.get('note');
   const note = useNote(noteId);
   const { create } = useNoteActions();
@@ -289,20 +337,19 @@ export function NotesPage() {
   };
   // Ask about unsaved changes *before* making the new note, so cancelling never leaves an empty note behind.
   const start = (quick: boolean) => leave() && create.mutate({
-    kind: quick ? 'quick' : 'mine', subject_id: subject || null,
+    kind: quick ? 'quick' : 'mine', subject_id: subjectId,
     title: quick ? t('notes.quick_title', { date: new Date().toLocaleString(i18n.language) }) : t('notes.untitled'),
   }, {
     onSuccess: (data) => open(data.note.id, true),
     onError: (err) => notify({ kind: 'error', title: t('notes.new'), description: (err as Error).message }),
   });
   return (
-    <>
-      <PageHeader title={t('nav.articles')}
-                  actions={<div className="no-print flex flex-wrap gap-2">
-                    <Button variant="secondary" icon={<StickyNote className="h-4 w-4" aria-hidden />} onClick={() => start(true)}>{t('notes.quick')}</Button>
-                    <Button variant="secondary" icon={<NotebookPen className="h-4 w-4" aria-hidden />} onClick={() => start(false)}>{t('notes.new')}</Button>
-                    <Button icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={() => setShowGenerate(true)}>{t('notes.generate')}</Button>
-                  </div>} />
+    <div className="space-y-4">
+      <div className="no-print flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" icon={<StickyNote className="h-4 w-4" aria-hidden />} onClick={() => start(true)}>{t('notes.quick')}</Button>
+        <Button variant="secondary" icon={<NotebookPen className="h-4 w-4" aria-hidden />} onClick={() => start(false)}>{t('notes.new')}</Button>
+        <Button icon={<Sparkles className="h-4 w-4" aria-hidden />} onClick={() => setShowGenerate(true)}>{t('notes.generate')}</Button>
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <Card className="no-print">
           <CardBody className="space-y-3">
@@ -314,9 +361,9 @@ export function NotesPage() {
                 </button>
               ))}
             </div>
-            <Select aria-label={t('notes.subject')} value={subject} onChange={(e) => setSubject(e.target.value)}>
-              <option value="">{t('notes.any_subject')}</option>
-              {subjects.data?.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            <Select aria-label={t('notes.topic_filter')} value={topic} onChange={(e) => setTopic(e.target.value)}>
+              <option value="">{t('notes.all_topics')}</option>
+              {topics.map((tp) => <option key={tp.id} value={tp.id}>{tp.unit}. {tp.title}</option>)}
             </Select>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-nexora-text-secondary" aria-hidden />
@@ -353,7 +400,15 @@ export function NotesPage() {
           <Card><EmptyState icon={<NotebookPen className="h-6 w-6" aria-hidden />} title={t('notes.pick')} /></Card>
         )}
       </div>
-      <GenerateDialog open={showGenerate} onOpenChange={setShowGenerate} subjectId={subject} onMade={(id) => open(id)} />
-    </>
+      <GenerateDialog open={showGenerate} onOpenChange={setShowGenerate} subjectId={subjectId} onMade={(id) => open(id)} />
+    </div>
+  );
+}
+
+export function NotesPage() {
+  const { t } = useTranslation();
+  return (
+    <HubFrame hub="articles" title={t('nav.articles')} line={t('hubs.articles')} needsFiles={false}
+              section1={(id) => <TopicArticles subjectId={id} />} section2={(id) => <NoteStudio key={id} subjectId={id} />} />
   );
 }

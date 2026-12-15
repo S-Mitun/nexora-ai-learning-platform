@@ -279,7 +279,7 @@ describe('AI Study Assistant — save to notes (14R)', () => {
     mount('/assistant?section=2&chat=c1');
     await userEvent.click(await screen.findByRole('button', { name: /Save to notes/ }));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith('/notes/from-answer'))?.body).toEqual({ message_id: 'a1' }));
-    expect(await screen.findByRole('link', { name: 'Open note' })).toHaveAttribute('href', '/notes?note=n9');
+    expect(await screen.findByRole('link', { name: 'Open note' })).toHaveAttribute('href', '/notes?section=2&note=n9');
   });
 });
 

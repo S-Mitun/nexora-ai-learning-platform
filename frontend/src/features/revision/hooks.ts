@@ -31,7 +31,7 @@ export function useRevisionQueue(filters: { subject_id?: string; topic_id?: stri
   });
 }
 
-export function useRevisionCards(filters: { subject_id?: string; topic_id?: string; note_id?: string; origin?: string; state?: string; q?: string }) {
+export function useRevisionCards(filters: { subject_id?: string; topic_id?: string; note_id?: string; origin?: string; state?: string; q?: string; section?: string }) {
   const [key, qs] = query(filters);
   return useQuery({
     queryKey: revisionKeys.cards(key),
@@ -62,7 +62,7 @@ export const useRevisionSettings = () =>
   useQuery({ queryKey: revisionKeys.settings, queryFn: () => api.get<RevisionSettings>('/revision/settings') });
 
 export interface MakeCards {
-  subject_id?: string | null; unit_id?: string | null; topic_id?: string | null; level: PracticeLevel; count: number; language: string;
+  section: 1 | 2; subject_id?: string | null; unit_id?: string | null; topic_id?: string | null; level: PracticeLevel; count: number; language: string;
 }
 
 export function useRevisionActions() {

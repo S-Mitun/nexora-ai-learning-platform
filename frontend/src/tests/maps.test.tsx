@@ -183,7 +183,7 @@ describe('mind maps', () => {
     expect(within(panel).getByText('Found by AI, quote checked')).toBeInTheDocument();
     expect(within(panel).getAllByRole('link', { name: /DS notes · p\. 4/ })[0]).toHaveAttribute('href', '/subjects?tab=files&open=m1&page=4');
     expect(await within(panel).findByText('The record of one call.')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'Calls' })).toHaveAttribute('href', '/notes?note=n1');
+    expect(within(panel).getByRole('link', { name: 'Calls' })).toHaveAttribute('href', '/notes?section=2&note=n1');
     expect(within(panel).getByRole('link', { name: 'Practise (3 questions)' })).toHaveAttribute('href', '/practice?subject=s1&topic=t1');
   });
 

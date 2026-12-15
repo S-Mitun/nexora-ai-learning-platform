@@ -28,7 +28,7 @@ export function NoteToCards({ noteId, disabled }: { noteId: string; disabled?: b
               onClick={() => { setMade(null); setError(null); setOpen(true); }}>{t('revision.from_note')}</Button>
       <Dialog open={open} onOpenChange={setOpen} title={t('revision.from_note')}
         footer={made
-          ? <Link to={`/revision?tab=cards&note=${noteId}`} className={buttonClass('primary')}>{t('revision.tab_cards')}</Link>
+          ? <Link to={`/revision?section=2&note=${noteId}`} className={buttonClass('primary')}>{t('revision.tab_cards')}</Link>
           : <>
               <Button variant="secondary" onClick={() => setOpen(false)}>{t('revision.cancel')}</Button>
               <Button onClick={make} loading={fromNote.isPending}>{t('revision.make')}</Button>

@@ -5,6 +5,7 @@ export const notesStrings = {
       quick: 'Quick note', new: 'New note', generate: 'AI notes', all: 'All notes', ai: 'AI notes', mine: 'My notes',
       search: 'Search notes', any_subject: 'All subjects', empty_title: 'No notes yet',
       empty_text: 'Write one or make AI notes.',
+      topics: 'Topics', pick_topic: 'Pick a topic to read its article.', topic_filter: 'Show notes of a topic', all_topics: 'All topics',
       pick: 'Pick a note or start one.', untitled: 'Untitled note',
       quick_title: 'Quick note · {{date}}', title: 'Title', write: 'Write', preview: 'Preview', save: 'Save',
       saved: 'Saved', unsaved: 'Unsaved changes', leave_unsaved: 'Leave without saving?',
@@ -31,6 +32,7 @@ export const notesStrings = {
     learning: { saved_knowledge: 'Saved knowledge', saved_none: 'No notes yet.',
       saved_line: '{{total}} notes · {{ai}} AI or saved · {{mine}} yours', saved_last: 'Last changed {{when}}',
       no_subject: 'Not in a subject' },
+    hubs: { articles: 'An article for every syllabus topic, and your own notes.' },
     events: { note_created: 'Wrote a note: “{{title}}”', note_generated: 'Made AI notes: “{{title}}”', note_saved: 'Saved an answer to notes: “{{title}}”' },
   },
   ta: {
@@ -38,6 +40,8 @@ export const notesStrings = {
       quick: 'விரைவுக் குறிப்பு', new: 'புதிய குறிப்பு', generate: 'AI குறிப்புகள்', all: 'அனைத்துக் குறிப்புகள்', ai: 'AI குறிப்புகள்', mine: 'என் குறிப்புகள்',
       search: 'குறிப்புகளைத் தேடு', any_subject: 'அனைத்துப் பாடங்களும்', empty_title: 'இன்னும் குறிப்புகள் இல்லை',
       empty_text: 'ஒன்றை எழுதுங்கள் அல்லது AI குறிப்புகள் உருவாக்குங்கள்.',
+      topics: 'தலைப்புகள்', pick_topic: 'கட்டுரையைப் படிக்க ஒரு தலைப்பைத் தேர்ந்தெடுங்கள்.', topic_filter: 'ஒரு தலைப்பின் குறிப்புகளைக் காட்டு',
+      all_topics: 'அனைத்துத் தலைப்புகளும்',
       pick: 'ஒரு குறிப்பைத் தேர்ந்தெடுங்கள் அல்லது புதியது தொடங்குங்கள்.', untitled: 'தலைப்பில்லாத குறிப்பு',
       quick_title: 'விரைவுக் குறிப்பு · {{date}}', title: 'தலைப்பு', write: 'எழுது', preview: 'முன்னோட்டம்', save: 'சேமி',
       saved: 'சேமிக்கப்பட்டது', unsaved: 'சேமிக்காத மாற்றங்கள்', leave_unsaved: 'சேமிக்காமல் வெளியேறவா?',
@@ -64,6 +68,7 @@ export const notesStrings = {
     learning: { saved_knowledge: 'சேமித்த அறிவு', saved_none: 'இன்னும் குறிப்புகள் இல்லை.',
       saved_line: '{{total}} குறிப்புகள் · {{ai}} AI அல்லது சேமித்தவை · {{mine}} உங்களுடையவை', saved_last: 'கடைசியாக மாற்றியது {{when}}',
       no_subject: 'எந்தப் பாடத்திலும் இல்லை' },
+    hubs: { articles: 'ஒவ்வொரு பாடத்திட்டத் தலைப்புக்கும் ஒரு கட்டுரை, உங்கள் சொந்தக் குறிப்புகள்.' },
     events: { note_created: 'குறிப்பு எழுதப்பட்டது: “{{title}}”', note_generated: 'AI குறிப்புகள் உருவாக்கப்பட்டன: “{{title}}”', note_saved: 'பதில் குறிப்புகளில் சேமிக்கப்பட்டது: “{{title}}”' },
   },
   te: {
@@ -71,6 +76,7 @@ export const notesStrings = {
       quick: 'త్వరిత నోట్', new: 'కొత్త నోట్', generate: 'AI నోట్స్', all: 'అన్ని నోట్స్', ai: 'AI నోట్స్', mine: 'నా నోట్స్',
       search: 'నోట్స్ వెతకండి', any_subject: 'అన్ని సబ్జెక్టులు', empty_title: 'ఇంకా నోట్స్ లేవు',
       empty_text: 'ఒకటి రాయండి లేదా AI నోట్స్ తయారు చేయండి.',
+      topics: 'అంశాలు', pick_topic: 'వ్యాసం చదవడానికి ఒక అంశాన్ని ఎంచుకోండి.', topic_filter: 'ఒక అంశం నోట్స్ చూపించు', all_topics: 'అన్ని అంశాలు',
       pick: 'ఒక నోట్ ఎంచుకోండి లేదా కొత్తది మొదలుపెట్టండి.', untitled: 'శీర్షిక లేని నోట్',
       quick_title: 'త్వరిత నోట్ · {{date}}', title: 'శీర్షిక', write: 'రాయండి', preview: 'ముందుచూపు', save: 'సేవ్',
       saved: 'సేవ్ అయింది', unsaved: 'సేవ్ చేయని మార్పులు', leave_unsaved: 'సేవ్ చేయకుండా వెళ్లాలా?',
@@ -97,6 +103,7 @@ export const notesStrings = {
     learning: { saved_knowledge: 'సేవ్ చేసిన జ్ఞానం', saved_none: 'ఇంకా నోట్స్ లేవు.',
       saved_line: '{{total}} నోట్స్ · {{ai}} AI లేదా సేవ్ చేసినవి · {{mine}} మీవి', saved_last: 'చివరిగా మార్చినది {{when}}',
       no_subject: 'ఏ సబ్జెక్టులోనూ లేదు' },
+    hubs: { articles: 'ప్రతి సిలబస్ అంశానికి ఒక వ్యాసం, మీ సొంత నోట్స్.' },
     events: { note_created: 'నోట్ రాశారు: “{{title}}”', note_generated: 'AI నోట్స్ తయారు చేశారు: “{{title}}”', note_saved: 'సమాధానాన్ని నోట్స్‌లో సేవ్ చేశారు: “{{title}}”' },
   },
 } as const;

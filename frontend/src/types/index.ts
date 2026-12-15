@@ -597,6 +597,8 @@ export interface RevisionCard {
   sources: RevisionSource[]; language: 'en' | 'ta' | 'te'; due: string; last_review: string | null; reps: number;
   lapses: number; suspended: boolean; created_at: string; stage: RevisionStage; stability_days: number | null;
   difficulty: number | null; recall: number | null; difficult: boolean;
+  /** 1: from the syllabus sources · 2: from the student's files or written by the student */
+  section?: 1 | 2;
   preview?: Record<RevisionRating, number>;
 }
 export interface RevisionSettings {

@@ -96,7 +96,7 @@ describe('each hub loads only its own endpoints', () => {
     ['/subjects', ['/subjects']],
     ['/subjects?tab=files', ['/materials', '/materials/overview', '/materials/review', '/jobs', '/subjects']],
     ['/assistant', ['/assistant/chats', '/materials', '/materials/overview', '/subjects', '/subjects/s1']], // the subject's topics, which files to ask about
-    ['/notes', ['/notes', '/subjects']],
+    ['/notes', ['/subjects', '/subjects/s1']], // every syllabus topic, to read its article (your own notes are in section 2)
     ['/practice', ['/practice/overview', '/subjects', '/subjects/s1']],
     ['/revision', ['/revision/overview', '/subjects', '/subjects/s1']],
     ['/progress', ['/analytics/overview', '/workspace/home', '/subjects']], // what you know (21R); home names the course

@@ -325,7 +325,7 @@ function Answer({ m, mode, onOpen, selected, onSelect, describe, last, onAsk, on
           <Copy className="mr-1 inline h-3 w-3" aria-hidden />{copied ? t('assistant.copied') : t('assistant.copy')}
         </button>
         {savable && (noteId ? (
-          <Link to={`/notes?note=${noteId}`} onClick={(e) => e.stopPropagation()}
+          <Link to={`/notes?section=2&note=${noteId}`} onClick={(e) => e.stopPropagation()}
                 className="text-xs text-nexora-primary hover:underline">{t('notes.open_note')}</Link>
         ) : (
           <button type="button" disabled={fromAnswer.isPending} className="text-xs text-nexora-text-secondary hover:text-nexora-text-main"
